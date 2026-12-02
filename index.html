@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Pokémon Arena</title>
 <meta name="theme-color" content="#141a2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -180,6 +180,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 @media (prefers-reduced-motion:reduce){#menu *,#bar *,.sheet,.sheet>div{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 @media (hover:hover) and (pointer:fine){.card:hover{background:var(--panel2)}.chip:hover,.ar:hover,.rc:hover{filter:brightness(1.15)}}
 
+#battle,#battle *{touch-action:none}
 </style>
 </head>
 <body>
@@ -814,6 +815,11 @@ function pickFoes(mine) {
   const out = []; while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0].dex); return out;
 }
 
+// A game must never zoom: iOS ignores the viewport lock, so pinch and double-tap are refused here as well.
+['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
+document.addEventListener('touchmove', function (e) { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+(function () { document.addEventListener('touchend', function (e) { const b = document.getElementById('battle'); if (b && !b.classList.contains('hid') && b.contains(e.target) && !e.target.closest('#paused,#over,#coach,#pz')) { if (e.cancelable) e.preventDefault(); } }, { passive: false }); })();
 // ===== BATTLE: view, input, loop =====
 const cv = $('cv'), ctx = cv.getContext('2d'); let ghosts = [];
 let S = null, vw = 0, vh = 0, dpr = 1, zoom = 1, camX = 0, camY = 0, bg = null, scar = null, scarG = null, scarN = 0, paused = false, raf = 0, last = 0, acc = 0, foes = [], mouseAim = null, useMouse = false, trauma = 0, parts = [];
