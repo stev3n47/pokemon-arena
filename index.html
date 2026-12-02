@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Pokémon Arena</title>
 <meta name="theme-color" content="#141a2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -100,26 +100,106 @@ h1 small{display:block;font-size:11px;font-weight:400;color:#8f9ac0;margin-top:2
 #over h2,#paused h2{margin:0;font-size:34px}
 #over .row,#paused .row{width:min(360px,90%)}
 #credits .sheet>div a,#credits a{color:#2a5cc0}
+/* ---- team screen ---- */
+:root{--bg:#0f1424;--panel:#1a2138;--panel2:#232c4a;--line:rgba(255,255,255,.08);--txt:#eef1fa;--dim:#8f9ac0;--acc:#ffd23f;--red:#f0503c}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+html,body{background:var(--bg);font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",system-ui,sans-serif}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#menu{max-width:760px;padding:0 12px calc(104px + env(safe-area-inset-bottom));gap:12px}
+#top{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 0 8px;background:var(--bg)}
+#top>div:first-child{flex:1;min-width:0}
+h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:nowrap}
+#recs{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;background:var(--panel);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;min-width:38px;height:38px;padding:0 10px;border-radius:9px;background:transparent;color:var(--dim);font-weight:700;font-size:14px;transition:background-color .18s ease-out,color .18s ease-out,transform .12s ease-out}
+.seg button.on{background:#fff;color:#16203a;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.seg.wide button{height:44px;font-size:15px}
+.seg button:active,.icon:active,.chip:active,.ar:active,.rc:active,.btn:active,#go:active,#rand:active,.card:active,.slot.full:active{transform:scale(.97)}
+.icon{flex:none;width:44px;height:44px;border-radius:12px;background:var(--panel);color:var(--txt);font-size:20px;transition:transform .12s ease-out}
+#dock{position:sticky;top:calc(62px + env(safe-area-inset-top));z-index:5;margin:-12px -12px 0;padding:4px 12px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
+#slots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.slot{position:relative;height:104px;border-radius:16px;background:var(--panel);border:1.5px dashed rgba(255,255,255,.16);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--dim);padding:6px;min-width:0;overflow:hidden;box-shadow:none;text-align:center}
+.slot .plus{font-size:22px;line-height:1;color:rgba(255,255,255,.3)}
+.slot.full{border:0;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 36%,#1a2138),#1a2138 80%);color:var(--txt);justify-content:flex-end;cursor:pointer;transition:transform .12s ease-out;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 60%,transparent)}
+.slot.full img{position:absolute;top:10px;left:50%;margin-left:-26px;width:52px;height:52px;border-radius:12px;image-rendering:pixelated;background:transparent;transition:opacity .2s ease-out}
+.slot.full img.off{opacity:0}
+.slot canvas{position:absolute;top:-8px;left:50%;margin-left:-44px;width:88px;height:88px;image-rendering:pixelated;opacity:0;transition:opacity .25s ease-out;pointer-events:none}
+.slot canvas.on{opacity:1}
+.slot b{position:relative;font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot em{position:absolute;left:8px;top:7px;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.06em;color:var(--acc)}
+.slot .x{position:absolute;right:0;top:0;width:38px;height:38px;border-radius:50%;background:transparent;color:rgba(255,255,255,.8);font-size:20px;line-height:1}
+.dots{display:flex;gap:3px;position:relative}.dots u{width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+@keyframes nudge{20%{transform:translateX(-5px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}#dock.nudge #slots{animation:nudge .28s ease-out}
+.lbl{font-size:11px;font-weight:700;color:var(--dim);margin:2px 2px -6px;text-transform:uppercase;letter-spacing:.07em}
+.scroller{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px;-webkit-overflow-scrolling:touch}
+.scroller::-webkit-scrollbar{display:none}
+.ar{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px 0 6px;border-radius:12px;background:var(--panel);color:var(--dim);font-weight:700;font-size:14px;transition:transform .12s ease-out,background-color .18s ease-out,color .18s ease-out}
+.ar i{width:32px;height:32px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.ar.on{background:#fff;color:#16203a}
+#find{position:relative}
+#q{width:100%;height:46px;padding:0 44px 0 14px;border-radius:14px;border:0;background:var(--panel);color:var(--txt);font:inherit;font-size:16px;outline:none;box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .18s ease-out;-webkit-appearance:none;appearance:none}
+#q::placeholder{color:var(--dim)}#q:focus{box-shadow:inset 0 0 0 1.5px var(--acc)}#q::-webkit-search-cancel-button{display:none}
+#qx{position:absolute;right:2px;top:1px;width:44px;height:44px;border-radius:50%;background:transparent;color:var(--dim);font-size:16px}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:99px;font-size:13px;font-weight:700;text-transform:capitalize;background:var(--panel);color:#c5cde4;opacity:1;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c,#5a6690) 60%,transparent);transition:transform .12s ease-out,background-color .18s ease-out,color .18s ease-out}
+.chip.on{background:var(--c,#fff);color:#fff;box-shadow:none;opacity:1}.chip.on:not([style]){color:#16203a}
+#recent{align-items:center}.rl{flex:none;font-size:12px;font-weight:700;color:var(--dim)}
+.rc{flex:none;display:flex;align-items:center;gap:6px;height:40px;padding:0 12px 0 4px;border-radius:99px;background:var(--panel);color:var(--txt);font-size:13px;font-weight:600;transition:transform .12s ease-out}
+.rc img{width:32px;height:32px;border-radius:50%;image-rendering:pixelated}
+#count{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+#grid{grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.card{position:relative;content-visibility:auto;contain-intrinsic-size:98px 126px;padding:12px 4px 9px;border-radius:16px;background:var(--panel);color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:5px;border:0;min-width:0;cursor:pointer;transition:transform .12s ease-out,background-color .18s ease-out,box-shadow .18s ease-out;-webkit-user-select:none;user-select:none}
+.card img{width:56px;height:56px;border-radius:14px;image-rendering:pixelated;background:color-mix(in srgb,var(--c) 30%,#232c4a)}
+.card span{font-size:12px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card em{position:absolute;left:8px;top:6px;font-style:normal;font-size:10px;color:var(--dim);font-variant-numeric:tabular-nums}
+.card .add{position:absolute;right:0;top:0;width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:#c5cde4;z-index:1}
+.card .add::before{content:'';position:absolute;inset:9px;border-radius:50%;background:var(--panel2);z-index:-1}
+.card.in{background:color-mix(in srgb,var(--c) 26%,#1a2138);box-shadow:inset 0 0 0 2px var(--acc)}
+.card.in .add{color:#16203a}.card.in .add::before{background:var(--acc)}
+@keyframes pop{40%{transform:scale(1.06)}}.card.pop{animation:pop .22s ease-out}
+#bar{background:rgba(15,20,36,.84);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:10px}
+#rand{flex:none;height:56px;padding:0 18px;border-radius:16px;background:var(--panel2);color:var(--txt);font-weight:700;font-size:14px;transition:transform .12s ease-out}
+#go{flex:1;max-width:520px!important;height:56px;padding:0 16px;border-radius:16px;background:var(--red);color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:transform .12s ease-out}
+#go b{font-size:18px;font-weight:800;letter-spacing:-0.01em}#go span{font-size:11px;font-weight:600;opacity:.88}
+.sheet{align-items:flex-end;background:rgba(6,9,20,0);transition:background-color .22s ease-out}
+.sheet.open{background:rgba(6,9,20,.62)}
+.sheet>div{background:#fff;border-radius:22px 22px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));gap:12px;transform:translateY(100%);transition:transform .26s cubic-bezier(.32,.72,0,1);will-change:transform;overscroll-behavior:contain}
+.sheet.open>div{transform:translateY(0)}
+.grab{flex:none;width:40px;height:5px;border-radius:99px;background:#c8cede;margin:2px auto 4px}
+.dtop h2{font-size:24px;letter-spacing:-0.02em;margin:0}.num{font-size:12px;color:#7a84a3;font-variant-numeric:tabular-nums}
+.dtop img{background:#eef1f8}
+.mvl div{border-radius:12px;padding:10px 12px}.mvl b{font-size:14px}.mvl span{font-size:11px}
+.ultl{grid-column:1/3;background:#fff7d6!important;border-left:5px solid var(--acc)!important}
+.stats2{display:flex;flex-direction:column;gap:5px}.stat b{width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.acts{display:flex;flex-direction:column;gap:8px;position:sticky;bottom:0;background:#fff;padding-top:6px}
+.btn{flex:none;height:52px;border-radius:14px;background:#eef1f8;color:#16203a;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s ease-out}
+.btn.primary{background:var(--red);color:#fff}.btn.danger{background:#fde8e5;color:#c0321f}
+.reprow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.reprow .btn{flex-direction:column;height:84px;font-size:12px;gap:4px;min-width:0}.reprow img{width:40px;height:40px;border-radius:10px;image-rendering:pixelated}.reprow span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#settings .col{display:flex;flex-direction:column;gap:8px}
+#settings .pill{flex:none;height:50px;border-radius:14px;font-size:15px;background:#eef1f8;color:#55607c;box-shadow:none}
+#settings .pill.on{background:#16203a;color:#fff;box-shadow:none}
+@media (prefers-reduced-motion:reduce){#menu *,#bar *,.sheet,.sheet>div{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+@media (hover:hover) and (pointer:fine){.card:hover{background:var(--panel2)}.chip:hover,.ar:hover,.rc:hover{filter:brightness(1.15)}}
+
 </style>
 </head>
 <body>
 <div id="menu">
-  <h1>Pokémon Arena<small>Real-time 3 v 3. Pick a team, then battle.</small></h1>
-  <div class="row" id="teamtabs"></div>
-  <div id="slots"></div>
-  <div id="recs" style="font-size:11px;color:#ffd23f;min-height:14px"></div>
-  <div class="row" id="diffrow"></div>
-  <div class="row" id="arenarow"></div>
-  <div class="row" id="setrow"></div>
-  <div class="row"><button class="pill" id="howb" type="button">HOW TO PLAY</button><button class="pill" id="credb" type="button">CREDITS</button></div>
-  <input id="q" type="search" placeholder="Search name, type or move" autocomplete="off">
-  <div id="chips"></div>
-  <div id="gens"></div>
+  <header id="top"><div><h1>Pokémon Arena</h1><div id="recs"></div></div><div id="tseg" class="seg" aria-label="Saved teams"></div><button id="gear" class="icon" type="button" aria-label="Settings and help">⚙</button></header>
+  <div id="dock"><div id="slots"></div></div>
+  <div class="lbl">Difficulty</div>
+  <div id="diffrow" class="seg wide"></div>
+  <div class="lbl">Arena</div>
+  <div id="arenarow" class="scroller"></div>
+  <div id="find"><input id="q" type="search" placeholder="Search name, type or move" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="qx" class="hid" type="button" aria-label="Clear search">✕</button></div>
+  <div id="chips" class="scroller"></div>
+  <div id="gens" class="scroller"></div>
+  <div id="recent" class="scroller hid"></div>
   <div id="count"></div>
   <div id="grid"></div>
 </div>
-<div id="bar"><button class="pill" id="rand" type="button">RANDOM TEAM</button><button id="go" type="button" disabled>PICK 3</button></div>
+<div id="bar"><button id="rand" type="button">Random</button><button id="go" type="button"><b>Battle</b><span id="gosub"></span></button></div>
 <div id="detail" class="sheet hid"><div id="dbox"></div></div>
+<div id="settings" class="sheet hid"><div><div class="grab"></div><h2 style="margin:0">Settings</h2><div id="setrow" class="col"></div><button class="btn" id="howb" type="button">How to play</button><button class="btn" id="credb" type="button">Credits</button><button class="btn primary" id="setx" type="button">Done</button></div></div>
 <div id="credits" class="sheet hid"><div>
   <h2 style="margin:0">Credits</h2>
   <p>All Pokémon sprites and portraits are loaded live from the PMD Sprite Collab (<a href="https://sprites.pmdcollab.org" target="_blank" rel="noopener">sprites.pmdcollab.org</a>, <a href="https://github.com/PMDCollab/SpriteCollab" target="_blank" rel="noopener">github.com/PMDCollab/SpriteCollab</a>), shared under CC BY-NC 4.0. Each Pokémon's own page here lists the artists of its sprites; entries marked CHUNSOFT are official Pokémon Mystery Dungeon sprites.</p>
@@ -283,7 +363,7 @@ function typeMul(t, D) { let e = 1; for (let i = 0; i < D.ty.length; i++) e *= E
 function mhpOf(m) { return Math.round(110 + m.es[0] * 1.1); }
 function spdOf(m) { return clamp(2.0 + m.es[5] * 0.011, 2.1, 3.5); }
 // The CPU differs by how fast it reacts, how well it aims and how often it dodges. It never gets damage bonuses.
-const DIFF = { easy: { react: 46, err: 90, dodge: 0.08, swap: 0, burst: 1, pause: 110, lazy: 1, clash: 0, mv: 0.72, avoid: 0.2, out: 0.75 }, normal: { react: 24, err: 38, dodge: 0.35, swap: 0.25, burst: 2, pause: 60, clash: 0.15, mv: 0.88, avoid: 0.5, out: 0.9 }, hard: { react: 8, err: 9, dodge: 0.75, swap: 0.9, burst: 99, pause: 0, clash: 0.35, mv: 1, avoid: 1, out: 1 } };
+const DIFF = { easy: { react: 36, err: 66, dodge: 0.12, swap: 0, burst: 2, pause: 64, lazy: 95, clash: 0, mv: 0.82, avoid: 0.3, out: 0.85 }, normal: { react: 24, err: 38, dodge: 0.35, swap: 0.25, burst: 2, pause: 60, clash: 0.15, mv: 0.88, avoid: 0.5, out: 0.9 }, hard: { react: 8, err: 9, dodge: 0.75, swap: 0.9, burst: 99, pause: 0, clash: 0.35, mv: 1, avoid: 1, out: 1 } };
 const ARENAS = [
   { n: 'Grass', g: ['#7cc860', '#70bc56'], sp: ['#a8e078', '#fff', '#ffd23f'], wall: '#3f8a45', ob: ['#9a9fa8', '#5c6068'], O: [[300, 220, 34], [520, 130, 26], [420, 500, 30]] },
   { n: 'Forest', g: ['#4f9a50', '#458e48'], sp: ['#2f6f3a', '#7fd27a', '#c8f08e'], wall: '#1f4f2c', ob: ['#8a7a5a', '#4a3c28'], O: [[240, 180, 40], [380, 380, 36], [520, 200, 34], [300, 560, 38]] },
@@ -573,7 +653,7 @@ function aiInput(S, pi) {
   const ml = Math.hypot(mx, my) || 1; inp.mx = mx / ml * D.mv; inp.my = my / ml * D.mv;
   if (me.cast) return inp; ai.aim = inp.aim = null;
   if (ai.pause > 0) { ai.pause--; return inp; }
-  if (seen && (phys ? d < 74 : d < 330 && los(S, me.x, me.y, foe.x, foe.y)) && (!D.lazy || S.t % 160 < 50)) { inp.basic = true; const er = (rnd() + rnd() - 1) * Math.atan(D.err / d), c = Math.cos(er), s = Math.sin(er); inp.aim = { x: ux * c - uy * s, y: ux * s + uy * c }; }
+  if (seen && (phys ? d < 74 : d < 330 && los(S, me.x, me.y, foe.x, foe.y)) && (!D.lazy || S.t % 160 < D.lazy)) { inp.basic = true; const er = (rnd() + rnd() - 1) * Math.atan(D.err / d), c = Math.cos(er), s = Math.sin(er); inp.aim = { x: ux * c - uy * s, y: ux * s + uy * c }; }
   if (--ai.think > 0 || !seen) return inp;
   ai.think = D.react + Math.floor(rnd() * D.react); ai.alert = rnd() < D.avoid;
   if (F.ult >= ULT_MAX && ultRange(S, me, foe, d) && foe.guard === 0 && foe.inv < 8 && (foe.dodgeCd > 30 || foe.cast || foe.rec > 0 || foe.lock > 0 || rnd() < 0.2)) { inp.ult = true; return inp; }
@@ -614,69 +694,115 @@ function simBatch(n, diff) {
 
 // ===== MENU =====
 const SAVE = 'pokemon-arena-v1';
-let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, shake: true, left: false, seen: false, rec: {} };
-try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && Array.isArray(s.teams)) { st.teams = [0, 1, 2].map(function (i) { return (s.teams[i] || []).filter(function (d) { return BYDEX[d]; }).slice(0, 3); }); st.cur = clamp(s.cur | 0, 0, 2); if (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard') st.diff = s.diff; if (s.arena >= -1 && s.arena < ARENAS.length) st.arena = s.arena | 0; ['snd', 'shake', 'left', 'seen'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; }); if (s.rec && typeof s.rec === 'object') ['easy', 'normal', 'hard'].forEach(function (k) { const q = s.rec[k]; if (q && typeof q === 'object') st.rec[k] = { w: q.w | 0, l: q.l | 0, streak: q.streak | 0, best: q.best | 0 }; }); } } catch (e) { }
+let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, shake: true, left: false, seen: false, rec: {}, recent: [] };
+try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && Array.isArray(s.teams)) {
+  st.teams = [0, 1, 2].map(function (i) { return (Array.isArray(s.teams[i]) ? s.teams[i] : []).filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 3); }); st.cur = clamp(s.cur | 0, 0, 2);
+  if (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard') st.diff = s.diff; if (s.arena >= -1 && s.arena < ARENAS.length) st.arena = s.arena | 0;
+  ['snd', 'shake', 'left', 'seen'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
+  if (s.rec && typeof s.rec === 'object') ['easy', 'normal', 'hard'].forEach(function (k) { const q = s.rec[k]; if (q && typeof q === 'object') st.rec[k] = { w: q.w | 0, l: q.l | 0, streak: q.streak | 0, best: q.best | 0 }; });
+  if (Array.isArray(s.recent)) st.recent = s.recent.filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 10); } } catch (e) { }
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch (e) { } }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
-function pimg(dex) { const im = el('img'); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.src = portrait(dex); im.onerror = function () { im.style.visibility = 'hidden'; }; return im; }
-let fType = -1, fGen = -1; const cards = {};
+function pimg(dex) { const im = el('img'); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.width = im.height = 40; im.src = portrait(dex); im.onerror = function () { im.style.visibility = 'hidden'; }; return im; }
+let fType = -1, fGen = -1; const cards = {}; let slotCv = [];
 function team() { return st.teams[st.cur]; }
+function typeDots(m) { const w = el('i', 'dots'); m.ty.forEach(function (t) { const d = el('u'); d.style.background = TCOL[t]; d.title = TY[t]; w.appendChild(d); }); return w; }
+function toggleMon(dex) { // one tap adds a Pokemon to the team or takes it out
+  const T = team(), at = T.indexOf(dex);
+  if (at >= 0) T.splice(at, 1); else if (T.length < 3) { T.push(dex); st.recent = [dex].concat(st.recent.filter(function (d) { return d !== dex; })).slice(0, 10); scGet(dex, true); } else { const d = $('dock'); d.classList.remove('nudge'); void d.offsetWidth; d.classList.add('nudge'); return false; }
+  save(); drawTeam(); return true;
+}
 function drawTeam() {
-  const tt = $('teamtabs'); tt.textContent = '';
-  for (let i = 0; i < 3; i++) { const b = el('button', 'pill' + (i === st.cur ? ' on' : ''), 'TEAM ' + (i + 1) + (st.teams[i].length ? '' : ' (empty)')); b.type = 'button'; b.onclick = function () { st.cur = i; save(); drawTeam(); }; tt.appendChild(b); }
-  const sl = $('slots'); sl.textContent = '';
-  for (let i = 0; i < 3; i++) { const d = team()[i], b = el('button', 'slot' + (d ? ' full' : '')); b.type = 'button'; if (d) { b.appendChild(pimg(d)); b.appendChild(el('b', '', BYDEX[d].name)); b.onclick = function () { openDetail(BYDEX[d]); }; } else { b.textContent = 'Empty slot'; } sl.appendChild(b); }
-  for (const k in cards) cards[k].classList.toggle('in', team().indexOf(+k) >= 0);
-  const go = $('go'); go.disabled = team().length < 1; go.textContent = team().length < 1 ? 'PICK A TEAM' : 'BATTLE'; const rc = st.rec && st.rec[st.diff]; $('recs').textContent = rc && (rc.w || rc.l) ? st.diff.toUpperCase() + ': ' + rc.w + ' won, ' + rc.l + ' lost' + (rc.streak > 1 ? ', streak ' + rc.streak : '') : team().length && team().length < 3 ? 'Empty slots are filled with random Pokémon.' : '';
+  const tt = $('tseg'); tt.textContent = '';
+  for (let i = 0; i < 3; i++) { const b = el('button', i === st.cur ? 'on' : '', String(i + 1)); b.type = 'button'; b.setAttribute('aria-label', 'Team ' + (i + 1)); b.onclick = function () { st.cur = i; save(); drawTeam(); }; tt.appendChild(b); }
+  const sl = $('slots'); sl.textContent = ''; slotCv = [];
+  for (let i = 0; i < 3; i++) { const d = team()[i], b = el('div', 'slot' + (d ? ' full' : ''));
+    if (d) { const m = BYDEX[d], cvs = el('canvas'); cvs.width = cvs.height = 144; b.style.setProperty('--c', TCOL[m.ty[0]]); const im = pimg(d); im.loading = 'eager'; b.appendChild(im); b.appendChild(cvs); slotCv.push({ cv: cvs, dex: d, img: im });
+      const nm = el('b', '', m.name), x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + m.name); x.onclick = function (e) { e.stopPropagation(); toggleMon(d); }; b.appendChild(nm); b.appendChild(typeDots(m)); b.appendChild(x); b.onclick = function () { openDetail(m); }; if (i === 0) b.appendChild(el('em', '', 'LEAD')); }
+    else { b.appendChild(el('span', 'plus', '+')); b.appendChild(el('span', '', i === 0 && !team().length ? 'Tap + on a Pokémon' : 'Empty')); }
+    sl.appendChild(b); }
+  for (const k in cards) { const on = team().indexOf(+k) >= 0; cards[k].classList.toggle('in', on); cards[k].lastChild.textContent = on ? '✓' : '+'; }
+  const n = team().length, rc = st.rec && st.rec[st.diff];
+  $('gosub').textContent = (n === 0 ? 'Random team' : n < 3 ? (3 - n) + ' random teammate' + (n === 2 ? '' : 's') + ' will join' : st.diff.charAt(0).toUpperCase() + st.diff.slice(1)) + ' · ' + (st.arena < 0 ? 'Random arena' : ARENAS[st.arena].n);
+  $('recs').textContent = rc && (rc.w || rc.l) ? rc.w + ' won · ' + rc.l + ' lost on ' + st.diff + (rc.streak > 1 ? ' · streak ' + rc.streak : '') : 'Real-time 3 v 3';
+  drawRecent();
+}
+function drawRecent() {
+  const r = $('recent'); r.textContent = ''; const list = st.recent.filter(function (d) { return team().indexOf(d) < 0; }); r.classList.toggle('hid', !list.length);
+  if (!list.length) return; r.appendChild(el('span', 'rl', 'Recent'));
+  list.forEach(function (d) { const b = el('button', 'rc'); b.type = 'button'; b.appendChild(pimg(d)); b.appendChild(el('span', '', BYDEX[d].name)); b.onclick = function () { toggleMon(d); }; r.appendChild(b); });
 }
 function drawOpts() {
-  const dr = $('diffrow'); dr.textContent = ''; ['easy', 'normal', 'hard'].forEach(function (k) { const b = el('button', 'pill' + (st.diff === k ? ' on' : ''), k.toUpperCase()); b.type = 'button'; b.onclick = function () { st.diff = k; save(); drawOpts(); drawTeam(); }; dr.appendChild(b); });
-  const ar = $('arenarow'); ar.textContent = ''; [-1, 0, 1, 2, 3, 4, 5].forEach(function (k) { const b = el('button', 'pill' + (st.arena === k ? ' on' : ''), k < 0 ? 'RANDOM' : ARENAS[k].n.toUpperCase()); b.type = 'button'; b.style.flex = '1 0 22%'; b.onclick = function () { st.arena = k; save(); drawOpts(); }; ar.appendChild(b); });
+  const dr = $('diffrow'); dr.textContent = ''; ['easy', 'normal', 'hard'].forEach(function (k) { const b = el('button', st.diff === k ? 'on' : '', k.charAt(0).toUpperCase() + k.slice(1)); b.type = 'button'; b.onclick = function () { st.diff = k; save(); drawOpts(); drawTeam(); }; dr.appendChild(b); });
+  const ar = $('arenarow'); ar.textContent = ''; [-1, 0, 1, 2, 3, 4, 5].forEach(function (k) { const b = el('button', 'ar' + (st.arena === k ? ' on' : '')); b.type = 'button'; const sw = el('i'); sw.style.background = k < 0 ? 'conic-gradient(#7cc860,#e8d8a0,#6a5650,#d8f0fa,#b8ac90,#4f9a50,#7cc860)' : 'linear-gradient(135deg,' + ARENAS[k].g[0] + ' 50%,' + ARENAS[k].wall + ' 50%)'; b.appendChild(sw); b.appendChild(el('span', '', k < 0 ? 'Random' : ARENAS[k].n)); b.onclick = function () { st.arena = k; save(); drawOpts(); drawTeam(); }; ar.appendChild(b); });
 }
 function filter() {
-  const q = $('q').value.trim().toLowerCase(), num = /^\d+$/.test(q) ? +q : -1; let n = 0;
+  const q = $('q').value.trim().toLowerCase(), num = /^\d+$/.test(q) ? +q : -1; let n = 0; $('qx').classList.toggle('hid', !q);
   MONS.forEach(function (m) {
     let ok = fType < 0 || m.ty.indexOf(fType) >= 0;
     if (ok && fGen >= 0) ok = m.dex <= GENS[fGen] && (fGen === 0 || m.dex > GENS[fGen - 1]);
-    if (ok && q) { if (!m.sx) m.sx = (m.name + ' ' + m.ty.map(function (t) { return TY[t]; }).join(' ') + ' ' + m.mv.map(function (i) { return MOVES[i].n; }).join(' ')).toLowerCase(); ok = num >= 0 ? m.dex === num : m.sx.indexOf(q) >= 0; }
+    if (ok && q) { if (!m.sx) m.sx = (m.name + ' ' + m.ty.map(function (t) { return TY[t]; }).join(' ') + ' ' + m.mv.map(function (i) { return MOVES[i].n; }).join(' ') + ' ' + m.ultMv.n).toLowerCase(); ok = num >= 0 ? m.dex === num : m.sx.indexOf(q) >= 0; }
     cards[m.dex].classList.toggle('hid', !ok); if (ok) n++;
   });
-  $('count').textContent = n ? n + ' of ' + MONS.length + ' Pokémon' + (q ? ' (name, type or move)' : '') : 'No matches. Try a name, a type like fire, or a move like surf.';
+  $('count').textContent = n ? (n === MONS.length ? 'All ' + n + ' Pokémon' : n + ' of ' + MONS.length + ' Pokémon') : 'No matches. Try a name, a type like fire, or a move like surf.';
+}
+// sheets slide up from the bottom, close on a tap outside, a swipe down, or their Close button
+function openSheet(id) { const s = $(id); s.classList.remove('hid'); void s.offsetWidth; s.classList.add('open'); }
+function closeSheet(id) { const s = $(id); if (s.classList.contains('hid')) return; s.classList.remove('open'); const box = s.firstElementChild; box.style.transform = ''; setTimeout(function () { if (!s.classList.contains('open')) s.classList.add('hid'); }, 220); }
+function bindSheet(id) {
+  const s = $(id), box = s.firstElementChild; let y0 = null, dy = 0, t0 = 0, pid = null;
+  s.addEventListener('click', function (e) { if (e.target === s) closeSheet(id); });
+  box.addEventListener('pointerdown', function (e) { if (box.scrollTop > 0 || e.target.closest('button,a,input')) return; y0 = e.clientY; dy = 0; t0 = performance.now(); pid = e.pointerId; });
+  box.addEventListener('pointermove', function (e) { if (y0 === null || e.pointerId !== pid) return; dy = Math.max(0, e.clientY - y0); if (dy > 6) { box.style.transition = 'none'; box.style.transform = 'translateY(' + dy + 'px)'; } });
+  const end = function (e) { if (y0 === null || e.pointerId !== pid) return; const v = dy / Math.max(1, performance.now() - t0); y0 = null; box.style.transition = ''; if (dy > 110 || (dy > 30 && v > 0.5)) closeSheet(id); else box.style.transform = ''; };
+  box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
 }
 function buildMenu() {
-  const ch = $('chips'), all = el('button', 'chip on', 'All'); all.type = 'button'; ch.appendChild(all);
+  const ch = $('chips'), all = el('button', 'chip on', 'All types'); all.type = 'button'; ch.appendChild(all);
   const setT = function (t, b) { fType = t; ch.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('on'); }); b.classList.add('on'); filter(); };
   all.onclick = function () { setT(-1, all); };
-  TY.forEach(function (t, i) { const b = el('button', 'chip', t); b.type = 'button'; b.style.setProperty('--c', TCOL[i]); b.onclick = function () { setT(i, b); }; ch.appendChild(b); });
+  TY.forEach(function (t, i) { const b = el('button', 'chip', t); b.type = 'button'; b.style.setProperty('--c', TCOL[i]); b.onclick = function () { setT(fType === i ? -1 : i, fType === i ? all : b); }; ch.appendChild(b); });
   const gs = $('gens'), ga = el('button', 'chip on', 'All gens'); ga.type = 'button'; gs.appendChild(ga);
   const setG = function (g, b) { fGen = g; gs.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('on'); }); b.classList.add('on'); filter(); };
   ga.onclick = function () { setG(-1, ga); };
-  GENS.forEach(function (_, i) { const b = el('button', 'chip', 'Gen ' + (i + 1)); b.type = 'button'; b.onclick = function () { setG(i, b); }; gs.appendChild(b); });
+  GENS.forEach(function (_, i) { const b = el('button', 'chip', 'Gen ' + (i + 1)); b.type = 'button'; b.onclick = function () { setG(fGen === i ? -1 : i, fGen === i ? ga : b); }; gs.appendChild(b); });
   const grid = $('grid'), frag = document.createDocumentFragment();
-  MONS.forEach(function (m) { const b = el('button', 'card'); b.type = 'button'; b.style.setProperty('--c', TCOL[m.ty[0]]); b.appendChild(el('em', '', '#' + m.dex)); b.appendChild(pimg(m.dex)); b.appendChild(el('span', '', m.name)); b.onclick = function () { openDetail(m); }; cards[m.dex] = b; frag.appendChild(b); });
+  MONS.forEach(function (m) { const b = el('div', 'card'); b.setAttribute('role', 'button'); b.tabIndex = 0; b.dataset.dex = m.dex; b.style.setProperty('--c', TCOL[m.ty[0]]); b.appendChild(el('em', '', '#' + m.dex)); b.appendChild(pimg(m.dex)); b.appendChild(el('span', '', m.name)); b.appendChild(typeDots(m)); const a = el('b', 'add', '+'); a.setAttribute('role', 'button'); a.setAttribute('aria-label', 'Add or remove ' + m.name); b.appendChild(a); cards[m.dex] = b; frag.appendChild(b); });
   grid.appendChild(frag);
-  $('q').addEventListener('input', filter);
-  $('rand').onclick = function () { const t = []; while (t.length < 3) { const m = MONS[Math.floor(Math.random() * MONS.length)]; if (t.indexOf(m.dex) < 0 && m.mv.length >= 3) t.push(m.dex); } st.teams[st.cur] = t; save(); drawTeam(); };
+  grid.addEventListener('click', function (e) { const c = e.target.closest('.card'); if (!c) return; const dex = +c.dataset.dex; if (e.target.classList.contains('add')) { if (toggleMon(dex)) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } else openDetail(BYDEX[dex]); });
+  grid.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest('.card'); if (c) { e.preventDefault(); openDetail(BYDEX[+c.dataset.dex]); } });
+  $('q').addEventListener('input', filter); $('qx').onclick = function () { $('q').value = ''; filter(); $('q').focus(); };
+  $('rand').onclick = function () { const t = []; while (t.length < 3) { const m = MONS[Math.floor(Math.random() * MONS.length)]; if (t.indexOf(m.dex) < 0 && m.mv.length >= 3) t.push(m.dex); } st.teams[st.cur] = t; t.forEach(function (d) { scGet(d, true); }); save(); drawTeam(); };
   $('go').onclick = function () { startBattle(); };
-  $('credb').onclick = function () { $('credits').classList.remove('hid'); }; $('credx').onclick = function () { $('credits').classList.add('hid'); };
-  $('howb').onclick = function () { $('how').classList.remove('hid'); }; $('howx').onclick = function () { $('how').classList.add('hid'); };
-  $('detail').addEventListener('click', function (e) { if (e.target === $('detail')) $('detail').classList.add('hid'); });
-  drawTeam(); drawOpts(); filter();
+  $('gear').onclick = function () { openSheet('settings'); }; $('setx').onclick = function () { closeSheet('settings'); };
+  $('credb').onclick = function () { closeSheet('settings'); openSheet('credits'); }; $('credx').onclick = function () { closeSheet('credits'); };
+  $('howb').onclick = function () { closeSheet('settings'); openSheet('how'); }; $('howx').onclick = function () { closeSheet('how'); };
+  ['detail', 'settings', 'credits', 'how'].forEach(bindSheet);
+  team().forEach(function (d) { scGet(d, true); });
+  drawTeam(); drawOpts(); filter(); requestAnimationFrame(menuLoop);
+}
+// the chosen team stands in the dock as live sprites
+function menuLoop(now) {
+  requestAnimationFrame(menuLoop); if (S || $('menu').classList.contains('hid')) return;
+  for (let i = 0; i < slotCv.length; i++) { const s = slotCv[i], set = scGet(s.dex, true); if (!set) continue; const g = s.cv.getContext('2d'); g.clearRect(0, 0, 144, 144); g.imageSmoothingEnabled = false; if (!s.on) { s.on = true; s.cv.classList.add('on'); s.img.classList.add('off'); }
+    scDraw(g, set, 'Idle', now / 16.7, 0, 72, 118, Math.min(4, 92 / set.h), null); }
 }
 function openDetail(m) {
-  const box = $('dbox'); box.textContent = ''; const top = el('div', 'dtop'), im = pimg(m.dex), meta = el('div'); im.loading = 'eager';
-  meta.appendChild(el('h2', '', m.name + '  #' + m.dex)); m.ty.forEach(function (t) { const g = el('span', 'tag', TY[t]); g.style.setProperty('--c', TCOL[t]); meta.appendChild(g); });
+  const box = $('dbox'); box.textContent = ''; box.appendChild(el('div', 'grab')); box.scrollTop = 0;
+  const top = el('div', 'dtop'), im = pimg(m.dex), meta = el('div'); im.loading = 'eager'; im.width = im.height = 80;
+  meta.appendChild(el('h2', '', m.name)); meta.appendChild(el('span', 'num', '#' + ('000' + m.dex).slice(-4))); const tg = el('div'); m.ty.forEach(function (t) { const g = el('span', 'tag', TY[t]); g.style.setProperty('--c', TCOL[t]); tg.appendChild(g); }); meta.appendChild(tg);
   top.appendChild(im); top.appendChild(meta); box.appendChild(top);
-  ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'].forEach(function (n, i) { const r = el('div', 'stat'), bar = el('i'), u = el('u'); u.style.width = Math.min(100, m.st[i] / 1.8) + '%'; bar.appendChild(u); r.appendChild(el('span', '', n)); r.appendChild(bar); r.appendChild(el('b', '', String(m.st[i]))); box.appendChild(r); });
-  const ml = el('div', 'mvl'); m.mv.forEach(function (id) { const mv = MOVES[id], d = el('div'); d.style.setProperty('--c', TCOL[mv.t]); d.appendChild(el('b', '', mv.n)); d.appendChild(el('span', '', TY[mv.t] + ' · ' + KLABEL[mv.k] + (mv.p ? ' · ' + mv.p : '') + (mv.hm ? ' · homing' : ''))); ml.appendChild(d); }); box.appendChild(ml);
-  { const u = m.ultMv, d = el('div', 'mvl'), c2 = el('div'); c2.style.setProperty('--c', '#ffd23f'); c2.style.gridColumn = '1 / 3'; c2.appendChild(el('b', '', 'Ultimate: ' + u.n)); c2.appendChild(el('span', '', TY[u.t] + ' · ' + KLABEL[u.k] + ' · charges as you fight')); d.appendChild(c2); box.appendChild(d); }
+  const ml = el('div', 'mvl'); m.mv.forEach(function (id) { const mv = MOVES[id], d = el('div'); d.style.setProperty('--c', TCOL[mv.t]); d.appendChild(el('b', '', mv.n)); d.appendChild(el('span', '', TY[mv.t] + ' · ' + KLABEL[mv.k] + (mv.p ? ' · ' + mv.p : '') + (mv.hm ? ' · homing' : '') + ' · ' + (Math.round(mv.q.cd / 6) / 10) + 's')); ml.appendChild(d); });
+  { const u = m.ultMv, c2 = el('div', 'ultl'); c2.appendChild(el('b', '', '★ ' + u.n)); c2.appendChild(el('span', '', 'Ultimate · ' + TY[u.t] + ' · ' + KLABEL[u.k])); ml.appendChild(c2); } box.appendChild(ml);
+  const sts = el('div', 'stats2'); ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'].forEach(function (n, i) { const r = el('div', 'stat'), bar = el('i'), u = el('u'); u.style.width = Math.min(100, m.st[i] / 1.8) + '%'; bar.appendChild(u); r.appendChild(el('span', '', n)); r.appendChild(bar); r.appendChild(el('b', '', String(m.st[i]))); sts.appendChild(r); }); box.appendChild(sts);
   const cr = el('p', '', 'Sprites: loading artist credits…'); box.appendChild(cr);
   scCredit(m.dex).then(function (by) { cr.textContent = by.length ? 'Sprites by ' + by.join(', ') + ' via PMD Sprite Collab.' : 'Sprites via PMD Sprite Collab (artist list needs a connection).'; });
   scGet(m.dex, true);
-  const row = el('div', 'row'), T = team(), at = T.indexOf(m.dex), a = el('button', 'pill on', at >= 0 ? 'REMOVE FROM TEAM' : T.length >= 3 ? 'TEAM IS FULL' : 'ADD TO TEAM'), c = el('button', 'pill', 'CLOSE'); a.type = c.type = 'button';
-  a.onclick = function () { if (at >= 0) T.splice(at, 1); else if (T.length < 3) T.push(m.dex); else return; save(); drawTeam(); $('detail').classList.add('hid'); };
-  c.onclick = function () { $('detail').classList.add('hid'); }; row.appendChild(a); row.appendChild(c); box.appendChild(row);
-  $('detail').classList.remove('hid');
+  const T = team(), at = T.indexOf(m.dex), acts = el('div', 'acts');
+  if (at >= 0) { const a = el('button', 'btn danger', 'Remove from team'); a.type = 'button'; a.onclick = function () { toggleMon(m.dex); closeSheet('detail'); }; acts.appendChild(a); }
+  else if (T.length < 3) { const a = el('button', 'btn primary', 'Add to team'); a.type = 'button'; a.onclick = function () { toggleMon(m.dex); closeSheet('detail'); }; acts.appendChild(a); }
+  else { acts.appendChild(el('p', '', 'Your team is full. Replace:')); const row = el('div', 'reprow'); T.forEach(function (d, i) { const a = el('button', 'btn'); a.type = 'button'; a.appendChild(pimg(d)); a.appendChild(el('span', '', BYDEX[d].name)); a.onclick = function () { T[i] = m.dex; st.recent = [m.dex].concat(st.recent.filter(function (q) { return q !== m.dex; })).slice(0, 10); save(); drawTeam(); closeSheet('detail'); }; row.appendChild(a); }); acts.appendChild(row); }
+  box.appendChild(acts); openSheet('detail');
 }
 function pickFoes(mine) {
   let avg = 0; mine.forEach(function (d) { avg += BYDEX[d].bst; }); avg = avg / mine.length + (st.diff === 'hard' ? 30 : st.diff === 'easy' ? -40 : 0);
@@ -995,7 +1121,7 @@ function drainEvents() {
   S.ev.length = 0;
 }
 function startBattle(rematch) {
-  const mine = team().slice(); if (!mine.length) return; audio();
+  const mine = team().slice(); audio();
   while (mine.length < 3) { const m = MONS[Math.floor(Math.random() * MONS.length)]; if (mine.indexOf(m.dex) < 0 && m.mv.length >= 3) mine.push(m.dex); } // empty slots are filled for you
   if (!rematch || !foes.length) foes = pickFoes(mine);
   seed = (Date.now() & 0x7fffffff) | 1;
