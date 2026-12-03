@@ -327,7 +327,7 @@ function scCredit(dex) {
 
 // ===== RULES =====
 const AW = 1040, AH = 720, PR = 15, ULT_MAX = 100, KD = /*KD*/0.17;
-const T_GROUND = 4, T_ROCK = 5, T_FIGHT = 1, T_STEEL = 8, T_FIRE = 9, T_WATER = 10, T_ELEC = 12, T_ICE = 14, T_POISON = 3, T_GHOST = 7;
+const T_GROUND = 4, T_ROCK = 5, T_FIGHT = 1, T_STEEL = 8, T_FIRE = 9, T_WATER = 10, T_GRASS = 11, T_ELEC = 12, T_PSY = 13, T_ICE = 14, T_DRAGON = 15, T_DARK = 16, T_FAIRY = 17, T_POISON = 3, T_GHOST = 7;
 const KLABEL = { melee: 'strike', flurry: 'combo', dash: 'charge', shot: 'shot', multi: 'volley', beam: 'beam', cone: 'spray', nova: 'blast', air: 'fly', leap: 'leap', burrow: 'burrow', rain: 'barrage', erupt: 'eruption', hex: 'status', heal: 'heal', guard: 'protect', haste: 'speed up', power: 'power up' };
 function mp(m) { // how a real move plays in the arena; cooldowns sit in fixed brackets (60 ticks = 1 s)
   const p = m.p;
@@ -442,11 +442,11 @@ function hurt(S, ti, mv, frac, kx, ky, cls, src) {
   if (cls === 'b') { hs = 0; tr = 0.03; kb = 4; } else if (cls === 'm' || mv.basic) { hs = 2; tr = 0.06; kb = 8; } else if (mv.ult) { hs = 12; tr = 0.7; kb = 96; }
   else if (mv.p <= 50) { hs = 3; tr = 0.1; kb = 12; } else if (mv.p <= 85) { hs = 5; tr = 0.2; kb = 28; } else if (mv.p <= 110) { hs = 7; tr = 0.35; kb = 48; } else { hs = 9; tr = 0.5; kb = 72; }
   if (e > 1 && !mv.basic && cls !== 'b') { hs += 2; tr += 0.1; } if (cls === 'p') hs = Math.max(0, hs - 2); if (t === T_ELEC && hs > 0) hs += 2;
-  S.hitstop = Math.max(S.hitstop, hs); ev(S, { t: 'shake', v: tr }); ev(S, { t: 'snd', n: cls === 'b' ? 'tick' : hs >= 7 ? 'heavy' : 'hit', ty: t });
+  S.hitstop = Math.max(S.hitstop, hs); ev(S, { t: 'shake', v: tr }); ev(S, { t: 'snd', n: cls === 'b' ? 'tick' : hs >= 7 ? 'heavy' : 'hit', ty: t, mn: mv.n });
   const kl = Math.hypot(kx || 0, ky || 0); if (kl > 0.01) { P.kx += kx / kl * kb / 4.5; P.ky += ky / kl * kb / 4.5; }
   const gain = Math.max(cls === 'b' ? 0.3 : 1, 0.3 * v / F.mhp * 100); AF.ult = Math.min(ULT_MAX, AF.ult + gain); if (!mv.ult) F.ult = Math.min(ULT_MAX, F.ult + gain);
   if (mv.drain && AF.hp > 0) AF.hp = Math.min(AF.mhp, AF.hp + Math.round(v * 0.5));
-  S.fx.push({ k: 'hit', x: P.x, y: P.y - 20 - zOf(P), c: TCOL[t], life: 14, max: 14 }); ev(S, { t: 'burst', ty: t, x: P.x, y: P.y - 18 - zOf(P), n: cls === 'b' ? 2 : hs >= 7 ? 16 : 9 });
+  S.fx.push({ k: 'hit', x: P.x, y: P.y - 20 - zOf(P), c: TCOL[t], life: 14, max: 14 }); ev(S, { t: 'burst', ty: t, x: P.x, y: P.y - 18 - zOf(P), n: cls === 'b' ? 2 : hs >= 7 ? 16 : 9, mn: mv.n });
   if ((cls === 'b' || cls === 'm') && P.accFx && P.accFx.life > 8) { P.accV += v; P.accFx.s = String(P.accV); P.accFx.life = P.accFx.max; } // beam ticks and combo hits add up in one number
   else { fxText(S, P.x + (rnd() - 0.5) * 20, P.y - 46, String(v), e > 1 ? '#ffd23f' : e < 1 ? '#aab4d0' : '#ffffff', e > 1); if (cls === 'b' || cls === 'm') { P.accFx = S.fx[S.fx.length - 1]; P.accV = v; } else P.accFx = null; }
   if (cls !== 'b' && cls !== 'm' && !mv.basic) { if (e > 1) fxText(S, P.x, P.y - 70, 'SUPER EFFECTIVE!', '#ffd23f'); else if (e < 1) fxText(S, P.x, P.y - 70, 'RESISTED', '#aab4d0'); }
@@ -459,8 +459,8 @@ function knockOut(S, ti) { const P = S.pl[ti]; act(S.pl[1 - ti]).kos = (act(S.pl
 // A burst centred on a point: novas, landings, eruptions and ultimates. It marks the ground and can crack rocks.
 function blast(S, pi, x, y, r, mv, col, frac, src) {
   const E = S.pl[1 - pi], t = mv.t === undefined ? act(S.pl[pi]).m.ty[0] : mv.t, d = Math.hypot(E.x - x, E.y - y);
-  ev(S, { t: 'nova', ty: t, x: x, y: y, r: r, ult: !!mv.ult });
-  ev(S, { t: 'scar', k: scarKind(t), x: x, y: y, r: r * 0.62 }); ev(S, { t: 'debris', x: x, y: y, n: 8 }); ev(S, { t: 'snd', n: 'boom', ty: t }); ev(S, { t: 'shake', v: mv.ult ? 0.5 : 0.18 });
+  ev(S, { t: 'nova', ty: t, x: x, y: y, r: r, ult: !!mv.ult, mn: mv.n });
+  ev(S, { t: 'scar', k: scarKind(t), x: x, y: y, r: r * 0.62 }); ev(S, { t: 'debris', x: x, y: y, n: 8 }); ev(S, { t: 'snd', n: 'boom', ty: t, mn: mv.n }); ev(S, { t: 'shake', v: mv.ult ? 0.5 : 0.18 });
   if (alive(E) && d < r + PR) hurt(S, 1 - pi, mv, frac || 1, d > 1 ? E.x - x : 1, d > 1 ? E.y - y : 0, undefined, src);
   for (let i = S.ob.length - 1; i >= 0; i--) if (Math.hypot(S.ob[i].x - x, S.ob[i].y - y) < r + S.ob[i].r * 0.5) hitRock(S, i, t === T_GROUND || t === T_ROCK || t === T_FIGHT || t === T_STEEL || mv.ult ? 2 : 1);
   elemental(S, t, x, y, Math.min(70, r * 0.55));
@@ -472,18 +472,18 @@ function fire(S, pi, mi, ax, ay, isUlt) {
   P.fx = ax; P.fy = ay; P.sn++; P.sk = mv.k; P.rec = mv.k === 'nova' || mv.k === 'cone' ? 14 : mv.k === 'melee' || mv.k === 'shot' ? 8 : 0;
   const d = Math.hypot(E.x - P.x, E.y - P.y);
   if (mv.k === 'melee') {
-    S.fx.push({ k: 'slash', x: P.x, y: P.y - 14, a: Math.atan2(ay, ax), r: q.range, c: col, life: 10, max: 10 }); ev(S, { t: 'snd', n: 'swing', ty: mv.t });
+    S.fx.push({ k: 'slash', x: P.x, y: P.y - 14, a: Math.atan2(ay, ax), r: q.range, c: col, life: 10, max: 10 }); ev(S, { t: 'snd', n: 'swing', ty: mv.t, mn: mv.n });
     const ex = (E.x - P.x) / (d || 1), ey = (E.y - P.y) / (d || 1);
     if (mv.hm && alive(E) && !untarget(E) && d < q.range + 44 && d > PR * 2) { moveP(S, P, ex * Math.min(40, d - PR * 2), ey * Math.min(40, d - PR * 2)); P.fx = ex; P.fy = ey; }
     if (alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < q.range + PR && (mv.hm || d < PR * 2 || ex * ax + ey * ay > 0.3)) { if (hurt(S, 1 - pi, mv, 1, ax, ay) && mv.p >= 80) ev(S, { t: 'scar', k: 'crack', x: E.x, y: E.y, r: 26 }); }
   } else if (mv.k === 'flurry') { if (mv.ult && alive(E) && !untarget(E) && d > q.range && d < 240) { ev(S, { t: 'turn', ty: mv.t, x: P.x, y: P.y }); moveP(S, P, (E.x - P.x) / d * (d - PR * 2 - 6), (E.y - P.y) / d * (d - PR * 2 - 6)); } P.flurry = { n: q.hits, t: 1, mi: mi }; }
-  else if (mv.k === 'dash') { P.dash = { t: q.t, dx: ax, dy: ay, mi: mi, hit: false, pass: 0 }; ev(S, { t: 'snd', n: 'dash', ty: mv.t }); }
+  else if (mv.k === 'dash') { P.dash = { t: q.t, dx: ax, dy: ay, mi: mi, hit: false, pass: 0 }; ev(S, { t: 'snd', n: 'dash', ty: mv.t, mn: mv.n }); }
   else if (mv.k === 'shot' || mv.k === 'multi' || mv.k === 'hex') {
-    const n = q.count || 1, base = Math.atan2(ay, ax); ev(S, { t: 'snd', n: 'shot', ty: mv.t });
+    const n = q.count || 1, base = Math.atan2(ay, ax); ev(S, { t: 'snd', n: 'shot', ty: mv.t, mn: mv.n });
     for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.2; S.proj.push({ x: P.x + Math.cos(a) * 18, y: P.y - 12 + Math.sin(a) * 18, vx: Math.cos(a) * q.spd, vy: Math.sin(a) * q.spd, r: q.r, own: pi, mv: mv, frac: 1 / n, life: q.life, c: mv.k === 'hex' ? STAT[mv.ail].c : col, hex: mv.k === 'hex', multi: n > 1, src: F, boom: mv.ult ? 96 : 0, hm: !!mv.hm && !mv.ult }); if (mv.hm && !mv.ult) S.proj[S.proj.length - 1].life = Math.round(q.life * 1.5); }
-  } else if (mv.k === 'beam') { P.beam = { t: q.dur, ax: ax, ay: ay, mi: mi }; ev(S, { t: 'snd', n: 'beam', ty: mv.t }); }
+  } else if (mv.k === 'beam') { P.beam = { t: q.dur, ax: ax, ay: ay, mi: mi }; ev(S, { t: 'snd', n: 'beam', ty: mv.t, mn: mv.n }); }
   else if (mv.k === 'cone') {
-    ev(S, { t: 'spray', ty: mv.t, x: P.x, y: P.y, a: Math.atan2(ay, ax), r: q.range, h: q.half }); ev(S, { t: 'snd', n: 'boom', ty: mv.t });
+    ev(S, { t: 'spray', ty: mv.t, x: P.x, y: P.y, a: Math.atan2(ay, ax), r: q.range, h: q.half, mn: mv.n }); ev(S, { t: 'snd', n: 'boom', ty: mv.t, mn: mv.n });
     let da = Math.atan2(E.y - P.y, E.x - P.x) - Math.atan2(ay, ax); while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832;
     if (alive(E) && d < q.range + PR && Math.abs(da) < q.half + (mv.hm ? 0.5 : 0.15)) hurt(S, 1 - pi, mv, mv.ult ? 0.7 : 1, ax, ay);
     if (mv.ult) for (let i = -1; i <= 1; i++) { const a2 = Math.atan2(ay, ax) + i * q.half * 0.7, dl = 12 + Math.abs(i) * 6; S.tele.push({ x: clamp(P.x + Math.cos(a2) * q.range * 0.8, 40, AW - 40), y: clamp(P.y + Math.sin(a2) * q.range * 0.8, 40, AH - 40), r: 72, t: dl, t0: dl, own: pi, mv: mv, frac: 0.2, src: F }); }
@@ -494,8 +494,8 @@ function fire(S, pi, mi, ax, ay, isUlt) {
     for (let i = 0; i < q.n; i++) { const a = rnd() * 6.2832, o = i === 0 ? 0 : 40 + rnd() * 110, dl = 26 + i * 10; S.tele.push({ x: clamp(E.x + Math.cos(a) * o, 50, AW - 50), y: clamp(E.y + Math.sin(a) * o * 0.8, 50, AH - 50), r: q.r, t: dl, t0: dl, own: pi, mv: mv, frac: q.frac, src: F, sky: 1 }); }
   } else if (mv.k === 'erupt') { // bursts race along the ground toward the foe
     for (let i = 0; i < q.n; i++) { const dl = 8 + i * 5; S.tele.push({ x: clamp(P.x + ax * (62 + i * 62), 40, AW - 40), y: clamp(P.y + ay * (62 + i * 62), 40, AH - 40), r: q.r, t: dl, t0: dl, own: pi, mv: mv, frac: q.frac, src: F }); }
-  } else if (mv.k === 'air' || mv.k === 'burrow') { P.air = { k: mv.k, t: 0, mi: mi, q: q }; ev(S, { t: 'snd', n: mv.k === 'air' ? 'dash' : 'dig' }); if (mv.k === 'burrow') ev(S, { t: 'scar', k: mv.t === T_GHOST ? 'burn2' : mv.t === T_WATER ? 'puddle' : 'hole', x: P.x, y: P.y, r: 22 }); }
-  else if (mv.k === 'leap') { const dd = Math.min(Math.max(d, 40), q.reach); P.air = { k: 'leap', t: 0, mi: mi, q: q, sx: P.x, sy: P.y, tx: clamp(P.x + ax * dd, 50, AW - 50), ty: clamp(P.y + ay * dd, 50, AH - 50) }; ev(S, { t: 'snd', n: 'dash', ty: mv.t }); }
+  } else if (mv.k === 'air' || mv.k === 'burrow') { P.air = { k: mv.k, t: 0, mi: mi, q: q }; ev(S, { t: 'snd', n: mv.k === 'air' ? 'dash' : 'dig', ty: mv.t, mn: mv.n }); if (mv.k === 'burrow') ev(S, { t: 'scar', k: mv.t === T_GHOST ? 'burn2' : mv.t === T_WATER ? 'puddle' : 'hole', x: P.x, y: P.y, r: 22 }); }
+  else if (mv.k === 'leap') { const dd = Math.min(Math.max(d, 40), q.reach); P.air = { k: 'leap', t: 0, mi: mi, q: q, sx: P.x, sy: P.y, tx: clamp(P.x + ax * dd, 50, AW - 50), ty: clamp(P.y + ay * dd, 50, AH - 50) }; ev(S, { t: 'snd', n: 'dash', ty: mv.t, mn: mv.n }); }
   else if (mv.k === 'heal') { const v = Math.round(F.mhp * [0.25, 0.15, 0.08][Math.min(2, F.heals)] * (F.st && F.st.k === 4 ? 0.5 : 1)); F.heals++; F.hp = Math.min(F.mhp, F.hp + v); fxText(S, P.x, P.y - 50, '+' + v, '#6ae08a', true); S.fx.push({ k: 'ring', x: P.x, y: P.y, r: 44, c: '#6ae08a', life: 20, max: 20 }); ev(S, { t: 'snd', n: 'pick' }); }
   else if (mv.k === 'guard') { P.guard = q.t; fxText(S, P.x, P.y - 50, 'PROTECT', '#bfe6fa'); ev(S, { t: 'snd', n: 'block' }); }
   else if (mv.k === 'haste') { P.haste = q.t; fxText(S, P.x, P.y - 50, 'SPEED UP', '#8fd0ff'); ev(S, { t: 'snd', n: 'pick' }); }
@@ -565,7 +565,7 @@ function stepSide(S, pi, inp) {
   if (P.flurry) {
     const mv = MV(M, P.flurry.mi), q = mv.q, Fl = P.flurry;
     if (--Fl.t <= 0) { const dd = Math.hypot(E.x - P.x, E.y - P.y); if (dd > PR * 2) moveP(S, P, ax * Math.min(14, dd - PR * 2), ay * Math.min(14, dd - PR * 2)); P.fx = ax; P.fy = ay; P.sn++; P.sk = 'melee';
-      S.fx.push({ k: 'slash', x: P.x, y: P.y - 14, a: Math.atan2(ay, ax) + (Fl.n % 2 ? 0.5 : -0.5), r: q.range, c: TCOL[mv.t], life: 8, max: 8 }); ev(S, { t: 'snd', n: 'swing' });
+      S.fx.push({ k: 'slash', x: P.x, y: P.y - 14, a: Math.atan2(ay, ax) + (Fl.n % 2 ? 0.5 : -0.5), r: q.range, c: TCOL[mv.t], life: 8, max: 8 }); ev(S, { t: 'snd', n: 'swing', ty: mv.t, mn: mv.n });
       if (alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < q.range + PR) hurt(S, 1 - pi, mv, 1 / q.hits, ax, ay, Fl.n > 1 ? 'm' : undefined);
       Fl.t = q.gap; if (--Fl.n <= 0) { P.flurry = null; P.rec = 10; if (mv.ult) { ev(S, { t: 'nova', ty: mv.t, x: E.x, y: E.y, r: 90, ult: true }); ev(S, { t: 'scar', k: scarKind(mv.t), x: E.x, y: E.y, r: 44 }); S.tele.push({ x: E.x, y: E.y, r: 84, t: 14, t0: 14, own: pi, mv: mv, frac: 0.2, src: act(P) }); } } }
     P.moving = true; return;
@@ -615,7 +615,7 @@ function step(S, inputs) {
     if (!dead && alive(E) && !untarget(E) && Math.hypot(E.x - p.x, E.y - 12 - p.y) < p.r + PR) {
       if (p.boom) { } else if (p.hex) { if (E.inv === 0 && E.guard === 0) applyStatus(S, E, act(E), p.mv.ail); } else hurt(S, 1 - p.own, p.mv, p.frac, p.vx, p.vy, p.multi ? 'm' : 'p', p.src); dead = struck = true; }
     if (dead && p.boom) { blast(S, p.own, p.x, p.y + 12, p.boom, p.mv, p.c); S.proj.splice(i, 1); for (let k = 0; k < 6; k++) { const a = k * 1.047 + 0.52; S.proj.push({ x: clamp(p.x + Math.cos(a) * 44, 34, AW - 34), y: clamp(p.y + Math.sin(a) * 44, 34, AH - 34), vx: Math.cos(a) * 6.5, vy: Math.sin(a) * 6.5, r: 8, own: p.own, mv: p.mv, frac: 0.07, life: 20, c: p.c, src: p.src, boom: 0, multi: true }); } continue; } // an ultimate shot bursts where it lands
-    if (dead) { if (p.hex) S.fx.push({ k: 'ring', x: p.x, y: p.y, r: p.r * 2.4, c: p.c, life: 10, max: 10 }); else ev(S, { t: 'impact', ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: !p.small && !p.multi, pw: p.mv.p || 0, hit: struck }); if (!p.small && !p.hex) { if (rock >= 0) hitRock(S, rock, 0.34); else if (!struck || p.mv.p >= 80) ev(S, { t: 'scar', k: scarKind(p.mv.t), x: p.x, y: p.y + 12, r: 13 + p.r }); } S.proj.splice(i, 1); }
+    if (dead) { if (p.hex) S.fx.push({ k: 'ring', x: p.x, y: p.y, r: p.r * 2.4, c: p.c, life: 10, max: 10 }); else ev(S, { t: 'impact', ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: !p.small && !p.multi, pw: p.mv.p || 0, hit: struck, mn: p.mv.n }); if (!p.small && !p.hex) { if (rock >= 0) hitRock(S, rock, 0.34); else if (!struck || p.mv.p >= 80) ev(S, { t: 'scar', k: scarKind(p.mv.t), x: p.x, y: p.y + 12, r: 13 + p.r }); } S.proj.splice(i, 1); }
   }
   for (let i = S.tele.length - 1; i >= 0; i--) { const q = S.tele[i]; if (--q.t <= 0) { S.tele.splice(i, 1); blast(S, q.own, q.x, q.y, q.r, q.mv, TCOL[q.mv.t], q.frac, q.src); } }
   // ground patches left by fire, water and ice moves
@@ -870,6 +870,112 @@ function sfx(n, ty) {
     else if (n === 'charge') tone(200, 700, 0.6, 'triangle', 0.1); else if (n === 'swap') tone(420, 840, 0.1, 'sine', 0.1); else if (n === 'block') tone(950, 700, 0.06, 'square', 0.07); else if (n === 'status') tone(330, 190, 0.22, 'triangle', 0.12);
   } catch (e) { }
 }
+// ----- per-move recipe overrides: signature flavour layered on top of the type-default tsfx() and the default fx -----
+// MSFX[name](n) runs extra Web Audio voices after sfx(n, ty) for a named move; it inherits the same AC/noiseBuf/sfxN budget.
+// MVFX[name](kind, e) runs extra canvas particles/vfx after the default for 'nova' | 'impact' | 'spray' | 'burst'.
+// A recipe is a few voices or emits that give the move a voice or a silhouette; defaults still play so a missing recipe never mutes a move.
+const MSFX = {
+  // Electric: bright crackle at the top, low rumble below on the big ones
+  'Thunderbolt': function () { zap(0.26, 0.11, 200, 3000); nz(0.08, 0.09, 'highpass', 5000, 7000, 1); },
+  'Thunder': function (n) { nz(0.52, 0.18, 'lowpass', 160, 60, 0.6); zap(0.42, 0.14, 90, 2200); if (n !== 'tick') tn(55, 28, 0.44, 'sine', 0.22); },
+  'Volt Tackle': function () { zap(0.34, 0.15, 220, 2600); nz(0.3, 0.13, 'bandpass', 700, 2400, 1); },
+  // Fire: whoosh + sustained burn
+  'Flamethrower': function () { nz(0.6, 0.18, 'lowpass', 400, 2600, 0.8); tn(140, 80, 0.5, 'sawtooth', 0.12); },
+  'Fire Blast': function (n) { nz(0.46, 0.22, 'lowpass', 520, 3200, 0.7); tn(110, 40, 0.5, 'sine', 0.22); if (n === 'boom' || n === 'heavy') for (let i = 0; i < 4; i++) nz(0.06, 0.1, 'bandpass', 1200 + i * 400, 900, 2, 0.04 + i * 0.03); },
+  'Overheat': function () { nz(0.72, 0.22, 'lowpass', 300, 2000, 0.8); tn(90, 36, 0.6, 'sawtooth', 0.2); },
+  'Blast Burn': function () { nz(0.6, 0.24, 'lowpass', 500, 3000, 0.7); tn(80, 32, 0.6, 'sawtooth', 0.26); zap(0.3, 0.1, 600, 2400); },
+  // Water: pressurized stream
+  'Hydro Pump': function () { nz(0.55, 0.22, 'bandpass', 2600, 800, 1.6); tn(520, 180, 0.3, 'sine', 0.18); tn(360, 90, 0.44, 'sine', 0.12, 0.08); },
+  'Surf': function () { nz(0.72, 0.2, 'lowpass', 1200, 500, 0.8); tn(260, 110, 0.5, 'sine', 0.14); },
+  'Waterfall': function () { nz(0.5, 0.18, 'lowpass', 1800, 400, 0.7); tn(300, 120, 0.3, 'sine', 0.12); },
+  // Ice: chimes + crystal shatter
+  'Ice Beam': function () { for (let i = 0; i < 5; i++) tn(2400 + i * 180, 1800 + i * 160, 0.14, 'sine', 0.08, i * 0.04); nz(0.3, 0.1, 'highpass', 4800, 6400, 1); },
+  'Blizzard': function () { nz(0.8, 0.2, 'bandpass', 1800, 4600, 1.2); for (let i = 0; i < 6; i++) tn(2200 + Math.random() * 1800, 1600 + Math.random() * 1200, 0.11, 'triangle', 0.06, i * 0.07); },
+  'Icicle Crash': function () { for (let i = 0; i < 4; i++) { tn(2600 + i * 140, 2100, 0.1, 'triangle', 0.09, i * 0.06); noise(0.06, 0.1, 5200, i * 0.06); } },
+  // Grass: bright chord + leaf rustle
+  'Solar Beam': function () { tn(180, 1600, 0.6, 'sine', 0.16, 0, 6, 40); tn(260, 2000, 0.55, 'sine', 0.08, 0.03); nz(0.4, 0.1, 'highpass', 4600, 6200, 1); },
+  'Leaf Storm': function () { nz(0.56, 0.14, 'bandpass', 2200, 600, 1); tn(380, 220, 0.3, 'triangle', 0.1); },
+  'Giga Drain': function () { tn(540, 1100, 0.3, 'sine', 0.1, 0, 10, 50); nz(0.24, 0.1, 'bandpass', 1800, 700, 1); },
+  'Frenzy Plant': function () { nz(0.5, 0.18, 'lowpass', 600, 240, 0.8); tn(140, 70, 0.4, 'sawtooth', 0.18); },
+  // Normal: huge roar
+  'Hyper Beam': function () { nz(0.9, 0.26, 'lowpass', 420, 2800, 0.6); tn(80, 40, 0.8, 'sawtooth', 0.24, 0, 5, 18); tn(1200, 2200, 0.6, 'sine', 0.1, 0.08); },
+  'Giga Impact': function () { noise(0.3, 0.3, 700); tn(110, 48, 0.4, 'sine', 0.24); },
+  // Ghost/Dark: hollow wobble
+  'Shadow Ball': function () { tn(420, 140, 0.4, 'sine', 0.16, 0, 11, 28); nz(0.3, 0.1, 'bandpass', 500, 1600, 2); },
+  'Shadow Claw': function () { nz(0.16, 0.14, 'bandpass', 2600, 700, 1.4); tn(640, 180, 0.14, 'triangle', 0.1); },
+  'Dark Pulse': function () { tn(220, 90, 0.44, 'sine', 0.18, 0, 7, 22); tn(230, 94, 0.44, 'sine', 0.16); nz(0.28, 0.1, 'lowpass', 1400, 500, 0.8); },
+  // Ground/Rock: deep rumble + rock knock
+  'Earthquake': function () { nz(0.9, 0.3, 'lowpass', 180, 60, 0.6); tn(60, 24, 0.7, 'sine', 0.28); },
+  'Earth Power': function () { nz(0.6, 0.22, 'lowpass', 220, 80, 0.7); tn(80, 180, 0.4, 'sine', 0.18); },
+  'Stone Edge': function () { for (let i = 0; i < 3; i++) { noise(0.08, 0.14, 1600, i * 0.08); tn(1200 + i * 200, 800, 0.1, 'triangle', 0.1, i * 0.08); } },
+  'Rock Slide': function () { for (let i = 0; i < 4; i++) { noise(0.12, 0.14, 900, i * 0.1); tn(140 + i * 20, 50, 0.16, 'sine', 0.12, i * 0.1); } },
+  'Precipice Blades': function () { nz(0.5, 0.2, 'lowpass', 500, 160, 0.7); for (let i = 0; i < 3; i++) tn(1400 - i * 200, 600, 0.12, 'square', 0.1, i * 0.08); },
+  // Psychic/Fairy: warbly chords
+  'Psychic': function () { for (let i = 0; i < 4; i++) tn(900 + i * 220, 880 + i * 220, 0.3, 'sine', 0.09, i * 0.05, 18, 50); },
+  'Future Sight': function () { for (let i = 0; i < 3; i++) tn(1400 - i * 300, 1200 - i * 240, 0.3, 'sine', 0.1, i * 0.08, 20, 60); },
+  'Moonblast': function () { const n = [1319, 1760, 2093, 2637, 3136]; for (let i = 0; i < 5; i++) tn(n[i], n[i] * 0.995, 0.3, 'sine', 0.07, i * 0.05); nz(0.2, 0.08, 'highpass', 5200, 7000, 1); },
+  'Dazzling Gleam': function () { const n = [1047, 1319, 1568, 2093]; for (let i = 0; i < 4; i++) tn(n[i], n[i] * 1.005, 0.4, 'sine', 0.09, i * 0.03); nz(0.3, 0.08, 'highpass', 4800, 6800, 1); },
+  'Play Rough': function () { for (let i = 0; i < 3; i++) { noise(0.06, 0.12, 2400, i * 0.06); tn(880 + i * 180, 420, 0.1, 'triangle', 0.09, i * 0.06); } },
+  'Aura Sphere': function () { tn(600, 1400, 0.3, 'sine', 0.12, 0, 12, 80); tn(300, 700, 0.3, 'sine', 0.08); },
+  // Dragon: growl
+  'Dragon Pulse': function () { nz(0.44, 0.2, 'bandpass', 500, 1400, 1.4); tn(120, 240, 0.4, 'sawtooth', 0.16, 0, 14, 28); },
+  'Draco Meteor': function () { nz(0.6, 0.24, 'lowpass', 900, 200, 0.8); tn(90, 40, 0.5, 'sawtooth', 0.22); },
+  'Outrage': function () { nz(0.44, 0.18, 'bandpass', 900, 300, 1.2); tn(100, 60, 0.4, 'sawtooth', 0.2, 0, 24, 20); },
+  // Fighting: combo of thuds
+  'Close Combat': function () { for (let i = 0; i < 4; i++) { noise(0.06, 0.12, 2400, i * 0.05); tn(260 - i * 20, 90, 0.08, 'triangle', 0.09, i * 0.05); } },
+  'Focus Blast': function () { tn(200, 90, 0.5, 'sine', 0.2, 0, 8, 30); nz(0.3, 0.14, 'lowpass', 700, 180, 0.7); },
+  // Poison / Steel / Bug
+  'Sludge Bomb': function () { tn(340, 120, 0.3, 'sine', 0.18); for (let i = 0; i < 4; i++) tn(240 + i * 80, 400 + i * 100, 0.06, 'sine', 0.08, 0.05 + i * 0.04); nz(0.22, 0.1, 'bandpass', 900, 300, 1.4); },
+  'Flash Cannon': function () { tn(1200, 2400, 0.3, 'sine', 0.12, 0, 20, 80); nz(0.24, 0.08, 'highpass', 4400, 6200, 1); },
+  'Iron Head': function () { tn(1400, 1200, 0.18, 'square', 0.1); tn(880, 760, 0.3, 'square', 0.08, 0.02); noise(0.08, 0.14, 1600); },
+  'Bug Buzz': function () { for (let i = 0; i < 4; i++) tn(600 + i * 120, 600 + i * 120, 0.42, 'sawtooth', 0.08, i * 0.02, 24, 10); },
+  // Wind (Flying): air sweep
+  'Hurricane': function () { nz(0.8, 0.22, 'bandpass', 500, 2600, 1.6); tn(180, 480, 0.4, 'sine', 0.1); },
+  'Brave Bird': function () { nz(0.3, 0.14, 'bandpass', 1800, 600, 1.4); tn(900, 220, 0.2, 'triangle', 0.12); }
+};
+function msfxPlay(mn, n, ty) { if (!mn || !st.snd || !AC || AC.state !== 'running' || n === 'tick') return; const r = MSFX[mn]; if (r) try { r(n, ty); } catch (er) { } }
+const MVFX = {
+  // Electric: extra forked bolts that radiate out from the strike point
+  'Thunderbolt': function (kind, e) { if (kind !== 'impact' && kind !== 'nova') return; for (let i = 0; i < 3; i++) vfx.push({ k: 'bolts', x: e.x, y: (e.y || 0) + 12, r: 38 + i * 12, life: 5 + i * 2, max: 5 + i * 2, ty: T_ELEC }); },
+  'Thunder': function (kind, e) { if (kind !== 'nova' && kind !== 'impact') return; vfx.push({ k: 'pillar', x: e.x, y: (e.y || 0), life: 24, max: 24, ty: T_ELEC }); for (let i = 0; i < 4; i++) vfx.push({ k: 'bolts', x: e.x, y: (e.y || 0) + 12, r: 46 + i * 14, life: 6 + i, max: 6 + i, ty: T_ELEC }); },
+  // Fire Blast: five-point starburst that spits tongues outward
+  'Fire Blast': function (kind, e) { if (kind !== 'nova' && kind !== 'impact') return; const x = e.x, y = (e.y || 0) + 12; for (let i = 0; i < 5; i++) { const a = -1.5708 + i * 1.2566; emit('fire', x, y, 14, 8, { dir: a, arc: 0.1, spd: 7, up: 2.4, life: 24, s: 5, ty: T_FIRE }); } },
+  // Flamethrower cone: rising embers that linger in the spray
+  'Flamethrower': function (kind, e) { if (kind !== 'spray') return; for (let i = 0; i < 20; i++) { const a = e.a + (Math.random() * 2 - 1) * e.h * 0.8, q = Math.random(); emit('fire', e.x + Math.cos(a) * q * e.r, e.y + Math.sin(a) * q * e.r * 0.8, 10, 1, { spd: 0.8, up: 2.2, life: 26, s: 4, ty: T_FIRE }); } emit('smoke', e.x + Math.cos(e.a) * e.r * 0.6, e.y + Math.sin(e.a) * e.r * 0.6, 14, 6, { spd: 0.5, up: 1, life: 30, s: 7, delay: 10 }); },
+  // Blizzard cone: wider swirling snow + heavy mist
+  'Blizzard': function (kind, e) { if (kind !== 'spray') return; for (let i = 0; i < 40; i++) { const a = e.a + (Math.random() * 2 - 1) * e.h * 1.2, q = Math.random(); emit('ice', e.x + Math.cos(a) * q * e.r, e.y + Math.sin(a) * q * e.r * 0.8, 6 + Math.random() * 16, 1, { spd: 1.6, up: 0.4, life: 40, s: 3 }); } emit('mist', e.x + Math.cos(e.a) * e.r * 0.5, e.y + Math.sin(e.a) * e.r * 0.5, 10, 10, { spd: 1, up: 0.4, life: 36, s: 8 }); },
+  // Hydro Pump: splash column of water particles rising
+  'Hydro Pump': function (kind, e) { if (kind !== 'impact') return; const x = e.x, y = (e.y || 0) + 12; for (let i = 0; i < 18; i++) emit('water', x, y, 10, 1, { spd: 1.6, up: 5.6, life: 36, s: 3, c: pcol('water', T_WATER, i) }); emit('mist', x, y, 8, 8, { spd: 0.6, up: 0.8, life: 32, s: 7 }); },
+  // Ice Beam impact: frost scar + crystal shard spread
+  'Ice Beam': function (kind, e) { if (kind !== 'impact' && kind !== 'nova') return; const x = e.x, y = (e.y || 0) + 12; vfx.push({ k: 'frost', x: x, y: (e.y || 0), r: 48, life: 18, max: 18, a: Math.atan2(e.vy || 0, e.vx || 1) }); emit('ice', x, y, 14, 16, { spd: 3.6, up: 2.8, life: 30, s: 4 }); },
+  // Solar Beam: bright white-gold flash + spark spray
+  'Solar Beam': function (kind, e) { if (kind !== 'impact' && kind !== 'nova') return; const x = e.x, y = (e.y || 0) + 12; for (let i = 0; i < 22; i++) emit('spark', x, y, 12, 1, { spd: 5.4, up: 3.2, life: 18 }); vfx.push({ k: 'flash', x: x, y: (e.y || 0), r: 56, life: 10, max: 10, c: '#fff6c0', rgb: '255,240,160' }); },
+  // Hyper Beam: white pillar of light + heavy shock ring
+  'Hyper Beam': function (kind, e) { if (kind !== 'impact' && kind !== 'nova') return; vfx.push({ k: 'pillar', x: e.x, y: (e.y || 0), life: 28, max: 28, ty: 0 }); vfx.push({ k: 'shock', x: e.x, y: (e.y || 0) + 12, r: 70, life: 16, max: 16, c: '#ffffff', rgb: '255,255,255', ult: true }); },
+  // Shadow Ball: a ring of orbiting ghost particles
+  'Shadow Ball': function (kind, e) { if (kind !== 'impact') return; const x = e.x, y = (e.y || 0) + 12; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832; emit('shade', x + Math.cos(a) * 30, y + Math.sin(a) * 20, 12, 1, { spd: 1.6, up: 0.6, life: 28, s: 5, ty: T_GHOST }); } },
+  // Earthquake: three concentric dust rings and a dust cloud
+  'Earthquake': function (kind, e) { if (kind !== 'nova') return; for (let i = 0; i < 3; i++) vfx.push({ k: 'shock', x: e.x, y: e.y, r: e.r * (0.5 + i * 0.28), life: 14 + i * 4, max: 14 + i * 4, c: '#c2b89a', rgb: '194,184,154' }); emit('dust', e.x, e.y, 2, 24, { spd: 3.2, up: 0.5, life: 32, s: 7 }); },
+  // Earth Power: upward crack plumes of debris
+  'Earth Power': function (kind, e) { if (kind !== 'nova') return; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.2832, q = Math.random() * e.r; emit('debris', e.x + Math.cos(a) * q, e.y + Math.sin(a) * q * 0.7, 2, 1, { spd: 1, up: 5.6, life: 26, s: 4 }); } },
+  // Stone Edge: jagged shards radiating around the target
+  'Stone Edge': function (kind, e) { if (kind !== 'impact' && kind !== 'nova') return; const x = e.x, y = (e.y || 0) + 12; for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; emit('debris', x + Math.cos(a) * 24, y + Math.sin(a) * 16, 4, 1, { spd: 1, up: 5.2, life: 30, s: 5 }); } },
+  // Psychic: twin lavender halos
+  'Psychic': function (kind, e) { if (kind !== 'impact' && kind !== 'nova') return; vfx.push({ k: 'shock', x: e.x, y: (e.y || 0) + 12, r: 54, life: 20, max: 20, c: '#f5a0e0', rgb: '245,160,224' }); vfx.push({ k: 'shock', x: e.x, y: (e.y || 0) + 12, r: 34, life: 18, max: 18, c: '#f5a0e0', rgb: '245,160,224' }); },
+  // Moonblast: pink star burst + flash
+  'Moonblast': function (kind, e) { if (kind !== 'impact' && kind !== 'nova') return; const x = e.x, y = (e.y || 0) + 12; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; emit('magic', x, y, 12, 1, { dir: a, arc: 0.02, spd: 4.6, up: 1.4, life: 24, s: 4, ty: T_FAIRY }); } vfx.push({ k: 'flash', x: x, y: (e.y || 0), r: 42, life: 10, max: 10, c: '#ffcff0', rgb: '255,207,240' }); },
+  // Dazzling Gleam: bright radial bloom
+  'Dazzling Gleam': function (kind, e) { if (kind !== 'impact' && kind !== 'nova') return; vfx.push({ k: 'flash', x: e.x, y: (e.y || 0), r: 54, life: 12, max: 12, c: '#fff4d8', rgb: '255,244,216' }); for (let i = 0; i < 20; i++) emit('spark', e.x, (e.y || 0) + 12, 14, 1, { spd: 5.4, up: 2.2, life: 16 }); },
+  // Dragon Pulse: violet shock ring + magic motes
+  'Dragon Pulse': function (kind, e) { if (kind !== 'impact') return; const x = e.x, y = (e.y || 0) + 12; vfx.push({ k: 'shock', x: x, y: y, r: 44, life: 14, max: 14, c: TLT[T_DRAGON], rgb: TRGB[T_DRAGON] }); for (let i = 0; i < 10; i++) emit('magic', x, y, 10, 1, { spd: 3, up: 1.2, life: 24, s: 4, ty: T_DRAGON }); },
+  // Dark Pulse: pair of expanding dark rings
+  'Dark Pulse': function (kind, e) { if (kind !== 'impact') return; vfx.push({ k: 'shock', x: e.x, y: (e.y || 0) + 12, r: 40, life: 16, max: 16, c: TLT[T_DARK], rgb: TRGB[T_DARK] }); vfx.push({ k: 'shock', x: e.x, y: (e.y || 0) + 12, r: 60, life: 20, max: 20, c: TLT[T_DARK], rgb: TRGB[T_DARK] }); },
+  // Aura Sphere: bright ring + inner flash
+  'Aura Sphere': function (kind, e) { if (kind !== 'impact') return; vfx.push({ k: 'flash', x: e.x, y: (e.y || 0), r: 34, life: 10, max: 10, c: '#bfe6fa', rgb: '191,230,250' }); vfx.push({ k: 'shock', x: e.x, y: (e.y || 0) + 12, r: 42, life: 14, max: 14, c: '#bfe6fa', rgb: '191,230,250' }); },
+  // Flash Cannon: steel-white ring + chrome sparks
+  'Flash Cannon': function (kind, e) { if (kind !== 'impact') return; vfx.push({ k: 'shock', x: e.x, y: (e.y || 0) + 12, r: 48, life: 14, max: 14, c: '#e6ebf4', rgb: '230,235,244' }); for (let i = 0; i < 14; i++) emit('spark', e.x, (e.y || 0) + 12, 12, 1, { spd: 5, up: 2.6, life: 14 }); }
+};
+function mvfxPlay(kind, e) { if (!e || !e.mn) return; const r = MVFX[e.mn]; if (r) try { r(kind, e); } catch (er) { } }
 function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); vw = cv.clientWidth; vh = cv.clientHeight; cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); zoom = clamp(Math.min(vw, vh) / 400, 0.9, 1.7);
   vig = document.createElement('canvas'); vig.width = Math.max(2, vw >> 1); vig.height = Math.max(2, vh >> 1); const g = vig.getContext('2d'), vg = g.createRadialGradient(vig.width / 2, vig.height * 0.44, Math.min(vig.width, vig.height) * 0.35, vig.width / 2, vig.height * 0.44, Math.max(vig.width, vig.height) * 0.8); vg.addColorStop(0, 'rgba(8,10,30,0)'); vg.addColorStop(1, 'rgba(8,10,30,.42)'); g.fillStyle = vg; g.fillRect(0, 0, vig.width, vig.height); }
 let vig = null;
@@ -1193,9 +1299,9 @@ function stampScar(k, x, y, r) {
 function drainEvents() {
   sfxN = 0;
   for (let i = 0; i < S.ev.length; i++) { const e = S.ev[i];
-    if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r); else if (e.t === 'shake') trauma = Math.min(1, trauma + e.v); else if (e.t === 'snd') sfx(e.n, e.ty); else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
+    if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r); else if (e.t === 'shake') trauma = Math.min(1, trauma + e.v); else if (e.t === 'snd') { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
     else if (e.t === 'debris' || e.t === 'chip') { const n = e.t === 'chip' ? 6 : e.n; for (let j = 0; j < n; j++) emit('debris', e.x, e.y, 8, 1, { spd: 2.8, up: 4, life: 34, s: 4, c: pcol('debris', 0, j) }); emit('dust', e.x, e.y, 4, Math.ceil(n / 2), { spd: 2.4, up: 0.5, life: 28, s: 7 }); if (e.t === 'chip') sfx('hit'); }
-    else if (e.t === 'burst') burstParts(e.ty, e.x, e.y, e.n); else if (e.t === 'nova') novaFx(e); else if (e.t === 'impact') impactFx(e); else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') sprayFx(e);
+    else if (e.t === 'burst') { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); } else if (e.t === 'nova') { novaFx(e); mvfxPlay('nova', e); } else if (e.t === 'impact') { impactFx(e); mvfxPlay('impact', e); } else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { sprayFx(e); mvfxPlay('spray', e); }
     else if (e.t === 'ko') { emit('smoke', e.x, e.y, 10, 12, { spd: 1.6, up: 0.8, life: 30, s: 7 }); emit('spark', e.x, e.y, 14, 14, { spd: 5, up: 3, life: 14 }); light(e.x, e.y, 150, '255,255,255', 0.6); }
     else if (e.t === 'clash') { emit('spark', e.x, e.y + 12, 12, 3, { spd: 6, up: 2.5, life: 12 }); burstParts(e.ta, e.x, e.y - 4, 1); burstParts(e.tb, e.x, e.y - 4, 1); light(e.x, e.y + 12, 130, '255,255,255', 0.5); } }
   S.ev.length = 0;
