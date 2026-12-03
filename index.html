@@ -251,6 +251,39 @@ const $ = function (id) { return document.getElementById(id); };
 const pad4 = function (n) { return ('000' + n).slice(-4); };
 const clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
 
+// ===== ASSETS: every download goes through getAsset =====
+// GitHub only lets a browser keep a file for 5 minutes, so files are also kept in the page's own Cache Storage for 30 days:
+// a visitor downloads each file once instead of on every visit. A rate limit (429) or a dropped connection pauses all
+// downloads and retries with a growing wait, so a busy moment delays art instead of losing it; a 404 fails at once.
+const ASSET_CACHE = 'pokemon-arena-assets-v1', ASSET_TTL = 30 * 864e5;
+let assetCacheP = null, netPause = 0, netBack = 0; const inflight = {};
+function assetCache() { if (!assetCacheP) assetCacheP = Promise.resolve().then(function () { return window.caches && window.isSecureContext ? caches.open(ASSET_CACHE) : null; }).catch(function () { return null; }); return assetCacheP; }
+function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+function netFetch(url, tries) {
+  const d = netPause - Date.now(); if (d > 0) return wait(d).then(function () { return netFetch(url, tries); });
+  return fetch(url).then(function (r) { if (r.ok) { netBack = 0; return r; } const e = new Error('HTTP ' + r.status); e.missing = r.status === 404 || r.status === 410; throw e; }).catch(function (e) {
+    if (e.missing || (tries | 0) >= 5) throw e;
+    if (Date.now() >= netPause) { netBack = Math.min(240000, netBack ? netBack * 2 : 15000); netPause = Date.now() + netBack; }
+    return netFetch(url, (tries | 0) + 1);
+  });
+}
+function getAsset(url) {
+  let p = inflight[url];
+  if (!p) {
+    p = inflight[url] = assetCache().then(function (c) {
+      return (c ? c.match(url).catch(function () { }) : Promise.resolve()).then(function (hit) {
+        if (hit && Date.now() - (+hit.headers.get('x-t') || 0) < ASSET_TTL) return hit;
+        return netFetch(url).then(function (r) {
+          if (!c) return r;
+          return r.blob().then(function (b) { const res = new Response(b, { headers: { 'content-type': r.headers.get('content-type') || '', 'x-t': String(Date.now()) } }); c.put(url, res.clone()).catch(function () { }); return res; });
+        }, function (e) { if (hit && !e.missing) return hit; throw e; }); // offline or throttled: an expired copy beats nothing
+      });
+    });
+    const clear = function () { delete inflight[url]; }; p.then(clear, clear);
+  }
+  return p.then(function (r) { return r.clone(); });
+}
+
 // ===== SPRITECOLLAB: all art is pulled straight from the repository by Pokedex number, nothing is stored in this file =====
 const SC_BASE = new URLSearchParams(location.search).get('sc') || 'https://raw.githubusercontent.com/PMDCollab/SpriteCollab/master/';
 const SC_ANIMS = ['Walk', 'Idle', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Sleep', 'Hop'];
@@ -267,8 +300,8 @@ function scGet(dex, urgent) {
 function scPump() { while (scBusy < 4 && scQ.length) { scBusy++; scFetch(scQ.shift()); } }
 function scFetch(dex) {
   const set = SC[dex], dir = SC_BASE + 'sprite/' + pad4(dex) + '/';
-  const done = function (ok) { set.st = ok ? 1 : -1; scBusy--; scPump(); };
-  fetch(dir + 'AnimData.xml').then(function (r) { if (!r.ok) throw new Error('missing'); return r.text(); }).then(function (xml) {
+  const done = function (ok, e) { set.st = ok ? 1 : -1; scBusy--; scPump(); if (!ok && !(e && e.missing)) setTimeout(function () { if (SC[dex] === set) delete SC[dex]; }, 20000); }; // only a real 404 is final; anything else is asked for again
+  getAsset(dir + 'AnimData.xml').then(function (r) { return r.text(); }).then(function (xml) {
     const doc = new DOMParser().parseFromString(xml, 'text/xml'), meta = {}, list = doc.getElementsByTagName('Anim');
     for (let i = 0; i < list.length; i++) {
       const a = list[i], g = function (tag) { const e = a.getElementsByTagName(tag)[0]; return e ? e.textContent.trim() : ''; }, ds = a.getElementsByTagName('Duration'), dur = [];
@@ -279,14 +312,16 @@ function scFetch(dex) {
       let file = name, m = meta[name];
       for (let hop = 0; m && m.copy && hop < 4; hop++) { file = m.copy; m = meta[file]; }
       if (!m || !m.fw || !m.fh || !m.dur.length) return null;
-      return new Promise(function (res) {
-        const im = new Image(); im.crossOrigin = 'anonymous';
-        im.onload = function () { let tot = 0; for (let j = 0; j < m.dur.length; j++) tot += m.dur[j]; set.an[name] = { img: im, fw: m.fw, fh: m.fh, dur: m.dur, tot: tot }; res(); };
-        im.onerror = function () { res(); };
-        im.src = dir + file + '-Anim.png';
-      });
+      return getAsset(dir + file + '-Anim.png').then(function (r) { return r.blob(); }).then(function (b) {
+        return new Promise(function (res) {
+          const im = new Image(), u = URL.createObjectURL(b);
+          im.onload = function () { URL.revokeObjectURL(u); let tot = 0; for (let j = 0; j < m.dur.length; j++) tot += m.dur[j]; set.an[name] = { img: im, fw: m.fw, fh: m.fh, dur: m.dur, tot: tot }; res(); };
+          im.onerror = function () { URL.revokeObjectURL(u); res(); };
+          im.src = u;
+        });
+      }, function () { });
     }));
-  }).then(function () { if (!set.an.Walk && !set.an.Idle) throw new Error('no sheets'); scMeasure(set, dex); done(true); }).catch(function () { done(false); });
+  }).then(function () { if (!set.an.Walk && !set.an.Idle) throw new Error('no sheets'); scMeasure(set, dex); done(true); }).catch(function (e) { done(false, e); });
 }
 // Sheets have wide empty margins: measure the visible body once so every Pokemon stands on its feet at a sensible size.
 function scMeasure(set, dex) {
@@ -316,7 +351,7 @@ function scDraw(g, set, name, time, row, x, y, sc, wash, wv) {
 }
 let credNames = null;
 function scCredit(dex) {
-  const get = function (u) { return fetch(u).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }); };
+  const get = function (u) { return getAsset(u).then(function (r) { return r.text(); }).catch(function () { return ''; }); };
   if (!credNames) credNames = get(SC_BASE + 'credit_names.txt').then(function (txt) { const n = {}; txt.split('\n').forEach(function (ln) { const c = ln.split('\t'); if (c.length >= 2) n[c[1].trim()] = c[0].trim(); }); return n; });
   return Promise.all([credNames, get(SC_BASE + 'sprite/' + pad4(dex) + '/credits.txt')]).then(function (r) {
     const seen = {}, out = [];
@@ -711,7 +746,12 @@ try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && Array
   if (Array.isArray(s.recent)) st.recent = s.recent.filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 10); } } catch (e) { }
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch (e) { } }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
-function pimg(dex) { const im = el('img'); im.loading = 'lazy'; im.decoding = 'async'; im.alt = ''; im.width = im.height = 40; im.src = portrait(dex); im.onerror = function () { im.style.visibility = 'hidden'; }; return im; }
+// Portraits come through getAsset as blob URLs, one per Pokemon per visit; the list still loads them only as they scroll into view.
+const pURL = {}, pP = {};
+function purl(dex) { if (!pP[dex]) { pP[dex] = getAsset(portrait(dex)).then(function (r) { return r.blob(); }).then(function (b) { return (pURL[dex] = URL.createObjectURL(b)); }); pP[dex].catch(function () { delete pP[dex]; }); } return pP[dex]; }
+function pset(im, dex) { if (pURL[dex]) { im.src = pURL[dex]; return; } purl(dex).then(function (u) { im.src = u; }, function () { im.style.visibility = 'hidden'; }); }
+const pObs = window.IntersectionObserver ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { pObs.unobserve(e.target); pset(e.target, +e.target.dataset.p); } }); }, { rootMargin: '300px' }) : null;
+function pimg(dex, eager) { const im = el('img'); im.decoding = 'async'; im.alt = ''; im.width = im.height = 40; im.onerror = function () { im.style.visibility = 'hidden'; }; if (eager || !pObs || pURL[dex]) pset(im, dex); else { im.dataset.p = dex; pObs.observe(im); } return im; }
 let fType = -1, fGen = -1; const cards = {}; let slotCv = [];
 function team() { return st.teams[st.cur]; }
 function typeDots(m) { const w = el('i', 'dots'); m.ty.forEach(function (t) { const d = el('u'); d.style.background = TCOL[t]; d.title = TY[t]; w.appendChild(d); }); return w; }
@@ -725,7 +765,7 @@ function drawTeam() {
   for (let i = 0; i < 3; i++) { const b = el('button', i === st.cur ? 'on' : '', String(i + 1)); b.type = 'button'; b.setAttribute('aria-label', 'Team ' + (i + 1)); b.onclick = function () { st.cur = i; save(); drawTeam(); }; tt.appendChild(b); }
   const sl = $('slots'); sl.textContent = ''; slotCv = [];
   for (let i = 0; i < 3; i++) { const d = team()[i], b = el('div', 'slot' + (d ? ' full' : ''));
-    if (d) { const m = BYDEX[d], cvs = el('canvas'); cvs.width = cvs.height = 144; b.style.setProperty('--c', TCOL[m.ty[0]]); const im = pimg(d); im.loading = 'eager'; b.appendChild(im); b.appendChild(cvs); slotCv.push({ cv: cvs, dex: d, img: im });
+    if (d) { const m = BYDEX[d], cvs = el('canvas'); cvs.width = cvs.height = 144; b.style.setProperty('--c', TCOL[m.ty[0]]); const im = pimg(d, true); b.appendChild(im); b.appendChild(cvs); slotCv.push({ cv: cvs, dex: d, img: im });
       const nm = el('b', '', m.name), x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + m.name); x.onclick = function (e) { e.stopPropagation(); toggleMon(d); }; b.appendChild(nm); b.appendChild(typeDots(m)); b.appendChild(x); b.onclick = function () { openDetail(m); }; if (i === 0) b.appendChild(el('em', '', 'LEAD')); }
     else { b.appendChild(el('span', 'plus', '+')); b.appendChild(el('span', '', i === 0 && !team().length ? 'Tap + on a Pokémon' : 'Empty')); }
     sl.appendChild(b); }
@@ -797,7 +837,7 @@ function menuLoop(now) {
 }
 function openDetail(m) {
   const box = $('dbox'); box.textContent = ''; box.appendChild(el('div', 'grab')); box.scrollTop = 0;
-  const top = el('div', 'dtop'), im = pimg(m.dex), meta = el('div'); im.loading = 'eager'; im.width = im.height = 80;
+  const top = el('div', 'dtop'), im = pimg(m.dex, true), meta = el('div'); im.width = im.height = 80;
   meta.appendChild(el('h2', '', m.name)); meta.appendChild(el('span', 'num', '#' + ('000' + m.dex).slice(-4))); const tg = el('div'); m.ty.forEach(function (t) { const g = el('span', 'tag', TY[t]); g.style.setProperty('--c', TCOL[t]); tg.appendChild(g); }); meta.appendChild(tg);
   top.appendChild(im); top.appendChild(meta); box.appendChild(top);
   const ml = el('div', 'mvl'); m.mv.forEach(function (id) { const mv = MOVES[id], d = el('div'); d.style.setProperty('--c', TCOL[mv.t]); d.appendChild(el('b', '', mv.n)); d.appendChild(el('span', '', TY[mv.t] + ' · ' + KLABEL[mv.k] + (mv.p ? ' · ' + mv.p : '') + (mv.hm ? ' · homing' : '') + ' · ' + (Math.round(mv.q.cd / 6) / 10) + 's')); ml.appendChild(d); });
@@ -828,7 +868,7 @@ const cv = $('cv'), ctx = cv.getContext('2d'); let ghosts = [];
 let S = null, vw = 0, vh = 0, dpr = 1, zoom = 1, camX = 0, camY = 0, bg = null, scar = null, scarG = null, scarN = 0, paused = false, raf = 0, last = 0, acc = 0, foes = [], mouseAim = null, useMouse = false, trauma = 0, parts = [];
 const held = { up: 0, dn: 0, lf: 0, rt: 0, sx: 0, sy: 0, move: -1, moveT: 0, dodgeT: 0, swap: -1, swapT: 0, ultT: 0, basic: false, basicT: 0 };
 const IDLE = { mx: 0, my: 0, move: -1, basic: false, dodge: false, swap: -1, ult: false, aim: null };
-// ----- sound: small synthesised effects, no audio files -----
+// ----- sound: synthesised effects, plus cries and PMD move sounds fetched through getAsset -----
 let AC = null, sfxN = 0;
 function audio() { if (!st.snd) return null; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AC.state === 'suspended') AC.resume(); return AC; }
 function tone(f0, f1, dur, type, vol) { const a = AC, o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02); }
@@ -856,8 +896,28 @@ function tsfx(ty, m, s) {
 }
 // Each Pokemon's own cry, fetched once per species from the PokeAPI cries archive and replayed from memory.
 const CRY_BASE = new URLSearchParams(location.search).get('cry') || 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/', cries = {};
-function cryLoad(dex) { if (cries[dex] !== undefined || !AC) return; cries[dex] = null; fetch(CRY_BASE + dex + '.ogg').then(function (r) { return r.ok ? r.arrayBuffer() : Promise.reject(); }).then(function (b) { return new Promise(function (ok, no) { AC.decodeAudioData(b, ok, no); }); }).then(function (buf) { cries[dex] = buf; }).catch(function () { cries[dex] = null; }); }
+function decodeBuf(b) { return new Promise(function (ok, no) { AC.decodeAudioData(b, ok, function () { no({ missing: true }); }); }); } // a file this browser can't decode is as good as missing
+function cryLoad(dex) { if (cries[dex] !== undefined || !AC) return; cries[dex] = null; getAsset(CRY_BASE + dex + '.ogg').then(function (r) { return r.arrayBuffer(); }).then(decodeBuf).then(function (buf) { cries[dex] = buf; }, function (e) { if (!(e && e.missing)) delete cries[dex]; }); }
 function cry(dex, rate, vol, dl) { if (!st.snd || !AC || AC.state !== 'running') return; const b = cries[dex]; if (!b) { cryLoad(dex); return; } try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate || 1; g.gain.value = vol || 0.4; s.connect(g); g.connect(AC.destination); s.start(AC.currentTime + (dl || 0)); } catch (e) { } }
+// Move sounds from Pokemon Mystery Dungeon, as PMD Origins assigns them to each move in its Data/Skill files: MSND[name] = [cast, hit], indices into MSND_F (-1 = none).
+// A battle's sounds download two at a time once its sprites are in. Until a sound arrives the synthesised one plays, so a move is never silent or late.
+const MSND_BASE = new URLSearchParams(location.search).get('mv') || 'https://raw.githubusercontent.com/audinowho/DumpAsset/master/Content/Sound/Battle/';
+const MSND_F = 'DUN_Toxic|DUN_Thief|DUN_Guillotine|DUN_Dragon_Rush|DUN_Double_Team|DUN_Mist|DUN_Punishment|DUN_Superpower|DUN_Fury_Cutter|DUN_Aqua_Tail_2|DUN_Aqua_Tail|DUN_Arm_Thrust|DUN_Assurance|DUN_Astonish_2|DUN_Astonish|DUN_Aura_Sphere|DUN_Cross_Chop|DUN_Punch|DUN_Throw_Arc|DUN_Bite|DUN_Blast_Burn|DUN_Tailwind_2|DUN_Ice_Beam_2|_UNK_DUN_Whip|EVT_Tackle|DUN_Cut|_UNK_DUN_Spreading_Light|DUN_Tackle|DUN_Brave_Bird|DUN_Brave_Bird_2|_UNK_DUN_Break|DUN_Brine|DUN_Spacial_Rend|DUN_Bubble|DUN_Bubble_2|DUN_BubbleBeam|DUN_Attack|DUN_Bug_Bite|DUN_Bug_Buzz|DUN_Wing_Attack|DUN_Rage|DUN_Seismic_Toss|DUN_Bullet_Punch|DUN_Bullet_Seed|_UNK_EVT_073|DUN_Charge|DUN_Charge_Beam|DUN_Lava_Plume|DUN_Drill Peck|DUN_Clamp|DUN_Whirlwind|DUN_Close_Combat|DUN_Confusion|DUN_Cosmic_Power|DUN_Sweet_Kiss|DUN_Dive|DUN_Cross_Poison|DUN_Thunder_Fang|DUN_Radar_Orb|DUN_Metal_Burst|DUN_Mind_Reader|DUN_Dig|DUN_Cotton_Spore|DUN_Discharge|DUN_Discharge_2|DUN_Dizzy_Punch|DUN_Psycho_Shift|_UNK_DUN_Suspense|DUN_Force_Palm|DUN_Double_Kick|DUN_Draco_Meteor|DUN_Flamethrower|DUN_Dragon_Dance|DUN_Dragon_Pulse|_UNK_DUN_Mecha|_UNK_DUN_Hurl_2|DUN_Absorb|DUN_Tickle|DUN_Mega_Drain_3|DUN_Fury_Attack|_UNK_DUN_Drill|DUN_Me_First|DUN_Self-Destruct|DUN_Earth_Power|DUN_Trapbust_Orb|DUN_Hyper_Voice|DUN_Follow_Me|DUN_Ember|DUN_Ember_2|DUN_Energy_Ball|DUN_Energy_Ball_3|EVT_Tower_Quake|DUN_Silver_Wind|DUN_Feint_2|DUN_Feint_Attack|DUN_Fire_Blast_2|DUN_Flamethrower_3|_UNK_DUN_Splash|DUN_Flamethrower_2|DUN_Fire_Spin|DUN_Flame_Wheel|DUN_Flare_Blitz_2|DUN_Flash_Cannon|DUN_Flash_Cannon_2|DUN_Fly|DUN_Focus_Blast_3|DUN_Secret_Power|DUN_Wrap|DUN_Wing_Attack_2|DUN_Fury_Swipes|DUN_Copycat_2|DUN_Rest|DUN_Giga_Impact|DUN_Leer_2|DUN_Night_Shade|DUN_Grass_Whistle|DUN_Growth_2|DUN_Gunk_Shot|DUN_Gunk_Shot_2|DUN_Gust_Trap|_UNK_DUN_Heave_Up|DUN_Hammer_Arm|DUN_Harden|DUN_Head_Smash|DUN_Heat_Wave|DUN_Petrify_Orb|DUN_Howling_Wind|DUN_Waterfall|DUN_Hydro_Pump|DUN_Protect|DUN_Revenge|DUN_Psybeam|DUN_Ice_Beam|DUN_Ice_Fang|DUN_Ice_Shard|DUN_Ice_Shard_2|DUN_Ice_Ball_2|DUN_Icicle_Spear|DUN_Icy_Wind|DUN_Sacred_Fire|DUN_Open_Chamber|DUN_Iron_Head|DUN_Judgment|DUN_Leaf_Blade|DUN_Leaf_Storm_3|DUN_Leaf_Storm_2|DUN_Leaf_Storm|_UNK_DUN_Sneeze|_UNK_DUN_Rustle_2|DUN_Light_Screen_2|DUN_Lovely_Kiss|DUN_Magical_Leaf|DUN_Focus_Blast|DUN_Shadow_Force|DUN_Seed_Bomb|DUN_Meteor_Mash|DUN_Milk_Drink|DUN_Mirror_Shot|DUN_Mirror_Shot_2|DUN_Me_First_2|DUN_Moonlight|DUN_Sunny_Day|DUN_Mud_Bomb|DUN_Surf|DUN_Nasty_Plot|DUN_Frenzy_Plant|DUN_Night_Slash|DUN_Ominous_Wind|DUN_Overheat_2|DUN_Overheat|DUN_Payback_2|DUN_Peck|DUN_Petal_Dance|DUN_Snadow_Sneak_2|DUN_Wake_Up_Slap|DUN_Pluck|DUN_Poison_Jab|DUN_Stun_Spore|DUN_Pound|DUN_Snowy_Weather|DUN_Power_Gem_2|DUN_Power_Whip|DUN_Aurora_Beam|DUN_Blowback_Orb|DUN_Zen_Headbutt|DUN_Safeguard|DUN_Miracle_Eye|DUN_Metal_Sound|DUN_Razor_Leaf|DUN_Light_Screen|DUN_Rock_Smash|DUN_Rock_Climb_2|DUN_Rock_Polish|DUN_Rock_Slide|DUN_Rock_Wrecker|DUN_Rollout|DUN_Roost|DUN_Sing|DUN_Sacred_Fire_2|DUN_Water_Gun_3|DUN_Pokemon_Trap|DUN_Scratch|DUN_Worry_Seed|DUN_Shadow_Ball|DUN_Knock_Off|DUN_Night_Shade_3|DUN_Shadow_Sneak|DUN_Sharpen|_UNK_DUN_Shatter_2|DUN_Copycat|DUN_Grass_Knot|DUN_Sky_Attack|DUN_Sky_Uppercut|_UNK_EVT_016|DUN_Slash|DUN_Whirlpool|DUN_Magma_Storm|DUN_Shock_Wave_2|DUN_Spark|DUN_Spore|DUN_Sleep|DUN_Stomp|DUN_Stone_Edge|DUN_String_Shot_2|DUN_Swift|DUN_Swords_Dance_2|DUN_Synthesis|DUN_Tail_Glow|DUN_Shock_Wave|DUN_Thunder_Shock|DUN_Zap_Cannon|DUN_Tri_Attack|DUN_Twister|DUN_U-Turn|DUN_U-Turn_2|DUN_Uproar|DUN_Teeter_Dance|DUN_Magnet_Rise|DUN_Charge_Beam_2|DUN_Water_Gun_2|_UNK_DUN_Water_Echo_2|DUN_Water_Spout_2|DUN_Water_Spout|DUN_Wish|DUN_Avalanche|DUN_Wood_Hammer|DUN_Psycho_Boost|DUN_X-Scissor|DUN_Zen_Headbutt_2'.split('|');
+const MSND = {}; 'Acid=0|Acid Armor=0|Acrobatics=1|Aerial Ace=2|Aeroblast=3|Agility=4|Air Cutter=5|Air Slash=6|Ancient Power=7|Aqua Cutter=8,9|Aqua Jet=a|Aqua Tail=9|Arm Thrust=b|Assurance=c|Astonish=d,e|Aura Sphere=f|Axe Kick=g,h|Barrage=i|Bite=j|Blast Burn=k|Blizzard=l,m|Body Slam=n,o|Bone Rush=p,h|Bonemerang=i,h|Boomburst=q|Bounce=r|Brave Bird=s,t|Brick Break=-,u|Brine=v|Brutal Swing=w|Bubble=x,y|Bubble Beam=z|Bug Bite=10,11|Bug Buzz=12|Bulk Up=13,14|Bulldoze=15|Bullet Punch=-,16|Bullet Seed=17|Calm Mind=18|Charge=19|Charge Beam=1a,1b|Chip Away=1,1c|Clamp=1d|Clear Smog=1e|Close Combat=1f|Confusion=1g|Cosmic Power=1h|Covet=1i|Crabhammer=1j|Cross Chop=g|Cross Poison=1k|Crunch=j,j|Crush Claw=1l|Dark Pulse=1m|Dark Void=1g|Dazzling Gleam=1n|Defense Curl=10|Detect=1o|Dig=1p|Disarming Voice=1q|Discharge=1r,1s|Dive=1j|Dizzy Punch=1t|Doom Desire=1u,1v|Double Hit=-,1w|Double Kick=1x|Double Team=4|Double-Edge=1f|Draco Meteor=1y|Dragon Breath=1z|Dragon Claw=8|Dragon Dance=20|Dragon Pulse=21,22|Dragon Rush=23,3|Dragon Tail=u|Drain Punch=h,24|Draining Kiss=25,26|Drill Peck=27|Drill Run=28|Dual Chop=29|Dynamic Punch=h,2a|Earth Power=2b|Earthquake=2c,2c|Echoed Voice=2d|Electroweb=2e|Ember=2f,2g|Energy Ball=2h,2i|Eruption=2j|Extrasensory=1g|Fairy Wind=2k|Feint=2l|Feint Attack=2m|Fire Blast=2n,2o|Fire Fang=2p|Fire Punch=h,2q|Flame Burst=2r,2a|Flame Charge=1z|Flame Wheel=2s|Flamethrower=2q|Flare Blitz=2t|Flash Cannon=2u,2v|Fly=2w|Focus Blast=2x,2a|Focus Energy=13|Force Palm=1w|Foul Play=2y|Frenzy Plant=2z,30|Frost Breath=5|Fury Attack=27|Fury Swipes=31|Future Sight=32,1g|Giga Drain=33|Giga Impact=34|Gigaton Hammer=-,2j|Glare=35,36|Grass Whistle=37|Growth=38|Gunk Shot=39,3a|Gust=3b|Hammer Arm=3c,3d|Harden=3e|Head Smash=1f,3f|Headbutt=r|Heat Wave=3g,2g|Hex=36,3e|Hidden Power=3h|High Jump Kick=n,h|Hone Claws=8|Horn Attack=27|Howl=22|Hurricane=3i|Hydro Cannon=20,3j|Hydro Pump=3k|Hyper Beam=3l|Hyper Drill=2u|Hyper Fang=3m|Hyper Voice=2d|Hypnosis=3n|Ice Beam=3o,m|Ice Fang=3p|Ice Punch=h,m|Ice Shard=3q,3r|Icicle Crash=3p,3s|Icicle Spear=3t|Icy Wind=3u|Incinerate=3v|Inferno=3w|Iron Defense=1o|Iron Head=3x|Judgment=3y|Jump Kick=r,1x|Knock Off=b|Kowtow Cleave=2|Lava Plume=1b|Leaf Blade=-,3z|Leaf Storm=40,41|Leaf Tornado=42|Leafage=43,44|Leech Life=3m,24|Light Screen=45|Lovely Kiss=46|Lunge=1|Magical Leaf=47|Mega Drain=48|Mega Kick=49,1x|Megahorn=6,4a|Metal Claw=8|Meteor Mash=4b,2l|Milk Drink=-,4c|Mirror Shot=4d,4e|Moonblast=33,4f|Moonlight=4g|Morning Sun=4h|Mud Bomb=i,4i|Mud Shot=a,1p|Muddy Water=4j|Mystical Fire=3v|Nasty Plot=4k|Needle Arm=h,4l|Night Daze=1m|Night Slash=4m|Ominous Wind=4n|Outrage=14,49|Overheat=4o,4p|Payback=4q|Peck=4r|Petal Blizzard=40,41|Petal Dance=4s|Phantom Force=4t|Pin Missile=44|Play Rough=4u|Pluck=10,4v|Poison Fang=j,0|Poison Gas=36|Poison Jab=4w|Poison Powder=4x|Pound=4y|Powder Snow=4z|Power Gem=50|Power Whip=51|Prismatic Laser=52|Protect=3l|Psybeam=3n|Psychic=1g|Psycho Boost=53,54|Psycho Cut=55|Psyshock=f,4v|Psystrike=56|Pursuit=4q|Pyro Ball=2n,4p|Quiver Dance=57|Rapid Spin=3b|Razor Leaf=58|Razor Shell=3m|Razor Wind=l|Recover=24|Reflect=59|Rest=1m|Retaliate=3m|Rock Blast=u|Rock Climb=5a,5b|Rock Polish=-,5c|Rock Slide=5d|Rock Tomb=34|Rock Wrecker=5e,34|Rollout=3c,5f|Roost=-,5g|Round=-,5h|Sacred Fire=2o,5i|Scald=5j,5k|Scratch=5l|Seed Bomb=5m,4a|Shadow Ball=5n|Shadow Claw=5o|Shadow Force=5p|Shadow Punch=h|Shadow Sneak=5q,4t|Sharpen=-,5r|Shell Smash=1d,5s|Signal Beam=5t|Silver Wind=2k|Sing=5h|Skitter Smack=5u|Skull Bash=r|Sky Attack=5v|Sky Drop=1|Sky Uppercut=-,5w|Slack Off=5x|Slam=10|Slash=5y|Sleep Powder=4x|Sludge=z|Sludge Bomb=i,5z|Sludge Wave=60|Smack Down=61,1p|Smog=5|Snarl=1|Solar Beam=3l|Spark=62,62|Spore=63,64|Steel Wing=30|Stomp=65|Stone Edge=66|Struggle Bug=67,4|Stun Spore=4x|Superpower=5b|Surf=4j|Swift=68|Swords Dance=69|Synthesis=-,6a|Tackle=r|Tail Glow=6b|Tail Slap=10|Tailwind=l|Take Down=3d|Thief=1,1c|Thrash=14|Thunder=6c|Thunder Punch=h,6c|Thunder Shock=-,6d|Thunder Wave=6e|Thunderbolt=6c|Toxic=0|Tri Attack=53,6f|Twister=6g|U-turn=6h,6i|Uproar=6j|Venoshock=6k|Vine Whip=6|Vital Throw=1|Volt Switch=6l|Volt Tackle=6m,1s|Wake-Up Slap=4u|Water Gun=6n|Water Pulse=6o|Water Spout=6p|Waterfall=3j,9|Wave Crash=6q,4j|Whirlpool=5z|Wild Charge=6c|Will-O-Wisp=2r|Wing Attack=30|Wish=6r,57|Withdraw=1d|Wood Hammer=6s,6t|Work Up=6u|X-Scissor=6v|Zap Cannon=2u,6m|Zen Headbutt=6w|Zing Zap=1a,62'.split('|').forEach(function (e) { const k = e.split('='), v = k[1].split(','); MSND[k[0]] = [v[0] === '-' ? -1 : parseInt(v[0], 36), v[1] === undefined ? -1 : parseInt(v[1], 36)]; });
+const msnd = {}, msndQ = []; let msndBusy = 0, msndT = 0;
+function msndWant(dexes) { if (!AC) return; dexes.forEach(function (d) { const m = BYDEX[d]; m.mv.concat(m.ult === undefined ? [] : [m.ult]).forEach(function (i) { (MSND[MOVES[i].n] || []).forEach(function (f) { if (f >= 0 && msnd[f] === undefined && msndQ.indexOf(f) < 0) msndQ.push(f); }); }); }); msndPump(); }
+function msndPump() {
+  if (scBusy || scQ.length) { if (!msndT) msndT = setTimeout(function () { msndT = 0; msndPump(); }, 500); return; }
+  while (msndBusy < 2 && msndQ.length) { const f = msndQ.shift(); if (msnd[f] !== undefined) continue; msnd[f] = null; msndBusy++;
+    getAsset(MSND_BASE + encodeURIComponent(MSND_F[f]) + '.ogg').then(function (r) { return r.arrayBuffer(); }).then(decodeBuf).then(function (buf) { msnd[f] = buf; }, function (e) { if (!(e && e.missing)) delete msnd[f]; }).then(function () { msndBusy--; msndPump(); }); }
+}
+// Cast sound when the move is used, hit sound on contact (a blast uses its hit sound, else its cast sound). Returns false when the synth should play.
+function msndPlay(mn, n) {
+  const r = mn && MSND[mn]; if (!r || n === 'tick' || !st.snd || !AC || AC.state !== 'running' || sfxN > 5) return false;
+  const f = n === 'hit' || n === 'heavy' ? r[1] : n === 'boom' && r[1] >= 0 ? r[1] : r[0]; if (f < 0) return false;
+  const b = msnd[f]; if (b === undefined) { msndQ.push(f); msndPump(); } if (!b) return false;
+  sfxN++; try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = n === 'hit' ? 0.32 : 0.42; s.connect(g); g.connect(AC.destination); s.start(); } catch (e) { } return true;
+}
 function sfx(n, ty) {
   if (!st.snd || !AC || AC.state !== 'running' || sfxN > 5) return; sfxN++;
   try {
@@ -1299,7 +1359,7 @@ function stampScar(k, x, y, r) {
 function drainEvents() {
   sfxN = 0;
   for (let i = 0; i < S.ev.length; i++) { const e = S.ev[i];
-    if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r); else if (e.t === 'shake') trauma = Math.min(1, trauma + e.v); else if (e.t === 'snd') { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
+    if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r); else if (e.t === 'shake') trauma = Math.min(1, trauma + e.v); else if (e.t === 'snd') { if (!msndPlay(e.mn, e.n)) { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
     else if (e.t === 'debris' || e.t === 'chip') { const n = e.t === 'chip' ? 6 : e.n; for (let j = 0; j < n; j++) emit('debris', e.x, e.y, 8, 1, { spd: 2.8, up: 4, life: 34, s: 4, c: pcol('debris', 0, j) }); emit('dust', e.x, e.y, 4, Math.ceil(n / 2), { spd: 2.4, up: 0.5, life: 28, s: 7 }); if (e.t === 'chip') sfx('hit'); }
     else if (e.t === 'burst') { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); } else if (e.t === 'nova') { novaFx(e); mvfxPlay('nova', e); } else if (e.t === 'impact') { impactFx(e); mvfxPlay('impact', e); } else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { sprayFx(e); mvfxPlay('spray', e); }
     else if (e.t === 'ko') { emit('smoke', e.x, e.y, 10, 12, { spd: 1.6, up: 0.8, life: 30, s: 7 }); emit('spark', e.x, e.y, 14, 14, { spd: 5, up: 3, life: 14 }); light(e.x, e.y, 150, '255,255,255', 0.6); }
@@ -1312,7 +1372,7 @@ function startBattle(rematch) {
   if (!rematch || !foes.length) foes = pickFoes(mine);
   seed = (Date.now() & 0x7fffffff) | 1;
   S = newMatch(mine, foes, st.diff, st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena);
-  mine.concat(foes).forEach(function (d) { scGet(d, true); cryLoad(d); }); setTimeout(function () { if (S) { cry(mine[0], 1, 0.4); cry(foes[0], 1, 0.4, 0.55); } }, 1500);
+  mine.concat(foes).forEach(function (d) { scGet(d, true); cryLoad(d); }); msndWant(mine.concat(foes)); setTimeout(function () { if (S) { cry(mine[0], 1, 0.4); cry(foes[0], 1, 0.4, 0.55); } }, 1500);
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('over').classList.add('hid'); $('paused').classList.add('hid'); $('battle').classList.toggle('lefty', !!st.left); paused = false;
   resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
   if (!st.seen) { paused = true; $('coach').classList.remove('hid'); }
@@ -1321,7 +1381,7 @@ function startBattle(rematch) {
 function endBattle() { cancelAnimationFrame(raf); S = null; $('battle').classList.add('hid'); $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); drawTeam(); }
 function buildHud() {
   const tb = $('teambar'); tb.textContent = '';
-  S.pl[0].team.forEach(function (T, i) { const b = el('button', 'tb glass'); b.type = 'button'; b.id = 'tb' + i; const im = el('img'); im.alt = T.m.name; im.src = portrait(T.m.dex); im.onerror = function () { im.style.visibility = 'hidden'; }; const hp = el('div', 'hp'), u = el('u'); u.id = 'tbh' + i; hp.appendChild(u); const cd = el('div', 'cdw'); cd.id = 'tbc' + i; b.appendChild(im); b.appendChild(hp); b.appendChild(cd); b.addEventListener('pointerdown', function (e) { e.preventDefault(); held.swap = i; held.swapT = 26; }); tb.appendChild(b); });
+  S.pl[0].team.forEach(function (T, i) { const b = el('button', 'tb glass'); b.type = 'button'; b.id = 'tb' + i; const im = el('img'); im.alt = T.m.name; im.onerror = function () { im.style.visibility = 'hidden'; }; pset(im, T.m.dex); const hp = el('div', 'hp'), u = el('u'); u.id = 'tbh' + i; hp.appendChild(u); const cd = el('div', 'cdw'); cd.id = 'tbc' + i; b.appendChild(im); b.appendChild(hp); b.appendChild(cd); b.addEventListener('pointerdown', function (e) { e.preventDefault(); held.swap = i; held.swapT = 26; }); tb.appendChild(b); });
   hudAct = -1; for (const k in hc) delete hc[k];
 }
 let hudAct = -1; const hc = {};
