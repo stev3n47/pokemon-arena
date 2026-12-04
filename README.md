@@ -2,7 +2,9 @@
 
 Real-time 3 v 3 Pokémon arena fan game in a single file (`index.html`).
 
-- Sprites and portraits load live from [PMD Sprite Collab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0). No artwork or audio is stored in this repo.
+- Sprites and portraits load live from [PMD Sprite Collab](https://github.com/PMDCollab/SpriteCollab) (CC BY-NC 4.0).
+- Move animations load live from the [Pokémon Essentials Gen 9 animation pack](https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack) (75 moves) and the [Pokémon Showdown client](https://github.com/smogon/pokemon-showdown-client) effect sprites.
+- The only artwork in this repo is two small atlases in `assets/`: arena scenery from [Serene Village](https://limezu.itch.io/serenevillagerevamped) by LimeZu (CC BY 4.0) and [Pixel Art Top Down Basic](https://cainos.itch.io/pixel-art-top-down-basic) by Cainos, and fire and water slashes from [Blazing Arsenal](https://tiny-world-king-master.itch.io/blazing-arsenal-fire-vfx-icon-pack) and [Tidal Arsenal](https://tiny-world-king-master.itch.io/tidal-arsenal-water-vfx-icon-pack) by King Master. See [docs/HOSTING.md](docs/HOSTING.md) for their licence terms.
 - Pokémon cries load live from [PokéAPI cries](https://github.com/PokeAPI/cries).
 - Move sounds load live from the [PMD Origins](https://github.com/audinowho/PMDODump) asset archive ([audinowho/DumpAsset](https://github.com/audinowho/DumpAsset)), using the Pokémon Mystery Dungeon sound PMD Origins assigns each move. Moves without one use synthesized sounds.
 - Downloaded files are kept in the browser's cache for 30 days, so a returning visitor fetches nothing again.

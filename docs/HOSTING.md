@@ -4,11 +4,25 @@ Notes from December 2026 on where the game is served from and what would change 
 
 ## How it works today
 
-- This repo holds one file, `index.html` (about 320 KB, roughly 100 KB compressed in transit). GitHub Pages serves it at `https://stev3n47.github.io/pokemon-arena/`.
+- This repo holds `index.html` (about 350 KB, roughly 113 KB compressed in transit) and two art atlases in `assets/` (`arena.png` 91 KB, `vfx.png` 60 KB). GitHub Pages serves it at `https://stev3n47.github.io/pokemon-arena/`.
 - Sprites, portraits and credits load live from `raw.githubusercontent.com/PMDCollab/SpriteCollab`.
 - Pokémon cries load live from `raw.githubusercontent.com/PokeAPI/cries`.
 - Move sounds load live from `raw.githubusercontent.com/audinowho/DumpAsset` (`Content/Sound/Battle/`). Which sound each move plays comes from PMD Origins' own move data and is built into `index.html` as the `MSND` table: 310 of the game's 380 moves have one. A battle's sounds download two at a time after its sprites; until one arrives, the synthesized sound plays.
-- No artwork or audio is stored in this repo.
+- Move animations load live from `raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack` (`PBS/Animations/` and `Graphics/Battle animations/`). The pack covers 75 of the game's 380 moves; `ESS_F` in `index.html` lists them. A battle fetches only the animations of the six Pokémon in it. Animations aimed at a whole side of the field and full-screen backdrops are skipped, because they do not fit a top-down arena.
+- Effect sprites (orbs, rocks, leaves, contact hits, lightning) load live from `raw.githubusercontent.com/smogon/pokemon-showdown-client` (`play.pokemonshowdown.com/fx/`).
+- No audio is stored in this repo. The only artwork stored is the two atlases in `assets/` (see below).
+
+## The `assets/` folder
+
+- `arena.png` holds cropped scenery from Serene Village by LimeZu and Pixel Art Top Down Basic by Cainos: trees, rocks, flowers, the animated sea, Ruins floor tiles, pillars, statues, crates and chests. The `ATL` table in `index.html` gives each piece's rectangle.
+- `vfx.png` holds six rows of 16 frames (100 px each) from King Master's Blazing Arsenal and Tidal Arsenal: fire and water slashes, fireball, water bolt, fire pillar and geyser.
+- Browsers keep these files for 30 days. After changing either one, bump `ART_V` in `index.html` (for example `?v=2`) so returning visitors fetch the new copy.
+- If the atlases fail to load, the arenas fall back to the drawn scenery and the effects to the drawn ones.
+
+### Licences of the committed art
+
+- **Serene Village (LimeZu):** CC BY 4.0. Free to share and adapt with credit. The credits screen and README credit it.
+- **Pixel Art Top Down Basic (Cainos)** and **Blazing / Tidal Arsenal (King Master):** free to use in personal and commercial games, but the licences do not allow redistributing the asset files themselves. The atlases here are cropped pieces used by the game, not the packs. That is the usual practice for games on the web, but anyone can download the files from this public repo. To avoid any question, make the repo private (GitHub Pages then needs a paid plan) or ask the authors.
 
 ## Caching and rate limits
 
@@ -28,7 +42,7 @@ Notes from December 2026 on where the game is served from and what would change 
 Copying the sprites, cries and move sounds into the project removes the per-visitor limit and makes loading faster. The game already accepts a custom location for each:
 
 ```
-index.html?sc=<sprite base URL>&cry=<cry base URL>&mv=<move sound base URL>
+index.html?sc=<sprite base URL>&cry=<cry base URL>&mv=<move sound base URL>&sd=<Showdown fx base URL>&ess=<Essentials pack base URL>&art=<atlas base URL>
 ```
 
 Each base URL must end with `/`.
@@ -74,7 +88,7 @@ Check each provider's current limits before moving; they change.
 
 - Today the site is one HTML file that points at other people's archives. With the files in this repo, this project becomes the one hosting them.
 - The fan-drawn SpriteCollab sprites are shared under CC BY-NC 4.0: copying is allowed with credit and no commercial use. Keep the credits screen.
-- Sprites credited to CHUNSOFT, all the cries and the PMD move sounds are official game assets that no licence covers. Hosting them directly is a larger exposure than linking to them, and is the usual cause of takedown notices for fan projects.
+- Sprites credited to CHUNSOFT, all the cries and the PMD move sounds are official game assets that no licence covers. Many Essentials and Showdown effect graphics are also taken from the official games. Hosting them directly is a larger exposure than linking to them, and is the usual cause of takedown notices for fan projects.
 - The project must stay non-commercial either way.
 
 ## Recommendation

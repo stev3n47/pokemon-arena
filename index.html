@@ -205,6 +205,8 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <h2 style="margin:0">Credits</h2>
   <p>All Pokémon sprites and portraits are loaded live from the PMD Sprite Collab (<a href="https://sprites.pmdcollab.org" target="_blank" rel="noopener">sprites.pmdcollab.org</a>, <a href="https://github.com/PMDCollab/SpriteCollab" target="_blank" rel="noopener">github.com/PMDCollab/SpriteCollab</a>), shared under CC BY-NC 4.0. Each Pokémon's own page here lists the artists of its sprites; entries marked CHUNSOFT are official Pokémon Mystery Dungeon sprites.</p>
   <p>Names, types, stats and moves come from PokéAPI data (pokeapi.co). Pokémon cries are loaded live from the PokéAPI cries archive (<a href="https://github.com/PokeAPI/cries" target="_blank" rel="noopener">github.com/PokeAPI/cries</a>); they are official game audio and belong to Nintendo, Creatures and GAME FREAK.</p>
+  <p>Move animations: the Pokémon Essentials Gen 9 animation pack (<a href="https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack" target="_blank" rel="noopener">HazyCrazy/Essen-V22-Gen9-Animation-Pack</a>) and the effect sprites of the Pokémon Showdown client (<a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">smogon/pokemon-showdown-client</a>), both loaded live. Fire and water slashes from Blazing Arsenal and Tidal Arsenal by <a href="https://tiny-world-king-master.itch.io/" target="_blank" rel="noopener">King Master</a>.</p>
+  <p>Arena art: Serene Village by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a> (CC BY 4.0) and Pixel Art Top Down Basic by <a href="https://cainos.itch.io/" target="_blank" rel="noopener">Cainos</a>.</p>
   <p>Pokémon and all related names © Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial, non-commercial fan project and is not affiliated with them.</p>
   <button class="pill on" id="credx" type="button">CLOSE</button>
 </div></div>
@@ -282,6 +284,259 @@ function getAsset(url) {
     const clear = function () { delete inflight[url]; }; p.then(clear, clear);
   }
   return p.then(function (r) { return r.clone(); });
+}
+// ===== EXTRA ART =====
+// Move particles come from Pokemon Showdown and move animations from the Essentials Gen 9 pack, both loaded live from GitHub
+// like the sprites. Arena tiles (Serene Village by LimeZu, Pixel Art Top Down Basic by Cainos) and the fire and water bursts
+// (Blazing and Tidal Arsenal by King Master) are cut into two small sheets kept in assets/. Anything missing falls back to the
+// drawn effects, so a slow or blocked download never leaves a hole.
+const QS = new URLSearchParams(location.search);
+const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
+const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
+const ART_BASE = QS.get('art') || 'assets/', ART_V = '?v=1'; // bump ART_V when assets/ changes, so the 30-day cache lets go
+const IMGS = {};
+function artImg(url) { // the picture once it has arrived, otherwise null (and it is asked for)
+  let e = IMGS[url];
+  if (!e) {
+    e = IMGS[url] = { im: null, cb: [] };
+    getAsset(url).then(function (r) { return r.blob(); }).then(function (b) { return createImageBitmap(b); }).then(function (bm) { e.im = bm; e.cb.forEach(function (f) { f(); }); e.cb = null; },
+      function (er) { if (!(er && er.missing)) setTimeout(function () { if (IMGS[url] === e) delete IMGS[url]; }, 20000); });
+  }
+  return e.im;
+}
+function artWhen(url, f) { const im = artImg(url); if (im) f(); else if (IMGS[url].cb) IMGS[url].cb.push(f); }
+function sdImg(n) { return artImg(SD_BASE + n + '.png'); }
+const ATL_URL = ART_BASE + 'arena.png' + ART_V, KM_URL = ART_BASE + 'vfx.png' + ART_V;
+const ATL = {"cp_tree1":[0,0,113,139],"cp_tree2":[114,0,96,136],"cp_tree3":[211,0,79,120],"cp_slab":[291,0,96,96],"cp_pillar":[388,0,32,77],"cp_statue":[421,0,37,73],"cp_tablet":[459,0,26,66],"cp_pillar2":[0,140,32,57],"cp_ring":[33,140,55,49],"cp_chest_open":[89,140,32,49],"cp_crate":[122,140,32,46],"cp_bigrock":[155,140,57,42],"cp_bush2":[213,140,47,42],"cp_crate2":[261,140,26,39],"sv_tree1":[288,140,32,38],"sv_tree2":[321,140,32,38],"sv_tree3":[354,140,32,38],"sv_tree4":[387,140,32,38],"cp_lantern":[420,140,22,38],"cp_barrel":[443,140,28,36],"cp_bush3":[472,140,40,35],"cp_vase":[0,198,21,34],"cp_bush1":[22,198,38,32],"cp_st1":[61,198,32,32],"cp_st2":[94,198,32,32],"cp_st3":[127,198,32,32],"cp_st4":[160,198,32,32],"cp_chest":[193,198,32,31],"sv_tree5":[226,198,26,28],"cp_rk2":[253,198,27,27],"cp_bush4":[281,198,27,25],"sv_rk4":[309,198,28,23],"sv_rk3":[338,198,24,22],"cp_rk1":[363,198,27,22],"sv_rk2":[391,198,24,19],"cp_rk3":[416,198,24,19],"cp_rubble":[441,198,31,19],"sv_rk1":[473,198,21,18],"sv_wave":[0,233,224,16],"sv_bush":[225,233,14,14],"sv_fl1":[240,233,14,13],"sv_fl2":[255,233,14,13],"sv_fl3":[270,233,14,13],"sv_fl4":[285,233,14,13],"sv_fl5":[300,233,14,13],"sv_pb1":[315,233,13,12],"sv_pb2":[329,233,13,12],"cp_g4":[343,233,17,11],"cp_g2":[361,233,16,10],"cp_g3":[378,233,15,10],"cp_g1":[394,233,17,9]};
+// draw atlas piece n with its bottom centre at (x, y); Serene Village is 16 px art and Cainos 32 px, so the first is drawn twice as big
+function atl(g, n, x, y, s) { const im = artImg(ATL_URL), q = ATL[n]; if (!im || !q) return false; s = s || (n.charAt(0) === 's' ? 2 : 1); const sn = function (v) { return Math.round(v / 2) * 2; }; g.drawImage(im, q[0], q[1], q[2], q[3], sn(x - q[2] * s / 2), sn(y - q[3] * s), q[2] * s, q[3] * s); return true; } // on the 2-unit grid the floor is shrunk to, so pixels stay whole
+const MBYN = {}; MOVES.forEach(function (m) { MBYN[m.n] = m; });
+
+// ----- one-off sprite effects: Showdown particles on contact hits and lightning, King Master fire and water bursts -----
+let pops = [];
+const KM = { fireball: 0, flameslash: 1, firepillar: 2, waterbolt: 3, tidalslash: 4, geyser: 5 };
+function popKm(row, x, y, a, size, f0, f1, flip) { if (artImg(KM_URL) && pops.length < 40) pops.push({ km: KM[row], x: x, y: y, a: a || 0, s: size, f0: f0, f1: f1, flip: flip, life: (f1 - f0 + 1) * 3, max: (f1 - f0 + 1) * 3 }); }
+function popSd(n, x, y, a, size, life, o) { if (sdImg(n) && pops.length < 40) pops.push(Object.assign({ sd: n, x: x, y: y, a: a || 0, s: size, life: life, max: life }, o || {})); }
+// a contact move's look, from its name: what lands on the target
+function contactOf(n) {
+  return /bite|fang|crunch|jaw|chomp/i.test(n) ? 'bite' : /punch|fist|hammer|mach|uppercut|comet|meteor mash|drain p/i.test(n) ? 'fist' : /kick|stomp|axe|trop/i.test(n) ? 'foot' :
+    /chop|karate|brick|cross c/i.test(n) ? 'chop' : /claw|scratch|swipe|fury|crush/i.test(n) ? 'claw' : /slash|cut|blade|scissor|sword|sacred|razor|cutter|edge/i.test(n) ? 'slash' : '';
+}
+let popSide = 0;
+function popsOnHit(e) {
+  if (!e.mn || e.n <= 2) return; const mv = MBYN[e.mn]; if (!mv) return;
+  const A = S.pl[e.pi], a = A ? Math.atan2(e.y - (A.y - 18), e.x - A.x) : 0, contact = mv.k === 'melee' || mv.k === 'flurry' || mv.k === 'dash' || mv.k === 'leap';
+  if (contact) {
+    const c = contactOf(mv.n); popSide ^= 1;
+    if (c === 'bite') { popSd('topbite', e.x, e.y - 4, 0, 46, 14, { jaw: -1 }); popSd('bottombite', e.x, e.y + 4, 0, 46, 14, { jaw: 1 }); }
+    else if (c === 'fist') popSd(popSide ? 'fist' : 'fist1', e.x, e.y, 0, 34, 12, { grow: 1 });
+    else if (c === 'foot') popSd('foot', e.x, e.y, a + 1.57, 34, 12, { grow: 1 });
+    else if (c === 'chop') popSd(popSide ? 'leftchop' : 'rightchop', e.x, e.y, 0, 40, 12, { grow: 1 });
+    else if (c === 'claw') popSd(popSide ? 'leftclaw' : 'rightclaw', e.x, e.y, 0, 40, 12, { slide: 1 });
+    else if (c === 'slash') popSd(popSide ? 'leftslash' : 'rightslash', e.x, e.y, 0, 50, 10, { grow: 1 });
+    else if (e.n >= 16) popSd('impact', e.x, e.y, Math.random() * 6.28, 56, 10, { grow: 1 });
+    if (mv.t === T_FIRE) popKm('flameslash', e.x, e.y, a, 96, 2, 13, popSide);
+    else if (mv.t === T_WATER) popKm('tidalslash', e.x, e.y, a, 96, 2, 13, popSide);
+  }
+}
+function popsOnImpact(e) {
+  if (!e.big || (e.pw || 0) < 70) return; const a = Math.atan2(e.vy, e.vx);
+  if (e.ty === T_FIRE) popKm('fireball', e.x, e.y, 0, e.pw >= 90 ? 130 : 104, 4, 15); else if (e.ty === T_WATER) popKm('waterbolt', e.x, e.y, a, e.pw >= 90 ? 130 : 104, 8, 15);
+}
+function popsOnNova(e) {
+  const sz = clamp(e.r * 1.2, 90, 170);
+  if (e.ty === T_FIRE) popKm('firepillar', e.x, e.y + 26, 0, sz, 0, 15); else if (e.ty === T_WATER) popKm('geyser', e.x, e.y + 26, 0, sz, 0, 15);
+  else if (e.ty === T_ELEC) popSd('lightning', e.x, e.y - 60, 0, 120, 12, { bolt: 1 });
+}
+function drawPops() {
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const p = pops[i], k = 1 - p.life / p.max;
+    if (p.km !== undefined) { const im = artImg(KM_URL), f = Math.min(p.f1, p.f0 + Math.floor(k * (p.f1 - p.f0 + 1)));
+      gA.save(); gA.translate(p.x, p.y); gA.rotate(p.a); if (p.flip) gA.scale(1, -1); gA.drawImage(im, f * 100, p.km * 100, 100, 100, -p.s / 2, -p.s / 2, p.s, p.s); gA.restore(); }
+    else { const im = sdImg(p.sd); let s = p.s, x = p.x, y = p.y, al = Math.min(1, (1 - k) * 2.2);
+      if (p.grow) s *= 0.7 + 0.45 * Math.min(1, k * 3);
+      if (p.jaw) y += p.jaw * (1 - Math.min(1, k * 2.5)) * 22;
+      if (p.slide) y += (k - 0.3) * 18;
+      const g = p.bolt ? gL : gA, w = s * im.width / Math.max(im.width, im.height), h = s * im.height / Math.max(im.width, im.height);
+      g.save(); g.globalAlpha = p.bolt ? (Math.random() < 0.7 ? 1 : 0.3) * al : al; g.translate(x, y); g.rotate(p.a); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); }
+    if (!paused && --p.life <= 0) pops.splice(i, 1);
+  }
+}
+// a shot gets a Showdown orb glowing round its head, and some types swap the drawn head for a picture
+const SD_GLOW = ['wisp', 'wisp', 'wisp', 'poisonwisp', 'mudwisp', '', 'energyball', 'shadowball', 'wisp', 'flareball', 'waterwisp', 'energyball', 'electroball', 'mistball', 'iceball', 'purplewisp', 'blackwisp', 'mistball'];
+function sdShot(p, t, x, y, ux, uy, r) {
+  const ty = p.mv.t, n = p.mv.n, gl = !p.hex && SD_GLOW[ty] && sdImg(SD_GLOW[ty]);
+  if (gl) { const s = r * (p.small ? 2.6 : 3.4); gA.globalAlpha = 0.5; gA.drawImage(gl, x - s / 2, y - s / 2, s, s); gA.globalAlpha = 1; }
+  if (p.hex) return false;
+  let im = null, a = Math.atan2(uy, ux), s = r * 2.6;
+  if (ty === 5) { im = sdImg((Math.round(p.r * 7) & 1) ? 'rock1' : 'rock3'); a = t * 0.25; s = r * 2.4; }
+  else if (ty === T_ICE && p.mv.sp === 0) { im = sdImg('icicle'); a += 0.64; s = r * 3.2; }
+  else if (ty === 2 && p.mv.sp === 0) { im = sdImg('feather'); s = r * 3.4; }
+  else if (ty === 11 && /leaf/i.test(n)) { im = sdImg('leaf1'); a = t * 0.4; s = r * 2.6; }
+  else if (ty === 17 && /petal|blossom|fairy|flower/i.test(n)) { im = sdImg('petal'); a = t * 0.3; s = r * 2.6; }
+  if (!im) return false;
+  const w = s * im.width / Math.max(im.width, im.height), h = s * im.height / Math.max(im.width, im.height);
+  gA.save(); gA.translate(x, y); gA.rotate(a); gA.drawImage(im, -w / 2, -h / 2, w, h); gA.restore(); return true;
+}
+
+// ----- Essentials move animations -----
+// A small player for the Pokemon Essentials v22 animation format (PBS/Animations/*.txt): keyframed particles focused on the
+// user, the target or the line between them, plus emitters. It plays them in the arena's top-down space: offsets are
+// mirrored when the target is to the left, and anything drawn along the user-to-target line is turned to the real line.
+const ESS_F = {"Vine Whip":"Grass/Vine Whip","Razor Leaf":"Grass/Razor Leaf","Ember":"Fire/Ember","Flamethrower":"Fire/Flamethrower","Water Gun":"Water/Water Gun","Bite":"Dark/Bite","Bug Bite":"Bug/Bug Bite","Tackle":"Normal/Tackle","Harden":"Normal/Harden","Bug Buzz":"Bug/Bug Buzz","Roost":"Flying/Roost","Double Kick":"Fighting/Double Kick","Thunder Wave":"Electric/Thunder Wave","Surf":"Water/Surf","Dazzling Gleam":"Fairy/Dazzling Gleam","Shadow Ball":"Ghost/Shadow Ball","Dark Pulse":"Dark/Dark Pulse","Hypnosis":"Psychic/Hypnosis","Quick Attack":"Normal/Quick Attack","Wing Attack":"Flying/Wing Attack","Venoshock":"Poison/Venoshock","Leech Life":"Bug/Leech Life","Psybeam":"Psychic/Psybeam","Zen Headbutt":"Psychic/Zen Headbutt","Bulk Up":"Fighting/Bulk Up","Acid Armor":"Poison/Acid Armor","Rock Slide":"Rock/Rock Slide","Rock Polish":"Rock/Rock Polish","Headbutt":"Normal/Headbutt","Slack Off":"Normal/Slack Off","Swift":"Normal/Swift","Ice Beam":"Ice/Ice Beam","Pound":"Normal/Pound","Sludge":"Poison/Sludge","Icy Wind":"Ice/Icy Wind","Crabhammer":"Water/Crabhammer","Charge":"Electric/Charge","Thunder Shock":"Electric/Thunder Shock","Knock Off":"Dark/Knock Off","Dragon Dance":"Dragon/Dragon Dance","Waterfall":"Water/Waterfall","Thunder Punch":"Electric/Thunder Punch","Fire Punch":"Fire/Fire Punch","Pounce":"Bug/Pounce","Work Up":"Normal/Work Up","Calm Mind":"Psychic/Calm Mind","Muddy Water":"Water/Muddy Water","Air Cutter":"Flying/Air Cutter","Dragon Claw":"Dragon/Dragon Claw","Defense Curl":"Normal/Defense Curl","Fury Swipes":"Normal/Fury Swipes","Confusion":"Psychic/Confusion","Fairy Wind":"Fairy/Fairy Wind","Peck":"Flying/Peck","Iron Defense":"Steel/Iron Defense","Astonish":"Ghost/Astonish","Pin Missile":"Bug/Pin Missile","Hone Claws":"Dark/Hone Claws","Power Gem":"Rock/Power Gem","Iron Head":"Steel/Iron Head","Aura Sphere":"Fighting/Aura Sphere","Protect":"Normal/Protect","Growth":"Normal/Growth","Bubble":"Water/Bubble","Tail Glow":"Bug/Tail Glow","Struggle Bug":"Bug/Struggle Bug","Gust":"Flying/Gust","Strength":"Normal/Strength","Mirror Shot":"Steel/Mirror Shot","Ice Punch":"Ice/Ice Punch","Quiver Dance":"Bug/Quiver Dance","Scratch":"Normal/Scratch","Crush Claw":"Normal/Crush Claw","Moonlight":"Fairy/Moonlight","Incinerate":"Fire/Incinerate"};
+const ESS = {}, essOn = [];
+const ESS_K = 0.42; // Essentials battlers are about two and a half times the size of ours
+function essGfx(g) { return ESS_BASE + 'Graphics/Battle%20animations/' + g.split('/').map(encodeURIComponent).join('/') + '.png'; }
+function essWant(dexes) { dexes.forEach(function (d) { BYDEX[d].mv.forEach(function (id) { const n = MOVES[id].n; if (ESS_F[n] && !ESS[n]) essLoad(n); }); }); }
+function essLoad(n) {
+  const e = ESS[n] = { an: null };
+  getAsset(ESS_BASE + 'PBS/Animations/' + ESS_F[n].split('/').map(encodeURIComponent).join('/') + '.txt').then(function (r) { return r.text(); }).then(function (tx) {
+    const an = essParse(tx); if (!an) return; an.parts.forEach(function (p) { if (p.gfx && !/^(USER|TARGET)/.test(p.gfx)) artImg(essGfx(p.gfx)); }); e.an = an;
+  }, function (er) { if (!(er && er.missing)) setTimeout(function () { if (ESS[n] === e) delete ESS[n]; }, 20000); });
+}
+const ESS_EMIT = /^(Emitter|Emitting|Spawn|Emit|Radius)/;
+function essParse(tx) {
+  const L = tx.split(/\r?\n/); let an = null, cur = null, take = false;
+  for (let i = 0; i < L.length; i++) {
+    const l = L[i].replace(/^﻿/, '').trim(); if (!l || l.charAt(0) === '#') continue; let m;
+    if ((m = l.match(/^\[(\w+),([^\]]*)\]$/))) { if (take) break; const parts = m[2].split(','); take = m[1] === 'Move' && (parts.length < 2 || +parts[1] === 0); if (take) an = { fps: 20, parts: [] }; cur = null; continue; }
+    if (!take) continue;
+    if ((m = l.match(/^<(.*)>$/))) { cur = { name: m[1], focus: 'Foreground', cmd: {}, gfx: '', emit: 'None' }; an.parts.push(cur); continue; }
+    if (!(m = l.match(/^(\w+)\s*=\s*(.*)$/))) continue;
+    const k = m[1], v = m[2];
+    if (!cur) { if (k === 'FPS') an.fps = +v || 20; continue; }
+    if ((m = k.match(/^(Set|Move)(\w+)$/))) { const a = v.split(','), p = m[2], val = function (s) { s = (s || '').trim(); return s === 'true' ? true : s === 'false' ? false : /^-?\d+(\.\d+)?$/.test(s) ? +s : s; };
+      const c = m[1] === 'Set' ? [+a[0], 0, val(a[1])] : [+a[0], +a[1], val(a[2]), (a[3] || 'Linear').trim()]; (cur.cmd[p] = cur.cmd[p] || []).push(c); continue; }
+    if (k === 'Focus') cur.focus = v; else if (k === 'Graphic') cur.gfx = v; else if (k === 'Emitter') cur.emit = v; else if (k === 'EmitterRate') cur.rate = +v; else if (k === 'EmitterIntensity') cur.inten = +v;
+    else if (k === 'SecondLayer') cur.l2 = v === 'true'; else if (k === 'PolarCoordinates') cur.polar = v === 'true'; else if (k === 'EmitterPositionPolarCoordinates') cur.epolar = v === 'true'; else if (k === 'EmitterSpawnPolarCoordinates') cur.spolar = v === 'true';
+    else if (k === 'InitialAngle') cur.ia = v; else if (k === 'RandomAngleRange') cur.rar = +v; else if (k === 'RandomInvertAngle') cur.ria = v === 'true'; else if (k === 'RandomInvertFlip') cur.rif = v === 'true'; else if (k === 'RandomFrameMax') cur.rfm = +v;
+  }
+  if (!an) return null;
+  let end = 0, hit = 1e9;
+  an.parts.forEach(function (p) {
+    for (const k in p.cmd) p.cmd[k].sort(function (a, b) { return a[0] - b[0]; });
+    let first = 1e9, last = 0, pf = 1e9, pl = 0;
+    for (const k in p.cmd) p.cmd[k].forEach(function (c) { first = Math.min(first, c[0]); last = Math.max(last, c[0] + c[1]); if (!ESS_EMIT.test(k)) { pf = Math.min(pf, c[0]); pl = Math.max(pl, c[0] + c[1]); } });
+    p.first = first === 1e9 ? 0 : first; p.last = last; p.pOff = pf === 1e9 ? 0 : pf; p.pLen = Math.max(1, pl - p.pOff);
+    p.isEmit = p.emit !== 'None'; if (p.isEmit) last += p.pLen;
+    if (p.name !== 'User' && p.name !== 'Target' && p.name !== 'SE') end = Math.max(end, last);
+    if ((p.name === 'Target' || /^Target/.test(p.focus)) && first < 1e9) hit = Math.min(hit, first);
+  });
+  an.end = end; an.hit = hit === 1e9 ? 0 : hit; return an;
+}
+function essEase(k, how) { return how === 'EaseIn' ? k * k : how === 'EaseOut' ? 1 - (1 - k) * (1 - k) : how === 'EaseBoth' ? (k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) * (-2 * k + 2) / 2) : how === 'None' ? (k >= 1 ? 1 : 0) : k; }
+function essMix(a, b, k) {
+  if (typeof b === 'number') return (typeof a === 'number' ? a : 0) + (b - (typeof a === 'number' ? a : 0)) * k;
+  if (typeof b === 'string' && /^[0-9A-Fa-f]{8}$/.test(b)) { const A = /^[0-9A-Fa-f]{8}$/.test(a) ? a : '00000000'; let s = ''; for (let i = 0; i < 8; i += 2) { const x = parseInt(A.substr(i, 2), 16), y = parseInt(b.substr(i, 2), 16); s += ('0' + Math.round(x + (y - x) * k).toString(16)).slice(-2); } return s; }
+  return k >= 1 ? b : a;
+}
+function essV(p, k, f, def) { // value of property k at frame f
+  const L = p.cmd[k]; let v = def; if (!L) return v;
+  for (let i = 0; i < L.length; i++) { const c = L[i]; if (f < c[0]) break; if (c[1] === 0 || f >= c[0] + c[1]) v = c[2]; else { v = essMix(v, c[2], essEase((f - c[0]) / c[1], c[3])); break; } }
+  return v;
+}
+function essPlay(mn, pi, fromHit) {
+  const e = ESS[mn]; if (!e || !e.an || !S) return; const an = e.an;
+  for (let i = 0; i < essOn.length; i++) if (essOn[i].mn === mn && essOn[i].pi === pi) return; // still playing
+  if (essOn.length >= 4) essOn.shift();
+  const f0 = fromHit ? Math.max(0, an.hit - 2) : 0;
+  essOn.push({ an: an, mn: mn, pi: pi, t0: S.t - f0 * 60 / an.fps, kids: [], next: an.parts.map(function (p) { return p.isEmit ? -1 : 0; }),
+    rnd: an.parts.map(function () { return { a: Math.random(), b: Math.random(), c: Math.random(), d: Math.random() }; }) });
+}
+// where a point of the animation lands in the arena; U and T are the user's and target's centres, Uf and Tf their feet
+function essAt(fc, x, y, U, T, Uf, Tf, sx) {
+  if (/Side/.test(fc)) return null; // a whole side of a side-view battlefield (Surf's walls of water): no top-down equivalent
+  if (/AndTarget/.test(fc)) { const A = /^UserPosition/.test(fc) ? Uf : U, B = /TargetPosition$/.test(fc) ? Tf : T, dx = B.x - A.x, dy = B.y - A.y, L = Math.hypot(dx, dy) || 1;
+    const s = (x - y) / 400, q = (x + y) * 0.7071 * ESS_K; return { x: A.x + dx * s - dy / L * q * sx, y: A.y + dy * s + dx / L * q * sx, rot: Math.atan2(dy, dx * sx) + 0.7854 }; }
+  const B = fc === 'User' ? U : fc === 'Target' ? T : fc === 'UserPosition' ? Uf : fc === 'TargetPosition' ? Tf : null;
+  if (!B) return null; return { x: B.x + x * ESS_K * sx, y: B.y + y * ESS_K, rot: 0 };
+}
+const essTint = {}; let essTintN = 0;
+function essSprite(im, fr, col) { // one frame of a graphic, tinted the way RGSS's Sprite#color does
+  const n = im.width > im.height * 2 ? Math.floor(im.width / im.height) : 1, fw = n > 1 ? im.height : im.width, f = ((Math.floor(fr) % n) + n) % n;
+  const al = typeof col === 'string' ? parseInt(col.substr(6, 2), 16) : 0;
+  if (!(al > 12)) return { im: im, sx: f * fw, w: fw, h: im.height };
+  const key = im.width + 'x' + im.height + '|' + (im.__id || (im.__id = ++essTintN)) + '|' + f + '|' + col.replace(/(.)./g, '$1');
+  let c = essTint[key];
+  if (!c) { if (Object.keys(essTint).length > 600) for (const k in essTint) delete essTint[k];
+    c = essTint[key] = document.createElement('canvas'); c.width = fw; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, f * fw, 0, fw, im.height, 0, 0, fw, im.height);
+    g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(' + parseInt(col.substr(0, 2), 16) + ',' + parseInt(col.substr(2, 2), 16) + ',' + parseInt(col.substr(4, 2), 16) + ',' + (al / 255) + ')'; g.fillRect(0, 0, fw, im.height); }
+  return { im: c, sx: 0, w: fw, h: im.height };
+}
+function essDrawOne(p, R, f, lf, U, T, Uf, Tf, sx, em) { // lf: frame within the particle's own commands
+  if (!p.gfx || /^(USER|TARGET)/.test(p.gfx)) return;
+  if (!(em ? true : f >= p.first) || !essV(p, 'Visible', lf, true)) return;
+  let x, y; if (p.polar) { const r = essV(p, 'R', lf, 0), th = essV(p, 'Theta', lf, 0) * Math.PI / 180; x = r * Math.cos(th); y = -r * Math.sin(th); } else { x = essV(p, 'X', lf, 0); y = essV(p, 'Y', lf, 0); }
+  let zx = essV(p, 'ZoomX', lf, 100) / 100, zy = essV(p, 'ZoomY', lf, 100) / 100, ang = essV(p, 'Angle', lf, 0), op = essV(p, 'Opacity', lf, 255) / 255, flip = !!essV(p, 'Flip', lf, false);
+  if (em) { x = x * em.xm + em.x; y = y * em.ym + em.y; zx *= em.zx; zy *= em.zy; op *= em.om; ang += em.ang; }
+  if (p.rar) ang += (R.a * 2 - 1) * p.rar; if (p.ria && R.b < 0.5) ang = -ang; if (p.rif && R.c < 0.5) flip = !flip;
+  const fr = essV(p, 'Frame', lf, 0) + (p.rfm ? Math.floor(R.d * (p.rfm + 1)) : 0);
+  const at = essAt(p.focus, x, y, U, T, Uf, Tf, sx);
+  if (!at) { // a whole-screen wash: only plain white or black screens, kept faint
+    if (!/^Screens\/(white|black)$/.test(p.gfx) || op <= 0) return; const col = essV(p, 'Color', lf, '00000000'), ca = parseInt(col.substr(6, 2), 16) / 255, base = /white/.test(p.gfx) ? 255 : 0;
+    const ch = function (i) { return Math.round(base + (parseInt(col.substr(i, 2), 16) - base) * ca); };
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.min(0.22, op * 0.22); ctx.fillStyle = 'rgb(' + ch(0) + ',' + ch(2) + ',' + ch(4) + ')'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.restore(); return;
+  }
+  if (/^Screens\//.test(p.gfx)) return; // full-screen side-view art (Surf's wall of water and the like) has no place in a top-down arena
+  const im = artImg(essGfx(p.gfx)); if (!im || op <= 0.01) return;
+  const lay = function (dx, dy, kx, ky, da, o, col, frm, bl, fl) {
+    const s = essSprite(im, frm, col), oy = /\[\s*bottom\s*\]$/i.test(p.gfx) ? s.h : s.h / 2;
+    ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, o)); if (bl === 1) ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(at.x + dx * ESS_K * sx, at.y + dy * ESS_K); ctx.scale(sx, 1); ctx.rotate(at.rot - da * Math.PI / 180); ctx.scale(kx * ESS_K * (fl ? -1 : 1), ky * ESS_K);
+    ctx.drawImage(s.im, s.sx, 0, s.w, s.h, -s.w / 2, -oy, s.w, s.h); ctx.restore();
+  };
+  lay(0, 0, zx, zy, ang, op, essV(p, 'Color', lf, '00000000'), fr, essV(p, 'Blending', lf, 0), flip);
+  if (p.l2) lay(essV(p, 'X2', lf, 0), essV(p, 'Y2', lf, 0), zx * essV(p, 'ZoomX2', lf, 100) / 100, zy * essV(p, 'ZoomY2', lf, 100) / 100, ang + essV(p, 'Angle2', lf, 0), op + essV(p, 'Opacity2', lf, 0) / 255,
+    essV(p, 'Color2', lf, '00000000'), essV(p, 'Frame2', lf, 0), essV(p, 'Blending2', lf, 0), !!essV(p, 'Flip2', lf, flip));
+}
+function essSpawn(o, p, i, tb) {
+  const rr = function (v, r) { return r > 0 ? v + (Math.random() * 2 - 1) * r : v; }, V = function (k, d) { return essV(p, k, tb, d); };
+  let ex = V('EmitterX', 0), ey = V('EmitterY', 0); if (p.epolar) { const r = V('EmitterR', 0), th = V('EmitterTheta', 0) * Math.PI / 180; ex = r * Math.cos(th); ey = -r * Math.sin(th); }
+  let sx0, sy0; if (p.spolar) { const r = rr(V('SpawnR', 0), V('SpawnRRange', 0)), th = rr(V('SpawnTheta', 0), V('SpawnThetaRange', 0)) * Math.PI / 180; sx0 = r * Math.cos(th); sy0 = -r * Math.sin(th); }
+  else { sx0 = rr(V('SpawnX', 0), V('SpawnXRange', 0)); sy0 = rr(V('SpawnY', 0), V('SpawnYRange', 0)); }
+  const zm = function (k) { const v = V(k, 0); return (100 + (v > 0 ? (Math.random() * 2 - 1) * v : 0)) / 100; };
+  const sp = rr(V('EmitSpeed', 0), V('EmitSpeedRange', 0)), dir = rr(V('EmitDirection', 0), V('EmitDirectionRange', 0)), zr = zm('EmitZoomRange');
+  o.kids.push({ i: i, tb: tb, ex: ex + sx0, ey: ey + sy0, sp: sp, dir: dir, gr: rr(V('EmitGravity', 0), V('EmitGravityRange', 0)), dec: rr(V('EmitDeceleration', 0), V('EmitDecelerationRange', 0)),
+    px: V('EmitPeriodX', 100) / 100, py: V('EmitPeriodY', 100) / 100, rx: V('RadiusX', 0) * zm('EmitRadiusXRange'), ry: V('RadiusY', 0) * zm('EmitRadiusYRange'), cw: !!V('EmitClockwise', false),
+    xm: V('EmitXMultiplier', 100) / 100, ym: V('EmitYMultiplier', 100) / 100, zx: zr * zm('EmitZoomXRange') * V('EmitZoomMultiplier', 100) / 100, zy: zr * zm('EmitZoomYRange') * V('EmitZoomMultiplier', 100) / 100,
+    om: V('EmitOpacityMultiplier', 100) / 100, ang: V('EmitAngleOffset', 0) + (p.ia === 'EmittedDirection' ? dir : 0), R: { a: Math.random(), b: Math.random(), c: Math.random(), d: Math.random() } });
+}
+function essDraw() {
+  if (!S) { essOn.length = 0; return; }
+  for (let n = essOn.length - 1; n >= 0; n--) {
+    const o = essOn[n], an = o.an, f = (S.t - o.t0) * an.fps / 60; if (f > an.end + 2) { essOn.splice(n, 1); continue; }
+    const UP = S.pl[o.pi], TP = S.pl[1 - o.pi], U = { x: UP.x, y: UP.y - 18 - zOf(UP) }, T = { x: TP.x, y: TP.y - 18 - zOf(TP) }, Uf = { x: UP.x, y: UP.y }, Tf = { x: TP.x, y: TP.y }, sx = TP.x >= UP.x ? 1 : -1;
+    an.parts.forEach(function (p, i) {
+      if (!p.isEmit) { essDrawOne(p, o.rnd[i], f, f, U, T, Uf, Tf, sx, null); return; }
+      if (o.next[i] < 0) { const E = p.cmd.Emitting; let s = -1; if (E) for (let j = 0; j < E.length; j++) if (E[j][2] === true) { s = E[j][0]; break; } o.next[i] = s < 0 ? 1e9 : s; }
+      const step = an.fps / Math.max(0.1, p.rate || 1);
+      while (o.next[i] <= f && o.kids.length < 220) { const tb = o.next[i]; if (essV(p, 'Emitting', tb, false)) for (let q = 0; q < (p.inten || 1); q++) essSpawn(o, p, i, tb); o.next[i] += step; if (o.next[i] > an.end) o.next[i] = 1e9; }
+    });
+    for (let k = o.kids.length - 1; k >= 0; k--) {
+      const c = o.kids[k], p = an.parts[c.i], rel = f - c.tb; if (rel > p.pLen + 1) { o.kids.splice(k, 1); continue; }
+      const dt = rel / an.fps, rad = c.dir * Math.PI / 180, vx = c.sp * Math.cos(rad), vy = -c.sp * Math.sin(rad); let ax = 0, ay = 0;
+      if (p.emit === 'Straight') { ax = vx * dt; ay = vy * dt; }
+      else if (p.emit === 'Projectile') { ax = vx * dt; ay = vy * dt + c.gr * dt * dt / 2; }
+      else if (p.emit === 'Dampened') { const u = c.dec > 0 ? Math.min(dt, Math.abs(c.sp / c.dec)) : dt, dx = c.dec * Math.abs(Math.cos(rad)) * (vx > 0 ? -1 : 1), dy = c.dec * Math.abs(Math.sin(rad)) * (vy > 0 ? -1 : 1); ax = vx * u + dx * u * u / 2; ay = vy * u + dy * u * u / 2; }
+      else if (p.emit === 'Helix') { ax = c.rx * Math.sin((c.dir + (c.px ? 360 * dt / c.px : 0) * (c.cw ? -1 : 1)) * Math.PI / 180); ay = c.sp * dt; }
+      else if (p.emit === 'Polar') { const w = (c.dir + (c.px ? 360 * dt / c.px : 0) * (c.cw ? -1 : 1)) * Math.PI / 180; ax = c.rx * Math.cos(w); ay = -c.ry * Math.sin((c.dir + (c.py ? 360 * dt / c.py : 0)) * Math.PI / 180); }
+      essDrawOne(p, c.R, f, p.pOff + rel, U, T, Uf, Tf, sx, { x: c.ex + ax * c.xm, y: c.ey + ay * c.ym, xm: 1, ym: 1, zx: c.zx, zy: c.zy, om: c.om, ang: c.ang });
+    }
+  }
+}
+function artPrefetch() { artImg(ATL_URL); artImg(KM_URL); SD_GLOW.concat(['rock1', 'rock3', 'icicle', 'feather', 'leaf1', 'petal', 'topbite', 'bottombite', 'fist', 'fist1', 'foot', 'leftchop', 'rightchop', 'leftclaw', 'rightclaw', 'leftslash', 'rightslash', 'impact', 'lightning']).forEach(function (n) { if (n) sdImg(n); }); }
+artWhen(ATL_URL, function () { for (const k in obCache) delete obCache[k]; if (S && S.t < 240) bake(S.arena); }); // the tiles arrived after the battle started: redraw the arena once
+// Seaside: the sea round the pier is Serene Village's animated water, 14 frames of a 16 px tile
+let waterPat = null;
+function drawSea(x0, y0, w, h) {
+  const im = artImg(ATL_URL); if (!im) return false;
+  if (!waterPat) { waterPat = []; for (let i = 0; i < 14; i++) { const c = document.createElement('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(im, ATL.sv_wave[0] + i * 16, ATL.sv_wave[1], 16, 16, 0, 0, 16, 16); const pt = ctx.createPattern(c, 'repeat'); if (pt.setTransform) pt.setTransform(new DOMMatrix().scale(2)); waterPat.push(pt); } }
+  ctx.fillStyle = waterPat[Math.floor(performance.now() / 110) % 14]; ctx.fillRect(x0, y0, w, h); return true;
+}
+function essOnEvent(e) {
+  if (!e.mn || e.pi === undefined || !ESS_F[e.mn]) return; const mv = MBYN[e.mn]; if (!mv) return;
+  if (e.t === 'cast') { if (/^(power|guard|heal|haste)$/.test(mv.k)) essPlay(e.mn, e.pi, false); }
+  else essPlay(e.mn, e.pi, true);
 }
 
 // ===== SPRITECOLLAB: all art is pulled straight from the repository by Pokedex number, nothing is stored in this file =====
@@ -481,7 +736,7 @@ function hurt(S, ti, mv, frac, kx, ky, cls, src) {
   const kl = Math.hypot(kx || 0, ky || 0); if (kl > 0.01) { P.kx += kx / kl * kb / 4.5; P.ky += ky / kl * kb / 4.5; }
   const gain = Math.max(cls === 'b' ? 0.3 : 1, 0.3 * v / F.mhp * 100); AF.ult = Math.min(ULT_MAX, AF.ult + gain); if (!mv.ult) F.ult = Math.min(ULT_MAX, F.ult + gain);
   if (mv.drain && AF.hp > 0) AF.hp = Math.min(AF.mhp, AF.hp + Math.round(v * 0.5));
-  S.fx.push({ k: 'hit', x: P.x, y: P.y - 20 - zOf(P), c: TCOL[t], life: 14, max: 14 }); ev(S, { t: 'burst', ty: t, x: P.x, y: P.y - 18 - zOf(P), n: cls === 'b' ? 2 : hs >= 7 ? 16 : 9, mn: mv.n });
+  S.fx.push({ k: 'hit', x: P.x, y: P.y - 20 - zOf(P), c: TCOL[t], life: 14, max: 14 }); ev(S, { t: 'burst', ty: t, x: P.x, y: P.y - 18 - zOf(P), n: cls === 'b' ? 2 : hs >= 7 ? 16 : 9, mn: mv.n, pi: 1 - ti });
   if ((cls === 'b' || cls === 'm') && P.accFx && P.accFx.life > 8) { P.accV += v; P.accFx.s = String(P.accV); P.accFx.life = P.accFx.max; } // beam ticks and combo hits add up in one number
   else { fxText(S, P.x + (rnd() - 0.5) * 20, P.y - 46, String(v), e > 1 ? '#ffd23f' : e < 1 ? '#aab4d0' : '#ffffff', e > 1); if (cls === 'b' || cls === 'm') { P.accFx = S.fx[S.fx.length - 1]; P.accV = v; } else P.accFx = null; }
   if (cls !== 'b' && cls !== 'm' && !mv.basic) { if (e > 1) fxText(S, P.x, P.y - 70, 'SUPER EFFECTIVE!', '#ffd23f'); else if (e < 1) fxText(S, P.x, P.y - 70, 'RESISTED', '#aab4d0'); }
@@ -502,7 +757,7 @@ function blast(S, pi, x, y, r, mv, col, frac, src) {
 }
 function fire(S, pi, mi, ax, ay, isUlt) {
   const P = S.pl[pi], E = S.pl[1 - pi], F = act(P), M = F.m;
-  const mv = MV(M, mi), q = mv.q, col = TCOL[mv.t];
+  const mv = MV(M, mi), q = mv.q, col = TCOL[mv.t]; ev(S, { t: 'cast', pi: pi, mn: mv.n });
   if (isUlt) { P.inv = Math.max(P.inv, 20); ev(S, { t: 'snd', n: 'ult' }); }
   P.fx = ax; P.fy = ay; P.sn++; P.sk = mv.k; P.rec = mv.k === 'nova' || mv.k === 'cone' ? 14 : mv.k === 'melee' || mv.k === 'shot' ? 8 : 0;
   const d = Math.hypot(E.x - P.x, E.y - P.y);
@@ -648,7 +903,7 @@ function step(S, inputs) {
     for (let j = 0; j < S.ob.length && !dead; j++) if (Math.hypot(S.ob[j].x - p.x, S.ob[j].y - (p.y + 12)) < S.ob[j].r + p.r * 0.5) { dead = true; rock = j; }
     const E = S.pl[1 - p.own]; let struck = false;
     if (!dead && alive(E) && !untarget(E) && Math.hypot(E.x - p.x, E.y - 12 - p.y) < p.r + PR) {
-      if (p.boom) { } else if (p.hex) { if (E.inv === 0 && E.guard === 0) applyStatus(S, E, act(E), p.mv.ail); } else hurt(S, 1 - p.own, p.mv, p.frac, p.vx, p.vy, p.multi ? 'm' : 'p', p.src); dead = struck = true; }
+      if (p.boom) { } else if (p.hex) { if (E.inv === 0 && E.guard === 0) { applyStatus(S, E, act(E), p.mv.ail); ev(S, { t: 'land', pi: p.own, mn: p.mv.n }); } } else hurt(S, 1 - p.own, p.mv, p.frac, p.vx, p.vy, p.multi ? 'm' : 'p', p.src); dead = struck = true; }
     if (dead && p.boom) { blast(S, p.own, p.x, p.y + 12, p.boom, p.mv, p.c); S.proj.splice(i, 1); for (let k = 0; k < 6; k++) { const a = k * 1.047 + 0.52; S.proj.push({ x: clamp(p.x + Math.cos(a) * 44, 34, AW - 34), y: clamp(p.y + Math.sin(a) * 44, 34, AH - 34), vx: Math.cos(a) * 6.5, vy: Math.sin(a) * 6.5, r: 8, own: p.own, mv: p.mv, frac: 0.07, life: 20, c: p.c, src: p.src, boom: 0, multi: true }); } continue; } // an ultimate shot bursts where it lands
     if (dead) { if (p.hex) S.fx.push({ k: 'ring', x: p.x, y: p.y, r: p.r * 2.4, c: p.c, life: 10, max: 10 }); else ev(S, { t: 'impact', ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: !p.small && !p.multi, pw: p.mv.p || 0, hit: struck, mn: p.mv.n }); if (!p.small && !p.hex) { if (rock >= 0) hitRock(S, rock, 0.34); else if (!struck || p.mv.p >= 80) ev(S, { t: 'scar', k: scarKind(p.mv.t), x: p.x, y: p.y + 12, r: 13 + p.r }); } S.proj.splice(i, 1); }
   }
@@ -1044,14 +1299,15 @@ const MG = 150; // scenery margin around the field
 const BAY = [-6, 2, -4, 4, 6, -2, 8, 0, -3, 5, -5, 3, 7, -1, 5, -3];
 function mix(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; } return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; }
 const TLT = TCOL.map(function (c) { return mix(c, 0.55); }), TDK = TCOL.map(function (c) { return mix(c, -0.45); });
-const OUTER = ['#2f6b3a', '#16301c', '#2a7ab8', '#c8501a', '#e4f0f6', '#4a4438'];
+const OUTER = ['#2f6b3a', '#16301c', '#2a7ab8', '#c8501a', '#e4f0f6', '#5a6430'];
 function bake(ai) {
   const c = document.createElement('canvas'); c.width = AW + MG * 2; c.height = AH + MG * 2; const g = c.getContext('2d'); let s = 9001 + ai * 131; const r = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
   const pick = function (a) { return a[Math.floor(r() * a.length)]; }, circ = function (x, y, rr, col, al) { g.globalAlpha = al === undefined ? 1 : al; g.fillStyle = col; g.beginPath(); g.arc(x, y, rr, 0, 6.2832); g.fill(); g.globalAlpha = 1; };
   const jag = function (x0, y0, x1, y1, n, amp) { g.beginPath(); g.moveTo(x0, y0); for (let i = 1; i <= n; i++) { const k = i / n; g.lineTo(x0 + (x1 - x0) * k + (i < n ? (r() - 0.5) * amp : 0), y0 + (y1 - y0) * k + (i < n ? (r() - 0.5) * amp : 0)); } g.stroke(); };
   const fieldClip = function (fn) { g.save(); g.beginPath(); g.rect(0, 0, AW, AH); g.clip(); fn(); g.restore(); };
   const marks = function (col, al) { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = 3; g.strokeRect(34, 34, AW - 68, AH - 68); g.beginPath(); g.moveTo(AW / 2, 34); g.lineTo(AW / 2, AH - 34); g.moveTo(AW / 2 + 92, AH / 2); g.arc(AW / 2, AH / 2, 92, 0, 6.2832); g.stroke(); g.strokeRect(34, AH / 2 - 90, 70, 180); g.strokeRect(AW - 104, AH / 2 - 90, 70, 180); g.globalAlpha = 1; };
-  g.fillStyle = OUTER[ai]; g.fillRect(0, 0, c.width, c.height); g.translate(MG, MG);
+  const art = !!artImg(ATL_URL), A = function (n, x, y, sc) { return atl(g, n, x, y, sc); };
+  if (!(ai === 2 && art)) { g.fillStyle = OUTER[ai]; g.fillRect(0, 0, c.width, c.height); } g.translate(MG, MG);
   if (ai === 0) { // open-air stadium: mown stripes, chalk lines, stands full of spectators
     const crowd = ['#f0503c', '#ffd23f', '#4a8cf0', '#ffffff', '#58b848', '#f08ac0', '#f09030', '#b070e0'];
     const stand = function (x, y, w, h, horiz) { g.fillStyle = '#2a3154'; g.fillRect(x, y, w, h); const rows = Math.floor((horiz ? h : w) / 17); for (let i = 0; i < rows; i++) { g.fillStyle = i % 2 ? '#39426c' : '#323a60'; if (horiz) g.fillRect(x, y + i * 17, w, 15); else g.fillRect(x + i * 17, y, 15, h); const n = Math.floor((horiz ? w : h) / 10); for (let j = 0; j < n; j++) { if (r() < 0.12) continue; const px = horiz ? x + 5 + j * 10 + r() * 2 : x + i * 17 + 7, py = horiz ? y + i * 17 + 7 : y + 5 + j * 10 + r() * 2; circ(px, py + 3, 4, pick(crowd)); circ(px, py - 2, 2.6, pick(['#f2c9a0', '#d9a878', '#a8744c', '#f6d8b8'])); } } };
@@ -1068,12 +1324,13 @@ function bake(ai) {
     fieldClip(function () { g.fillStyle = '#4a8f4a'; g.fillRect(0, 0, AW, AH); for (let i = 0; i < 170; i++) { g.globalAlpha = 0.22; g.fillStyle = i % 2 ? '#3a7a3e' : '#62a85a'; g.beginPath(); g.ellipse(r() * AW, r() * AH, 30 + r() * 60, 18 + r() * 34, r() * 3, 0, 6.2832); g.fill(); }
       g.globalAlpha = 0.55; g.strokeStyle = '#8a7048'; g.lineCap = 'round'; g.lineWidth = 64; g.beginPath(); g.moveTo(-20, AH * 0.3); g.bezierCurveTo(AW * 0.3, AH * 0.1, AW * 0.4, AH * 0.9, AW * 0.62, AH * 0.6); g.bezierCurveTo(AW * 0.78, AH * 0.4, AW * 0.9, AH * 0.8, AW + 20, AH * 0.66); g.stroke(); g.globalAlpha = 0.35; g.strokeStyle = '#a88a5c'; g.lineWidth = 34; g.stroke(); g.lineCap = 'butt';
       for (let i = 0; i < 700; i++) { g.globalAlpha = 0.5 + r() * 0.4; g.fillStyle = pick(['#2f6f3a', '#7fd27a', '#c8882a', '#8a5a2a', '#c8f08e']); g.fillRect(Math.round(r() * AW), Math.round(r() * AH), 3, 2); }
-      for (let i = 0; i < 46; i++) { const x = r() * AW, y = r() * AH, col = pick(['#ffffff', '#ffd23f', '#f08ac0', '#b0a0ff']); circ(x, y, 2.4, col, 0.9); circ(x + 4, y + 2, 2, col, 0.9); circ(x + 1, y - 3, 1.4, '#ffe9a0', 0.9); }
+      if (art) { for (let i = 0; i < 34; i++) A(pick(['sv_fl1', 'sv_fl2', 'sv_fl3', 'sv_fl4', 'sv_fl5']), r() * AW, r() * AH); for (let i = 0; i < 10; i++) A(pick(['sv_bush', 'sv_pb1', 'sv_pb2']), r() * AW, r() * AH); }
+      for (let i = 0; i < (art ? 0 : 46); i++) { const x = r() * AW, y = r() * AH, col = pick(['#ffffff', '#ffd23f', '#f08ac0', '#b0a0ff']); circ(x, y, 2.4, col, 0.9); circ(x + 4, y + 2, 2, col, 0.9); circ(x + 1, y - 3, 1.4, '#ffe9a0', 0.9); }
       for (let i = 0; i < 7; i++) { const x = r() * AW, y = r() * AH, gr = g.createRadialGradient(x, y, 10, x, y, 150); gr.addColorStop(0, 'rgba(255,250,200,.16)'); gr.addColorStop(1, 'rgba(255,250,200,0)'); g.fillStyle = gr; g.fillRect(x - 150, y - 150, 300, 300); } g.globalAlpha = 1; });
     const trees = []; for (let x = -MG + 10; x < AW + MG; x += 30) for (let k = 0; k < 4; k++) { trees.push([x + r() * 20, -MG + 16 + k * 38 + r() * 14]); trees.push([x + r() * 20, AH + 2 + k * 38 + r() * 14]); } for (let y = -10; y < AH + 10; y += 30) for (let k = 0; k < 4; k++) { trees.push([-MG + 14 + k * 38 + r() * 14, y + r() * 20]); trees.push([AW + 8 + k * 38 + r() * 14, y + r() * 20]); }
-    trees.sort(function (a, b) { return a[1] - b[1]; }); trees.forEach(function (t) { const rr = 24 + r() * 14, x = t[0], y = t[1]; g.fillStyle = '#4a321c'; g.fillRect(x - 4, y, 8, rr * 0.9); circ(x + 4, y + rr * 0.9, rr * 0.9, '#000', 0.18); circ(x, y - rr * 0.2, rr, '#143a1e'); circ(x - rr * 0.12, y - rr * 0.36, rr * 0.82, pick(['#1f5a2c', '#276b34', '#2f7a3c'])); circ(x - rr * 0.3, y - rr * 0.56, rr * 0.4, '#4a9a50', 0.7); });
+    trees.sort(function (a, b) { return a[1] - b[1]; }); if (art) trees.forEach(function (t) { A(pick(['sv_tree1', 'sv_tree2', 'sv_tree1', 'sv_tree2', 'sv_tree5']), t[0], t[1] + 24); }); else trees.forEach(function (t) { const rr = 24 + r() * 14, x = t[0], y = t[1]; g.fillStyle = '#4a321c'; g.fillRect(x - 4, y, 8, rr * 0.9); circ(x + 4, y + rr * 0.9, rr * 0.9, '#000', 0.18); circ(x, y - rr * 0.2, rr, '#143a1e'); circ(x - rr * 0.12, y - rr * 0.36, rr * 0.82, pick(['#1f5a2c', '#276b34', '#2f7a3c'])); circ(x - rr * 0.3, y - rr * 0.56, rr * 0.4, '#4a9a50', 0.7); });
   } else if (ai === 2) { // seaside pier: a plank deck over open water with rope rails
-    for (let i = 0; i < 520; i++) { const x = -MG + r() * (AW + MG * 2), y = -MG + r() * (AH + MG * 2); g.globalAlpha = 0.3 + r() * 0.3; g.strokeStyle = i % 3 ? '#8fd0f0' : '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 8 + r() * 10, 3.5, 5.9); g.stroke(); } g.globalAlpha = 1;
+    for (let i = 0; i < (art ? 0 : 520); i++) { const x = -MG + r() * (AW + MG * 2), y = -MG + r() * (AH + MG * 2); g.globalAlpha = 0.3 + r() * 0.3; g.strokeStyle = i % 3 ? '#8fd0f0' : '#ffffff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 8 + r() * 10, 3.5, 5.9); g.stroke(); } g.globalAlpha = 1;
     g.fillStyle = 'rgba(8,40,80,.35)'; g.fillRect(-4, 6, AW + 20, AH + 22);
     for (let x = 40; x < AW; x += 190) for (const y of [-18, AH + 4]) { g.fillStyle = '#5a4026'; g.fillRect(x, y, 16, 26); }
     fieldClip(function () { for (let y = 0, i = 0; y < AH; y += 24, i++) { g.fillStyle = pick(['#c89858', '#be8e50', '#d0a264', '#c49454']); g.fillRect(0, y, AW, 24); g.fillStyle = 'rgba(60,36,14,.55)'; g.fillRect(0, y + 22, AW, 2); g.fillStyle = 'rgba(255,240,200,.18)'; g.fillRect(0, y, AW, 2);
@@ -1102,12 +1359,18 @@ function bake(ai) {
     for (let x = -24; x < AW + 30; x += 22) { for (const y of [-6, AH + 8]) { const rr = 15 + r() * 9; circ(x, y + 5, rr, '#9cc0d8'); circ(x, y, rr, '#ffffff'); } } for (let y = 0; y < AH + 10; y += 22) { for (const x of [-6, AW + 8]) { const rr = 15 + r() * 9; circ(x, y + 5, rr, '#9cc0d8'); circ(x, y, rr, '#ffffff'); } }
   } else { // ruins: worn flagstones, a mosaic ring, toppled walls
     for (let i = 0; i < 300; i++) { g.globalAlpha = 0.6; g.fillStyle = pick(['#3f6a3a', '#5a8a4a', '#3a3428']); g.fillRect(-MG + r() * (AW + MG * 2), -MG + r() * (AH + MG * 2), 3, 5); } g.globalAlpha = 1;
-    fieldClip(function () { for (let y = 0, j = 0; y < AH; y += 60, j++) for (let x = -(j % 2) * 45; x < AW; x += 90) { g.fillStyle = pick(['#b8ac90', '#ada184', '#c2b69a', '#b4a88a']); g.fillRect(x, y, 90, 60); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 2, y + 2, 86, 3); if (r() < 0.2) { g.fillStyle = 'rgba(80,130,70,.3)'; g.beginPath(); g.ellipse(x + 20 + r() * 50, y + 14 + r() * 30, 22 + r() * 16, 12 + r() * 8, r() * 3, 0, 6.2832); g.fill(); } if (r() < 0.22) { g.globalAlpha = 0.6; g.strokeStyle = '#6a5e48'; g.lineWidth = 1.5; jag(x + r() * 90, y + 2, x + r() * 90, y + 58, 4, 16); g.globalAlpha = 1; } g.strokeStyle = '#7a6e58'; g.lineWidth = 2; g.strokeRect(x, y, 90, 60); }
+    if (art) fieldClip(function () { for (let y = 0; y < AH; y += 32) for (let x = 0; x < AW; x += 32) A(pick(['cp_st1', 'cp_st2', 'cp_st3', 'cp_st1', 'cp_st4']), x + 16, y + 32); A('cp_slab', AW / 2, AH / 2 + 96, 2);
+      for (let i = 0; i < 70; i++) A(pick(['cp_g1', 'cp_g2', 'cp_g3', 'cp_g4', 'cp_g1', 'cp_rk3']), r() * AW, r() * AH); });
+    fieldClip(function () { if (!art) for (let y = 0, j = 0; y < AH; y += 60, j++) for (let x = -(j % 2) * 45; x < AW; x += 90) { g.fillStyle = pick(['#b8ac90', '#ada184', '#c2b69a', '#b4a88a']); g.fillRect(x, y, 90, 60); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x + 2, y + 2, 86, 3); if (r() < 0.2) { g.fillStyle = 'rgba(80,130,70,.3)'; g.beginPath(); g.ellipse(x + 20 + r() * 50, y + 14 + r() * 30, 22 + r() * 16, 12 + r() * 8, r() * 3, 0, 6.2832); g.fill(); } if (r() < 0.22) { g.globalAlpha = 0.6; g.strokeStyle = '#6a5e48'; g.lineWidth = 1.5; jag(x + r() * 90, y + 2, x + r() * 90, y + 58, 4, 16); g.globalAlpha = 1; } g.strokeStyle = '#7a6e58'; g.lineWidth = 2; g.strokeRect(x, y, 90, 60); }
       [[112, '#7f93ac', 16], [88, '#c8ae6c', 12], [66, '#7f93ac', 10]].forEach(function (q) { g.globalAlpha = 0.6; g.strokeStyle = q[1]; g.lineWidth = q[2]; g.beginPath(); g.arc(AW / 2, AH / 2, q[0], 0, 6.2832); g.stroke(); }); g.globalAlpha = 0.5; g.strokeStyle = '#5c5240'; g.lineWidth = 2; for (let i = 0; i < 16; i++) { const a = i * 0.3927; g.beginPath(); g.moveTo(AW / 2 + Math.cos(a) * 56, AH / 2 + Math.sin(a) * 56); g.lineTo(AW / 2 + Math.cos(a) * 120, AH / 2 + Math.sin(a) * 120); g.stroke(); } circ(AW / 2, AH / 2, 40, '#c8ae6c', 0.45); g.globalAlpha = 1;
       for (let i = 0; i < 500; i++) { g.globalAlpha = 0.35; g.fillStyle = i % 2 ? '#8a7e66' : '#d8ccb0'; g.fillRect(Math.round(r() * AW), Math.round(r() * AH), 2, 2); } g.globalAlpha = 1; });
     const blk = function (x, y, w, h) { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(x + 5, y + 6, w, h); g.fillStyle = '#7a6e58'; g.fillRect(x, y, w, h); g.fillStyle = '#a89c80'; g.fillRect(x, y - 8, w, h - 4); g.fillStyle = '#c4b89c'; g.fillRect(x + 2, y - 8, w - 4, 4); };
-    for (let x = -30; x < AW + 20; x += 56) { if (r() < 0.82) blk(x, -30 + r() * 6, 50, 30); if (r() < 0.82) blk(x, AH + 8 + r() * 6, 50, 30); } for (let y = 0; y < AH; y += 56) { if (r() < 0.82) blk(-34 + r() * 6, y, 30, 50); if (r() < 0.82) blk(AW + 6 + r() * 6, y, 30, 50); }
-    for (const p of [[-14, -14], [AW + 14, -14], [-14, AH + 14], [AW + 14, AH + 14], [AW / 2, -16], [AW / 2, AH + 16]]) { circ(p[0] + 5, p[1] + 8, 20, '#000', 0.3); circ(p[0], p[1] + 4, 19, '#8a7e66'); circ(p[0], p[1] - 6, 19, '#d0c4a8'); circ(p[0], p[1] - 6, 13, '#b8ac90'); }
+    if (art) { const L = []; for (let x = -40; x < AW + 60; x += 46) { L.push([x + r() * 10, -2, 'b'], [x + r() * 10, AH + 34, 'b']); } for (let x = -100; x < AW + 140; x += 92) { L.push([x + r() * 30, -40 - r() * 30, 't'], [x + r() * 30, AH + 140 + r() * 20, 't']); }
+      for (let y = 20; y < AH + 20; y += 46) { L.push([-22, y + r() * 8, 'b'], [AW + 22, y + r() * 8, 'b']); } for (let y = 30; y < AH + 120; y += 96) { L.push([-90 - r() * 20, y + r() * 30, 't'], [AW + 90 + r() * 20, y + r() * 30, 't']); }
+      [[-30, -10], [AW + 30, -10], [-30, AH + 50], [AW + 30, AH + 50], [AW / 2 - 70, -8], [AW / 2 + 70, -8], [AW / 2 - 70, AH + 46], [AW / 2 + 70, AH + 46]].forEach(function (q, i) { L.push([q[0], q[1] + 1, i < 4 ? 's' : 'l']); });
+      L.sort(function (a, b) { return a[1] - b[1]; }); L.forEach(function (q) { A(q[2] === 't' ? pick(['cp_tree1', 'cp_tree2', 'cp_tree3']) : q[2] === 's' ? 'cp_statue' : q[2] === 'l' ? 'cp_lantern' : pick(['cp_bush1', 'cp_bush2', 'cp_bush3', 'cp_bush4', 'cp_bush2']), q[0], q[1]); }); }
+    else for (let x = -30; x < AW + 20; x += 56) { if (r() < 0.82) blk(x, -30 + r() * 6, 50, 30); if (r() < 0.82) blk(x, AH + 8 + r() * 6, 50, 30); } if (!art) for (let y = 0; y < AH; y += 56) { if (r() < 0.82) blk(-34 + r() * 6, y, 30, 50); if (r() < 0.82) blk(AW + 6 + r() * 6, y, 30, 50); }
+    if (!art) for (const p of [[-14, -14], [AW + 14, -14], [-14, AH + 14], [AW + 14, AH + 14], [AW / 2, -16], [AW / 2, AH + 16]]) { circ(p[0] + 5, p[1] + 8, 20, '#000', 0.3); circ(p[0], p[1] + 4, 19, '#8a7e66'); circ(p[0], p[1] - 6, 19, '#d0c4a8'); circ(p[0], p[1] - 6, 13, '#b8ac90'); }
   }
   // shrink to the sprites' pixel grain, then add film-grain texture and a light falling from the top-left
   const hw = c.width >> 1, hh = c.height >> 1, lo = document.createElement('canvas'); lo.width = hw; lo.height = hh; const lg = lo.getContext('2d'); lg.imageSmoothingQuality = 'high'; lg.drawImage(c, 0, 0, hw, hh);
@@ -1119,17 +1382,26 @@ const OBC = [['#a8adb6', '#6a6e78', '#d4d8e0'], ['#8a6a44', '#5a4026', '#b89868'
 const obCache = {};
 function drawOb(o) {
   const lvl = o.hp >= 3 ? 0 : o.hp > 1.4 ? 1 : 2, key = S.arena + '|' + o.r + '|' + lvl + '|' + Math.round(o.x) + '|' + Math.round(o.y); let c = obCache[key];
-  if (!c) { const w = Math.ceil(o.r * 2.9 / PXS) + 2, h = Math.ceil(o.r * 3.6 / PXS) + 2, raw = document.createElement('canvas'); raw.width = w; raw.height = h; const g = raw.getContext('2d'); g.scale(1 / PXS, 1 / PXS); paintOb(g, o, w * PXS / 2, h * PXS * 0.7);
+  if (!c) { const w = Math.ceil(o.r * 2.9 / PXS) + 2, h = Math.ceil(o.r * 5 / PXS) + 2, raw = document.createElement('canvas'); raw.width = w; raw.height = h; const g = raw.getContext('2d'); g.scale(1 / PXS, 1 / PXS); paintOb(g, o, w * PXS / 2, h * PXS * 0.8);
     const sil = document.createElement('canvas'); sil.width = w; sil.height = h; const sg = sil.getContext('2d'); sg.drawImage(raw, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#17121c'; sg.fillRect(0, 0, w, h);
     c = obCache[key] = document.createElement('canvas'); c.width = w; c.height = h; const cg = c.getContext('2d'); cg.drawImage(sil, 1, 0); cg.drawImage(sil, -1, 0); cg.drawImage(sil, 0, 1); cg.drawImage(sil, 0, -1); cg.drawImage(raw, 0, 0); }
-  let behind = false; for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (alive(P) && P.y < o.y && P.y > o.y - o.r * 2.3 && Math.abs(P.x - o.x) < o.r * 1.15) behind = true; }
+  let behind = false; for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (alive(P) && P.y < o.y && P.y > o.y - o.r * (S.arena === 5 ? 3.4 : 2.3) && Math.abs(P.x - o.x) < o.r * 1.15) behind = true; }
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(o.x + 6, o.y + o.r * 0.5, o.r * 1.08, o.r * 0.55, 0, 0, 6.2832); ctx.fill();
-  ctx.globalAlpha = behind ? 0.5 : 1; ctx.drawImage(c, o.x - c.width * PXS / 2, o.y - c.height * PXS * 0.7, c.width * PXS, c.height * PXS); ctx.globalAlpha = 1;
+  ctx.globalAlpha = behind ? 0.5 : 1; ctx.drawImage(c, o.x - c.width * PXS / 2, o.y - c.height * PXS * 0.8, c.width * PXS, c.height * PXS); ctx.globalAlpha = 1;
+}
+// boulders from Serene Village on the open-air arenas, crates and barrels on the pier, Cainos pillars and statues in the ruins
+function obSprite(g, o, x, y, v, th) {
+  const r = o.r;
+  if (th === 0 || th === 1) return atl(g, r >= 30 ? (v % 2 ? 'sv_rk4' : 'sv_rk3') : r >= 25 ? (v % 2 ? 'sv_rk2' : 'sv_rk3') : 'sv_rk1', x, y + r * 0.45);
+  if (th === 2) return atl(g, v % 2 ? 'cp_barrel' : 'cp_crate', x, y + r * 0.5, 1.5);
+  if (th === 5) return atl(g, o.hp <= 1.4 ? 'cp_pillar2' : v % 3 === 1 ? 'cp_statue' : 'cp_pillar', x, y + r * 0.5, r >= 26 ? 1.2 : 1);
+  return false;
 }
 function paintOb(g, o, x, y) {
   const th = S.arena, C = OBC[th], r = o.r, v = (Math.round(o.x * 7 + o.y * 13) % 5 + 5) % 5;
   const poly = function (pts, col) { g.fillStyle = col; g.beginPath(); for (let i = 0; i < pts.length; i += 2) { if (i) g.lineTo(x + pts[i] * r, y + pts[i + 1] * r); else g.moveTo(x + pts[i] * r, y + pts[i + 1] * r); } g.closePath(); g.fill(); };
-  if (th === 2 && v % 2 === 0) { poly([-0.82, -0.9, 0.82, -0.9, 0.82, 0.5, -0.82, 0.5], C[1]); poly([-0.82, -1.2, 0.82, -1.2, 0.82, -0.3, -0.82, -0.3], C[0]); g.strokeStyle = C[1]; g.lineWidth = 3; g.strokeRect(x - r * 0.82, y - r * 1.2, r * 1.64, r * 0.9); g.beginPath(); g.moveTo(x - r * 0.82, y - r * 1.2); g.lineTo(x + r * 0.82, y - r * 0.3); g.moveTo(x + r * 0.82, y - r * 1.2); g.lineTo(x - r * 0.82, y - r * 0.3); g.stroke(); g.fillStyle = C[2]; g.fillRect(x - r * 0.78, y - r * 1.17, r * 1.56, 3); }
+  if (obSprite(g, o, x, y, v, th)) { }
+  else if (th === 2 && v % 2 === 0) { poly([-0.82, -0.9, 0.82, -0.9, 0.82, 0.5, -0.82, 0.5], C[1]); poly([-0.82, -1.2, 0.82, -1.2, 0.82, -0.3, -0.82, -0.3], C[0]); g.strokeStyle = C[1]; g.lineWidth = 3; g.strokeRect(x - r * 0.82, y - r * 1.2, r * 1.64, r * 0.9); g.beginPath(); g.moveTo(x - r * 0.82, y - r * 1.2); g.lineTo(x + r * 0.82, y - r * 0.3); g.moveTo(x + r * 0.82, y - r * 1.2); g.lineTo(x - r * 0.82, y - r * 0.3); g.stroke(); g.fillStyle = C[2]; g.fillRect(x - r * 0.78, y - r * 1.17, r * 1.56, 3); }
   else if (th === 2) { g.fillStyle = C[1]; g.beginPath(); g.ellipse(x, y + r * 0.1, r * 0.82, r * 0.5, 0, 0, 6.2832); g.fill(); g.fillRect(x - r * 0.82, y - r * 0.9, r * 1.64, r); g.fillStyle = C[0]; g.beginPath(); g.ellipse(x, y - r * 0.9, r * 0.82, r * 0.46, 0, 0, 6.2832); g.fill(); g.strokeStyle = '#5a5a60'; g.lineWidth = 3; g.beginPath(); g.ellipse(x, y - r * 0.5, r * 0.84, r * 0.48, 0, 0, 3.1416); g.stroke(); g.beginPath(); g.ellipse(x, y - r * 0.1, r * 0.84, r * 0.48, 0, 0, 3.1416); g.stroke(); g.fillStyle = C[2]; g.beginPath(); g.ellipse(x - r * 0.2, y - r * 0.96, r * 0.4, r * 0.18, 0, 0, 6.2832); g.fill(); }
   else if (th === 1 && v % 2 === 0) { g.fillStyle = C[1]; g.fillRect(x - r * 0.8, y - r * 0.7, r * 1.6, r * 0.9); g.beginPath(); g.ellipse(x, y + r * 0.2, r * 0.8, r * 0.42, 0, 0, 6.2832); g.fill(); g.fillStyle = C[2]; g.beginPath(); g.ellipse(x, y - r * 0.7, r * 0.8, r * 0.42, 0, 0, 6.2832); g.fill(); g.strokeStyle = C[0]; g.lineWidth = 2; for (let k = 1; k < 4; k++) { g.beginPath(); g.ellipse(x, y - r * 0.7, r * 0.2 * k, r * 0.105 * k, 0, 0, 6.2832); g.stroke(); } g.fillStyle = '#3f8a45'; g.beginPath(); g.ellipse(x - r * 0.5, y + r * 0.2, r * 0.3, r * 0.16, 0, 0, 6.2832); g.fill(); }
   else if (th === 3) { poly([-0.9, 0.4, -0.5, -0.9, -0.1, 0.4], C[1]); poly([-0.3, 0.45, 0.15, -1.5, 0.7, 0.45], C[0]); poly([0.15, -1.5, 0.7, 0.45, 0.3, 0.45], C[1]); poly([0.3, 0.45, 0.72, -0.6, 1, 0.45], C[0]); g.strokeStyle = C[2]; g.globalAlpha = 0.7; g.lineWidth = 2; g.beginPath(); g.moveTo(x - r * 0.3, y + r * 0.45); g.lineTo(x + r * 0.15, y - r * 1.5); g.stroke(); g.globalAlpha = 0.35; g.fillStyle = C[2]; g.beginPath(); g.ellipse(x, y + r * 0.42, r, r * 0.3, 0, 0, 6.2832); g.fill(); g.globalAlpha = 1; }
@@ -1217,7 +1489,8 @@ function drawShot(p, t) {
   light(x, y + 12, r * 5.5, TRGB[ty], p.small ? 0.22 : 0.34);
   gA.globalAlpha = 0.22; gA.fillStyle = '#000'; gA.beginPath(); gA.ellipse(x, y + 13, r, r * 0.45, 0, 0, 6.2832); gA.fill(); gA.globalAlpha = 1;
   const poly = function (g, col, pts) { g.fillStyle = col; g.beginPath(); for (let i = 0; i < pts.length; i += 2) { const px = x + ux * pts[i] + nx * pts[i + 1], py = y + uy * pts[i] + ny * pts[i + 1]; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.fill(); };
-  if (p.hex) { gA.globalAlpha = 0.3; gA.fillStyle = dk; disc(gA, x, y, r * 1.35); gA.globalAlpha = 1; gA.fillStyle = c; disc(gA, x, y, r * 1.1 * fl); gA.fillStyle = '#ffffff'; disc(gA, x, y, r * 0.72); gL.globalAlpha = 0.4; gL.fillStyle = c; disc(gL, x, y, r * 1.5); gL.globalAlpha = 1; }
+  if (sdShot(p, t, x, y, ux, uy, r)) { }
+  else if (p.hex) { gA.globalAlpha = 0.3; gA.fillStyle = dk; disc(gA, x, y, r * 1.35); gA.globalAlpha = 1; gA.fillStyle = c; disc(gA, x, y, r * 1.1 * fl); gA.fillStyle = '#ffffff'; disc(gA, x, y, r * 0.72); gL.globalAlpha = 0.4; gL.fillStyle = c; disc(gL, x, y, r * 1.5); gL.globalAlpha = 1; }
   else if (kd === 'fire') { // a comet: ragged flame tail behind a white-hot head
     poly(gA, dk, [r * 1.15, 0, 0, r * 1.2, -r * 3.8 * fl, r * 0.25, -r * 2.2, 0, -r * 3.4 / fl, -r * 0.3, 0, -r * 1.2]); poly(gA, c, [r, 0, 0, r * 0.95, -r * 2.7 * fl, 0, 0, -r * 0.95]); gA.fillStyle = c; disc(gA, x, y, r * 0.98);
     poly(gL, lt, [r * 0.8, 0, 0, r * 0.6, -r * 1.6 * fl, 0, 0, -r * 0.6]); gL.fillStyle = '#ffffff'; disc(gL, x + ux * r * 0.2, y + uy * r * 0.2, r * 0.44); }
@@ -1361,7 +1634,7 @@ function drainEvents() {
   for (let i = 0; i < S.ev.length; i++) { const e = S.ev[i];
     if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r); else if (e.t === 'shake') trauma = Math.min(1, trauma + e.v); else if (e.t === 'snd') { if (!msndPlay(e.mn, e.n)) { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
     else if (e.t === 'debris' || e.t === 'chip') { const n = e.t === 'chip' ? 6 : e.n; for (let j = 0; j < n; j++) emit('debris', e.x, e.y, 8, 1, { spd: 2.8, up: 4, life: 34, s: 4, c: pcol('debris', 0, j) }); emit('dust', e.x, e.y, 4, Math.ceil(n / 2), { spd: 2.4, up: 0.5, life: 28, s: 7 }); if (e.t === 'chip') sfx('hit'); }
-    else if (e.t === 'burst') { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); } else if (e.t === 'nova') { novaFx(e); mvfxPlay('nova', e); } else if (e.t === 'impact') { impactFx(e); mvfxPlay('impact', e); } else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { sprayFx(e); mvfxPlay('spray', e); }
+    else if (e.t === 'burst') { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); popsOnHit(e); essOnEvent(e); } else if (e.t === 'nova') { novaFx(e); mvfxPlay('nova', e); popsOnNova(e); } else if (e.t === 'impact') { impactFx(e); mvfxPlay('impact', e); popsOnImpact(e); } else if (e.t === 'cast' || e.t === 'land') essOnEvent(e); else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { sprayFx(e); mvfxPlay('spray', e); }
     else if (e.t === 'ko') { emit('smoke', e.x, e.y, 10, 12, { spd: 1.6, up: 0.8, life: 30, s: 7 }); emit('spark', e.x, e.y, 14, 14, { spd: 5, up: 3, life: 14 }); light(e.x, e.y, 150, '255,255,255', 0.6); }
     else if (e.t === 'clash') { emit('spark', e.x, e.y + 12, 12, 3, { spd: 6, up: 2.5, life: 12 }); burstParts(e.ta, e.x, e.y - 4, 1); burstParts(e.tb, e.x, e.y - 4, 1); light(e.x, e.y + 12, 130, '255,255,255', 0.5); } }
   S.ev.length = 0;
@@ -1372,9 +1645,9 @@ function startBattle(rematch) {
   if (!rematch || !foes.length) foes = pickFoes(mine);
   seed = (Date.now() & 0x7fffffff) | 1;
   S = newMatch(mine, foes, st.diff, st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena);
-  mine.concat(foes).forEach(function (d) { scGet(d, true); cryLoad(d); }); msndWant(mine.concat(foes)); setTimeout(function () { if (S) { cry(mine[0], 1, 0.4); cry(foes[0], 1, 0.4, 0.55); } }, 1500);
+  mine.concat(foes).forEach(function (d) { scGet(d, true); cryLoad(d); }); msndWant(mine.concat(foes)); essWant(mine.concat(foes)); artPrefetch(); setTimeout(function () { if (S) { cry(mine[0], 1, 0.4); cry(foes[0], 1, 0.4, 0.55); } }, 1500);
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('over').classList.add('hid'); $('paused').classList.add('hid'); $('battle').classList.toggle('lefty', !!st.left); paused = false;
-  resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
+  resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
   if (!st.seen) { paused = true; $('coach').classList.remove('hid'); }
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
@@ -1527,20 +1800,24 @@ function render() {
   const sh = st.shake && !paused ? trauma * trauma * 16 : 0, ox = (Math.random() - 0.5) * sh, oy = (Math.random() - 0.5) * sh;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = OUTER[S.arena]; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(zoom * dpr, 0, 0, zoom * dpr, (vw / 2 - camX * zoom + ox) * dpr, (vh * 0.44 - camY * zoom + oy) * dpr); ctx.imageSmoothingEnabled = false;
+  if (S.arena === 2) drawSea(camX - vw / zoom, camY - vh / zoom, vw * 2 / zoom, vh * 2 / zoom);
   ctx.drawImage(bg, -MG, -MG, AW + MG * 2, AH + MG * 2); ctx.drawImage(scar, 0, 0, AW, AH);
   fxFrame(); if (!paused) { tickParts(); ambient(); }
   for (let k = 0; k < 2; k++) { const C = S.pl[k].cast; if (C && C.ult) { ctx.fillStyle = 'rgba(6,6,24,' + 0.5 * (1 - C.t / C.t0) + ')'; ctx.fillRect(-MG, -MG, AW + MG * 2, AH + MG * 2); } }
   drawZones(t); fxBlit(fxG); drawLights();
   if (S.sup) { const s = S.sup, c = s.k === 'heal' ? '#6ae08a' : s.k === 'energy' ? '#ffd23f' : '#8fd0ff'; if (s.warn > 0) { ctx.globalAlpha = 0.4 + 0.4 * Math.sin(t * 0.3); ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.ellipse(s.x, s.y, 26, 16, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+    else if (artImg(ATL_URL)) { const bob = Math.sin(t * 0.1) * 3, bl = s.life < 180 && (t >> 3) % 2; ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(s.x, s.y + 6, 24, 8, 0, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = (bl ? 0.15 : 0.35) + 0.15 * Math.sin(t * 0.15); ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(s.x, s.y + 4, 34, 13, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = bl ? 0.4 : 1; atl(ctx, 'cp_chest', s.x, s.y + 8, 1.5);
+      ctx.beginPath(); ctx.arc(s.x, s.y - 52 + bob, 11, 0, 6.2832); ctx.fillStyle = c; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.fillStyle = '#16203a'; ctx.font = '800 13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s.k === 'heal' ? '+' : s.k === 'energy' ? '★' : '»', s.x, s.y - 47 + bob); ctx.globalAlpha = 1; }
     else { const bob = Math.sin(t * 0.1) * 4, bl = s.life < 180 && (t >> 3) % 2; ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(s.x, s.y + 4, 14, 6, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = bl ? 0.4 : 1; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(s.x, s.y - 18 + bob, 14, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#16203a'; ctx.font = '800 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s.k === 'heal' ? '+' : s.k === 'energy' ? '★' : '»', s.x, s.y - 12 + bob); ctx.globalAlpha = 1; } }
   for (let i = ghosts.length - 1; i >= 0; i--) { const q = ghosts[i]; ctx.globalAlpha = q.life / 9 * 0.4; scDraw(ctx, q.set, q.an, q.time, q.row, q.x, q.y, q.set.s, q.c); if (!paused && --q.life <= 0) ghosts.splice(i, 1); } ctx.globalAlpha = 1;
   const ents = S.ob.map(function (o) { return { y: o.y, o: o }; }); ents.push({ y: P0.y, p: 0 }, { y: P1.y, p: 1 }); ents.sort(function (a, b) { return a.y - b.y; });
   for (let i = 0; i < ents.length; i++) if (ents[i].o) drawOb(ents[i].o); else drawFighter(ents[i].p);
   for (let i = 0; i < S.proj.length; i++) drawShot(S.proj[i], t);
-  drawVfx(); drawSimFx();
+  drawVfx(); drawSimFx(); drawPops();
   if (S.clash && S.clash.x) { const cx = S.clash.x, cy = S.clash.y, rr = 13 + Math.random() * 7; gA.fillStyle = '#ffffff'; disc(gA, cx, cy, rr * 0.7); gL.fillStyle = '#ffffff'; disc(gL, cx, cy, rr); gL.strokeStyle = '#ffffff'; gL.lineWidth = PXS; for (let q = 0; q < 6; q++) { const an = Math.random() * 6.2832, l0 = rr, l1 = rr + 14 + Math.random() * 26; gL.beginPath(); gL.moveTo(cx + Math.cos(an) * l0, cy + Math.sin(an) * l0); gL.lineTo(cx + Math.cos(an) * l1, cy + Math.sin(an) * l1); gL.stroke(); } }
   drawParts();
-  fxBlit(fxA); fxBlit(fxL, 'lighter', 0.45 + 0.55 * BRT[S.arena]);
+  fxBlit(fxA); fxBlit(fxL, 'lighter', 0.45 + 0.55 * BRT[S.arena]); essDraw();
   ctx.textAlign = 'center';
   for (let i = 0; i < S.fx.length; i++) { const f = S.fx[i]; if (f.k !== 'txt') continue; const k = f.life / f.max, yy = f.y - (1 - k) * 26; ctx.globalAlpha = Math.min(1, k * 2.5); ctx.font = '800 ' + (f.big ? 20 : 14) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = '#16203a'; ctx.strokeText(f.s, f.x, yy); ctx.fillStyle = f.c; ctx.fillText(f.s, f.x, yy); }
   ctx.globalAlpha = 1;
