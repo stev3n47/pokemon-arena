@@ -560,7 +560,7 @@ function essDraw() {
     }
   }
 }
-function artPrefetch() { artImg(ATL_URL); artImg(KM_URL); artImg(CRIT_URL); artImg(ITEM_URL); SD_GLOW.concat(['rock1', 'rock3', 'icicle', 'feather', 'leaf1', 'petal', 'topbite', 'bottombite', 'fist', 'fist1', 'foot', 'leftchop', 'rightchop', 'leftclaw', 'rightclaw', 'leftslash', 'rightslash', 'impact', 'lightning']).forEach(function (n) { if (n) sdImg(n); }); }
+function artPrefetch() { artImg(ATL_URL); artImg(KM_URL); artImg(CRIT_URL); artImg(ITEM_URL); sdImg('pokeball'); SD_GLOW.concat(['rock1', 'rock3', 'icicle', 'feather', 'leaf1', 'petal', 'topbite', 'bottombite', 'fist', 'fist1', 'foot', 'leftchop', 'rightchop', 'leftclaw', 'rightclaw', 'leftslash', 'rightslash', 'impact', 'lightning']).forEach(function (n) { if (n) sdImg(n); }); }
 artWhen(ATL_URL, function () { for (const k in obCache) delete obCache[k]; if (S && S.t < 240) bake(S.arena); }); // the tiles arrived after the battle started: redraw the arena once
 // Seaside: the sea round the pier is Serene Village's animated water, 14 frames of a 16 px tile
 let waterPat = null;
@@ -903,7 +903,7 @@ function stepSide(S, pi, inp) {
   P.moving = false;
   if (P.koT > 0) {
     if (--P.koT === 0) { let n = -1; for (let i = 1; i <= P.team.length; i++) { const j = (P.act + i) % P.team.length; if (P.team[j].hp > 0) { n = j; break; } }
-      if (n < 0) S.over = { win: 1 - pi, t: S.t }; else { P.act = n; P.inv = 60; P.kx = P.ky = 0; P.haste = P.power = 0; S.fx.push({ k: 'ring', x: P.x, y: P.y, r: 50, c: '#ffffff', life: 18, max: 18 }); ev(S, { t: 'snd', n: 'swap' }); } }
+      if (n < 0) S.over = { win: 1 - pi, t: S.t }; else { P.act = n; P.inv = 60; P.lock = 12; P.kx = P.ky = 0; P.haste = P.power = 0; ev(S, { t: 'ball', pi: pi, out: 0 }); } }
     return;
   }
   const F = act(P), M = F.m; if (F.hp <= 0) return;
@@ -916,7 +916,7 @@ function stepSide(S, pi, inp) {
   if (P.air) { stepAir(S, pi, P, E, ix, iy, il); return; }
   const busy = P.cast || P.dash || P.beam || P.flurry;
   if (inp.swap >= 0 && inp.swap < P.team.length && inp.swap !== P.act && P.swapCd === 0 && !busy && P.team[inp.swap].hp > 0) {
-    P.act = inp.swap; P.swapCd = 210; P.lock = 40; P.inv = Math.max(P.inv, 14); P.guard = P.haste = P.power = 0; S.fx.push({ k: 'ring', x: P.x, y: P.y, r: 50, c: '#ffffff', life: 18, max: 18 }); ev(S, { t: 'snd', n: 'swap' }); ev(S, { t: 'cry', dex: act(P).m.dex, rate: 1, vol: 0.4 }); return;
+    ev(S, { t: 'ball', pi: pi, out: act(P).m.dex }); P.act = inp.swap; P.swapCd = 210; P.lock = 40; P.inv = Math.max(P.inv, 22); P.guard = P.haste = P.power = 0; ev(S, { t: 'snd', n: 'recall' }); return; // recalled into its ball, the next one thrown in
   }
   let ax = E.x - P.x, ay = E.y - P.y; const ad = Math.hypot(ax, ay); if (ad < 0.5) { ax = P.fx; ay = P.fy; } else { ax /= ad; ay /= ad; }
   if (inp.aim && Math.abs(inp.aim.x) + Math.abs(inp.aim.y) > 0.1) { ax = inp.aim.x; ay = inp.aim.y; }
@@ -1287,7 +1287,7 @@ function sfx(n, ty) {
     else if (n === 'boom') { noise(0.4, 0.4, 520); tone(95, 30, 0.4, 'sine', 0.4); } else if (n === 'shot') tone(720, 300, 0.11, 'square', 0.06); else if (n === 'pew') tone(900, 500, 0.06, 'square', 0.04);
     else if (n === 'beam') tone(300, 950, 0.38, 'sawtooth', 0.05); else if (n === 'swing') noise(0.07, 0.1, 4200); else if (n === 'dash') noise(0.16, 0.12, 1500); else if (n === 'dig') noise(0.3, 0.2, 380);
     else if (n === 'ko') tone(520, 70, 0.55, 'triangle', 0.22); else if (n === 'pick') { tone(620, 1240, 0.14, 'sine', 0.16); } else if (n === 'ult') { tone(180, 1300, 0.5, 'sawtooth', 0.09); noise(0.5, 0.3, 900); }
-    else if (n === 'charge') tone(200, 700, 0.6, 'triangle', 0.1); else if (n === 'swap') tone(420, 840, 0.1, 'sine', 0.1); else if (n === 'block') tone(950, 700, 0.06, 'square', 0.07); else if (n === 'status') tone(330, 190, 0.22, 'triangle', 0.12);
+    else if (n === 'charge') tone(200, 700, 0.6, 'triangle', 0.1); else if (n === 'swap') tone(420, 840, 0.1, 'sine', 0.1); else if (n === 'recall') tone(760, 260, 0.22, 'sine', 0.09); else if (n === 'ball') { tone(600, 1500, 0.06, 'square', 0.05); tone(1500, 900, 0.12, 'sine', 0.07); } else if (n === 'bounce') tone(260, 180, 0.04, 'triangle', 0.07); else if (n === 'block') tone(950, 700, 0.06, 'square', 0.07); else if (n === 'status') tone(330, 190, 0.22, 'triangle', 0.12);
   } catch (e) { }
 }
 // ----- per-move recipe overrides: signature flavour layered on top of the type-default tsfx() and the default fx -----
@@ -1740,6 +1740,7 @@ function drainEvents() {
     if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r); else if (e.t === 'shake') trauma = Math.min(1, trauma + e.v); else if (e.t === 'snd') { if (!msndPlay(e.mn, e.n)) { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
     else if (e.t === 'debris' || e.t === 'chip') { const n = e.t === 'chip' ? 6 : e.n; for (let j = 0; j < n; j++) emit('debris', e.x, e.y, 8, 1, { spd: 2.8, up: 4, life: 34, s: 4, c: pcol('debris', 0, j) }); emit('dust', e.x, e.y, 4, Math.ceil(n / 2), { spd: 2.4, up: 0.5, life: 28, s: 7 }); if (e.t === 'chip') sfx('hit'); }
     else if (e.t === 'burst') { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); popsOnHit(e); essOnEvent(e); } else if (e.t === 'nova') { novaFx(e); mvfxPlay('nova', e); popsOnNova(e); } else if (e.t === 'impact') { impactFx(e); mvfxPlay('impact', e); popsOnImpact(e); } else if (e.t === 'cast' || e.t === 'land') essOnEvent(e); else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { sprayFx(e); mvfxPlay('spray', e); }
+    else if (e.t === 'ball') { const P = S.pl[e.pi]; swapA[e.pi] = { t0: S.t, out: e.out, x: P.x, y: P.y, row: P.row }; }
     else if (e.t === 'ko') { emit('smoke', e.x, e.y, 10, 12, { spd: 1.6, up: 0.8, life: 30, s: 7 }); emit('spark', e.x, e.y, 14, 14, { spd: 5, up: 3, life: 14 }); light(e.x, e.y, 150, '255,255,255', 0.6); }
     else if (e.t === 'clash') { emit('spark', e.x, e.y + 12, 12, 3, { spd: 6, up: 2.5, life: 12 }); burstParts(e.ta, e.x, e.y - 4, 1); burstParts(e.tb, e.x, e.y - 4, 1); light(e.x, e.y + 12, 130, '255,255,255', 0.5); } }
   S.ev.length = 0;
@@ -1750,9 +1751,9 @@ function startBattle(rematch) {
   if (!rematch || !foes.length) foes = pickFoes(mine);
   seed = (Date.now() & 0x7fffffff) | 1;
   S = newMatch(mine, foes, st.diff, st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena, mine.map(function (d) { return st.held[d] || null; }), foes.map(function (d) { return cpuItem(BYDEX[d]); }));
-  mine.concat(foes).forEach(function (d) { scGet(d, true); cryLoad(d); }); msndWant(mine.concat(foes)); essWant(mine.concat(foes)); artPrefetch(); setTimeout(function () { if (S) { cry(mine[0], 1, 0.4); cry(foes[0], 1, 0.4, 0.55); } }, 1500);
+  mine.concat(foes).forEach(function (d) { scGet(d, true); cryLoad(d); }); msndWant(mine.concat(foes)); essWant(mine.concat(foes)); artPrefetch();
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('over').classList.add('hid'); $('paused').classList.add('hid'); $('battle').classList.toggle('lefty', !!st.left); paused = false;
-  resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; aimTgt = null; aimMx = aimMy = 0; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
+  resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; aimTgt = null; aimMx = aimMy = 0; swapA = [{ t0: 40, out: 0 }, { t0: 52, out: 0 }]; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
   if (!st.seen) { paused = true; $('coach').classList.remove('hid'); }
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
@@ -1864,10 +1865,42 @@ function animOf(P, F, t) { // which SpriteCollab animation this fighter is showi
   if (P.an === 'Glide') return 0;
   return F.st && F.st.k === 3 ? 0 : (t - P.at0) * (P.an === 'Attack' || P.an === 'Shoot' ? 1.4 : 1);
 }
+// Switching: the Pokemon leaving turns red and is drawn into a Poke Ball (Showdown's pokeball sprite), the next ball is thrown
+// in from its trainer's side, bounces, and bursts open in a flash while the new Pokemon grows out of it. Purely visual: the
+// simulation has already swapped, and keeps the new Pokemon locked and untouchable until it is out.
+let swapA = [null, null], swK = 1, swW = null;
+const SW_R = 10, SW_FLY = 9, SW_OPEN = 12, SW_GROW = 10;
+function drawBall(x, y, z, rot, s, al) {
+  ctx.save(); ctx.globalAlpha = al === undefined ? 1 : Math.max(0, al); ctx.translate(Math.round(x), Math.round(y - z)); ctx.rotate(rot); ctx.scale(s, s); const im = sdImg('pokeball');
+  if (im) ctx.drawImage(im, -12, -12, 24, 24);
+  else { ctx.fillStyle = '#e8303c'; ctx.beginPath(); ctx.arc(0, 0, 11, 3.1416, 0); ctx.fill(); ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 3.1416); ctx.fill(); ctx.strokeStyle = '#202020'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 11, 0, 6.2832); ctx.moveTo(-11, 0); ctx.lineTo(11, 0); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, 6.2832); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+}
+function ballShadow(x, y, z) { ctx.globalAlpha = 0.28 * Math.max(0.3, 1 - z / 90); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y + 2, 8, 3, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
+function drawSwap(P, pi, sw, dt) { // returns true while the new Pokemon is still inside its ball
+  const x = P.x, y = P.y, t = S.t, side = pi ? 1 : -1; swK = 1; swW = null;
+  if (sw.out && dt < SW_R + 7) { const bx = sw.x, by = sw.y - 46, k = clamp(dt / (SW_R - 1), 0, 1);
+    if (dt < SW_R) { const set = scGet(sw.out, true);
+      ctx.globalAlpha = 0.75 * (1 - k * 0.6); ctx.strokeStyle = '#ff3050'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(sw.x, sw.y - 14); ctx.stroke(); ctx.strokeStyle = '#ffd6dc'; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1; light(sw.x, sw.y - 20, 70, '255,60,90', 0.45 * (1 - k));
+      if (set) { const sc = Math.max(0.05, 1 - k * 0.95), e = k * k; ctx.save(); ctx.translate(sw.x + (bx - sw.x) * e, sw.y + 2 + (by + 8 - sw.y - 2) * e); ctx.scale(sc, sc); scDraw(ctx, set, 'Idle', t, sw.row, 0, 0, set.s, 'rgba(255,60,85,' + (0.55 + 0.4 * k) + ')'); ctx.restore(); } }
+    const g = dt - SW_R; drawBall(bx, by, g > 0 ? g * g * 0.9 : 0, g > 0 ? Math.sin(g * 1.4) * 0.35 : 0, 0.8 * Math.min(1, 0.4 + dt / 4), g > 0 ? 1 - g / 7 : 1); }
+  const u = dt - (sw.out ? SW_R : 0); if (u < 0) return true;
+  if (u < SW_OPEN) {
+    if (u < SW_FLY) { const k = u / SW_FLY, sx = x + side * 95, sy = y + 26, bx = sx + (x - sx) * k, by = sy + (y - sy) * k, z = Math.sin(k * 3.1416) * 64 + 8; ballShadow(bx, by, z); drawBall(bx, by, z, -side * u * 0.8, 0.8); }
+    else { if (!sw.bn) { sw.bn = true; if (!paused) sfx('bounce'); } const k = (u - SW_FLY) / (SW_OPEN - SW_FLY), z = 8 + Math.sin(k * 3.1416) * 7; ballShadow(x, y, z); drawBall(x, y, z, Math.sin(k * 9) * 0.3, 0.8); }
+    return true; }
+  const g = u - SW_OPEN;
+  if (!sw.pop) { sw.pop = true; if (!paused) { sfx('ball'); cry(act(P).m.dex, 1, 0.42); } burstParts(0, x, y - 12, 12); emit('spark', x, y, 12, 10, { spd: 4, up: 2.5, life: 14 }); }
+  if (g < 9) { const k = g / 9, r = 10 + k * 40; ctx.globalAlpha = (1 - k) * 0.85; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(x, y - 14, r * 0.8, r, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = (1 - k) * 0.9; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, y + 2, r * 1.2, r * 0.45, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1; light(x, y - 10, 120, '255,255,255', 0.7 * (1 - k)); }
+  if (g < SW_GROW) { const k = g / SW_GROW, c = 1.7; swK = Math.max(0.08, 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2)); } // grows with a little overshoot
+  if (g < SW_GROW + 5) swW = 'rgba(255,255,255,' + (0.95 * (1 - g / (SW_GROW + 5))).toFixed(2) + ')';
+  return false;
+}
 function reticle(x, y, r, k, foe, col) { const br = BRT[S.arena] < 0.6; ctx.globalAlpha = 0.07 + 0.15 * k; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.62, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = foe ? (br ? '#c81414' : '#ff4040') : (br ? '#1458c8' : '#8fd0ff'); ctx.lineWidth = br ? 2 : 1.5; ctx.setLineDash(foe ? [] : [8, 6]); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x, y, r * k, r * k * 0.62, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
 function drawFighter(pi) {
   const P = S.pl[pi], F = act(P), M = F.m, t = S.t; if (F.hp <= 0 && P.koT === 0) return;
   const x = P.x, y = P.y, col = TCOL[M.ty[0]], ko = P.koT > 0 ? 1 - P.koT / 70 : 0, z = zOf(P), a = P.air, hidden = a && a.k === 'burrow' && a.t > 10 && a.t < a.q.T - 6, sk = 1 - Math.min(0.35, z / 200);
+  swK = 1; swW = null; const sw = swapA[pi]; if (sw) { if (t - sw.t0 > 60) swapA[pi] = null; else if (drawSwap(P, pi, sw, t - sw.t0)) return; }
   if (a) { const q = a.q, mv = MV(M, a.mi), left = q.T - a.t, tx = a.k === 'leap' ? a.tx : x, ty = a.k === 'leap' ? a.ty : y; reticle(tx, ty, q.r, 1 - left / q.T, pi === 1, TCOL[mv.t]); }
   if (hidden) { const mv = MV(M, a.mi), gh = mv.t === T_GHOST, wt = mv.t === T_WATER; gA.fillStyle = gh ? '#1e143c' : wt ? '#2a6ab8' : SCARP[S.arena][1]; gA.globalAlpha = 0.85; gA.beginPath(); gA.ellipse(x, y + 3, 20 + Math.sin(t * 0.5) * 2, 9, 0, 0, 6.2832); gA.fill(); if (!gh && !wt) { gA.fillStyle = SCARP[S.arena][2]; gA.beginPath(); gA.ellipse(x - 3, y, 11, 4, 0, 0, 6.2832); gA.fill(); } gA.globalAlpha = 1; if (!paused) { if (gh) emit('shade', x, y, 2, 1, { spd: 0.6, up: 0.6, life: 18, s: 4, jx: 26, ty: T_GHOST }); else if (wt) emit('water', x, y, 2, 1, { spd: 1.2, up: 2, life: 18, s: 3, jx: 20, c: WATC[t % 3] }); else { emit('debris', x, y, 2, 1, { spd: 1.6, up: 2.6, life: 20, s: 3, jx: 20, c: pcol('debris', 0, t) }); emit('dust', x, y, 2, 1, { spd: 0.8, life: 18, s: 5, jx: 20 }); } } return; }
   ctx.globalAlpha = z > 0 ? 0.42 : 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y + 2, 17 * sk, 7 * sk, 0, 0, 6.2832); ctx.fill();
@@ -1890,12 +1923,12 @@ function drawFighter(pi) {
   if (!a && !ko && !frozen) { if (lo === 'f') hz = 6 + Math.sin(t * (mvg ? 0.3 : 0.12) + pi) * 2; else if (lo === 'h') hz = 4 + Math.sin(t * 0.07 + pi * 2) * 2.5; // wings and levitators ride a little above the ground; nothing else is distorted
     else if (lo === 'g' && mvg) { const gb = Math.floor(t * 0.44 / 3.1416); if (gb !== P.gb) { P.gb = gb; if (!paused) emit('dust', x - P.fx * 8, y + 4, 0, 2, { spd: 1, up: 0.3, life: 16, s: 4 }); } } }
   ctx.save(); ctx.translate(x + lx, y + 2 - z + ly - hz); if (ko) { ctx.globalAlpha = 1 - ko * 0.85; ctx.scale(1 + ko * 0.3, 1 - ko * 0.6); } else if (blink) ctx.globalAlpha = 0.5;
-  if (z > 0) { const up = 1 + z / 720; ctx.scale(up, up); }
+  if (z > 0) { const up = 1 + z / 720; ctx.scale(up, up); } if (swK !== 1) ctx.scale(swK, swK);
   if (P.cast && !ko) { const kk = 1 - P.cast.t / P.cast.t0; ctx.scale(1 + 0.05 * kk, 1 - 0.07 * kk); } else if (lx || ly) ctx.scale(1.05, 0.97); if (P.flash > 0 && !ko) ctx.translate(Math.sin(P.flash * 2.6) * 2, 0);
   if (a && a.k === 'burrow') { const k = a.t <= 10 ? a.t / 10 : (a.q.T - a.t) / 6; ctx.scale(1, Math.max(0.1, 1 - k)); }
   if (P.dodgeT > 0) ctx.translate(0, -Math.sin((1 - P.dodgeT / 11) * 3.1416) * 7); // a dodge is the sprite's own Hop, lifted in a short arc
   if (a && a.k === 'air') { if (a.t > a.q.T - 15) ctx.rotate(0.55 * (P.fx < 0 ? -1 : 1)); else if (a.t > 18) { ctx.translate(0, Math.sin(t * 0.16) * 3); ctx.rotate(0.2 * (P.fx < 0 ? -1 : 1)); if (!paused && t % 5 === 0) emit('wind', x, y, z - 6, 2, { dir: 1.5708, arc: 0.7, spd: 2.5, life: 10, jx: 30 }); } }
-  const wash = P.flash > 7 ? 'rgba(255,255,255,.62)' : frozen ? 'rgba(170,220,250,.7)' : P.power > 0 && (t >> 3) % 2 ? 'rgba(255,90,60,.3)' : null;
+  const wash = swW ? swW : P.flash > 7 ? 'rgba(255,255,255,.62)' : frozen ? 'rgba(170,220,250,.7)' : P.power > 0 && (t >> 3) % 2 ? 'rgba(255,90,60,.3)' : null;
   if (set) scDraw(ctx, set, P.an, P.an === 'Walk' ? time * clamp(spdOf(M) / 2.3, 0.95, 1.5) * (P.haste > 0 ? 1.25 : 1) : time, P.row, 0, 0, set.s, wash);
   else { ctx.fillStyle = P.flash > 7 ? '#fff' : col; ctx.beginPath(); ctx.arc(0, -16, 16, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#16203a'; ctx.beginPath(); ctx.arc(-5 + P.fx * 4, -18 + P.fy * 3, 2.4, 0, 6.2832); ctx.arc(5 + P.fx * 4, -18 + P.fy * 3, 2.4, 0, 6.2832); ctx.fill(); }
   ctx.restore();

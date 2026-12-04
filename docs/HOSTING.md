@@ -9,7 +9,7 @@ Notes from December 2026 on where the game is served from and what would change 
 - Pokémon cries load live from `raw.githubusercontent.com/PokeAPI/cries`.
 - Move sounds load live from `raw.githubusercontent.com/audinowho/DumpAsset` (`Content/Sound/Battle/`). Which sound each move plays comes from PMD Origins' own move data and is built into `index.html` as the `MSND` table: 310 of the game's 380 moves have one. A battle's sounds download two at a time after its sprites; until one arrives, the synthesized sound plays.
 - Move animations load live from `raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack` (`PBS/Animations/` and `Graphics/Battle animations/`). The pack has its own animation for 75 of the game's 380 moves (`ESS_F` in `index.html`). `ESS_A` maps 201 more moves to a close match from the pack, often with a hue shift or tint drawn by the game (for example Ice Punch plays Fire Punch tinted blue), so 276 moves have one. A battle fetches only the animations of the six Pokémon in it. Animations aimed at a whole side of the field and full-screen backdrops are skipped, because they do not fit a top-down arena.
-- Effect sprites (orbs, rocks, leaves, contact hits, lightning) load live from `raw.githubusercontent.com/smogon/pokemon-showdown-client` (`play.pokemonshowdown.com/fx/`).
+- Effect sprites (orbs, rocks, leaves, contact hits, lightning, and the Poké Ball thrown when a Pokémon is sent out or recalled) load live from `raw.githubusercontent.com/smogon/pokemon-showdown-client` (`play.pokemonshowdown.com/fx/`).
 - No audio is stored in this repo. The only artwork stored is the four atlases in `assets/` (see below).
 
 ## The `assets/` folder
