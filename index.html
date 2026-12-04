@@ -218,7 +218,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 </div></div>
 <div id="how" class="sheet hid"><div>
   <h2 style="margin:0">How to play</h2>
-  <p><b>Phone:</b> left thumb moves. Hold ATTACK for your quick basic attack. Tap a move to use it; moves aim at the foe by themselves. DODGE rolls through attacks and cancels your own wind-up. Tap a teammate's picture to switch. ULTIMATE fills as you deal and take damage; tap it when it glows.</p>
+  <p><b>Phone:</b> left thumb moves. Hold ATTACK for your quick basic attack. Tap a move to use it; attacks aim by themselves at the nearest target, the foe or a wild critter (a yellow marker shows when a critter is the target). Move toward the one you want. DODGE rolls through attacks and cancels your own wind-up. Tap a teammate's picture to switch. ULTIMATE fills as you deal and take damage; tap it when it glows.</p>
   <p><b>Computer:</b> WASD or arrows move, mouse aims. Hold left click (or F) for the basic attack, right click or J K L ; (or 1 to 4) use moves. Space dodges, Q and E switch, R is the ultimate, P pauses.</p>
   <p><b>Flying, leaping and burrowing moves</b> take your Pokémon off the ground: it cannot be hit until it lands, and you can steer the landing. The ring on the ground shows where it will hit. Dodge out of a foe's ring. <b>Beam clash:</b> when two beams meet they lock together, and the stronger one pushes through.</p>
   <p><b>Status:</b> burn and poison drain health, paralysis slows, sleep and freeze stop you briefly. <b>The arena reacts:</b> big hits leave craters and crack rocks until they break, fire leaves burning ground, water leaves puddles that boost electric hits, ice leaves slick patches. <b>Supplies</b> drop during the fight: green heals, gold charges your ultimate, blue speeds you up.</p>
@@ -814,8 +814,8 @@ function critStep(S) {
     S.critAt = S.t + 1500 + Math.floor(rnd() * 600); }
   for (let i = S.crit.length - 1; i >= 0; i--) { const c = S.crit[i];
     if (c.die > 0) { if (--c.die === 0) S.crit.splice(i, 1); continue; } if (S.t < c.t0) continue; if (c.hurt > 0) c.hurt--;
-    if (--c.wt <= 0) { let ax = 0, ay = 0; for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (!alive(P)) continue; const dx = c.x - P.x, dy = c.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < 120) { ax += dx / d; ay += dy / d; } } // wander, and scurry away from anyone close
-      const run = Math.hypot(ax, ay) > 0.1, a = run ? Math.atan2(ay, ax) + (rnd() - 0.5) * 0.8 : rnd() * 6.2832, sp = run ? 1.5 : rnd() < 0.35 ? 0 : 0.7; c.vx = Math.cos(a) * sp; c.vy = Math.sin(a) * sp; c.wt = 40 + Math.floor(rnd() * 60); }
+    if (--c.wt <= 0) { let ax = 0, ay = 0; for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (!alive(P)) continue; const dx = c.x - P.x, dy = c.y - P.y, d = Math.hypot(dx, dy) || 1; if (d < 110) { ax += dx / d; ay += dy / d; } } // wander, and scurry away from anyone close
+      const run = Math.hypot(ax, ay) > 0.1, a = run ? Math.atan2(ay, ax) + (rnd() - 0.5) * 0.8 : rnd() * 6.2832, sp = run ? 1.25 : rnd() < 0.35 ? 0 : 0.7; c.vx = Math.cos(a) * sp; c.vy = Math.sin(a) * sp; c.wt = 40 + Math.floor(rnd() * 60); }
     c.x += c.vx; c.y += c.vy; if (Math.abs(c.vx) > 0.05) c.fx = c.vx > 0 ? 1 : -1;
     if (!CFLY[c.k]) for (let j = 0; j < S.ob.length; j++) { const o = S.ob[j], ex = c.x - o.x, ey = c.y - o.y, d = Math.hypot(ex, ey) || 1, m = o.r + 10; if (d < m) { c.x = o.x + ex / d * m; c.y = o.y + ey / d * m; c.wt = Math.min(c.wt, 8); } }
     if (c.x < 50 || c.x > AW - 50) { c.vx = -c.vx; c.x = clamp(c.x, 50, AW - 50); } if (c.y < 50 || c.y > AH - 50) { c.vy = -c.vy; c.y = clamp(c.y, 50, AH - 50); } }
@@ -846,7 +846,7 @@ function fire(S, pi, mi, ax, ay, isUlt) {
   else if (mv.k === 'dash') { P.dash = { t: q.t, dx: ax, dy: ay, mi: mi, hit: false, pass: 0 }; ev(S, { t: 'snd', n: 'dash', ty: mv.t, mn: mv.n }); }
   else if (mv.k === 'shot' || mv.k === 'multi' || mv.k === 'hex') {
     const n = q.count || 1, base = Math.atan2(ay, ax); ev(S, { t: 'snd', n: 'shot', ty: mv.t, mn: mv.n });
-    for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.2; S.proj.push({ x: P.x + Math.cos(a) * 18, y: P.y - 12 + Math.sin(a) * 18, vx: Math.cos(a) * q.spd, vy: Math.sin(a) * q.spd, r: q.r, own: pi, mv: mv, frac: 1 / n, life: q.life, c: mv.k === 'hex' ? STAT[mv.ail].c : col, hex: mv.k === 'hex', multi: n > 1, src: F, boom: mv.ult ? 96 : 0, hm: !!mv.hm && !mv.ult }); if (mv.hm && !mv.ult) S.proj[S.proj.length - 1].life = Math.round(q.life * 1.5); }
+    for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.2; S.proj.push({ x: P.x + Math.cos(a) * 18, y: P.y - 12 + Math.sin(a) * 18, vx: Math.cos(a) * q.spd, vy: Math.sin(a) * q.spd, r: q.r, own: pi, mv: mv, frac: 1 / n, life: q.life, c: mv.k === 'hex' ? STAT[mv.ail].c : col, hex: mv.k === 'hex', multi: n > 1, src: F, boom: mv.ult ? 96 : 0, hm: !!mv.hm && !mv.ult && !P.tgC }); if (mv.hm && !mv.ult) S.proj[S.proj.length - 1].life = Math.round(q.life * 1.5); }
   } else if (mv.k === 'beam') { P.beam = { t: q.dur, ax: ax, ay: ay, mi: mi }; ev(S, { t: 'snd', n: 'beam', ty: mv.t, mn: mv.n }); }
   else if (mv.k === 'cone') {
     ev(S, { t: 'spray', ty: mv.t, x: P.x, y: P.y, a: Math.atan2(ay, ax), r: q.range, h: q.half, mn: mv.n }); ev(S, { t: 'snd', n: 'boom', ty: mv.t, mn: mv.n });
@@ -931,14 +931,14 @@ function stepSide(S, pi, inp) {
   }
   if (P.flurry) {
     const mv = MV(M, P.flurry.mi), q = mv.q, Fl = P.flurry;
-    if (--Fl.t <= 0) { const dd = Math.hypot(E.x - P.x, E.y - P.y); if (dd > PR * 2) moveP(S, P, ax * Math.min(14, dd - PR * 2), ay * Math.min(14, dd - PR * 2)); P.fx = ax; P.fy = ay; P.sn++; P.sk = 'melee';
+    if (--Fl.t <= 0) { const dd = inp.tx !== undefined ? Math.hypot(inp.tx - P.x, inp.ty - P.y) + PR : Math.hypot(E.x - P.x, E.y - P.y); if (dd > PR * 2) moveP(S, P, ax * Math.min(14, dd - PR * 2), ay * Math.min(14, dd - PR * 2)); P.fx = ax; P.fy = ay; P.sn++; P.sk = 'melee';
       S.fx.push({ k: 'slash', x: P.x, y: P.y - 14, a: Math.atan2(ay, ax) + (Fl.n % 2 ? 0.5 : -0.5), r: q.range, c: TCOL[mv.t], life: 8, max: 8 }); ev(S, { t: 'snd', n: 'swing', ty: mv.t, mn: mv.n });
       if (alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < q.range + PR) hurt(S, 1 - pi, mv, 1 / q.hits, ax, ay, Fl.n > 1 ? 'm' : undefined); critsArc(S, P, ax, ay, q.range + PR, 0.2, critDmg(mv));
       Fl.t = q.gap; if (--Fl.n <= 0) { P.flurry = null; P.rec = 10; if (mv.ult) { ev(S, { t: 'nova', ty: mv.t, x: E.x, y: E.y, r: 90, ult: true }); ev(S, { t: 'scar', k: scarKind(mv.t), x: E.x, y: E.y, r: 44 }); S.tele.push({ x: E.x, y: E.y, r: 84, t: 14, t0: 14, own: pi, mv: mv, frac: 0.2, src: act(P) }); } } }
     P.moving = true; return;
   }
   if (P.dash) {
-    const mv = MV(M, P.dash.mi), q = mv.q; if (mv.hm && alive(E) && !untarget(E)) { const cur = Math.atan2(P.dash.dy, P.dash.dx); let da = Math.atan2(E.y - P.y, E.x - P.x) - cur; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; const na = cur + clamp(da, -0.09, 0.09); P.dash.dx = Math.cos(na); P.dash.dy = Math.sin(na); }
+    const mv = MV(M, P.dash.mi), q = mv.q; if (mv.hm && !P.tgC && alive(E) && !untarget(E)) { const cur = Math.atan2(P.dash.dy, P.dash.dx); let da = Math.atan2(E.y - P.y, E.x - P.x) - cur; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; const na = cur + clamp(da, -0.09, 0.09); P.dash.dx = Math.cos(na); P.dash.dy = Math.sin(na); }
     const hitOb = moveP(S, P, P.dash.dx * q.spd, P.dash.dy * q.spd); P.moving = true; critsAt(S, P.x, P.y, PR + 6, critDmg(mv), P.dash.dx, P.dash.dy);
     if (!P.dash.hit && alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < PR * 2 + (mv.ult ? 22 : 8)) { P.dash.hit = true; const last = !mv.ult || P.dash.pass >= 2; hurt(S, 1 - pi, mv, mv.ult ? (last ? 0.4 : 0.25) : 1, P.dash.dx, P.dash.dy, last ? undefined : 'm'); if (mv.ult) { ev(S, { t: 'nova', ty: mv.t, x: E.x, y: E.y, r: last ? 120 : 54, ult: last }); if (last) ev(S, { t: 'scar', k: scarKind(mv.t), x: E.x, y: E.y, r: 44 }); else ev(S, { t: 'shake', v: 0.2 }); } }
     if (P.dash && hitOb >= 0) { hitRock(S, hitOb, mv.p >= 100 ? 2 : 1); ev(S, { t: 'shake', v: 0.15 }); if (mv.ult && P.dash.pass < 2) P.dash.t = 1; else { P.dash = null; P.rec = 16; P.kx = -ax * 2; P.ky = -ay * 2; return; } }
@@ -951,13 +951,13 @@ function stepSide(S, pi, inp) {
   let mult = 1;
   if (P.cast) {
     const C = P.cast, q = MV(M, C.mi).q;
-    if (C.t > C.t0 * 0.4) { C.ax = ax; C.ay = ay; } P.fx = C.ax; P.fy = C.ay; mult = q.wind >= 18 ? 0.25 : 0.55;
-    if (--C.t <= 0) { P.cast = null; if (C.ult) F.ult = 0; else F.cds[C.mi] = q.cd; fire(S, pi, C.mi, C.ax, C.ay, C.ult); if (P.dash || P.flurry || P.beam || P.air) return; }
+    if (C.t > C.t0 * 0.4) { C.ax = ax; C.ay = ay; C.cr = inp.tx !== undefined; } P.fx = C.ax; P.fy = C.ay; mult = q.wind >= 18 ? 0.25 : 0.55;
+    if (--C.t <= 0) { P.cast = null; if (C.ult) F.ult = 0; else F.cds[C.mi] = q.cd; P.tgC = !!C.cr; fire(S, pi, C.mi, C.ax, C.ay, C.ult); if (P.dash || P.flurry || P.beam || P.air) return; }
   } else if (P.rec === 0 && inp.ult && F.ult >= ULT_MAX) { P.cast = { ult: true, mi: 9, t: M.ultMv.q.wind, t0: M.ultMv.q.wind, ax: ax, ay: ay }; fxText(S, P.x, P.y - 74, M.ultMv.n.toUpperCase() + '!', '#ffd23f', true); ev(S, { t: 'snd', n: 'charge' }); ev(S, { t: 'cry', dex: M.dex, rate: 1.08, vol: 0.6 }); }
   else if (P.rec === 0 && inp.move >= 0 && inp.move < M.mv.length && F.cds[inp.move] === 0) { const q = MOVES[M.mv[inp.move]].q; P.cast = { mi: inp.move, t: q.wind, t0: q.wind, ax: ax, ay: ay }; }
-  else if (inp.basic && P.basicCd === 0 && P.rec === 0 && E.koT === 0) { // the always-ready basic attack: a quick lunge for physical Pokemon, a bolt for special ones
+  else if (inp.basic && P.basicCd === 0 && P.rec === 0 && (E.koT === 0 || inp.tx !== undefined)) { // the always-ready basic attack: a quick lunge for physical Pokemon, a bolt for special ones
     P.basicCd = 30; P.fx = ax; P.fy = ay; P.sn++;
-    if (M.es[1] > M.es[3] * 1.05) { P.sk = 'melee'; S.fx.push({ k: 'slash', x: P.x, y: P.y - 14, a: Math.atan2(ay, ax), r: 50, c: '#ffffff', life: 8, max: 8 }); ev(S, { t: 'snd', n: 'swing', ty: M.ty[0] }); const dd = Math.hypot(E.x - P.x, E.y - P.y), ex = (E.x - P.x) / (dd || 1), ey = (E.y - P.y) / (dd || 1); if (dd < 86 && dd > PR * 2) moveP(S, P, ax * Math.min(16, dd - PR * 2), ay * Math.min(16, dd - PR * 2)); if (alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < 62 && ex * ax + ey * ay > 0.2) hurt(S, 1 - pi, { basic: true, p: 17, sp: 0, t: M.ty[0] }, 1, ax, ay); critsArc(S, P, ax, ay, 62, 0.2, 14); }
+    if (M.es[1] > M.es[3] * 1.05) { P.sk = 'melee'; S.fx.push({ k: 'slash', x: P.x, y: P.y - 14, a: Math.atan2(ay, ax), r: 50, c: '#ffffff', life: 8, max: 8 }); ev(S, { t: 'snd', n: 'swing', ty: M.ty[0] }); const dd = Math.hypot(E.x - P.x, E.y - P.y), ex = (E.x - P.x) / (dd || 1), ey = (E.y - P.y) / (dd || 1); if (inp.tx !== undefined) { const cd = Math.hypot(inp.tx - P.x, inp.ty - P.y); if (cd < 90 && cd > 30) moveP(S, P, ax * Math.min(16, cd - 30), ay * Math.min(16, cd - 30)); } else if (dd < 86 && dd > PR * 2) moveP(S, P, ax * Math.min(16, dd - PR * 2), ay * Math.min(16, dd - PR * 2)); if (alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < 62 && ex * ax + ey * ay > 0.2) hurt(S, 1 - pi, { basic: true, p: 17, sp: 0, t: M.ty[0] }, 1, ax, ay); critsArc(S, P, ax, ay, 62, 0.2, 14); }
     else { P.sk = 'shot'; ev(S, { t: 'snd', n: 'pew', ty: M.ty[0] }); S.proj.push({ x: P.x + ax * 16, y: P.y - 12 + ay * 16, vx: ax * 9.5, vy: ay * 9.5, r: 7, own: pi, mv: { basic: true, p: 12, sp: 1, t: M.ty[0] }, src: F, frac: 1, life: 40, c: TCOL[M.ty[0]], small: true }); }
   }
   if (F.st && F.st.k === 1) mult *= 0.6; if (F.it === 'ring') mult *= 1.08; if (P.haste > 0) mult *= 1.3; if (P.boost > 0) mult *= 1.3; if (P.rec > 0) mult *= 0.6; if (P.slowZ && M.ty.indexOf(T_ICE) < 0) mult *= 0.82;
@@ -1010,7 +1010,7 @@ function aiReach(A, B) { let b = 0; for (let i = 0; i < A.mv.length; i++) { cons
 // Roughly what a move would take off the foe, on the same terms as hurt()
 function aiDmg(A, B, mv) { const sp = mv.sp === undefined ? (A.es[3] > A.es[1] ? 1 : 0) : mv.sp; return mv.p * KD * ((A.es[sp ? 3 : 1] + 60) / (B.es[sp ? 4 : 2] + 60)) * (A.ty.indexOf(mv.t) >= 0 ? 1.3 : 1) * typeMul(mv.t, B); }
 function aiInput(S, pi) {
-  const me = S.pl[pi], foe = S.pl[1 - pi], ai = S.ais[pi], D = S.diff, inp = ai.inp; inp.move = -1; inp.dodge = false; inp.swap = -1; inp.ult = false; inp.basic = false; inp.aim = ai.aim;
+  const me = S.pl[pi], foe = S.pl[1 - pi], ai = S.ais[pi], D = S.diff, inp = ai.inp; inp.move = -1; inp.dodge = false; inp.swap = -1; inp.ult = false; inp.basic = false; inp.aim = ai.aim; inp.tx = inp.ty = undefined;
   if (ai.fx0 !== undefined && Math.abs(foe.x - ai.fx0) + Math.abs(foe.y - ai.fy0) < 20) { ai.fvx = (ai.fvx || 0) * 0.75 + (foe.x - ai.fx0) * 0.25; ai.fvy = (ai.fvy || 0) * 0.75 + (foe.y - ai.fy0) * 0.25; } else ai.fvx = ai.fvy = 0; // the foe's recent velocity, for leading shots
   ai.fx0 = foe.x; ai.fy0 = foe.y;
   if (!alive(me)) { inp.mx = inp.my = 0; return inp; }
@@ -1044,7 +1044,7 @@ function aiInput(S, pi) {
   if (me.cast) return inp; ai.aim = inp.aim = null;
   if (ai.pause > 0) { ai.pause--; return inp; }
   if (seen && (phys ? d < 74 : d < 330 && los(S, me.x, me.y, foe.x, foe.y)) && (!D.lazy || S.t % 160 < D.lazy)) { inp.basic = true; if (!phys && D.lead > 0) inp.aim = aimAt(9.5, 0); else { const er = (rnd() + rnd() - 1) * Math.atan(D.err / d), c = Math.cos(er), s = Math.sin(er); inp.aim = { x: ux * c - uy * s, y: ux * s + uy * c }; } }
-  if (ai.crit && !inp.basic && !ai.crit.die) { const c = ai.crit, cx = c.x - me.x, cy = c.y - me.y, cd = Math.hypot(cx, cy) || 1; if (phys ? cd < 70 : cd < 330 && los(S, me.x, me.y, c.x, c.y)) { inp.basic = true; inp.aim = { x: cx / cd, y: cy / cd }; } }
+  if (ai.crit && !inp.basic && !ai.crit.die) { const c = ai.crit, cx = c.x - me.x, cy = c.y - me.y, cd = Math.hypot(cx, cy) || 1; if (phys ? cd < 90 : cd < 330 && los(S, me.x, me.y, c.x, c.y)) { inp.basic = true; inp.aim = { x: cx / cd, y: cy / cd }; inp.tx = c.x; inp.ty = c.y; } }
   if (--ai.think > 0 || !seen) return inp;
   ai.think = D.react + Math.floor(rnd() * D.react); ai.alert = rnd() < D.avoid;
   if (F.ult >= ULT_MAX) ai.ultHold = (ai.ultHold || 0) + 1; else ai.ultHold = 0;
@@ -1752,7 +1752,7 @@ function startBattle(rematch) {
   S = newMatch(mine, foes, st.diff, st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena, mine.map(function (d) { return st.held[d] || null; }), foes.map(function (d) { return cpuItem(BYDEX[d]); }));
   mine.concat(foes).forEach(function (d) { scGet(d, true); cryLoad(d); }); msndWant(mine.concat(foes)); essWant(mine.concat(foes)); artPrefetch(); setTimeout(function () { if (S) { cry(mine[0], 1, 0.4); cry(foes[0], 1, 0.4, 0.55); } }, 1500);
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('over').classList.add('hid'); $('paused').classList.add('hid'); $('battle').classList.toggle('lefty', !!st.left); paused = false;
-  resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
+  resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; aimTgt = null; aimMx = aimMy = 0; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
   if (!st.seen) { paused = true; $('coach').classList.remove('hid'); }
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
@@ -1779,13 +1779,25 @@ function updateHud() {
   P.team.forEach(function (T, i) { setc('tb' + i, 'cls', 'tb glass' + (i === P.act ? ' act' : '') + (T.hp <= 0 ? ' dead' : '')); setc('tbh' + i, 'width', Math.round(T.hp / T.mhp * 100) + '%'); setc('tbh' + i, 'background', hpCol(T.hp / T.mhp)); setc('tbc' + i, 'height', i === P.act ? '0%' : Math.round(P.swapCd / 210 * 100) + '%'); });
   const sec = Math.floor(S.t / 60); setc('clock', 'txt', Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2));
 }
+// Without a mouse, the player's attacks go to the nearest target: the foe, or a critter that is closer.
+// The way you move or face counts, the foe counts as a little nearer, and the current target is kept unless another is clearly better.
+let aimTgt = null, aimMx = 0, aimMy = 0; // aimMx/aimMy: the way the player last moved
+function pickTarget(P, E, ix, iy) {
+  const il = Math.hypot(ix, iy); if (il > 0.2) { aimMx = ix / il; aimMy = iy / il; } const fx = aimMx || aimMy ? aimMx : P.fx, fy = aimMx || aimMy ? aimMy : P.fy, M = act(P).m, reach = M.es[1] > M.es[3] * 1.05 ? 120 : 330;
+  const sc = function (x, y) { const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy) || 1; return d * (1.25 - 0.45 * (dx * fx + dy * fy) / d); };
+  let best = null, bs = alive(E) && !untarget(E) && E.koT === 0 ? sc(E.x, E.y) * 0.75 * (aimTgt ? 1 : 0.85) : 1e9;
+  for (let i = 0; i < S.crit.length; i++) { const c = S.crit[i]; if (c.die || S.t < c.t0 || Math.hypot(c.x - P.x, c.y - P.y) > reach) continue; const s = sc(c.x, c.y) * (c === aimTgt ? 0.85 : 1); if (s < bs) { bs = s; best = c; } }
+  return best;
+}
 function playerInput() { // presses are remembered for a moment, so a tap during a hit freeze or a wind-up still counts
   const P = S.pl[0];
   if (held.dodgeT > 0 && P.dodgeT > 0) held.dodgeT = 0; if (held.ultT > 0 && P.cast && P.cast.ult) held.ultT = 0; if (held.swapT > 0 && P.act === held.swap) held.swapT = 0;
   const inp = { mx: held.rt - held.lf + held.sx, my: held.dn - held.up + held.sy, move: -1, basic: held.basic || held.basicT > 0, dodge: held.dodgeT > 0, swap: held.swapT > 0 ? held.swap : -1, ult: held.ultT > 0, aim: null };
   if (held.basicT > 0) held.basicT--; if (held.dodgeT > 0) held.dodgeT--; if (held.ultT > 0) held.ultT--; if (held.swapT > 0) held.swapT--;
   if (held.moveT > 0) { inp.move = held.move; held.moveT--; if (P.cast && !P.cast.ult && P.cast.mi === held.move) held.moveT = 0; }
-  if (useMouse && mouseAim) { const wx = (mouseAim.x - vw / 2) / zoom + camX, wy = (mouseAim.y - vh * 0.44) / zoom + camY, dx = wx - P.x, dy = wy - (P.y - 12), d = Math.hypot(dx, dy); if (d > 6) inp.aim = { x: dx / d, y: dy / d }; }
+  if (useMouse && mouseAim) { aimTgt = null; const wx = (mouseAim.x - vw / 2) / zoom + camX, wy = (mouseAim.y - vh * 0.44) / zoom + camY, dx = wx - P.x, dy = wy - (P.y - 12), d = Math.hypot(dx, dy); if (d > 6) inp.aim = { x: dx / d, y: dy / d }; }
+  else if (alive(P) && !P.air) { aimTgt = pickTarget(P, S.pl[1], inp.mx, inp.my); if (aimTgt) { const c = aimTgt, dx = c.x - P.x, dy = c.y - P.y, d = Math.hypot(dx, dy) || 1; inp.aim = { x: dx / d, y: dy / d }; inp.tx = c.x; inp.ty = c.y; } }
+  else aimTgt = null;
   return inp;
 }
 function press(i) { held.move = i; held.moveT = 20; }
@@ -1904,6 +1916,8 @@ function drawLoot(L, t) { const c = LOOTC[L.k], bob = Math.sin((t + L.x) * 0.12)
   if (!itemIcon(ctx, L.k, L.x, L.y - 14 + bob - up, 0.875)) { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(L.x, L.y - 14 + bob - up, 9, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); } ctx.globalAlpha = 1; }
 function drawCrit(c, t) { const im = artImg(CRIT_URL), fly = CFLY[c.k], hov = fly ? 16 + Math.sin((t + c.x) * 0.08) * 4 : 0, mov = Math.abs(c.vx) + Math.abs(c.vy) > 0.1;
   const fr = c.die > 0 ? 11 + Math.min(5, Math.floor((36 - c.die) / 6)) : c.hurt > 0 ? 8 + Math.min(2, Math.floor((12 - c.hurt) / 4)) : (mov ? 4 : 0) + ((t + c.k * 7) >> 3) % 4;
+  if (c === aimTgt && c.die === 0) { const k = 0.6 + 0.4 * Math.sin(t * 0.25); ctx.globalAlpha = 0.45; ctx.strokeStyle = '#10141e'; ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(c.x, c.y + 1, 17 + k * 2, 7 + k, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#ffd23f'; const ty = c.y - hov - 40 - k * 3; ctx.beginPath(); ctx.moveTo(c.x - 5, ty - 6); ctx.lineTo(c.x + 5, ty - 6); ctx.lineTo(c.x, ty); ctx.closePath(); ctx.fill(); }
   ctx.globalAlpha = c.die > 0 ? Math.min(1, c.die / 12) * 0.3 : 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(c.x, c.y, fly ? 9 : 12, fly ? 3 : 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = c.die > 0 ? Math.min(1, c.die / 12) : 1;
   if (im) { ctx.save(); ctx.translate(Math.round(c.x), Math.round(c.y - hov)); if (c.fx < 0) ctx.scale(-1, 1); ctx.drawImage(im, fr * 16, c.k * 16, 16, 16, -16, -30, 32, 32); ctx.restore(); }
   else { ctx.fillStyle = '#9ad06a'; ctx.beginPath(); ctx.ellipse(c.x, c.y - 8 - hov, 11, 9, 0, 0, 6.2832); ctx.fill(); }
