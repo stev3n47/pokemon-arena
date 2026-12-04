@@ -10,5 +10,6 @@ Real-time 3 v 3 Pokémon arena fan game in a single file (`index.html`).
 - Downloaded files are kept in the browser's cache for 30 days, so a returning visitor fetches nothing again.
 - Names, types, stats and moves come from [PokéAPI](https://pokeapi.co) data.
 - Hosting, bandwidth limits and self-hosting notes: [docs/HOSTING.md](docs/HOSTING.md).
+- The version number is shown at the bottom of Settings, which also checks the live page and offers to reload when a newer version is out. Raise `VERSION` and `VDATE` near the top of the script in `index.html` with every release.
 
 Pokémon and all related names © Nintendo, Creatures Inc. and GAME FREAK inc. Unofficial, non-commercial fan project.

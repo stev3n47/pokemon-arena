@@ -182,6 +182,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 #settings .col{display:flex;flex-direction:column;gap:8px}
 #settings .pill{flex:none;height:50px;border-radius:14px;font-size:15px;background:#eef1f8;color:#55607c;box-shadow:none}
 #settings .pill.on{background:#16203a;color:#fff;box-shadow:none}
+.ver{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#7a85a0;padding-top:2px}.ver #verl{font-weight:700;color:#55607c}.ver #vers{width:100%;text-align:center}.ver .btn{width:100%}
 @media (prefers-reduced-motion:reduce){#menu *,#bar *,.sheet,.sheet>div{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 @media (hover:hover) and (pointer:fine){.card:hover{background:var(--panel2)}.chip:hover,.ar:hover,.rc:hover{filter:brightness(1.15)}}
 
@@ -205,7 +206,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 </div>
 <div id="bar"><button id="rand" type="button">Random</button><button id="go" type="button"><b>Battle</b><span id="gosub"></span></button></div>
 <div id="detail" class="sheet hid"><div id="dbox"></div></div>
-<div id="settings" class="sheet hid"><div><div class="grab"></div><h2 style="margin:0">Settings</h2><div id="setrow" class="col"></div><button class="btn" id="howb" type="button">How to play</button><button class="btn" id="credb" type="button">Credits</button><button class="btn primary" id="setx" type="button">Done</button></div></div>
+<div id="settings" class="sheet hid"><div><div class="grab"></div><h2 style="margin:0">Settings</h2><div id="setrow" class="col"></div><button class="btn" id="howb" type="button">How to play</button><button class="btn" id="credb" type="button">Credits</button><button class="btn primary" id="setx" type="button">Done</button><div class="ver"><span id="verl"></span><span id="vers"></span></div></div></div>
 <div id="credits" class="sheet hid"><div>
   <h2 style="margin:0">Credits</h2>
   <p>All Pokémon sprites and portraits are loaded live from the PMD Sprite Collab (<a href="https://sprites.pmdcollab.org" target="_blank" rel="noopener">sprites.pmdcollab.org</a>, <a href="https://github.com/PMDCollab/SpriteCollab" target="_blank" rel="noopener">github.com/PMDCollab/SpriteCollab</a>), shared under CC BY-NC 4.0. Each Pokémon's own page here lists the artists of its sprites; entries marked CHUNSOFT are official Pokémon Mystery Dungeon sprites.</p>
@@ -297,6 +298,9 @@ function getAsset(url) {
 // like the sprites. Arena tiles (Serene Village by LimeZu, Pixel Art Top Down Basic by Cainos) and the fire and water bursts
 // (Blazing and Tidal Arsenal by King Master) are cut into two small sheets kept in assets/. Anything missing falls back to the
 // drawn effects, so a slow or blocked download never leaves a hole.
+// The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
+// compares, so a player can see whether the copy they are playing is the newest one.
+const VERSION = '1.5.0', VDATE = '4 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -1100,6 +1104,15 @@ try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && Array
   if (s.rec && typeof s.rec === 'object') ['easy', 'normal', 'hard'].forEach(function (k) { const q = s.rec[k]; if (q && typeof q === 'object') st.rec[k] = { w: q.w | 0, l: q.l | 0, streak: q.streak | 0, best: q.best | 0 }; });
   if (s.held && typeof s.held === 'object') for (const k in s.held) if (BYDEX[+k] && ICON[s.held[k]] !== undefined && ICON[s.held[k]] < 6) st.held[+k] = s.held[k];
   if (Array.isArray(s.recent)) st.recent = s.recent.filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 10); } } catch (e) { }
+function verCheck() {
+  $('verl').textContent = 'Version ' + VERSION + ' · ' + VDATE; const s = $('vers'); s.textContent = '';
+  if (!/^https?:$/.test(location.protocol)) return; s.textContent = 'Checking for a newer version…';
+  fetch(location.pathname, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw r.status; return r.text(); }).then(function (h) {
+    const m = h.match(/const VERSION = '([^']+)'/); if (!m) throw 0; s.textContent = '';
+    if (m[1] === VERSION) { s.textContent = 'This is the newest version.'; return; }
+    const b = el('button', 'btn primary', 'Update to version ' + m[1]); b.type = 'button'; b.onclick = function () { location.reload(); }; s.appendChild(b);
+  }).catch(function () { s.textContent = 'Could not check for a newer version (offline?).'; });
+}
 function save() { try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch (e) { } }
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
 // Portraits come through getAsset as blob URLs, one per Pokemon per visit; the list still loads them only as they scroll into view.
@@ -1178,7 +1191,7 @@ function buildMenu() {
   $('q').addEventListener('input', filter); $('qx').onclick = function () { $('q').value = ''; filter(); $('q').focus(); };
   $('rand').onclick = function () { const t = []; while (t.length < 3) { const m = MONS[Math.floor(Math.random() * MONS.length)]; if (t.indexOf(m.dex) < 0 && m.mv.length >= 3) t.push(m.dex); } st.teams[st.cur] = t; t.forEach(function (d) { scGet(d, true); }); save(); drawTeam(); };
   $('go').onclick = function () { startBattle(); };
-  $('gear').onclick = function () { openSheet('settings'); }; $('setx').onclick = function () { closeSheet('settings'); };
+  $('gear').onclick = function () { openSheet('settings'); verCheck(); }; $('setx').onclick = function () { closeSheet('settings'); };
   $('credb').onclick = function () { closeSheet('settings'); openSheet('credits'); }; $('credx').onclick = function () { closeSheet('credits'); };
   $('howb').onclick = function () { closeSheet('settings'); openSheet('how'); }; $('howx').onclick = function () { closeSheet('how'); };
   ['detail', 'settings', 'credits', 'how'].forEach(bindSheet);
