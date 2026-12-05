@@ -183,6 +183,31 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 #settings .pill{flex:none;height:50px;border-radius:14px;font-size:15px;background:#eef1f8;color:#55607c;box-shadow:none}
 #settings .pill.on{background:#16203a;color:#fff;box-shadow:none}
 .ver{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#7a85a0;padding-top:2px}.ver #verl{font-weight:700;color:#55607c}.ver #vers{width:100%;text-align:center}.ver .btn{width:100%}
+#modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;min-height:68px;padding:9px 12px;border-radius:16px;background:var(--panel);color:var(--txt);text-align:left;transition:transform .12s ease-out}
+.mode:active{transform:scale(.97)}.mode b{font-size:15px;font-weight:800}.mode span{max-width:100%;font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pips2{display:flex;gap:4px}.pips2 u{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.14)}
+#ladl{display:flex;flex-direction:column;gap:8px}
+.lrow{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:#eef1f8}.lrow.next{box-shadow:inset 0 0 0 2px var(--red)}.lrow.later{opacity:.6}
+.badge{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:14px;color:#fff;background:#b8bfd2}
+.lrow.won .badge{background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,transparent)}
+.lmid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.lmid b{font-size:14px}.lmid>span{font-size:11px;color:#55607c}
+.lmons{display:flex;gap:4px;margin-top:3px}.lmons img{width:30px;height:30px;border-radius:8px;background:#dfe5f3;image-rendering:pixelated}
+.lrow .btn{height:40px;padding:0 14px;font-size:14px}.btn:disabled{opacity:.45}
+#drpool{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.dc{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:8px 2px 6px;border-radius:12px;background:#eef1f8;color:#16203a;transition:transform .12s ease-out,opacity .2s ease-out}
+.dc:active{transform:scale(.96)}.dc img{width:40px;height:40px;border-radius:8px;image-rendering:pixelated}.dc span{max-width:100%;font-size:10px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc.sel{box-shadow:inset 0 0 0 2px #16203a}.dc.you,.dc.cpu{opacity:.5}.dc.sel.you,.dc.sel.cpu{opacity:.8}
+.dc em{position:absolute;top:3px;left:3px;padding:1px 4px;border-radius:5px;font-style:normal;font-size:8px;font-weight:800;color:#fff;background:#3a7be0}.dc.cpu em{background:var(--red)}
+@keyframes drpop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}.dc.new{animation:drpop .35s ease-out}
+#drinfo{min-height:62px;display:flex;flex-direction:column;gap:6px}.drh{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.drh b{font-size:16px;margin-right:4px}
+.drm{display:flex;flex-wrap:wrap;gap:4px}.drm span{padding:3px 8px;border-radius:8px;background:#eef1f8;border-left:4px solid var(--c,#888);font-size:11px}.drm .u{font-weight:700}
+.drside{display:flex;align-items:center;gap:8px}.drside>span{flex:none;width:30px;font-size:10px;font-weight:800;color:#55607c}.drside>div{flex:1;min-width:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.drs{display:flex;align-items:center;gap:4px;min-width:0;height:40px;padding:0 6px 0 4px;border-radius:10px;background:#eef1f8;font-size:11px;font-weight:700;overflow:hidden}.drs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drs img{flex:none;width:32px;height:32px;image-rendering:pixelated}.drs.empty{background:transparent;border:1.5px dashed #c8cede}
+#nextb{flex:none;width:min(360px,90%)}.ladline{margin-top:6px;font-size:15px;font-weight:800;color:#ffd23f}
+#vs{position:absolute;left:50%;top:20%;z-index:8;padding:10px 18px;border-radius:14px;background:rgba(10,14,30,.78);color:#fff;font-size:18px;font-weight:800;white-space:nowrap;pointer-events:none;transform:translateX(-50%);animation:vsin 3s ease-out forwards}
+@keyframes vsin{0%{opacity:0;transform:translate(-50%,-10px)}12%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
 @media (prefers-reduced-motion:reduce){#menu *,#bar *,.sheet,.sheet>div{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 @media (hover:hover) and (pointer:fine){.card:hover{background:var(--panel2)}.chip:hover,.ar:hover,.rc:hover{filter:brightness(1.15)}}
 
@@ -193,6 +218,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 <div id="menu">
   <header id="top"><div><h1>Pokémon Arena</h1><div id="recs"></div></div><div id="tseg" class="seg" aria-label="Saved teams"></div><button id="gear" class="icon" type="button" aria-label="Settings and help">⚙</button></header>
   <div id="dock"><div id="slots"></div></div>
+  <div id="modes"><button id="ladb" class="mode" type="button"></button><button id="drb" class="mode" type="button"></button></div>
   <div class="lbl">Difficulty</div>
   <div id="diffrow" class="seg wide"></div>
   <div class="lbl">Arena</div>
@@ -224,7 +250,23 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <p><b>Flying, leaping and burrowing moves</b> take your Pokémon off the ground: it cannot be hit until it lands, and you can steer the landing. The ring on the ground shows where it will hit. Dodge out of a foe's ring. <b>Beam clash:</b> when two beams meet they lock together, and the stronger one pushes through.</p>
   <p><b>Status:</b> burn and poison drain health, paralysis slows, sleep and freeze stop you briefly. <b>The arena reacts:</b> big hits leave craters and crack rocks until they break, fire leaves burning ground, water leaves puddles that boost electric hits, ice leaves slick patches. <b>Supplies</b> drop during the fight: green heals, gold charges your ultimate, blue speeds you up.</p>
   <p><b>Wild critters</b> wander in now and then. Hit one with anything and it drops a pick-up for whoever grabs it first: a heal, ultimate energy, a power boost or a speed boost. <b>Held items:</b> open a Pokémon on the team screen to give it one: a sword or wand for harder hits, a ring for speed, an amulet against status, a potion for one emergency heal, or a fan to charge the ultimate faster. The computer's Pokémon carry items too.</p>
+  <p><b>Trainer ladder:</b> eight trainers, each with a favourite type, a home arena and a set team. Beat them in order with your own team to collect their badges; progress and best times are saved in this browser. Nothing else is locked: every Pokémon, arena and item is open from the start. <b>Draft:</b> ten random Pokémon appear and you take turns with the computer picking them (you 1, computer 2, you 2, computer 1). The computer goes for Pokémon that beat yours. Then the two drafted teams fight.</p>
   <button class="pill on" id="howx" type="button">CLOSE</button>
+</div></div>
+<div id="ladder" class="sheet hid"><div><div class="grab"></div>
+  <h2 style="margin:0">Trainer ladder</h2>
+  <p id="ladp"></p>
+  <div id="ladl"></div>
+  <button class="pill on" id="ladx" type="button">CLOSE</button>
+</div></div>
+<div id="draft" class="sheet hid"><div><div class="grab"></div>
+  <h2 style="margin:0">Draft</h2>
+  <p id="drp"></p>
+  <div id="drpool"></div>
+  <div id="drinfo"></div>
+  <div class="drside"><span>YOU</span><div id="drmine"></div></div>
+  <div class="drside"><span>CPU</span><div id="drfoe"></div></div>
+  <div class="acts" id="dracts"></div>
 </div></div>
 <div id="battle" class="hid">
   <canvas id="cv"></canvas>
@@ -233,6 +275,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
     <div class="glass"><div class="nm"><b id="n1"></b><i class="stt" id="s1"></i><span id="t1"></span></div><div class="hp"><u id="h1"></u></div><div class="sub"><div class="pips" id="p1"></div><span id="v1"></span></div></div>
   </div>
   <div id="clock" class="glass">0:00</div>
+  <div id="vs" class="hid"></div>
   <button id="pz" class="glass" type="button" aria-label="Pause">II</button>
   <div id="teambar"></div>
   <div id="stick" class="glass"><div id="knob"></div></div>
@@ -244,7 +287,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   </div>
   <div id="coach" class="hid"><div class="glass"><b>How to fight</b><p><i>1</i> Left thumb on the stick to move.</p><p><i>2</i> Hold ATTACK for quick hits. Tap a move to use it.</p><p><i>3</i> Red rings on the ground are the foe's attack. Walk out or DODGE.</p><p><i>4</i> Tap a teammate's picture to switch. ULTIMATE glows when ready.</p><em>Tap anywhere to start</em></div></div>
   <div id="paused" class="hid"><h2>Paused</h2><div class="row"><button class="pill on" id="resume" type="button">RESUME</button><button class="pill" id="quit" type="button">QUIT</button></div></div>
-  <div id="over" class="hid"><h2 id="ot"></h2><div id="oi"></div><div class="row"><button class="pill on" id="again" type="button">REMATCH</button><button class="pill" id="back" type="button">TEAMS</button></div></div>
+  <div id="over" class="hid"><h2 id="ot"></h2><div id="oi"></div><button class="pill on hid" id="nextb" type="button"></button><div class="row"><button class="pill on" id="again" type="button">REMATCH</button><button class="pill" id="back" type="button">TEAMS</button></div></div>
 </div>
 <script>
 'use strict';
@@ -300,7 +343,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.5.0', VDATE = '4 December 2026';
+const VERSION = '1.6.0', VDATE = '5 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -736,6 +779,18 @@ const ITEMS = [{ id: 'sword', n: 'Power Sword', d: 'Physical moves hit 12% harde
   { id: 'amulet', n: 'Guard Amulet', d: 'Burns, poison, sleep and paralysis last half as long.' }, { id: 'potion', n: 'Potion', d: 'Once a battle, heals 30% when health falls below a third.' }, { id: 'fan', n: 'Wind Fan', d: 'The ultimate charges 20% faster.' }];
 const ICON = { sword: 0, wand: 1, ring: 2, amulet: 3, potion: 4, fan: 5, heal: 6, speed: 7, energy: 8, power: 9 }, LOOTC = { heal: '#6ae08a', energy: '#ffd23f', speed: '#8fd0ff', power: '#ff8a6a' };
 function cpuItem(m) { const phys = m.es[1] > m.es[3] * 1.05; return m.dex % 4 === 0 ? (phys ? 'fan' : 'potion') : m.dex % 4 === 1 ? 'ring' : phys ? 'sword' : 'wand'; }
+// The trainer ladder: eight trainers to beat in order with your own team, each with a speciality (t: a type, -1 mixed), a home arena and a set team.
+// Only the next trainer waits for the one before; every Pokemon, arena and item stays open whatever the ladder says.
+const LADDER = [
+  { n: 'Mira', r: 'Bug Catcher', t: 6, ar: 1, diff: 'easy', team: [12, 15, 123] },
+  { n: 'Bram', r: 'Hiker', t: T_ROCK, ar: 5, diff: 'easy', team: [95, 28, 76] },
+  { n: 'Coral', r: 'Swimmer', t: T_WATER, ar: 2, diff: 'normal', team: [121, 134, 130] },
+  { n: 'Blaze', r: 'Fire Breather', t: T_FIRE, ar: 3, diff: 'normal', team: [126, 38, 59] },
+  { n: 'Yuki', r: 'Skier', t: T_ICE, ar: 4, diff: 'normal', team: [91, 461, 131] },
+  { n: 'Sage', r: 'Psychic', t: T_PSY, ar: 0, diff: 'hard', team: [65, 196, 282] },
+  { n: 'Rex', r: 'Dragon Tamer', t: T_DRAGON, ar: 1, diff: 'hard', team: [445, 373, 149] },
+  { n: 'Nova', r: 'Champion', t: -1, ar: 5, diff: 'hard', team: [448, 376, 248] }
+];
 // Wild critters (Pixemith Free Monster Pack, CC0, in assets/critters.png): rows of 16 px frames, idle 0-3, move 4-7, hurt 8-10, death 11-16
 const CRK = [[0, 1, 2], [3, 2, 4], [5, 6, 0], [7, 8, 9], [10, 11, 12], [13, 1, 14, 15]], CFLY = { 7: 1, 9: 1, 11: 1, 12: 1, 13: 1, 15: 1 };
 const SUP_PTS = [[AW / 2, 150], [AW / 2, AH - 150], [250, AH / 2], [AW - 250, AH / 2], [300, 130], [AW - 300, AH - 130], [300, AH - 130], [AW - 300, 130]];
@@ -1121,13 +1176,14 @@ function simBatch(n, diff) {
 
 // ===== MENU =====
 const SAVE = 'pokemon-arena-v1';
-let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, shake: true, left: false, seen: false, rec: {}, recent: [], held: {} };
+let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, shake: true, left: false, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] } };
 try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && Array.isArray(s.teams)) {
   st.teams = [0, 1, 2].map(function (i) { return (Array.isArray(s.teams[i]) ? s.teams[i] : []).filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 3); }); st.cur = clamp(s.cur | 0, 0, 2);
   if (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard') st.diff = s.diff; if (s.arena >= -1 && s.arena < ARENAS.length) st.arena = s.arena | 0;
   ['snd', 'shake', 'left', 'seen'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
   if (s.rec && typeof s.rec === 'object') ['easy', 'normal', 'hard'].forEach(function (k) { const q = s.rec[k]; if (q && typeof q === 'object') st.rec[k] = { w: q.w | 0, l: q.l | 0, streak: q.streak | 0, best: q.best | 0 }; });
   if (s.held && typeof s.held === 'object') for (const k in s.held) if (BYDEX[+k] && ICON[s.held[k]] !== undefined && ICON[s.held[k]] < 6) st.held[+k] = s.held[k];
+  if (s.lad && typeof s.lad === 'object') { st.lad.n = clamp(s.lad.n | 0, 0, LADDER.length); if (Array.isArray(s.lad.t)) st.lad.t = s.lad.t.slice(0, LADDER.length).map(function (v) { return Math.max(0, v | 0); }); }
   if (Array.isArray(s.recent)) st.recent = s.recent.filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 10); } } catch (e) { }
 function verCheck() {
   $('verl').textContent = 'Version ' + VERSION + ' · ' + VDATE; const s = $('vers'); s.textContent = '';
@@ -1167,7 +1223,7 @@ function drawTeam() {
   const n = team().length, rc = st.rec && st.rec[st.diff];
   $('gosub').textContent = (n === 0 ? 'Random team' : n < 3 ? (3 - n) + ' random teammate' + (n === 2 ? '' : 's') + ' will join' : st.diff.charAt(0).toUpperCase() + st.diff.slice(1)) + ' · ' + (st.arena < 0 ? 'Random arena' : ARENAS[st.arena].n);
   $('recs').textContent = rc && (rc.w || rc.l) ? rc.w + ' won · ' + rc.l + ' lost on ' + st.diff + (rc.streak > 1 ? ' · streak ' + rc.streak : '') : 'Real-time 3 v 3';
-  drawRecent();
+  drawRecent(); drawModes();
 }
 function drawRecent() {
   const r = $('recent'); r.textContent = ''; const list = st.recent.filter(function (d) { return team().indexOf(d) < 0; }); r.classList.toggle('hid', !list.length);
@@ -1215,11 +1271,12 @@ function buildMenu() {
   grid.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest('.card'); if (c) { e.preventDefault(); openDetail(BYDEX[+c.dataset.dex]); } });
   $('q').addEventListener('input', filter); $('qx').onclick = function () { $('q').value = ''; filter(); $('q').focus(); };
   $('rand').onclick = function () { const t = []; while (t.length < 3) { const m = MONS[Math.floor(Math.random() * MONS.length)]; if (t.indexOf(m.dex) < 0 && m.mv.length >= 3) t.push(m.dex); } st.teams[st.cur] = t; t.forEach(function (d) { scGet(d, true); }); save(); drawTeam(); };
-  $('go').onclick = function () { startBattle(); };
+  $('go').onclick = function () { mode = null; startBattle(); };
+  $('ladb').onclick = openLadder; $('ladx').onclick = function () { closeSheet('ladder'); }; $('drb').onclick = function () { openDraft(false); };
   $('gear').onclick = function () { openSheet('settings'); verCheck(); }; $('setx').onclick = function () { closeSheet('settings'); };
   $('credb').onclick = function () { closeSheet('settings'); openSheet('credits'); }; $('credx').onclick = function () { closeSheet('credits'); };
   $('howb').onclick = function () { closeSheet('settings'); openSheet('how'); }; $('howx').onclick = function () { closeSheet('how'); };
-  ['detail', 'settings', 'credits', 'how'].forEach(bindSheet);
+  ['detail', 'settings', 'credits', 'how', 'ladder', 'draft'].forEach(bindSheet);
   team().forEach(function (d) { scGet(d, true); });
   drawTeam(); drawOpts(); filter(); requestAnimationFrame(menuLoop);
 }
@@ -1254,6 +1311,70 @@ function pickFoes(mine) {
   let avg = 0; mine.forEach(function (d) { avg += BYDEX[d].bst; }); avg = avg / mine.length + (st.diff === 'hard' ? 30 : st.diff === 'easy' ? -40 : 0);
   let pool = [], span = 50; while (pool.length < 24 && span < 400) { pool = MONS.filter(function (m) { return Math.abs(m.bst - avg) <= span && m.mv.length >= 3 && mine.indexOf(m.dex) < 0; }); span += 40; }
   const out = []; while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0].dex); return out;
+}
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function mmss(s) { return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
+function hideSheet(id) { const s = $(id); s.classList.remove('open'); s.classList.add('hid'); s.firstElementChild.style.transform = ''; }
+// ----- the two ways in besides a free battle: the trainer ladder and the draft -----
+let mode = null; // null: a free battle; { k: 'lad', i }: ladder trainer i; { k: 'draft', mine, foes }: a drafted match
+function drawModes() {
+  const n = st.lad.n, b = $('ladb'), d = $('drb'); b.textContent = ''; d.textContent = '';
+  b.appendChild(el('b', '', 'Trainer ladder')); const pp = el('i', 'pips2'); LADDER.forEach(function (L, i) { const u = el('u'); if (i < n) u.style.background = L.t < 0 ? '#ffd23f' : TCOL[L.t]; pp.appendChild(u); }); b.appendChild(pp);
+  b.appendChild(el('span', '', n >= LADDER.length ? 'Champion! All ' + LADDER.length + ' badges' : 'Next: ' + LADDER[n].r + ' ' + LADDER[n].n));
+  d.appendChild(el('b', '', 'Draft')); d.appendChild(el('span', '', DR && DR.k < 6 ? 'Draft in progress' : 'Take turns picking from 10'));
+}
+function openLadder() {
+  const box = $('ladl'), n = st.lad.n, T = team(); box.textContent = '';
+  $('ladp').textContent = 'Beat each trainer with your team to earn their badge, then the next one steps up. ' + (T.length ? 'Your team: ' + T.map(function (d) { return BYDEX[d].name; }).join(', ') + (T.length < 3 ? ', plus ' + (3 - T.length) + ' random.' : '.') : 'Your team is empty, so three random Pokémon will fight.');
+  LADDER.forEach(function (L, i) {
+    const r = el('div', 'lrow ' + (i < n ? 'won' : i === n ? 'next' : 'later')), bd = el('i', 'badge', i < n ? '✓' : String(i + 1)); bd.style.setProperty('--c', L.t < 0 ? '#e0a820' : TCOL[L.t]); r.appendChild(bd);
+    const mid = el('div', 'lmid'); mid.appendChild(el('b', '', L.r + ' ' + L.n));
+    mid.appendChild(el('span', '', (L.t < 0 ? 'Mixed' : cap(TY[L.t])) + ' · ' + ARENAS[L.ar].n + ' · ' + cap(L.diff) + (st.lad.t[i] ? ' · best ' + mmss(st.lad.t[i]) : '')));
+    const pr = el('div', 'lmons'); L.team.forEach(function (d) { const im = pimg(d); im.title = BYDEX[d].name; pr.appendChild(im); }); mid.appendChild(pr); r.appendChild(mid);
+    const b = el('button', 'btn' + (i === n ? ' primary' : ''), i < n ? 'Rematch' : i === n ? 'Battle' : 'Locked'); b.type = 'button'; b.disabled = i > n;
+    b.onclick = function () { mode = { k: 'lad', i: i }; hideSheet('ladder'); startBattle(); }; r.appendChild(b); box.appendChild(r);
+  });
+  openSheet('ladder'); const nx = box.children[Math.min(n, LADDER.length - 1)]; if (nx && n > 2) setTimeout(function () { nx.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 280);
+}
+// Snake draft: 10 Pokemon, picks go you 1, CPU 2, you 2, CPU 1. The CPU weighs strength, type matchups against your picks and what is left, and variety.
+let DR = null;
+const DR_ORDER = [0, 1, 1, 0, 0, 1];
+function newDraft() {
+  if (DR) clearTimeout(DR.timer); const pool = [], byT = {}; let guard = 0;
+  while (pool.length < 10 && guard++ < 20000) { const m = MONS[Math.floor(Math.random() * MONS.length)]; if (m.mv.length < 3 || m.bst < 400 || m.bst > 600 || pool.indexOf(m.dex) >= 0 || (byT[m.ty[0]] || 0) >= 2) continue; byT[m.ty[0]] = (byT[m.ty[0]] || 0) + 1; pool.push(m.dex); }
+  DR = { pool: pool, by: pool.map(function () { return -1; }), ord: [], k: 0, sel: -1, last: -1, timer: 0 };
+}
+function drSide(side) { return DR.ord.filter(function (i) { return DR.by[i] === side; }).map(function (i) { return DR.pool[i]; }); }
+function drCpuPick() {
+  const me = drSide(1).map(function (d) { return BYDEX[d]; }), them = drSide(0).map(function (d) { return BYDEX[d]; }), noise = st.diff === 'easy' ? 1.2 : st.diff === 'hard' ? 0.1 : 0.4;
+  const rest = []; DR.pool.forEach(function (d, i) { if (DR.by[i] < 0) rest.push(BYDEX[d]); });
+  let best = -1, bs = -1e9;
+  DR.pool.forEach(function (d, i) { if (DR.by[i] >= 0) return; const c = BYDEX[d]; let s = c.bst / 120;
+    them.forEach(function (y) { s += (aiReach(c, y) - aiReach(y, c)) * 0.9 / them.length; }); // beats what you already have
+    rest.forEach(function (y) { if (y !== c) s += (aiReach(c, y) - aiReach(y, c)) * 0.25 / (rest.length - 1); }); // and what you might take next
+    me.forEach(function (y) { c.ty.forEach(function (t) { if (y.ty.indexOf(t) >= 0) s -= 0.5; }); }); // without doubling up its own types
+    s += (Math.random() * 2 - 1) * noise; if (s > bs) { bs = s; best = i; } });
+  return best;
+}
+function drTake(i) { if (!DR || DR.k >= 6 || i < 0 || DR.by[i] >= 0) return; DR.by[i] = DR_ORDER[DR.k]; DR.ord.push(i); DR.k++; DR.last = i; if (DR.sel === i) DR.sel = -1; if (DR.by[i] === 0) scGet(DR.pool[i], true); drawDraft(); drawModes(); drNext(); }
+function drNext() { clearTimeout(DR.timer); if (DR.k < 6 && DR_ORDER[DR.k] === 1) DR.timer = setTimeout(function () { if (DR && DR.k < 6 && DR_ORDER[DR.k] === 1) drTake(drCpuPick()); }, 800); }
+function openDraft(fresh) { if (fresh || !DR) newDraft(); drawDraft(); drawModes(); if ($('draft').classList.contains('hid')) openSheet('draft'); drNext(); }
+function drawDraft() {
+  const turn = DR.k < 6 ? DR_ORDER[DR.k] : -1, mine = drSide(0), foe = drSide(1);
+  $('drp').textContent = turn === 0 ? 'Your pick: ' + (mine.length + 1) + ' of 3' + (DR.k === 3 ? ', then pick again' : '') + '.' : turn === 1 ? 'The CPU is picking…' : 'Teams are set. The CPU fights on ' + cap(st.diff) + '; your first pick leads.';
+  const g = $('drpool'); g.textContent = '';
+  DR.pool.forEach(function (d, i) { const m = BYDEX[d], by = DR.by[i], c = el('button', 'dc' + (by === 0 ? ' you' : by === 1 ? ' cpu' : '') + (DR.sel === i ? ' sel' : '') + (DR.last === i ? ' new' : '')); c.type = 'button';
+    c.appendChild(pimg(d, true)); c.appendChild(el('span', '', m.name)); c.appendChild(typeDots(m)); if (by >= 0) c.appendChild(el('em', '', by ? 'CPU' : 'YOU'));
+    c.onclick = function () { DR.sel = i; DR.last = -1; drawDraft(); }; g.appendChild(c); });
+  const inf = $('drinfo'); inf.textContent = '';
+  if (DR.sel >= 0) { const m = BYDEX[DR.pool[DR.sel]], h = el('div', 'drh'); h.appendChild(el('b', '', m.name)); m.ty.forEach(function (t) { const s = el('span', 'tag', TY[t]); s.style.setProperty('--c', TCOL[t]); h.appendChild(s); }); h.appendChild(el('span', 'num', 'Base stats ' + m.bst)); inf.appendChild(h);
+    const ml = el('div', 'drm'); m.mv.forEach(function (id) { const mv = MOVES[id], s = el('span', '', mv.n); s.style.setProperty('--c', TCOL[mv.t]); ml.appendChild(s); }); const u = el('span', 'u', '★ ' + m.ultMv.n); u.style.setProperty('--c', TCOL[m.ultMv.t]); ml.appendChild(u); inf.appendChild(ml); }
+  else inf.appendChild(el('p', '', turn === 0 ? 'Tap a Pokémon to see its moves, then pick it. Picks go you 1, CPU 2, you 2, CPU 1.' : turn === 1 ? 'It looks for Pokémon that beat yours.' : 'Tap any Pokémon to see its moves.'));
+  [[mine, 'drmine'], [foe, 'drfoe']].forEach(function (q) { const w = $(q[1]); w.textContent = ''; for (let k = 0; k < 3; k++) { const d = q[0][k], s = el('div', 'drs' + (d ? '' : ' empty')); if (d) { s.appendChild(pimg(d, true)); s.appendChild(el('span', '', BYDEX[d].name)); } w.appendChild(s); } });
+  const a = $('dracts'); a.textContent = '';
+  if (turn === 0) { const ok = DR.sel >= 0 && DR.by[DR.sel] < 0, b = el('button', 'btn primary', ok ? 'Pick ' + BYDEX[DR.pool[DR.sel]].name : 'Choose a Pokémon'); b.type = 'button'; b.disabled = !ok; b.onclick = function () { drTake(DR.sel); }; a.appendChild(b); }
+  else if (turn < 0) { const b = el('button', 'btn primary', 'Battle'), nb = el('button', 'btn', 'New draft'); b.type = nb.type = 'button';
+    b.onclick = function () { mode = { k: 'draft', mine: drSide(0), foes: drSide(1) }; hideSheet('draft'); startBattle(); }; nb.onclick = function () { openDraft(true); }; a.appendChild(b); a.appendChild(nb); }
 }
 
 // A game must never zoom: iOS ignores the viewport lock, so pinch and double-tap are refused here as well.
@@ -1796,12 +1917,15 @@ function drainEvents() {
     else if (e.t === 'clash') { emit('spark', e.x, e.y + 12, 12, 3, { spd: 6, up: 2.5, life: 12 }); burstParts(e.ta, e.x, e.y - 4, 1); burstParts(e.tb, e.x, e.y - 4, 1); light(e.x, e.y + 12, 130, '255,255,255', 0.5); } }
   S.ev.length = 0;
 }
+let curDiff = 'normal';
 function startBattle(rematch) {
-  const mine = team().slice(); audio();
+  const L = mode && mode.k === 'lad' ? LADDER[mode.i] : null, dr = mode && mode.k === 'draft' ? mode : null; audio();
+  const mine = dr ? dr.mine.slice() : team().slice();
   while (mine.length < 3) { const m = MONS[Math.floor(Math.random() * MONS.length)]; if (mine.indexOf(m.dex) < 0 && m.mv.length >= 3) mine.push(m.dex); } // empty slots are filled for you
-  if (!rematch || !foes.length) foes = pickFoes(mine);
-  seed = (Date.now() & 0x7fffffff) | 1;
-  S = newMatch(mine, foes, st.diff, st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena, mine.map(function (d) { return st.held[d] || null; }), foes.map(function (d) { return cpuItem(BYDEX[d]); }));
+  if (L) foes = L.team.slice(); else if (dr) foes = dr.foes.slice(); else if (!rematch || !foes.length) foes = pickFoes(mine);
+  seed = (Date.now() & 0x7fffffff) | 1; curDiff = L ? L.diff : st.diff;
+  S = newMatch(mine, foes, curDiff, L ? L.ar : st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena, mine.map(function (d) { return st.held[d] || null; }), foes.map(function (d) { return cpuItem(BYDEX[d]); }));
+  { const vs = $('vs'); vs.textContent = L ? L.r + ' ' + L.n + ' wants to battle!' : dr ? 'Draft battle' : ''; vs.classList.toggle('hid', !vs.textContent); vs.style.animation = 'none'; void vs.offsetWidth; vs.style.animation = ''; }
   mine.concat(foes).forEach(function (d) { scGet(d, true); cryLoad(d); }); msndWant(mine.concat(foes)); essWant(mine.concat(foes)); artPrefetch();
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('over').classList.add('hid'); $('paused').classList.add('hid'); $('battle').classList.toggle('lefty', !!st.left); paused = false;
   resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; aimTgt = null; aimMx = aimMy = 0; swapA = [{ t0: 40, out: 0 }, { t0: 52, out: 0 }]; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
@@ -1897,10 +2021,19 @@ function frame(now) {
 }
 function showOver() {
   const win = S.over.win === 0, sec = Math.floor(S.t / 60), tm = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2); $('ot').textContent = win ? 'You win!' : 'You lose'; $('ot').style.color = win ? '#ffd23f' : '#ff8a8a';
-  if (!st.rec) st.rec = {}; const R = st.rec[st.diff] || (st.rec[st.diff] = { w: 0, l: 0, streak: 0, best: 0 }); if (win) { R.w++; R.streak++; if (!R.best || sec < R.best) R.best = sec; } else { R.l++; R.streak = 0; } save();
-  const oi = $('oi'); oi.textContent = ''; oi.appendChild(el('div', '', 'Time ' + tm + ' · ' + ARENAS[S.arena].n + ' · ' + st.diff.toUpperCase()));
+  const D = curDiff, L = mode && mode.k === 'lad' ? LADDER[mode.i] : null, nb = $('nextb'); let note = '';
+  if (!st.rec) st.rec = {}; const R = st.rec[D] || (st.rec[D] = { w: 0, l: 0, streak: 0, best: 0 }); if (win) { R.w++; R.streak++; if (!R.best || sec < R.best) R.best = sec; } else { R.l++; R.streak = 0; }
+  if (L) { const i = mode.i; if (!win) note = L.r + ' ' + L.n + ' won this time. Try again, or change your team.';
+    else { if (!st.lad.t[i] || sec < st.lad.t[i]) st.lad.t[i] = sec; if (i === st.lad.n) { st.lad.n++; note = st.lad.n >= LADDER.length ? 'Last badge earned. You are the champion!' : 'Badge earned! ' + st.lad.n + ' of ' + LADDER.length + '.'; } else note = L.r + ' ' + L.n + ' beaten again.'; } }
+  save();
+  nb.classList.add('hid'); nb.onclick = null; $('again').classList.add('on');
+  if (L && win && mode.i + 1 < LADDER.length) { const j = mode.i + 1; nb.textContent = 'NEXT: ' + (LADDER[j].r + ' ' + LADDER[j].n).toUpperCase(); nb.onclick = function () { mode = { k: 'lad', i: j }; startBattle(); }; }
+  else if (mode && mode.k === 'draft') { nb.textContent = 'NEW DRAFT'; nb.onclick = function () { endBattle(); openDraft(true); }; }
+  if (nb.onclick) { nb.classList.remove('hid'); $('again').classList.remove('on'); }
+  const oi = $('oi'); oi.textContent = ''; oi.appendChild(el('div', '', 'Time ' + tm + ' · ' + ARENAS[S.arena].n + ' · ' + D.toUpperCase() + (L ? ' · ' + L.r + ' ' + L.n : mode && mode.k === 'draft' ? ' · Draft' : '')));
+  if (note) oi.appendChild(el('div', 'ladline', note));
   const tb = el('div', 'stats'); S.pl[0].team.forEach(function (T) { const r = el('div'); r.appendChild(el('b', '', T.m.name)); r.appendChild(el('span', '', (T.dmg || 0) + ' dealt · ' + (T.took || 0) + ' taken · ' + (T.kos || 0) + ' KO' + ((T.kos || 0) === 1 ? '' : 's'))); tb.appendChild(r); }); oi.appendChild(tb);
-  oi.appendChild(el('div', 'recline', st.diff.toUpperCase() + ' record: ' + R.w + ' won, ' + R.l + ' lost' + (R.streak > 1 ? ' · streak ' + R.streak : '') + (R.best ? ' · best ' + Math.floor(R.best / 60) + ':' + ('0' + R.best % 60).slice(-2) : '')));
+  oi.appendChild(el('div', 'recline', D.toUpperCase() + ' record: ' + R.w + ' won, ' + R.l + ' lost' + (R.streak > 1 ? ' · streak ' + R.streak : '') + (R.best ? ' · best ' + Math.floor(R.best / 60) + ':' + ('0' + R.best % 60).slice(-2) : '')));
   setTimeout(function () { if (S && S.over) $('over').classList.remove('hid'); }, 900);
 }
 // ----- drawing -----
