@@ -1,72 +1,80 @@
 # Crossover roster assets
 
 Non-Pokémon fighter sprites and UI assets for the arena's crossover roster,
-pulled per the multiverse asset list. This folder is work-in-progress — some
-sub-rosters are not yet populated because their upstream hosts are not
-reachable from the cloud environment this repo is built in; see **Status**
-below.
+pulled per the multiverse asset list. Nothing here is wired into `index.html`
+yet. Several rosters are still missing because their only source, Spriters
+Resource, blocks automated downloads (see **Still to download by hand**).
 
 ## What's here
 
-### `lol/` — League of Legends (CommunityDragon)
+### `lol/`: League of Legends (CommunityDragon)
 
-Pulled live from `raw.communitydragon.org`. Non-commercial use only, per
-Riot's Legal Jibber Jabber policy.
+From `raw.communitydragon.org`. Non-commercial use only, under Riot's Legal
+Jibber Jabber policy.
 
-- `icons/` — 173 champion square portraits, 128×128 PNG, named by champion alias
-  (e.g. `Ahri.png`, `Yasuo.png`).
-- `spells/` — 9 Summoner's Rift summoner-spell icons (Flash, Heal, Ignite,
-  Teleport, Smite, Exhaust, Cleanse, Ghost, Barrier), 64×64 PNG.
-- `items/` — 691 in-store item icons, 64×64 PNG, named by item ID.
-- `roster.json` — champion manifest (id, name, alias, title, roles).
-- `items/items.json`, `spells/summoner-spells.json` — raw CommunityDragon
-  metadata, kept for name/stat lookups.
-- `champions.json` — full CommunityDragon champion-summary (includes skin
-  variants we didn't pull icons for).
+- `icons/`: 173 champion square portraits, 128×128 PNG, named by alias (`Ahri.png`).
+- `spells/`: 9 Summoner's Rift summoner-spell icons, 64×64 PNG.
+- `items/`: 691 in-store item icons, 64×64 PNG, named by item ID.
+- `roster.json`: champion manifest (id, name, alias, title, roles).
+- `champions.json`, `items/items.json`, `spells/summoner-spells.json`: raw
+  CommunityDragon metadata.
 
-## Status
+### `capcom/megaman/`: Mega Man (Sprites INC)
 
-| Roster | Upstream | State |
-| --- | --- | --- |
-| LoL icons / spells / items | `raw.communitydragon.org` | ✅ pulled |
-| Shonen anime (JUS base cast, hit/dash/clash SFX) | `spriters-resource.com` | ⛔ blocked |
-| Luffy Gear 5 modern form | DeviantArt (`images-wixmp-*.wixmp.com`) | ⛔ blocked |
-| Sonic (Battle / Advance 3 / Mania + SFX) | `spriters-resource.com` | ⛔ blocked |
-| Capcom (MMBN6 / MMZ3 / SFA3 + MM SFX) | `spriters-resource.com`, `sprites-inc.com` | ⛔ blocked |
-| Undertale | `spriters-resource.com` | ⛔ blocked |
+358 sheets ripped from Capcom games, from `sprites-inc.com`. The folder
+layout mirrors the site's `/files/` paths, so
+`capcom/megaman/EXE/EXE6/Navis/Aquaman_exe6.png` came from
+`https://sprites-inc.com/files/EXE/EXE6/Navis/Aquaman_exe6.png`.
 
-### Why the rest is blocked
+- `Classic/`: Mega Man, Bass, Treble, Proto Man and Duo from Power Battles /
+  Power Fighters, Mega Man from Marvel vs. Capcom, and the Robot Master
+  boss and weapon sheets from Power Battles, Power Fighters and their
+  combined release (`PowerB`, `PowerF`, `PowerBF`). 2-dir-flip.
+- `EXE/`: Battle Network 6. MegaMan.EXE (base, Beast Out, both Beast Overs,
+  Full Synchro, battle effects), Proto Man and Bass (BN4–6), plus BN6 Navis,
+  Beast Out, Cross forms, chip attacks and mugshots. 4-dir top-down.
+- `Zero/`: Zero (all four Zero games), Omega, Copy X, X, the Four Guardians
+  (Harpuia, Fefnir, Leviathan, Phantom), plus Zero 3 bosses and mugshots.
+  2-dir-flip.
+- `*/MainCharacters/*.png`: one portrait per character, usable on a select screen.
 
-- **Spriters Resource** (the asset list's main source for JUS, Sonic, Mega
-  Man BN6/Zero 3, Street Fighter Alpha 3, Undertale) sits behind a Cloudflare
-  "Just a moment…" interactive challenge. Neither `curl` nor headless
-  Chromium passes it from this container.
-- **DeviantArt** serves sprite images from `images-wixmp-*.wixmp.com` with
-  signed, short-lived tokens that require a real browser session.
-- **sprites-inc.com** renders its game pages dynamically; the HTML served to
-  non-browser clients contains only nav chrome, not the sprite-sheet image
-  URLs.
-- **archive.org** (which would otherwise cache Spriters Resource pages) is
-  not in this environment's network allowlist.
+### `anime/luffy-gear5/`: Luffy Gear 5 (DeviantArt)
 
-### Licensing caveat (important)
+`luffy_gear5_thecube513.png`, an 820×6864 custom sheet by **TheCube513**,
+from https://www.deviantart.com/thecube513/art/Luffy-Gear-5-Sprite-Sheet-957334150.
+The page asks for credit as "TheCube513 on DeviantArt"; it states no other
+usage terms. One Piece © Eiichiro Oda / Shueisha / Toei Animation. The sheet
+has a two-tone green background and Spanish labels (Parado = idle,
+Agache = crouch, Camina = walk, Salto = jump, Correr = run,
+Cubrirse = guard, Especial Rayo = lightning special), so it needs the
+background keyed out and frames sliced before the game can use it.
 
-The rosters still pending above are **ripped commercial-game sprites** —
-Mega Man (Capcom), Sonic (SEGA), JUS cast (Shueisha / various anime rights
-holders), Street Fighter (Capcom), Undertale (Toby Fox). They have no
-redistribution license and are shared on hobbyist archives on a tolerated
-basis only. Bringing them into this repo is a shift from the project's
-current CC0 / CC-BY posture (see `../docs/HOSTING.md`). If and when the
-blockers above are resolved, update `HOSTING.md` and the top-level README
-to reflect the new licensing situation before shipping a release that uses
-them.
+## Still to download by hand
 
-### How to unblock
+Spriters Resource (`www.` and `sounds.`) answers every non-browser client
+with a Cloudflare challenge, so these must be saved from a real browser:
 
-- **Upload from your machine**: download the sheets in a real browser and
-  upload them into the session; Claude wires them into `index.html`.
-- **Allowlist wixmp / add archive.org**: get the DeviantArt image CDN
-  (`images-wixmp-ed30a86b8c4ca887773594c2.wixmp.com`) added to the
-  environment's allowed hosts, or `web.archive.org` for SR-via-Wayback.
-- **Attach your computer** (via `request_computer_folder`) so a Claude
-  session there can drive a real browser to collect them.
+| Roster | Link |
+| --- | --- |
+| JUS base cast (One Piece, Naruto, Bleach, DBZ) | https://www.spriters-resource.com/ds_dsi/jus/ |
+| JUS hit / dash / clash SFX | https://sounds.spriters-resource.com/ds_dsi/jus/asset/406019/ |
+| Sonic Battle | https://www.spriters-resource.com/game_boy_advance/sonicbattle/ |
+| Sonic Advance 3 | https://www.spriters-resource.com/game_boy_advance/sonicadv3/ |
+| Sonic Mania (Super Sonic, bosses) | https://www.spriters-resource.com/pc_computer/sonicmania/ |
+| Sonic SFX | https://sounds.spriters-resource.com/game_boy_advance/sonicadv/asset/396162/ |
+| Street Fighter Alpha 3 | https://www.spriters-resource.com/arcade/streetfighteralpha3/ |
+| Mega Man SFX | https://sounds.spriters-resource.com/nes/mm/asset/401483/ |
+| Undertale | https://www.spriters-resource.com/pc_computer/undertale/ |
+| Undertale custom combat sheets | https://www.spriters-resource.com/custom_edited/undertalecustoms/ |
+
+Mega Man Battle Network 6 and Mega Man Zero 3, also listed under Spriters
+Resource in the asset list, came from Sprites INC instead (above).
+
+## Licensing
+
+Everything in `capcom/` and `anime/`, and anything still to come from the
+list above, is fan-ripped or fan-made art of commercial characters. None of
+it carries a redistribution licence. That is a change from the CC0 / CC-BY
+assets in the rest of `assets/` (see `../../docs/HOSTING.md`). Update
+`HOSTING.md` and the top-level README before shipping a release that uses
+any of it.
