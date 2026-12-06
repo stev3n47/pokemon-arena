@@ -1,16 +1,19 @@
 # Crossover roster assets
 
-Non-Pokémon fighter sprites and UI assets for the arena's crossover roster,
-pulled per the multiverse asset list. Nothing here is wired into `index.html`
-yet. Several rosters are still missing because their only source, Spriters
-Resource, blocks automated downloads (see **Still to download by hand**).
+Non-Pokémon fighters, sound effects and League of Legends UI art for the
+multiverse crossover roster. The same folder is kept in both **pokemon-arena**
+and **PokeRift**. Nothing here is used by either game yet.
+
+Most sprite sheets still have their source's solid background colour and
+text labels (Sonic Battle is on teal with "Idle", "Running" and so on), so
+they need the background keyed out and the frames sliced before a game can
+draw them.
 
 ## What's here
 
-### `lol/`: League of Legends (CommunityDragon)
+### `lol/`: League of Legends icons (CommunityDragon)
 
-From `raw.communitydragon.org`. Non-commercial use only, under Riot's Legal
-Jibber Jabber policy.
+From `raw.communitydragon.org`.
 
 - `icons/`: 173 champion square portraits, 128×128 PNG, named by alias (`Ahri.png`).
 - `spells/`: 9 Summoner's Rift summoner-spell icons, 64×64 PNG.
@@ -19,62 +22,83 @@ Jibber Jabber policy.
 - `champions.json`, `items/items.json`, `spells/summoner-spells.json`: raw
   CommunityDragon metadata.
 
-### `capcom/megaman/`: Mega Man (Sprites INC)
+### `capcom/`
 
-358 sheets ripped from Capcom games, from `sprites-inc.com`. The folder
-layout mirrors the site's `/files/` paths, so
-`capcom/megaman/EXE/EXE6/Navis/Aquaman_exe6.png` came from
-`https://sprites-inc.com/files/EXE/EXE6/Navis/Aquaman_exe6.png`.
+- `megaman/`: 358 Mega Man sheets from Sprites INC (`sprites-inc.com`).
+  The layout mirrors the site's `/files/` paths, so
+  `megaman/EXE/EXE6/Navis/Aquaman_exe6.png` is
+  `https://sprites-inc.com/files/EXE/EXE6/Navis/Aquaman_exe6.png`.
+  - `Classic/`: Mega Man, Bass, Treble, Proto Man and Duo from Power
+    Battles / Power Fighters, Mega Man from Marvel vs. Capcom, and the
+    Robot Master boss and weapon sheets from `PowerB`, `PowerF` and
+    `PowerBF`. 2-dir-flip.
+  - `EXE/`: Battle Network 6. MegaMan.EXE (base, Beast Out, both Beast
+    Overs, Full Synchro, battle effects), Proto Man and Bass (BN4–6), BN6
+    Navis, Beast Out, Cross forms, chip attacks and mugshots. 4-dir top-down.
+  - `Zero/`: Zero (all four Zero games), Omega, Copy X, X, the Four
+    Guardians, plus Zero 3 bosses and mugshots. 2-dir-flip.
+  - `*/MainCharacters/*.png`: one portrait per character.
+- `street-fighter-alpha-3/`: all 31 fighters, from
+  https://www.spriters-resource.com/arcade/streetfighteralpha3/. 2-dir-flip;
+  the asset list suggests drawing them at about 0.55×.
 
-- `Classic/`: Mega Man, Bass, Treble, Proto Man and Duo from Power Battles /
-  Power Fighters, Mega Man from Marvel vs. Capcom, and the Robot Master
-  boss and weapon sheets from Power Battles, Power Fighters and their
-  combined release (`PowerB`, `PowerF`, `PowerBF`). 2-dir-flip.
-- `EXE/`: Battle Network 6. MegaMan.EXE (base, Beast Out, both Beast Overs,
-  Full Synchro, battle effects), Proto Man and Bass (BN4–6), plus BN6 Navis,
-  Beast Out, Cross forms, chip attacks and mugshots. 4-dir top-down.
-- `Zero/`: Zero (all four Zero games), Omega, Copy X, X, the Four Guardians
-  (Harpuia, Fefnir, Leviathan, Phantom), plus Zero 3 bosses and mugshots.
-  2-dir-flip.
-- `*/MainCharacters/*.png`: one portrait per character, usable on a select screen.
+### `anime/`
 
-### `anime/luffy-gear5/`: Luffy Gear 5 (DeviantArt)
+- `jump-ultimate-stars/`: 127 sheets from
+  https://www.spriters-resource.com/ds_dsi/jus/: the playable cast (Luffy,
+  Zoro, Sanji, Naruto, Sasuke, Kakashi, Ichigo, Rukia, Goku, Vegeta, Gohan,
+  Piccolo, Gon, Killua, Yusuke and more), support Koma sheets, and each
+  series' intro screen. 2-dir-flip. A few file names use long vowels
+  (`Cygnus Hyōga.png`, `Tōshirō Hitsugaya.png`).
+- `luffy-gear5/luffy_gear5_thecube513.png`: an 820×6864 custom sheet by
+  **TheCube513**, from
+  https://www.deviantart.com/thecube513/art/Luffy-Gear-5-Sprite-Sheet-957334150.
+  The page asks for credit as "TheCube513 on DeviantArt" and states no other
+  terms. Green background, Spanish labels (Parado = idle, Agache = crouch,
+  Camina = walk, Salto = jump, Correr = run, Cubrirse = guard,
+  Especial Rayo = lightning special).
 
-`luffy_gear5_thecube513.png`, an 820×6864 custom sheet by **TheCube513**,
-from https://www.deviantart.com/thecube513/art/Luffy-Gear-5-Sprite-Sheet-957334150.
-The page asks for credit as "TheCube513 on DeviantArt"; it states no other
-usage terms. One Piece © Eiichiro Oda / Shueisha / Toei Animation. The sheet
-has a two-tone green background and Spanish labels (Parado = idle,
-Agache = crouch, Camina = walk, Salto = jump, Correr = run,
-Cubrirse = guard, Especial Rayo = lightning special), so it needs the
-background keyed out and frames sliced before the game can use it.
+### `sega/`: Sonic (Spriters Resource)
 
-## Still to download by hand
+- `sonic-battle/`: 10 sheets (Sonic, Tails, Knuckles, Amy, Cream, Rouge,
+  Shadow, Chaos 0, Chaos Gamma, Dr. Eggman), plus `Emerl/`, 9 sheets of
+  Emerl copying each fighter. From
+  https://www.spriters-resource.com/game_boy_advance/sonicbattle/.
+- `sonic-advance-3/`: 18 sheets, including Super Sonic, Gemerl and the
+  bosses. From https://www.spriters-resource.com/game_boy_advance/sonicadv3/.
+- `sonic-mania/`: 35 sheets, including Super Sonic, Mighty, Ray, Metal
+  Sonic, the Hard-Boiled Heavies and the bosses. From
+  https://www.spriters-resource.com/pc_computer/sonicmania/.
 
-Spriters Resource (`www.` and `sounds.`) answers every non-browser client
-with a Cloudflare challenge, so these must be saved from a real browser:
+### `indie/undertale/`: Undertale (Spriters Resource)
 
-| Roster | Link |
-| --- | --- |
-| JUS base cast (One Piece, Naruto, Bleach, DBZ) | https://www.spriters-resource.com/ds_dsi/jus/ |
-| JUS hit / dash / clash SFX | https://sounds.spriters-resource.com/ds_dsi/jus/asset/406019/ |
-| Sonic Battle | https://www.spriters-resource.com/game_boy_advance/sonicbattle/ |
-| Sonic Advance 3 | https://www.spriters-resource.com/game_boy_advance/sonicadv3/ |
-| Sonic Mania (Super Sonic, bosses) | https://www.spriters-resource.com/pc_computer/sonicmania/ |
-| Sonic SFX | https://sounds.spriters-resource.com/game_boy_advance/sonicadv/asset/396162/ |
-| Street Fighter Alpha 3 | https://www.spriters-resource.com/arcade/streetfighteralpha3/ |
-| Mega Man SFX | https://sounds.spriters-resource.com/nes/mm/asset/401483/ |
-| Undertale | https://www.spriters-resource.com/pc_computer/undertale/ |
-| Undertale custom combat sheets | https://www.spriters-resource.com/custom_edited/undertalecustoms/ |
+28 battle sheets (Sans, Papyrus, Undyne, Toriel, Asgore, Alphys, Mettaton,
+Muffet, Flowey, Asriel, the monsters of each area, attack effects and the
+battle menu), from https://www.spriters-resource.com/pc_computer/undertale/,
+and `customs/`, 22 fan-made Deltarune-style battle sheets, from
+https://www.spriters-resource.com/custom_edited/undertalecustoms/.
 
-Mega Man Battle Network 6 and Mega Man Zero 3, also listed under Spriters
-Resource in the asset list, came from Sprites INC instead (above).
+### `sounds/`: sound effects (sounds.spriters-resource.com)
+
+Each folder keeps its ripper's readme.
+
+| Folder | Pack | Ripper | Credit |
+| --- | --- | --- | --- |
+| `jus/` | 52 Jump Ultimate Stars battle sounds (hits, dashes, clashes) | MamonFighter761 | not required |
+| `mega-man/` | 34 Mega Man (NES) effects (buster, warp, explosions) | Nai255 | not needed |
+| `sonic-advance/` | 117 Sonic effects (rings, spin dash, homing attack), 18 MB of WAV | Mr Lange | not required, but appreciated |
 
 ## Licensing
 
-Everything in `capcom/` and `anime/`, and anything still to come from the
-list above, is fan-ripped or fan-made art of commercial characters. None of
-it carries a redistribution licence. That is a change from the CC0 / CC-BY
-assets in the rest of `assets/` (see `../../docs/HOSTING.md`). Update
-`HOSTING.md` and the top-level README before shipping a release that uses
-any of it.
+Everything except `lol/` is fan-ripped or fan-made art and sound from
+commercial games and series: Mega Man and Street Fighter (Capcom), Sonic
+(SEGA), the Jump Ultimate Stars cast (Shueisha, Nintendo, Ganbarion and each
+series' rights holders), One Piece (Eiichiro Oda / Shueisha / Toei
+Animation) and Undertale (Toby Fox). None of it carries a redistribution
+licence. `lol/` is Riot's art, usable for free non-commercial fan projects
+under Riot's Legal Jibber Jabber policy.
+
+That is a change from the CC0 / CC-BY art the rest of each repository uses
+(listed in `docs/HOSTING.md` in pokemon-arena, and in `img/CREDITS.md` and
+`sc/README.md` in PokeRift). Update those credits, and the top-level README,
+before shipping a release that uses any of this.
