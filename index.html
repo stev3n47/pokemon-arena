@@ -240,6 +240,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <p>Move animations: the Pokémon Essentials Gen 9 animation pack (<a href="https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack" target="_blank" rel="noopener">HazyCrazy/Essen-V22-Gen9-Animation-Pack</a>) and the effect sprites of the Pokémon Showdown client (<a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">smogon/pokemon-showdown-client</a>), both loaded live. Fire and water slashes from Blazing Arsenal and Tidal Arsenal by <a href="https://tiny-world-king-master.itch.io/" target="_blank" rel="noopener">King Master</a>.</p>
   <p>Arena art: Serene Village by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a> (CC BY 4.0) and Pixel Art Top Down Basic by <a href="https://cainos.itch.io/" target="_blank" rel="noopener">Cainos</a>.</p>
   <p>Wild critters: <a href="https://arslaneren-dev.itch.io/free-pixel-monster-pack" target="_blank" rel="noopener">Pixemith Free Monster Pack</a> (CC0). Item icons: <a href="https://limezu.itch.io/rpg-arsenal" target="_blank" rel="noopener">RPG Arsenal</a> by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a>.</p>
+  <p>Music: original music by Marllon Silva (xDeviruchi), from <a href="https://xdeviruchi.itch.io/16-bit-fantasy-adventure-music-pack" target="_blank" rel="noopener">16-Bit Fantasy &amp; Adventure</a>. More of his music: <a href="https://www.youtube.com/xdeviruchi" target="_blank" rel="noopener">youtube.com/xdeviruchi</a>.</p>
   <p>Pokémon and all related names © Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial, non-commercial fan project and is not affiliated with them.</p>
   <button class="pill on" id="credx" type="button">CLOSE</button>
 </div></div>
@@ -343,7 +344,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.6.0', VDATE = '5 December 2026';
+const VERSION = '1.7.0', VDATE = '6 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -1176,11 +1177,11 @@ function simBatch(n, diff) {
 
 // ===== MENU =====
 const SAVE = 'pokemon-arena-v1';
-let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, shake: true, left: false, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] } };
+let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, left: false, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] } };
 try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && Array.isArray(s.teams)) {
   st.teams = [0, 1, 2].map(function (i) { return (Array.isArray(s.teams[i]) ? s.teams[i] : []).filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 3); }); st.cur = clamp(s.cur | 0, 0, 2);
   if (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard') st.diff = s.diff; if (s.arena >= -1 && s.arena < ARENAS.length) st.arena = s.arena | 0;
-  ['snd', 'shake', 'left', 'seen'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
+  ['snd', 'mus', 'shake', 'left', 'seen'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
   if (s.rec && typeof s.rec === 'object') ['easy', 'normal', 'hard'].forEach(function (k) { const q = s.rec[k]; if (q && typeof q === 'object') st.rec[k] = { w: q.w | 0, l: q.l | 0, streak: q.streak | 0, best: q.best | 0 }; });
   if (s.held && typeof s.held === 'object') for (const k in s.held) if (BYDEX[+k] && ICON[s.held[k]] !== undefined && ICON[s.held[k]] < 6) st.held[+k] = s.held[k];
   if (s.lad && typeof s.lad === 'object') { st.lad.n = clamp(s.lad.n | 0, 0, LADDER.length); if (Array.isArray(s.lad.t)) st.lad.t = s.lad.t.slice(0, LADDER.length).map(function (v) { return Math.max(0, v | 0); }); }
@@ -1278,7 +1279,10 @@ function buildMenu() {
   $('howb').onclick = function () { closeSheet('settings'); openSheet('how'); }; $('howx').onclick = function () { closeSheet('how'); };
   ['detail', 'settings', 'credits', 'how', 'ladder', 'draft'].forEach(bindSheet);
   team().forEach(function (d) { scGet(d, true); });
-  drawTeam(); drawOpts(); filter(); requestAnimationFrame(menuLoop);
+  drawTeam(); drawOpts(); filter(); requestAnimationFrame(menuLoop); music('town');
+  // browsers start sound only after a tap or key press: the first one starts whatever music is waiting
+  const wake = function () { if (!st.snd && !st.mus) return; audio(); if (st.mus && musWant && !musCur) music(musWant); };
+  document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true);
 }
 // the chosen team stands in the dock as live sprites
 function menuLoop(now) {
@@ -1389,7 +1393,7 @@ const held = { up: 0, dn: 0, lf: 0, rt: 0, sx: 0, sy: 0, move: -1, moveT: 0, dod
 const IDLE = { mx: 0, my: 0, move: -1, basic: false, dodge: false, swap: -1, ult: false, aim: null };
 // ----- sound: synthesised effects, plus cries and PMD move sounds fetched through getAsset -----
 let AC = null, sfxN = 0;
-function audio() { if (!st.snd) return null; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AC.state === 'suspended') AC.resume(); return AC; }
+function audio() { if (!st.snd && !st.mus) return null; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AC.state === 'suspended') AC.resume(); return AC; }
 function tone(f0, f1, dur, type, vol) { const a = AC, o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02); }
 let noiseBuf = null;
 function noise(dur, vol, lp) { const a = AC; if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * 0.5, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime; s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = lp; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); s.stop(t + dur + 0.02); }
@@ -1416,15 +1420,50 @@ function tsfx(ty, m, s) {
 // Each Pokemon's own cry, fetched once per species from the PokeAPI cries archive and replayed from memory.
 const CRY_BASE = new URLSearchParams(location.search).get('cry') || 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/', cries = {};
 function decodeBuf(b) { return new Promise(function (ok, no) { AC.decodeAudioData(b, ok, function () { no({ missing: true }); }); }); } // a file this browser can't decode is as good as missing
-function cryLoad(dex) { if (cries[dex] !== undefined || !AC) return; cries[dex] = null; getAsset(CRY_BASE + dex + '.ogg').then(function (r) { return r.arrayBuffer(); }).then(decodeBuf).then(function (buf) { cries[dex] = buf; }, function (e) { if (!(e && e.missing)) delete cries[dex]; }); }
+function cryLoad(dex) { if (cries[dex] !== undefined || !AC || !st.snd) return; cries[dex] = null; getAsset(CRY_BASE + dex + '.ogg').then(function (r) { return r.arrayBuffer(); }).then(decodeBuf).then(function (buf) { cries[dex] = buf; }, function (e) { if (!(e && e.missing)) delete cries[dex]; }); }
 function cry(dex, rate, vol, dl) { if (!st.snd || !AC || AC.state !== 'running') return; const b = cries[dex]; if (!b) { cryLoad(dex); return; } try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate || 1; g.gain.value = vol || 0.4; s.connect(g); g.connect(AC.destination); s.start(AC.currentTime + (dl || 0)); } catch (e) { } }
+// ----- music: xDeviruchi's 16-bit Fantasy & Adventure (credit: "Original music by Marllon Silva (xDeviruchi)"), eight tracks in assets/music/ -----
+// Each loops between the loop points the pack's documentation gives (ls, ll: loop start and length in samples at 44.1 kHz);
+// n is the length of a one-shot. Only the track playing, the victory jingle and the loss jingle stay decoded in memory: a decoded minute is about 20 MB.
+const MUS = { town: { ls: 1018967, ll: 3284690 }, battle1: { ls: 474525, ll: 2761026 }, battle2: { ls: 27783, ll: 2790582 }, decisive1: { ls: 7348, ll: 4740840 },
+  decisive2: { ls: 610622, ll: 3629774 }, final: { ls: 1605932, ll: 4083681 }, victory: { ls: 374894, ll: 1411200, g: 1.2 }, defeat: { n: 347277, g: 1.4 } };
+// Each looping file carries 0.1 s of its loop start after the loop end, so the MP3's end never sits on the loop point.
+const MUS_VOL = 0.3, MUS_TAIL = 4410, musBuf = {}; let musBus = null, musCur = null, musWant = '', musTurn = 0;
+function musUrl(k) { return ART_BASE + 'music/' + k + '.mp3' + ART_V; }
+function musLoad(k) {
+  if (!musBuf[k]) { musBuf[k] = getAsset(musUrl(k)).then(function (r) { return r.arrayBuffer(); }).then(decodeBuf); musBuf[k].catch(function () { delete musBuf[k]; }); }
+  return musBuf[k];
+}
+function musKeep(k) { for (const q in musBuf) if (q !== k && q !== 'victory' && q !== 'defeat' && !(musCur && musCur.k === q)) delete musBuf[q]; } // let the garbage collector have the rest
+function musBusOn() { if (!musBus) { musBus = AC.createGain(); musBus.connect(AC.destination); } return musBus; }
+function musLevel() { return document.hidden ? 0 : paused && S && !S.over ? 0.45 : 1; } // quieter on the pause screen, silent while the tab is hidden
+function musBusSet() { if (musBus) musBus.gain.setTargetAtTime(musLevel(), AC.currentTime, 0.12); }
+function music(k) { // fade over to track k; '' fades to silence. Before the first tap there is no audio yet: the track is remembered and starts then.
+  musWant = k || ''; if (!AC || !st.mus) { musStop(0.3); return; }
+  if (musCur && musCur.k === musWant && !musCur.done) return;
+  musStop(0.7); if (!musWant) return; musKeep(musWant);
+  const want = musWant; musLoad(want).then(function (buf) {
+    if (musWant !== want || !st.mus || (musCur && musCur.k === want && !musCur.done)) return;
+    const T = MUS[want], n = T.n || T.ls + T.ll + MUS_TAIL, extra = buf.duration - n / 44100, off = extra > 0.01 ? Math.min(extra, 1105 / 44100) : 0; // a browser that ignores the MP3's gapless header plays the encoder's 1105 samples of silence first
+    const src = AC.createBufferSource(), g = AC.createGain(), t = AC.currentTime + 0.05; src.buffer = buf;
+    if (!T.n) { src.loop = true; src.loopStart = off + T.ls / 44100; src.loopEnd = off + (T.ls + T.ll) / 44100; }
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(MUS_VOL * (T.g || 1), t + 0.25); src.connect(g); g.connect(musBusOn()); musBusSet();
+    const cur = musCur = { k: want, src: src, g: g, done: false }; src.onended = function () { cur.done = true; }; src.start(t, off);
+  }, function () { });
+}
+function musStop(fade) { const c = musCur; musCur = null; if (!c || !AC) return; try { const t = AC.currentTime; c.g.gain.cancelScheduledValues(t); c.g.gain.setValueAtTime(c.g.gain.value, t); c.g.gain.linearRampToValueAtTime(0, t + fade); c.src.stop(t + fade + 0.05); } catch (e) { } }
+function battleTrack() { // Battle 1 and 2 take turns; Hard, and the ladder's last three, get the Decisive Battles; the Champion gets the Final Battle
+  const i = mode && mode.k === 'lad' ? mode.i : -1; musTurn++;
+  if (i === LADDER.length - 1) return 'final';
+  return (i >= 5 || (i < 0 && curDiff === 'hard') ? 'decisive' : 'battle') + (1 + musTurn % 2);
+}
 // Move sounds from Pokemon Mystery Dungeon, as PMD Origins assigns them to each move in its Data/Skill files: MSND[name] = [cast, hit], indices into MSND_F (-1 = none).
 // A battle's sounds download two at a time once its sprites are in. Until a sound arrives the synthesised one plays, so a move is never silent or late.
 const MSND_BASE = new URLSearchParams(location.search).get('mv') || 'https://raw.githubusercontent.com/audinowho/DumpAsset/master/Content/Sound/Battle/';
 const MSND_F = 'DUN_Toxic|DUN_Thief|DUN_Guillotine|DUN_Dragon_Rush|DUN_Double_Team|DUN_Mist|DUN_Punishment|DUN_Superpower|DUN_Fury_Cutter|DUN_Aqua_Tail_2|DUN_Aqua_Tail|DUN_Arm_Thrust|DUN_Assurance|DUN_Astonish_2|DUN_Astonish|DUN_Aura_Sphere|DUN_Cross_Chop|DUN_Punch|DUN_Throw_Arc|DUN_Bite|DUN_Blast_Burn|DUN_Tailwind_2|DUN_Ice_Beam_2|_UNK_DUN_Whip|EVT_Tackle|DUN_Cut|_UNK_DUN_Spreading_Light|DUN_Tackle|DUN_Brave_Bird|DUN_Brave_Bird_2|_UNK_DUN_Break|DUN_Brine|DUN_Spacial_Rend|DUN_Bubble|DUN_Bubble_2|DUN_BubbleBeam|DUN_Attack|DUN_Bug_Bite|DUN_Bug_Buzz|DUN_Wing_Attack|DUN_Rage|DUN_Seismic_Toss|DUN_Bullet_Punch|DUN_Bullet_Seed|_UNK_EVT_073|DUN_Charge|DUN_Charge_Beam|DUN_Lava_Plume|DUN_Drill Peck|DUN_Clamp|DUN_Whirlwind|DUN_Close_Combat|DUN_Confusion|DUN_Cosmic_Power|DUN_Sweet_Kiss|DUN_Dive|DUN_Cross_Poison|DUN_Thunder_Fang|DUN_Radar_Orb|DUN_Metal_Burst|DUN_Mind_Reader|DUN_Dig|DUN_Cotton_Spore|DUN_Discharge|DUN_Discharge_2|DUN_Dizzy_Punch|DUN_Psycho_Shift|_UNK_DUN_Suspense|DUN_Force_Palm|DUN_Double_Kick|DUN_Draco_Meteor|DUN_Flamethrower|DUN_Dragon_Dance|DUN_Dragon_Pulse|_UNK_DUN_Mecha|_UNK_DUN_Hurl_2|DUN_Absorb|DUN_Tickle|DUN_Mega_Drain_3|DUN_Fury_Attack|_UNK_DUN_Drill|DUN_Me_First|DUN_Self-Destruct|DUN_Earth_Power|DUN_Trapbust_Orb|DUN_Hyper_Voice|DUN_Follow_Me|DUN_Ember|DUN_Ember_2|DUN_Energy_Ball|DUN_Energy_Ball_3|EVT_Tower_Quake|DUN_Silver_Wind|DUN_Feint_2|DUN_Feint_Attack|DUN_Fire_Blast_2|DUN_Flamethrower_3|_UNK_DUN_Splash|DUN_Flamethrower_2|DUN_Fire_Spin|DUN_Flame_Wheel|DUN_Flare_Blitz_2|DUN_Flash_Cannon|DUN_Flash_Cannon_2|DUN_Fly|DUN_Focus_Blast_3|DUN_Secret_Power|DUN_Wrap|DUN_Wing_Attack_2|DUN_Fury_Swipes|DUN_Copycat_2|DUN_Rest|DUN_Giga_Impact|DUN_Leer_2|DUN_Night_Shade|DUN_Grass_Whistle|DUN_Growth_2|DUN_Gunk_Shot|DUN_Gunk_Shot_2|DUN_Gust_Trap|_UNK_DUN_Heave_Up|DUN_Hammer_Arm|DUN_Harden|DUN_Head_Smash|DUN_Heat_Wave|DUN_Petrify_Orb|DUN_Howling_Wind|DUN_Waterfall|DUN_Hydro_Pump|DUN_Protect|DUN_Revenge|DUN_Psybeam|DUN_Ice_Beam|DUN_Ice_Fang|DUN_Ice_Shard|DUN_Ice_Shard_2|DUN_Ice_Ball_2|DUN_Icicle_Spear|DUN_Icy_Wind|DUN_Sacred_Fire|DUN_Open_Chamber|DUN_Iron_Head|DUN_Judgment|DUN_Leaf_Blade|DUN_Leaf_Storm_3|DUN_Leaf_Storm_2|DUN_Leaf_Storm|_UNK_DUN_Sneeze|_UNK_DUN_Rustle_2|DUN_Light_Screen_2|DUN_Lovely_Kiss|DUN_Magical_Leaf|DUN_Focus_Blast|DUN_Shadow_Force|DUN_Seed_Bomb|DUN_Meteor_Mash|DUN_Milk_Drink|DUN_Mirror_Shot|DUN_Mirror_Shot_2|DUN_Me_First_2|DUN_Moonlight|DUN_Sunny_Day|DUN_Mud_Bomb|DUN_Surf|DUN_Nasty_Plot|DUN_Frenzy_Plant|DUN_Night_Slash|DUN_Ominous_Wind|DUN_Overheat_2|DUN_Overheat|DUN_Payback_2|DUN_Peck|DUN_Petal_Dance|DUN_Snadow_Sneak_2|DUN_Wake_Up_Slap|DUN_Pluck|DUN_Poison_Jab|DUN_Stun_Spore|DUN_Pound|DUN_Snowy_Weather|DUN_Power_Gem_2|DUN_Power_Whip|DUN_Aurora_Beam|DUN_Blowback_Orb|DUN_Zen_Headbutt|DUN_Safeguard|DUN_Miracle_Eye|DUN_Metal_Sound|DUN_Razor_Leaf|DUN_Light_Screen|DUN_Rock_Smash|DUN_Rock_Climb_2|DUN_Rock_Polish|DUN_Rock_Slide|DUN_Rock_Wrecker|DUN_Rollout|DUN_Roost|DUN_Sing|DUN_Sacred_Fire_2|DUN_Water_Gun_3|DUN_Pokemon_Trap|DUN_Scratch|DUN_Worry_Seed|DUN_Shadow_Ball|DUN_Knock_Off|DUN_Night_Shade_3|DUN_Shadow_Sneak|DUN_Sharpen|_UNK_DUN_Shatter_2|DUN_Copycat|DUN_Grass_Knot|DUN_Sky_Attack|DUN_Sky_Uppercut|_UNK_EVT_016|DUN_Slash|DUN_Whirlpool|DUN_Magma_Storm|DUN_Shock_Wave_2|DUN_Spark|DUN_Spore|DUN_Sleep|DUN_Stomp|DUN_Stone_Edge|DUN_String_Shot_2|DUN_Swift|DUN_Swords_Dance_2|DUN_Synthesis|DUN_Tail_Glow|DUN_Shock_Wave|DUN_Thunder_Shock|DUN_Zap_Cannon|DUN_Tri_Attack|DUN_Twister|DUN_U-Turn|DUN_U-Turn_2|DUN_Uproar|DUN_Teeter_Dance|DUN_Magnet_Rise|DUN_Charge_Beam_2|DUN_Water_Gun_2|_UNK_DUN_Water_Echo_2|DUN_Water_Spout_2|DUN_Water_Spout|DUN_Wish|DUN_Avalanche|DUN_Wood_Hammer|DUN_Psycho_Boost|DUN_X-Scissor|DUN_Zen_Headbutt_2'.split('|');
 const MSND = {}; 'Acid=0|Acid Armor=0|Acrobatics=1|Aerial Ace=2|Aeroblast=3|Agility=4|Air Cutter=5|Air Slash=6|Ancient Power=7|Aqua Cutter=8,9|Aqua Jet=a|Aqua Tail=9|Arm Thrust=b|Assurance=c|Astonish=d,e|Aura Sphere=f|Axe Kick=g,h|Barrage=i|Bite=j|Blast Burn=k|Blizzard=l,m|Body Slam=n,o|Bone Rush=p,h|Bonemerang=i,h|Boomburst=q|Bounce=r|Brave Bird=s,t|Brick Break=-,u|Brine=v|Brutal Swing=w|Bubble=x,y|Bubble Beam=z|Bug Bite=10,11|Bug Buzz=12|Bulk Up=13,14|Bulldoze=15|Bullet Punch=-,16|Bullet Seed=17|Calm Mind=18|Charge=19|Charge Beam=1a,1b|Chip Away=1,1c|Clamp=1d|Clear Smog=1e|Close Combat=1f|Confusion=1g|Cosmic Power=1h|Covet=1i|Crabhammer=1j|Cross Chop=g|Cross Poison=1k|Crunch=j,j|Crush Claw=1l|Dark Pulse=1m|Dark Void=1g|Dazzling Gleam=1n|Defense Curl=10|Detect=1o|Dig=1p|Disarming Voice=1q|Discharge=1r,1s|Dive=1j|Dizzy Punch=1t|Doom Desire=1u,1v|Double Hit=-,1w|Double Kick=1x|Double Team=4|Double-Edge=1f|Draco Meteor=1y|Dragon Breath=1z|Dragon Claw=8|Dragon Dance=20|Dragon Pulse=21,22|Dragon Rush=23,3|Dragon Tail=u|Drain Punch=h,24|Draining Kiss=25,26|Drill Peck=27|Drill Run=28|Dual Chop=29|Dynamic Punch=h,2a|Earth Power=2b|Earthquake=2c,2c|Echoed Voice=2d|Electroweb=2e|Ember=2f,2g|Energy Ball=2h,2i|Eruption=2j|Extrasensory=1g|Fairy Wind=2k|Feint=2l|Feint Attack=2m|Fire Blast=2n,2o|Fire Fang=2p|Fire Punch=h,2q|Flame Burst=2r,2a|Flame Charge=1z|Flame Wheel=2s|Flamethrower=2q|Flare Blitz=2t|Flash Cannon=2u,2v|Fly=2w|Focus Blast=2x,2a|Focus Energy=13|Force Palm=1w|Foul Play=2y|Frenzy Plant=2z,30|Frost Breath=5|Fury Attack=27|Fury Swipes=31|Future Sight=32,1g|Giga Drain=33|Giga Impact=34|Gigaton Hammer=-,2j|Glare=35,36|Grass Whistle=37|Growth=38|Gunk Shot=39,3a|Gust=3b|Hammer Arm=3c,3d|Harden=3e|Head Smash=1f,3f|Headbutt=r|Heat Wave=3g,2g|Hex=36,3e|Hidden Power=3h|High Jump Kick=n,h|Hone Claws=8|Horn Attack=27|Howl=22|Hurricane=3i|Hydro Cannon=20,3j|Hydro Pump=3k|Hyper Beam=3l|Hyper Drill=2u|Hyper Fang=3m|Hyper Voice=2d|Hypnosis=3n|Ice Beam=3o,m|Ice Fang=3p|Ice Punch=h,m|Ice Shard=3q,3r|Icicle Crash=3p,3s|Icicle Spear=3t|Icy Wind=3u|Incinerate=3v|Inferno=3w|Iron Defense=1o|Iron Head=3x|Judgment=3y|Jump Kick=r,1x|Knock Off=b|Kowtow Cleave=2|Lava Plume=1b|Leaf Blade=-,3z|Leaf Storm=40,41|Leaf Tornado=42|Leafage=43,44|Leech Life=3m,24|Light Screen=45|Lovely Kiss=46|Lunge=1|Magical Leaf=47|Mega Drain=48|Mega Kick=49,1x|Megahorn=6,4a|Metal Claw=8|Meteor Mash=4b,2l|Milk Drink=-,4c|Mirror Shot=4d,4e|Moonblast=33,4f|Moonlight=4g|Morning Sun=4h|Mud Bomb=i,4i|Mud Shot=a,1p|Muddy Water=4j|Mystical Fire=3v|Nasty Plot=4k|Needle Arm=h,4l|Night Daze=1m|Night Slash=4m|Ominous Wind=4n|Outrage=14,49|Overheat=4o,4p|Payback=4q|Peck=4r|Petal Blizzard=40,41|Petal Dance=4s|Phantom Force=4t|Pin Missile=44|Play Rough=4u|Pluck=10,4v|Poison Fang=j,0|Poison Gas=36|Poison Jab=4w|Poison Powder=4x|Pound=4y|Powder Snow=4z|Power Gem=50|Power Whip=51|Prismatic Laser=52|Protect=3l|Psybeam=3n|Psychic=1g|Psycho Boost=53,54|Psycho Cut=55|Psyshock=f,4v|Psystrike=56|Pursuit=4q|Pyro Ball=2n,4p|Quiver Dance=57|Rapid Spin=3b|Razor Leaf=58|Razor Shell=3m|Razor Wind=l|Recover=24|Reflect=59|Rest=1m|Retaliate=3m|Rock Blast=u|Rock Climb=5a,5b|Rock Polish=-,5c|Rock Slide=5d|Rock Tomb=34|Rock Wrecker=5e,34|Rollout=3c,5f|Roost=-,5g|Round=-,5h|Sacred Fire=2o,5i|Scald=5j,5k|Scratch=5l|Seed Bomb=5m,4a|Shadow Ball=5n|Shadow Claw=5o|Shadow Force=5p|Shadow Punch=h|Shadow Sneak=5q,4t|Sharpen=-,5r|Shell Smash=1d,5s|Signal Beam=5t|Silver Wind=2k|Sing=5h|Skitter Smack=5u|Skull Bash=r|Sky Attack=5v|Sky Drop=1|Sky Uppercut=-,5w|Slack Off=5x|Slam=10|Slash=5y|Sleep Powder=4x|Sludge=z|Sludge Bomb=i,5z|Sludge Wave=60|Smack Down=61,1p|Smog=5|Snarl=1|Solar Beam=3l|Spark=62,62|Spore=63,64|Steel Wing=30|Stomp=65|Stone Edge=66|Struggle Bug=67,4|Stun Spore=4x|Superpower=5b|Surf=4j|Swift=68|Swords Dance=69|Synthesis=-,6a|Tackle=r|Tail Glow=6b|Tail Slap=10|Tailwind=l|Take Down=3d|Thief=1,1c|Thrash=14|Thunder=6c|Thunder Punch=h,6c|Thunder Shock=-,6d|Thunder Wave=6e|Thunderbolt=6c|Toxic=0|Tri Attack=53,6f|Twister=6g|U-turn=6h,6i|Uproar=6j|Venoshock=6k|Vine Whip=6|Vital Throw=1|Volt Switch=6l|Volt Tackle=6m,1s|Wake-Up Slap=4u|Water Gun=6n|Water Pulse=6o|Water Spout=6p|Waterfall=3j,9|Wave Crash=6q,4j|Whirlpool=5z|Wild Charge=6c|Will-O-Wisp=2r|Wing Attack=30|Wish=6r,57|Withdraw=1d|Wood Hammer=6s,6t|Work Up=6u|X-Scissor=6v|Zap Cannon=2u,6m|Zen Headbutt=6w|Zing Zap=1a,62'.split('|').forEach(function (e) { const k = e.split('='), v = k[1].split(','); MSND[k[0]] = [v[0] === '-' ? -1 : parseInt(v[0], 36), v[1] === undefined ? -1 : parseInt(v[1], 36)]; });
 const msnd = {}, msndQ = []; let msndBusy = 0, msndT = 0;
-function msndWant(dexes) { if (!AC) return; dexes.forEach(function (d) { const m = BYDEX[d]; m.mv.concat(m.ult === undefined ? [] : [m.ult]).forEach(function (i) { (MSND[MOVES[i].n] || []).forEach(function (f) { if (f >= 0 && msnd[f] === undefined && msndQ.indexOf(f) < 0) msndQ.push(f); }); }); }); msndPump(); }
+function msndWant(dexes) { if (!AC || !st.snd) return; dexes.forEach(function (d) { const m = BYDEX[d]; m.mv.concat(m.ult === undefined ? [] : [m.ult]).forEach(function (i) { (MSND[MOVES[i].n] || []).forEach(function (f) { if (f >= 0 && msnd[f] === undefined && msndQ.indexOf(f) < 0) msndQ.push(f); }); }); }); msndPump(); }
 function msndPump() {
   if (scBusy || scQ.length) { if (!msndT) msndT = setTimeout(function () { msndT = 0; msndPump(); }, 500); return; }
   while (msndBusy < 2 && msndQ.length) { const f = msndQ.shift(); if (msnd[f] !== undefined) continue; msnd[f] = null; msndBusy++;
@@ -1923,7 +1962,7 @@ function startBattle(rematch) {
   const mine = dr ? dr.mine.slice() : team().slice();
   while (mine.length < 3) { const m = MONS[Math.floor(Math.random() * MONS.length)]; if (mine.indexOf(m.dex) < 0 && m.mv.length >= 3) mine.push(m.dex); } // empty slots are filled for you
   if (L) foes = L.team.slice(); else if (dr) foes = dr.foes.slice(); else if (!rematch || !foes.length) foes = pickFoes(mine);
-  seed = (Date.now() & 0x7fffffff) | 1; curDiff = L ? L.diff : st.diff;
+  seed = (Date.now() & 0x7fffffff) | 1; curDiff = L ? L.diff : st.diff; music(battleTrack()); setTimeout(function () { if (S && AC && st.mus) { musLoad('victory'); musLoad('defeat'); } }, 8000);
   S = newMatch(mine, foes, curDiff, L ? L.ar : st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena, mine.map(function (d) { return st.held[d] || null; }), foes.map(function (d) { return cpuItem(BYDEX[d]); }));
   { const vs = $('vs'); vs.textContent = L ? L.r + ' ' + L.n + ' wants to battle!' : dr ? 'Draft battle' : ''; vs.classList.toggle('hid', !vs.textContent); vs.style.animation = 'none'; void vs.offsetWidth; vs.style.animation = ''; }
   mine.concat(foes).forEach(function (d) { scGet(d, true); cryLoad(d); }); msndWant(mine.concat(foes)); essWant(mine.concat(foes)); artPrefetch();
@@ -1932,7 +1971,7 @@ function startBattle(rematch) {
   if (!st.seen) { paused = true; $('coach').classList.remove('hid'); }
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
-function endBattle() { cancelAnimationFrame(raf); S = null; $('battle').classList.add('hid'); $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); drawTeam(); }
+function endBattle() { cancelAnimationFrame(raf); S = null; $('battle').classList.add('hid'); $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); drawTeam(); music('town'); }
 function buildHud() {
   const tb = $('teambar'); tb.textContent = '';
   S.pl[0].team.forEach(function (T, i) { const b = el('button', 'tb glass'); b.type = 'button'; b.id = 'tb' + i; const im = el('img'); im.alt = T.m.name; im.onerror = function () { im.style.visibility = 'hidden'; }; pset(im, T.m.dex); const hp = el('div', 'hp'), u = el('u'); u.id = 'tbh' + i; hp.appendChild(u); const cd = el('div', 'cdw'); cd.id = 'tbc' + i; b.appendChild(im); b.appendChild(hp); b.appendChild(cd); b.addEventListener('pointerdown', function (e) { e.preventDefault(); held.swap = i; held.swapT = 26; }); tb.appendChild(b); });
@@ -2005,13 +2044,13 @@ function bindInput() {
   $('pz').addEventListener('pointerdown', function (e) { e.preventDefault(); togglePause(); }); // pointerdown, not click: a click never fires while another finger is on the joystick
   window.addEventListener('blur', function () { held.up = held.dn = held.lf = held.rt = 0; held.basic = false; held.sx = held.sy = 0; }); $('resume').addEventListener('click', togglePause); $('quit').addEventListener('click', endBattle);
   $('again').addEventListener('click', function () { startBattle(true); }); $('back').addEventListener('click', endBattle);
-  document.addEventListener('visibilitychange', function () { if (document.hidden && S && !S.over && !paused) togglePause(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && S && !S.over && !paused) togglePause(); musBusSet(); });
   // settings
-  const sr = $('setrow'), mk = function (key, on, off) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; b.onclick = function () { st[key] = !st[key]; save(); draw(); if (key === 'snd') audio(); }; draw(); sr.appendChild(b); };
-  mk('snd', 'SOUND ON', 'SOUND OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED');
-  $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); $('coach').classList.add('hid'); st.seen = true; save(); paused = false; last = performance.now(); });
+  const sr = $('setrow'), mk = function (key, on, off) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; b.onclick = function () { st[key] = !st[key]; save(); draw(); if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); sr.appendChild(b); };
+  mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED');
+  $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); $('coach').classList.add('hid'); st.seen = true; save(); paused = false; last = performance.now(); musBusSet(); });
 }
-function togglePause() { if (!S || S.over) return; held.up = held.dn = held.lf = held.rt = 0; held.basic = false; paused = !paused; $('paused').classList.toggle('hid', !paused); last = performance.now(); }
+function togglePause() { if (!S || S.over) return; held.up = held.dn = held.lf = held.rt = 0; held.basic = false; paused = !paused; $('paused').classList.toggle('hid', !paused); last = performance.now(); musBusSet(); }
 function frame(now) {
   raf = requestAnimationFrame(frame); if (!S) return;
   let dt = now - last; last = now; if (dt > 100) dt = 100;
@@ -2021,7 +2060,7 @@ function frame(now) {
 }
 function showOver() {
   const win = S.over.win === 0, sec = Math.floor(S.t / 60), tm = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2); $('ot').textContent = win ? 'You win!' : 'You lose'; $('ot').style.color = win ? '#ffd23f' : '#ff8a8a';
-  const D = curDiff, L = mode && mode.k === 'lad' ? LADDER[mode.i] : null, nb = $('nextb'); let note = '';
+  const D = curDiff, L = mode && mode.k === 'lad' ? LADDER[mode.i] : null, nb = $('nextb'); let note = ''; music(win ? 'victory' : 'defeat');
   if (!st.rec) st.rec = {}; const R = st.rec[D] || (st.rec[D] = { w: 0, l: 0, streak: 0, best: 0 }); if (win) { R.w++; R.streak++; if (!R.best || sec < R.best) R.best = sec; } else { R.l++; R.streak = 0; }
   if (L) { const i = mode.i; if (!win) note = L.r + ' ' + L.n + ' won this time. Try again, or change your team.';
     else { if (!st.lad.t[i] || sec < st.lad.t[i]) st.lad.t[i] = sec; if (i === st.lad.n) { st.lad.n++; note = st.lad.n >= LADDER.length ? 'Last badge earned. You are the champion!' : 'Badge earned! ' + st.lad.n + ' of ' + LADDER.length + '.'; } else note = L.r + ' ' + L.n + ' beaten again.'; } }

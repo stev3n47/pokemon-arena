@@ -4,13 +4,13 @@ Notes from December 2026 on where the game is served from and what would change 
 
 ## How it works today
 
-- This repo holds `index.html` (about 350 KB, roughly 113 KB compressed in transit) and four art atlases in `assets/` (`arena.png` 91 KB, `vfx.png` 60 KB, `critters.png` 21 KB, `items.png` 6 KB). GitHub Pages serves it at `https://stev3n47.github.io/pokemon-arena/`.
+- This repo holds `index.html` (about 420 KB, roughly 133 KB compressed in transit), four art atlases in `assets/` (`arena.png` 91 KB, `vfx.png` 60 KB, `critters.png` 21 KB, `items.png` 6 KB) and eight music tracks in `assets/music/` (8.1 MB in all). GitHub Pages serves it at `https://stev3n47.github.io/pokemon-arena/`.
 - Sprites, portraits and credits load live from `raw.githubusercontent.com/PMDCollab/SpriteCollab`.
 - Pokémon cries load live from `raw.githubusercontent.com/PokeAPI/cries`.
 - Move sounds load live from `raw.githubusercontent.com/audinowho/DumpAsset` (`Content/Sound/Battle/`). Which sound each move plays comes from PMD Origins' own move data and is built into `index.html` as the `MSND` table: 310 of the game's 380 moves have one. A battle's sounds download two at a time after its sprites; until one arrives, the synthesized sound plays.
 - Move animations load live from `raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack` (`PBS/Animations/` and `Graphics/Battle animations/`). The pack has its own animation for 75 of the game's 380 moves (`ESS_F` in `index.html`). `ESS_A` maps 303 more moves to a close match from the pack, often with a hue shift or tint drawn by the game (for example Ice Punch plays Fire Punch tinted blue), so 378 moves have one. The other two, Hyper Beam and Solar Beam, use the game's own drawn effects. A battle fetches only the animations of the six Pokémon in it. Animations aimed at a whole side of the field and full-screen backdrops are skipped, because they do not fit a top-down arena.
 - Effect sprites (orbs, rocks, leaves, contact hits, lightning, and the Poké Ball thrown when a Pokémon is sent out or recalled) load live from `raw.githubusercontent.com/smogon/pokemon-showdown-client` (`play.pokemonshowdown.com/fx/`).
-- No audio is stored in this repo. The only artwork stored is the four atlases in `assets/` (see below).
+- The only audio stored in this repo is the music in `assets/music/`, and the only artwork the four atlases in `assets/` (see below).
 
 ## The `assets/` folder
 
@@ -18,15 +18,18 @@ Notes from December 2026 on where the game is served from and what would change 
 - `vfx.png` holds six rows of 16 frames (100 px each) from King Master's Blazing Arsenal and Tidal Arsenal: fire and water slashes, fireball, water bolt, fire pillar and geyser.
 - `critters.png` holds 16 rows of 16 px frames from the Pixemith Free Monster Pack: slimes, bats, rats, beetles, mushrooms, snakes, wisps and ghosts. Each row has idle (frames 0 to 3), move (4 to 7), hurt (8 to 10) and defeat (11 to 16). `CRK` in `index.html` says which rows appear in which arena.
 - `items.png` holds ten 32 px icons from LimeZu's RPG Arsenal: the six held items and the four battle pick-ups, in the order of `ICON` in `index.html`.
+- `music/` holds eight MP3s from xDeviruchi's 16-Bit Fantasy & Adventure pack: `town` (menus), `battle1` and `battle2` (taking turns in ordinary fights), `decisive1` and `decisive2` (Hard, and ladder trainers 6 and 7), `final` (the Champion), `victory` and `defeat` (an 8 s jingle that plays once). Each looping track was cut from the pack's WAV at the composer's documented loop points (`MUS` in `index.html` gives each loop's start and length in samples at 44.1 kHz); the last 10 ms of the loop are crossfaded into the 10 ms before the loop start so the jump back never clicks, and 0.1 s of the loop start follows the loop end so the MP3 encoder's end-of-file handling stays clear of the loop point (`MUS_TAIL`). Encoded with LAME at `-q:a 6` (about 130 kbit/s); browsers that ignore LAME's gapless header are detected by the decoded length and skip the encoder's 1105 samples of leading silence. Nothing downloads until the first tap or key press (browsers block sound before that), and each track downloads the first time it plays. The victory and defeat jingles are fetched 8 s into a battle so they are ready at the end.
 - Browsers keep these files for 30 days. After changing any of them, bump `ART_V` in `index.html` (for example `?v=2`) so returning visitors fetch the new copy.
-- If the atlases fail to load, the arenas fall back to the drawn scenery, the effects to the drawn ones, critters to plain shapes and pick-ups to coloured badges.
+- If the atlases fail to load, the arenas fall back to the drawn scenery, the effects to the drawn ones, critters to plain shapes and pick-ups to coloured badges. If a music file fails, that scene is silent and the next one tries again.
 
-### Licences of the committed art
+### Licences of the committed art and music
 
 - **Serene Village (LimeZu):** CC BY 4.0. Free to share and adapt with credit. The credits screen and README credit it.
 - **Pixemith Free Monster Pack:** CC0 1.0 (public domain). No conditions; credited anyway.
 - **RPG Arsenal (LimeZu):** any use is allowed except claiming the art as your own; credit to https://limezu.itch.io/ is asked for. The credits screen and README credit it.
 - **Pixel Art Top Down Basic (Cainos)** and **Blazing / Tidal Arsenal (King Master):** free to use in personal and commercial games, but the licences do not allow redistributing the asset files themselves. The atlases here are cropped pieces used by the game, not the packs. That is the usual practice for games on the web, but anyone can download the files from this public repo. To avoid any question, make the repo private (GitHub Pages then needs a paid plan) or ask the authors.
+- **16-Bit Fantasy & Adventure (xDeviruchi):** may be used, and modified, in commercial and non-commercial games. Credit is required as "Original music by Marllon Silva (xDeviruchi)", with a link to his YouTube channel when possible; the credits screen and README give both. The licence does not allow redistributing the original material on its own, even slightly edited. The files here are the game's soundtrack, cut and re-encoded for it, not the pack, but like the Cainos and King Master art they can be downloaded from this public repo; the same choice applies (keep as is, make the repo private, or ask the composer at music.emsmarllon@gmail.com).
+- **Not used: alkakrab's music packs** (Fantasy RPG Soundtrack, Castle Tales pixel pack, Dark Fantasy Boss Battle tracks). Their licence is free for commercial use but forbids redistributing the tracks as they are and asks open-source games to get written permission first. This repo is public, so they were left out. With permission from alkakrab (alkakrab04@gmail.com), the pixel and boss packs would fit alongside the current music.
 
 ## Caching and rate limits
 
@@ -37,7 +40,7 @@ Notes from December 2026 on where the game is served from and what would change 
 
 ## Limits that matter
 
-- **GitHub Pages bandwidth** is a soft cap of about 100 GB a month. At ~92 KB per load that is on the order of a million visits a month, so it is not a concern.
+- **GitHub Pages bandwidth** is a soft cap of about 100 GB a month. Without music a first visit fetches about 0.3 MB from Pages; with music, a first visit that plays one battle fetches about 3.5 MB (the town theme, one battle theme and both jingles). That is roughly 28,000 new visitors a month before the cap, and returning visitors within 30 days fetch nothing. Fine for personal play and friends; if traffic grows, host `assets/` elsewhere with `?art=` (below), which moves the music too, or re-encode the music smaller.
 - **`raw.githubusercontent.com` is rate-limited per visitor**, not per site. GitHub tightened these limits in May 2025 but does not publish the numbers. Someone who scrolls the whole 963-Pokémon list quickly on a first visit can still be throttled; portraits then arrive late instead of staying blank, and the browser cache means it happens at most once per 30 days. Portraits load lazily as the list scrolls, which helps.
 - Moving `index.html` to another host does not change the second limit, because the sprites would still come from the same place.
 
@@ -49,7 +52,7 @@ Copying the sprites, cries and move sounds into the project removes the per-visi
 index.html?sc=<sprite base URL>&cry=<cry base URL>&mv=<move sound base URL>&sd=<Showdown fx base URL>&ess=<Essentials pack base URL>&art=<atlas base URL>
 ```
 
-Each base URL must end with `/`.
+Each base URL must end with `/`. The `art` base serves both the atlases and `music/`.
 
 ### Files the game requests
 
