@@ -1,0 +1,94 @@
+# Battle Royale mode — roadmap
+
+A plan for building the Pokémon Rivals Royale design (`reports/Pokémon_Rivals_Royale__Deep_Systems___Design_Analysis.pdf`) into this codebase, phased so each session lands something testable.
+
+Current state: phase 1 skeleton landed on branch `claude/trusting-brahmagupta-cy9y93` — a new BR mode selectable from the main menu, a 2× map, 24 trainer entities (you + 23 wandering AI), player WASD control, camera follow, "N ALIVE" HUD. No combat, no catching, no storm, no loot, no evolution yet. Trainer sprites come from the pokeemerald disassembly (`trainers/sprite/30001-30026/`).
+
+## Design anchors from the report
+
+1. **Dual-entity vulnerability model** (§2). Both the trainer and the active Pokémon have HP. Trainer HP to zero = instant match elimination even if Pokémon remain alive. This is the single biggest game-feel difference from a Pokémon fight.
+2. **4-phase storm pacing** (§3). Drop → PvE power-spike → mid-game contests → endgame attrition. The storm shrinks on a timer and damages anyone outside.
+3. **4-slot party cap** (§4). Not 6. Forces mid-match swaps, release-key triage.
+4. **Loot-driven economy** (§5). Cities have dense ground loot (Poké Balls, Potions, TMs, held items). Pokémon Centers exist but Nurse Joy is disabled — no free healing.
+5. **Zone-scaled wild Pokémon** (§7). Catchable overworld spawns that scale with the storm phase, so late-join catches can still be level-appropriate.
+6. **Scavenge-dependent evolution** (§4). Stone evolutions need you to find the stone. Link Cable item substitutes for trade evolutions.
+7. **Frictionless in-world progression** (§7). Level-up move replacement, item use, party release all through single hotkeys / lightweight overlays — never menu-blocking.
+
+## Phase roadmap
+
+Each phase is scoped to 1–2 sessions. Commit messages name the report section each phase delivers against.
+
+### Phase 1 — ✅ Shipped
+Menu entry, separate game loop, big map, 24 trainer entities, player WASD + camera, HUD counter. Proves the game surface and shared sprite stack work. No combat.
+
+### Phase 2 — Dual-entity combat core (§2)
+- Trainer HP bar rendered above each trainer sprite.
+- Player's active Pokémon rendered next to the trainer (follower-style, offset by a few pixels).
+- Active-Pokémon basic attack on `F` / click (reuse the 1v1 move system where it makes sense).
+- Damage routing: incoming hits on a trainer drain trainer HP; hits on their active Pokémon drain Pokémon HP.
+- Trainer HP to zero = eliminated, removed from map, elimination counter ticks down.
+- AI bots pick targets by proximity and fire with the same move system.
+- Still no storm, no catching, no loot. The whole match ends when you stand alone.
+
+### Phase 3 — 4-phase shrinking storm (§3)
+- Storm circle: center, radius, next-shrink timer, four-phase schedule (Drop / PvE / Mid / Endgame).
+- Players outside the circle take damage per tick to **trainer** HP (not Pokémon HP — another report lever).
+- Visual: pulsing circle edge, darker tint outside.
+- Phase-shift events broadcast to the HUD ("Storm closing", "Final circle").
+- No drop plane for now — players start spread around the map. Drop phase from §3 is a visual polish for later.
+
+### Phase 4 — Loot pickups + 4-slot inventory (§5, §4)
+- Ground items spawn at fixed POIs (city clusters on the map).
+- Pickup on walk-over, cap of 10 slots (TMs, Potions, Revives, Rare Candies, held items).
+- 4-slot party cap enforced.
+- Use items with hotkeys: `1-4` to swap active Pokémon, dedicated keys for Potion / Revive.
+- Nurse Joy explicitly disabled — Pokémon Centers show on the map as loot caches only.
+- Elimination loot burst: defeated trainers drop their inventory on the ground.
+
+### Phase 5 — Catching + wild Pokémon (§5, §7)
+- Wild Pokémon spawn in grass patches around the map, level-scaled by distance from storm center and current phase.
+- Stealth key (`C`) reduces detection radius so you can approach sleeping high-level spawns.
+- Throw a Poké Ball at a wild Pokémon → capture roll (accuracy depends on HP%, status, ball tier).
+- Captured Pokémon slot into the party (release with `V` if full).
+
+### Phase 6 — Evolution during the match (§4)
+- XP on wild KO and trainer elimination.
+- Level-up evolutions trigger on hitting a threshold.
+- Stone evolutions: find a stone (`Thunder Stone`, `Water Stone`, …) in loot, use on eligible species.
+- Link Cable item substitutes for trade evolutions (Alakazam, Gengar, Machamp, Golem).
+- Move-learn overlay on level-up: pick one of four slots to overwrite, or skip.
+
+### Phase 7 — Kanto landmarks + legendary raid (§5)
+- Replace the tiled arena background with a hand-crafted Kanto-shaped map using the existing atlas: Pewter, Saffron, Mt. Moon, Viridian, Indigo Plateau.
+- Each city is a loot-dense cluster of walkable building interiors (cover from attacks).
+- One roaming legendary (e.g., Articuno) spawns mid-game at a specific POI, raid-tier HP, elimination loot = Masterball or similar.
+
+## What stays the same across phases
+
+- `TRAINER_IDS` / `trainers/sprite/<dex>/` asset pipeline.
+- `scGet` / `scDraw` for all character rendering.
+- `MONS` data table, `MOVES` data table, type matchups, status effects.
+- `atl()` for prop rendering.
+- `bake()` for arena backgrounds.
+- The 1v1 mode stays untouched and remains fully playable.
+
+## Non-goals (at least until phase 7 lands)
+
+- Real multiplayer. BR is single-player vs. AI bots. The entity shape in `BR.self` + `BR.others` keeps 1 + N open so a WebRTC/WebSocket layer could slot in later without a rewrite.
+- Server-authoritative state. BR runs entirely client-side. GitHub Pages stays sufficient.
+- Mobile touch controls. Phase 1 is keyboard-only. On-screen stick + buttons for BR land in a later polish pass.
+- Cosmetic trainer selection. You get a random trainer sprite per match for now.
+
+## Risks
+
+- **Sprite count** — 24 trainers + wild Pokémon + player's active Pokémon = many simultaneous sprite loads. Already works at 24 trainers; wild Pokémon adds another ~12 per match. Watch bandwidth on the first visit.
+- **Performance** — the current 1v1 arena at 1040×720 runs at 60 fps on a mid-range laptop. BR at 2080×1440 with 24 trainers is 4× area, 12× entities. Monitor frame time once combat lands — may need spatial indexing for projectile vs. entity checks (§7 scale).
+- **Scope creep on the storm** — the report describes a 4-phase shrinking circle with specific pacing. Easy to spend 2 sessions tuning the timing. Ship the mechanic first with placeholder numbers, tune in a dedicated pass.
+- **Mode confusion** — the game already has 1v1 free battles, draft mode, and a ladder. Adding BR makes four modes. The menu needs reorganizing before this ships widely.
+
+## Reference
+
+- `reports/Pokémon_Rivals_Royale__Deep_Systems___Design_Analysis.pdf` — the original design brief.
+- `index.html`: `brStart`, `brStep`, `brRender`, `brFrame`, `brQuit` — phase 1 surface.
+- `trainers/` — the imported sprite assets.
+- `tools/import_trainers.py` — re-run to add more trainer classes if needed.
