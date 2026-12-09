@@ -688,7 +688,7 @@ function scGet(dex, urgent) {
 }
 function scPump() { while (scBusy < 4 && scQ.length) { scBusy++; scFetch(scQ.shift()); } }
 function scFetch(dex) {
-  const set = SC[dex], dir = CROSS[dex] ? 'cross/sprite/' + dex + '/' : SC_BASE + 'sprite/' + pad4(dex) + '/', v = CROSS[dex] ? XV : '';
+  const set = SC[dex], dir = TRAINER[dex] ? 'trainers/sprite/' + dex + '/' : CROSS[dex] ? 'cross/sprite/' + dex + '/' : SC_BASE + 'sprite/' + pad4(dex) + '/', v = CROSS[dex] ? XV : '';
   const done = function (ok, e) { set.st = ok ? 1 : -1; scBusy--; scPump(); if (!ok && !(e && e.missing)) setTimeout(function () { if (SC[dex] === set) delete SC[dex]; }, 20000); }; // only a real 404 is final; anything else is asked for again
   getAsset(dir + 'AnimData.xml' + v).then(function (r) { return r.text(); }).then(function (xml) {
     const doc = new DOMParser().parseFromString(xml, 'text/xml'), meta = {}, list = doc.getElementsByTagName('Anim');
@@ -740,7 +740,7 @@ function scDraw(g, set, name, time, row, x, y, sc, wash, wv) {
 }
 let credNames = null;
 function scCredit(dex) {
-  if (CROSS[dex]) return Promise.resolve([]);
+  if (CROSS[dex] || TRAINER[dex]) return Promise.resolve([]);
   const get = function (u) { return getAsset(u).then(function (r) { return r.text(); }).catch(function () { return ''; }); };
   if (!credNames) credNames = get(SC_BASE + 'credit_names.txt').then(function (txt) { const n = {}; txt.split('\n').forEach(function (ln) { const c = ln.split('\t'); if (c.length >= 2) n[c[1].trim()] = c[0].trim(); }); return n; });
   return Promise.all([credNames, get(SC_BASE + 'sprite/' + pad4(dex) + '/credits.txt')]).then(function (r) {
@@ -831,7 +831,7 @@ function mkSide(team, x, its) {
 function newMatch(a, b, diff, arena, ia, ib) {
   const A = ARENAS[arena], ob = [];
   A.O.forEach(function (o) { ob.push({ x: o[0], y: o[1], r: o[2], hp: 3 }); if (Math.abs(AW - o[0] * 2) > 1 || Math.abs(AH - o[1] * 2) > 1) ob.push({ x: AW - o[0], y: AH - o[1], r: o[2], hp: 3 }); });
-  return { t: 0, intro: 100, diff: DIFF[diff], arena: arena, ob: ob, pl: [mkSide(a, 240, ia), mkSide(b, AW - 240, ib)], tele: [], proj: [], fx: [], ev: [], zones: [], sup: null, supAt: 600, crit: [], loot: [], critAt: 1000, hitstop: 0, over: null, haz: null, clash: null, ais: [mkAI(), mkAI()] };
+  return { t: 0, intro: 100, diff: DIFF[diff], arena: arena, ob: ob, pl: [mkSide(a, 240, ia), mkSide(b, AW - 240, ib)], tele: [], proj: [], fx: [], ev: [], zones: [], sup: null, supAt: 600, crit: [], loot: [], critAt: 1000, tr: trSpawn(arena), hitstop: 0, over: null, haz: null, clash: null, ais: [mkAI(), mkAI()] };
 }
 const act = function (P) { return P.team[P.act]; };
 const alive = function (P) { return act(P).hp > 0 && P.koT === 0; };
@@ -916,6 +916,42 @@ function giveItem(S, P, k) { const F = act(P);
   if (k === 'heal') { const v = Math.round(F.mhp * 0.2); F.hp = Math.min(F.mhp, F.hp + v); fxText(S, P.x, P.y - 54, '+' + v, '#6ae08a', true); } else if (k === 'energy') { F.ult = Math.min(ULT_MAX, F.ult + 20); fxText(S, P.x, P.y - 54, 'ENERGY +20', '#ffd23f', true); }
   else if (k === 'power') { P.power = Math.max(P.power, 300); fxText(S, P.x, P.y - 54, 'POWER UP', '#ff8a6a', true); } else { P.boost = 360; fxText(S, P.x, P.y - 54, 'SPEED', '#8fd0ff', true); }
   ev(S, { t: 'snd', n: 'pick' }); S.fx.push({ k: 'ring', x: P.x, y: P.y, r: 44, c: '#ffffff', life: 18, max: 18 });
+}
+// ===== TRAINERS (trainers/): roaming NPC trainers drawn by the same sprite loader as Pokemon, under dex ids 30001+.
+// Report §2 dual-entity model, §3 phase 2 PvE power-spike, §6 tension 2 trainer-sniping-vs-duels. Right now trainers
+// just wander the arena; the HP bar, fight trigger and party-swap AI from §6 land in a follow-up.
+const TRAINER = {30001:{name:'Youngster'},30002:{name:'Lass'},30003:{name:'Bug Catcher'},30004:{name:'Hiker'},30005:{name:'Fisherman'},30006:{name:'Camper'},30007:{name:'Picnicker'},30008:{name:'Black Belt'},30009:{name:'Swimmer'},30010:{name:'Swimmer'},30011:{name:'Beauty'},30012:{name:'Gentleman'},30013:{name:'Hex Maniac'},30014:{name:'Expert'},30015:{name:'Expert'},30016:{name:'Psychic'},30017:{name:'Sailor'},30018:{name:'Rich Boy'},30019:{name:'Pokéfan'},30020:{name:'Pokéfan'},30021:{name:'Ruin Maniac'},30022:{name:'School Kid'},30023:{name:'Ninja Boy'},30024:{name:'Tuber'},30025:{name:'Artist'},30026:{name:'Cameraman'}};
+const TRAINER_IDS = Object.keys(TRAINER).map(Number);
+function trSpawn(arena) {
+  const tr = [], pool = TRAINER_IDS.slice();
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; } // shuffle so each match picks a different mix
+  const n = 4; // keep the population small until engagement AI lands, so the arena does not feel crowded
+  for (let i = 0; i < n; i++) {
+    const dex = pool[i], ang = (i / n) * 6.2832 + Math.random() * 0.5, r = 220 + Math.random() * 80;
+    const x = clamp(AW / 2 + Math.cos(ang) * r, 80, AW - 80), y = clamp(AH / 2 + Math.sin(ang) * r, 80, AH - 80);
+    tr.push({ dex: dex, x: x, y: y, vx: 0, vy: 0, dir: 0, step: 0, destX: x, destY: y, holdT: 60 + Math.floor(Math.random() * 90) });
+  }
+  return tr;
+}
+function trStep(S) {
+  if (!S.tr) return; const SPEED = 0.45;
+  for (let i = 0; i < S.tr.length; i++) {
+    const t = S.tr[i];
+    if (t.holdT > 0) { t.holdT--; t.vx = t.vy = 0; continue; }
+    const dx = t.destX - t.x, dy = t.destY - t.y, d = Math.hypot(dx, dy);
+    if (d < 4) { t.destX = clamp(t.x + (Math.random() - 0.5) * 260, 60, AW - 60); t.destY = clamp(t.y + (Math.random() - 0.5) * 200, 60, AH - 60); t.holdT = 40 + Math.floor(Math.random() * 110); t.vx = t.vy = 0; continue; }
+    t.vx = dx / d * SPEED; t.vy = dy / d * SPEED;
+    for (let j = 0; j < S.ob.length; j++) { const o = S.ob[j], ex = t.x - o.x, ey = t.y - o.y, dd = Math.hypot(ex, ey); if (dd < o.r + 14 && dd > 0.01) { t.x = o.x + ex / dd * (o.r + 14); t.y = o.y + ey / dd * (o.r + 14); t.destX = t.x + (Math.random() - 0.5) * 120; t.destY = t.y + (Math.random() - 0.5) * 120; } } // walk around rocks instead of pushing through them
+    t.x += t.vx; t.y += t.vy;
+    if (Math.abs(t.vx) > Math.abs(t.vy)) t.dir = t.vx > 0 ? 2 : 6; else t.dir = t.vy > 0 ? 0 : 4; // row index into the 8-dir SpriteCollab sheet: 0 down, 2 right, 4 up, 6 left
+    t.step++;
+  }
+}
+function drawTrainer(t, time) {
+  const set = scGet(t.dex); if (!set) return;
+  ctx.globalAlpha = 0.32; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10, 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
+  const moving = Math.abs(t.vx) + Math.abs(t.vy) > 0.02, anim = moving ? 'Walk' : 'Idle';
+  scDraw(ctx, set, anim, time, t.dir, t.x, t.y, 2);
 }
 function critStep(S) {
   const A = S.pl[0], B = S.pl[1];
@@ -1114,6 +1150,7 @@ function step(S, inputs) {
   if (S.sup) { const s = S.sup; if (s.warn > 0) s.warn--; else if (--s.life <= 0) S.sup = null; else for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (!alive(P) || P.air || Math.hypot(P.x - s.x, P.y - s.y) > 30) continue; const F = act(P);
       giveItem(S, P, s.k); S.sup = null; break; } }
   critStep(S);
+  trStep(S);
 }
 // ===== CPU OPPONENT =====
 // How hard mon A's moves hit mon B, as the CPU judges it: the best type match among A's damaging moves.
@@ -1453,7 +1490,7 @@ function tsfx(ty, m, s) {
 // Each Pokemon's own cry, fetched once per species from the PokeAPI cries archive and replayed from memory.
 const CRY_BASE = new URLSearchParams(location.search).get('cry') || 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/', cries = {};
 function decodeBuf(b) { return new Promise(function (ok, no) { AC.decodeAudioData(b, ok, function () { no({ missing: true }); }); }); } // a file this browser can't decode is as good as missing
-function cryLoad(dex) { if (cries[dex] !== undefined || !AC || !st.snd) return; cries[dex] = null; if (CROSS[dex]) return; getAsset(CRY_BASE + dex + '.ogg').then(function (r) { return r.arrayBuffer(); }).then(decodeBuf).then(function (buf) { cries[dex] = buf; }, function (e) { if (!(e && e.missing)) delete cries[dex]; }); }
+function cryLoad(dex) { if (cries[dex] !== undefined || !AC || !st.snd) return; cries[dex] = null; if (CROSS[dex] || TRAINER[dex]) return; getAsset(CRY_BASE + dex + '.ogg').then(function (r) { return r.arrayBuffer(); }).then(decodeBuf).then(function (buf) { cries[dex] = buf; }, function (e) { if (!(e && e.missing)) delete cries[dex]; }); }
 function cry(dex, rate, vol, dl) { if (!st.snd || !AC || AC.state !== 'running') return; const b = cries[dex]; if (!b) { cryLoad(dex); return; } try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate || 1; g.gain.value = vol || 0.4; s.connect(g); g.connect(AC.destination); s.start(AC.currentTime + (dl || 0)); } catch (e) { } }
 // ----- music: xDeviruchi's 16-bit Fantasy & Adventure (credit: "Original music by Marllon Silva (xDeviruchi)"), eight tracks in assets/music/ -----
 // Each loops between the loop points the pack's documentation gives (ls, ll: loop start and length in samples at 44.1 kHz);
@@ -1999,6 +2036,7 @@ function startBattle(rematch) {
   S = newMatch(mine, foes, curDiff, L ? L.ar : st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena, mine.map(function (d) { return st.held[d] || null; }), foes.map(function (d) { return cpuItem(BYDEX[d]); }));
   { const vs = $('vs'); vs.textContent = L ? L.r + ' ' + L.n + ' wants to battle!' : dr ? 'Draft battle' : ''; vs.classList.toggle('hid', !vs.textContent); vs.style.animation = 'none'; void vs.offsetWidth; vs.style.animation = ''; }
   mine.concat(foes).forEach(function (d) { scGet(d, true); cryLoad(d); }); msndWant(mine.concat(foes)); essWant(mine.concat(foes)); artPrefetch();
+  S.tr.forEach(function (t) { scGet(t.dex); }); // kick off the trainer sprite downloads in parallel with the fighters'
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('over').classList.add('hid'); $('paused').classList.add('hid'); $('battle').classList.toggle('lefty', !!st.left); paused = false;
   resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; aimTgt = null; aimMx = aimMy = 0; swapA = [{ t0: 40, out: 0 }, { t0: 52, out: 0 }]; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
   if (!st.seen) { paused = true; $('coach').classList.remove('hid'); }
@@ -2230,8 +2268,8 @@ function render() {
     else { const bob = Math.sin(t * 0.1) * 4, bl = s.life < 180 && (t >> 3) % 2; ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(s.x, s.y + 4, 14, 6, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = bl ? 0.4 : 1; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(s.x, s.y - 18 + bob, 14, 0, 6.2832); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = '#16203a'; ctx.font = '800 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(s.k === 'heal' ? '+' : s.k === 'energy' ? '★' : '»', s.x, s.y - 12 + bob); ctx.globalAlpha = 1; } }
   for (let i = 0; i < S.loot.length; i++) drawLoot(S.loot[i], t);
   for (let i = ghosts.length - 1; i >= 0; i--) { const q = ghosts[i]; ctx.globalAlpha = q.life / 9 * 0.4; scDraw(ctx, q.set, q.an, q.time, q.row, q.x, q.y, q.set.s, q.c); if (!paused && --q.life <= 0) ghosts.splice(i, 1); } ctx.globalAlpha = 1;
-  const ents = S.ob.map(function (o) { return { y: o.y, o: o }; }); ents.push({ y: P0.y, p: 0 }, { y: P1.y, p: 1 }); for (let i = 0; i < S.crit.length; i++) if (t >= S.crit[i].t0) ents.push({ y: S.crit[i].y, c: S.crit[i] }); ents.sort(function (a, b) { return a.y - b.y; });
-  for (let i = 0; i < ents.length; i++) if (ents[i].o) drawOb(ents[i].o); else if (ents[i].c) drawCrit(ents[i].c, t); else drawFighter(ents[i].p);
+  const ents = S.ob.map(function (o) { return { y: o.y, o: o }; }); ents.push({ y: P0.y, p: 0 }, { y: P1.y, p: 1 }); for (let i = 0; i < S.crit.length; i++) if (t >= S.crit[i].t0) ents.push({ y: S.crit[i].y, c: S.crit[i] }); for (let i = 0; i < S.tr.length; i++) ents.push({ y: S.tr[i].y, tr: S.tr[i] }); ents.sort(function (a, b) { return a.y - b.y; });
+  for (let i = 0; i < ents.length; i++) if (ents[i].o) drawOb(ents[i].o); else if (ents[i].c) drawCrit(ents[i].c, t); else if (ents[i].tr) drawTrainer(ents[i].tr, t); else drawFighter(ents[i].p);
   for (let i = 0; i < S.proj.length; i++) drawShot(S.proj[i], t);
   drawVfx(); drawSimFx(); drawPops();
   if (S.clash && S.clash.x) { const cx = S.clash.x, cy = S.clash.y, rr = 13 + Math.random() * 7; gA.fillStyle = '#ffffff'; disc(gA, cx, cy, rr * 0.7); gL.fillStyle = '#ffffff'; disc(gL, cx, cy, rr); gL.strokeStyle = '#ffffff'; gL.lineWidth = PXS; for (let q = 0; q < 6; q++) { const an = Math.random() * 6.2832, l0 = rr, l1 = rr + 14 + Math.random() * 26; gL.beginPath(); gL.moveTo(cx + Math.cos(an) * l0, cy + Math.sin(an) * l0); gL.lineTo(cx + Math.cos(an) * l1, cy + Math.sin(an) * l1); gL.stroke(); } }
