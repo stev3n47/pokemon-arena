@@ -1,0 +1,1 @@
+Pokémon (Game Freak / Nintendo / Creatures Inc.) overworld trainer sprites, from the pokeemerald disassembly at https://github.com/pret/pokeemerald.

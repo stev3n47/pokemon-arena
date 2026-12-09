@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AnimData>
+    <ShadowSize>1</ShadowSize>
+    <Anims>
+        <Anim>
+            <Name>Walk</Name>
+            <FrameWidth>16</FrameWidth>
+            <FrameHeight>32</FrameHeight>
+            <Durations><Duration>10</Duration><Duration>10</Duration><Duration>10</Duration></Durations>
+        </Anim>
+        <Anim>
+            <Name>Idle</Name>
+            <FrameWidth>16</FrameWidth>
+            <FrameHeight>32</FrameHeight>
+            <Durations><Duration>40</Duration></Durations>
+        </Anim>
+        <Anim><Name>Attack</Name><CopyOf>Walk</CopyOf></Anim>
+        <Anim><Name>Shoot</Name><CopyOf>Walk</CopyOf></Anim>
+        <Anim><Name>Charge</Name><CopyOf>Idle</CopyOf></Anim>
+        <Anim><Name>Hurt</Name><CopyOf>Idle</CopyOf></Anim>
+        <Anim><Name>Sleep</Name><CopyOf>Idle</CopyOf></Anim>
+        <Anim><Name>Hop</Name><CopyOf>Walk</CopyOf></Anim>
+    </Anims>
+</AnimData>

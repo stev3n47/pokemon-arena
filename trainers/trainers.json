@@ -1,0 +1,158 @@
+{
+  "30001": {
+    "name": "Youngster",
+    "src": "youngster",
+    "fw": 16,
+    "fh": 32
+  },
+  "30002": {
+    "name": "Lass",
+    "src": "lass",
+    "fw": 16,
+    "fh": 32
+  },
+  "30003": {
+    "name": "Bug Catcher",
+    "src": "bug_catcher",
+    "fw": 16,
+    "fh": 32
+  },
+  "30004": {
+    "name": "Hiker",
+    "src": "hiker",
+    "fw": 16,
+    "fh": 32
+  },
+  "30005": {
+    "name": "Fisherman",
+    "src": "fisherman",
+    "fw": 16,
+    "fh": 32
+  },
+  "30006": {
+    "name": "Camper",
+    "src": "camper",
+    "fw": 16,
+    "fh": 32
+  },
+  "30007": {
+    "name": "Picnicker",
+    "src": "picnicker",
+    "fw": 16,
+    "fh": 32
+  },
+  "30008": {
+    "name": "Black Belt",
+    "src": "black_belt",
+    "fw": 16,
+    "fh": 32
+  },
+  "30009": {
+    "name": "Swimmer",
+    "src": "swimmer_m",
+    "fw": 16,
+    "fh": 32
+  },
+  "30010": {
+    "name": "Swimmer",
+    "src": "swimmer_f",
+    "fw": 16,
+    "fh": 32
+  },
+  "30011": {
+    "name": "Beauty",
+    "src": "beauty",
+    "fw": 16,
+    "fh": 32
+  },
+  "30012": {
+    "name": "Gentleman",
+    "src": "gentleman",
+    "fw": 16,
+    "fh": 32
+  },
+  "30013": {
+    "name": "Hex Maniac",
+    "src": "hex_maniac",
+    "fw": 16,
+    "fh": 32
+  },
+  "30014": {
+    "name": "Expert",
+    "src": "expert_m",
+    "fw": 16,
+    "fh": 32
+  },
+  "30015": {
+    "name": "Expert",
+    "src": "expert_f",
+    "fw": 16,
+    "fh": 32
+  },
+  "30016": {
+    "name": "Psychic",
+    "src": "psychic_m",
+    "fw": 16,
+    "fh": 32
+  },
+  "30017": {
+    "name": "Sailor",
+    "src": "sailor",
+    "fw": 16,
+    "fh": 32
+  },
+  "30018": {
+    "name": "Rich Boy",
+    "src": "rich_boy",
+    "fw": 16,
+    "fh": 32
+  },
+  "30019": {
+    "name": "Pok\u00e9fan",
+    "src": "pokefan_m",
+    "fw": 16,
+    "fh": 32
+  },
+  "30020": {
+    "name": "Pok\u00e9fan",
+    "src": "pokefan_f",
+    "fw": 16,
+    "fh": 32
+  },
+  "30021": {
+    "name": "Ruin Maniac",
+    "src": "maniac",
+    "fw": 16,
+    "fh": 32
+  },
+  "30022": {
+    "name": "School Kid",
+    "src": "school_kid_m",
+    "fw": 16,
+    "fh": 32
+  },
+  "30023": {
+    "name": "Ninja Boy",
+    "src": "ninja_boy",
+    "fw": 16,
+    "fh": 16
+  },
+  "30024": {
+    "name": "Tuber",
+    "src": "tuber_m",
+    "fw": 16,
+    "fh": 16
+  },
+  "30025": {
+    "name": "Artist",
+    "src": "artist",
+    "fw": 16,
+    "fh": 32
+  },
+  "30026": {
+    "name": "Cameraman",
+    "src": "cameraman",
+    "fw": 16,
+    "fh": 32
+  }
+}
