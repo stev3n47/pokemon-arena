@@ -923,7 +923,8 @@ function giveItem(S, P, k) { const F = act(P);
 // ===== TRAINERS (trainers/): roaming NPC trainers drawn by the same sprite loader as Pokemon, under dex ids 30001+.
 // Report §2 dual-entity model, §3 phase 2 PvE power-spike, §6 tension 2 trainer-sniping-vs-duels. Right now trainers
 // just wander the arena; the HP bar, fight trigger and party-swap AI from §6 land in a follow-up.
-const TRAINER = {30001:{name:'Youngster'},30002:{name:'Lass'},30003:{name:'Bug Catcher'},30004:{name:'Hiker'},30005:{name:'Fisherman'},30006:{name:'Camper'},30007:{name:'Picnicker'},30008:{name:'Black Belt'},30009:{name:'Swimmer'},30010:{name:'Swimmer'},30011:{name:'Beauty'},30012:{name:'Gentleman'},30013:{name:'Hex Maniac'},30014:{name:'Expert'},30015:{name:'Expert'},30016:{name:'Psychic'},30017:{name:'Sailor'},30018:{name:'Rich Boy'},30019:{name:'Pokéfan'},30020:{name:'Pokéfan'},30021:{name:'Ruin Maniac'},30022:{name:'School Kid'},30023:{name:'Ninja Boy'},30024:{name:'Tuber'},30025:{name:'Artist'},30026:{name:'Cameraman'}};
+// Each trainer carries a Pokémon Showdown VS-portrait slug for premium HUD art + a tone color for nameplate accents.
+const TRAINER = {30001:{name:'Youngster',slug:'youngster',tone:'#7fd1b9'},30002:{name:'Lass',slug:'lass',tone:'#ffb3d9'},30003:{name:'Bug Catcher',slug:'bugcatcher',tone:'#9bd36b'},30004:{name:'Hiker',slug:'hiker',tone:'#c99a66'},30005:{name:'Fisherman',slug:'fisherman',tone:'#6bb9ff'},30006:{name:'Camper',slug:'camper',tone:'#f0a060'},30007:{name:'Picnicker',slug:'picnicker',tone:'#ffd080'},30008:{name:'Black Belt',slug:'blackbelt',tone:'#d87878'},30009:{name:'Swimmer',slug:'swimmerm',tone:'#6bb9ff'},30010:{name:'Swimmer',slug:'swimmerf',tone:'#8fd0ff'},30011:{name:'Beauty',slug:'beauty',tone:'#ff9fbf'},30012:{name:'Gentleman',slug:'gentleman',tone:'#d4b36b'},30013:{name:'Hex Maniac',slug:'hexmaniac',tone:'#a080d8'},30014:{name:'Expert',slug:'acetrainer',tone:'#7bc8f0'},30015:{name:'Expert',slug:'acetrainerf',tone:'#f09acc'},30016:{name:'Psychic',slug:'psychic',tone:'#d882f0'},30017:{name:'Sailor',slug:'sailor',tone:'#6bb9ff'},30018:{name:'Rich Boy',slug:'richboy',tone:'#ffd05c'},30019:{name:'Pokéfan',slug:'pokefanm',tone:'#f09c9c'},30020:{name:'Pokéfan',slug:'pokefanf',tone:'#f0a0c0'},30021:{name:'Ruin Maniac',slug:'ruinmaniac',tone:'#bfa070'},30022:{name:'School Kid',slug:'schoolkid',tone:'#80c8f0'},30023:{name:'Ninja Boy',slug:'ninjaboy',tone:'#808080'},30024:{name:'Tuber',slug:'tuberm',tone:'#90d8ff'},30025:{name:'Artist',slug:'artist',tone:'#d8a0f0'},30026:{name:'Cameraman',slug:'cameraman',tone:'#c0c0c0'}};
 const TRAINER_IDS = Object.keys(TRAINER).map(Number);
 function trSpawn(arena) {
   const tr = [], pool = TRAINER_IDS.slice();
@@ -2174,6 +2175,41 @@ function brMakePoke(trainerDex, tx, ty) {
   return { dex: dex, hp: BR_POKE_HP, mhp: BR_POKE_HP, cd: BR_ATK_CD + Math.floor(Math.random() * 40), row: 0, x: tx + 18, y: ty + 2, hit: 0, faintT: 0 };
 }
 function brInput() { return { mx: held.rt - held.lf + held.sx, my: held.dn - held.up + held.sy, fire: held.basic || held.basicT > 0 }; } // no S dependency: brInput reads keys only
+// Premium trainer portraits — lazy-loaded Showdown VS art, cached as HTMLImageElements keyed by dex.
+// `null` is a sentinel so we don't retry a 404'd slug every frame.
+const trainerPortraits = {};
+function loadTrainerPortrait(dex) {
+  if (trainerPortraits[dex] !== undefined) return trainerPortraits[dex];
+  const tr = TRAINER[dex]; if (!tr || !tr.slug) { trainerPortraits[dex] = null; return null; }
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  trainerPortraits[dex] = img;
+  img.onerror = function () { trainerPortraits[dex] = null; };
+  img.src = 'https://play.pokemonshowdown.com/sprites/trainers/' + tr.slug + '.png';
+  return img;
+}
+function portraitReady(dex) { const p = trainerPortraits[dex]; return p && p.complete && p.naturalWidth > 0 ? p : null; }
+// Round-cornered rect helper for premium HUD panels
+function hudRound(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+// Portrait circle: draws the Showdown art inside a tinted ring, or a monogram fallback
+function drawPortraitCircle(g, dex, cx, cy, r) {
+  const img = portraitReady(dex), tr = TRAINER[dex] || {};
+  g.save();
+  g.beginPath(); g.arc(cx, cy, r + 2, 0, 6.2832); g.fillStyle = tr.tone || '#ffd23f'; g.fill();
+  g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.fillStyle = '#12182b'; g.fill();
+  g.save(); g.beginPath(); g.arc(cx, cy, r - 1, 0, 6.2832); g.clip();
+  if (img) {
+    const s = img.naturalWidth, dr = r * 2;
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(img, 0, 0, s, s, cx - r, cy - r - r * 0.12, dr, dr);
+  } else {
+    g.fillStyle = tr.tone || '#ffd23f'; g.font = '800 ' + (r * 1.1) + 'px "Trebuchet MS",system-ui,sans-serif';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(((tr.name || '?')[0] || '?').toUpperCase(), cx, cy + 1);
+    g.textBaseline = 'alphabetic';
+  }
+  g.restore();
+  g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
+  g.restore();
+}
 function brStart() {
   if (BR) return; // guard against double-enter from a stuck click
   if (S) { cancelAnimationFrame(raf); S = null; } // bail from any current 1v1
@@ -2188,7 +2224,9 @@ function brStart() {
     others.push({ dex: dex, x: x, y: y, vx: 0, vy: 0, dir: 0, step: 0, hp: BR_TRAINER_HP, mhp: BR_TRAINER_HP, alive: true, destX: x, destY: y, holdT: 60 + Math.floor(Math.random() * 180), poke: brMakePoke(dex, x, y), hit: 0, elimT: 0 });
     scGet(dex);
   }
-  BR = { t: 0, arena: arena, self: self, others: others, camX: self.x, camY: self.y, zoom: 0.8, proj: [], feed: [], hits: [], shake: 0, won: false, wonSelf: false, wonT: 0 };
+  BR = { t: 0, arena: arena, self: self, others: others, camX: self.x, camY: self.y, zoom: 0.8, proj: [], feed: [], hits: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 180 } };
+  // Kick portrait loads for the whole roster — 26 small PNGs, non-blocking
+  loadTrainerPortrait(selfDex); for (let i = 0; i < others.length; i++) loadTrainerPortrait(others[i].dex);
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('battle').classList.add('br'); $('over').classList.add('hid'); $('coach').classList.add('hid'); $('paused').classList.add('hid');
   audio(); music(battleTrack()); paused = false; held.up = held.dn = held.lf = held.rt = 0; held.sx = held.sy = 0;
   resize(); bake(arena); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(brFrame);
@@ -2295,12 +2333,12 @@ function brStep(B, inp) {
       if (tgt === B.self) B.shake = Math.min(16, B.shake + (aimPoke ? 4 : 9));
       if (aimPoke) {
         tgt.poke.hp -= p.dmg; tgt.poke.hit = 10;
-        if (tgt.poke.hp <= 0) { tgt.poke.hp = 0; tgt.poke.faintT = 30; B.feed.push({ msg: tgt === B.self ? 'Your Pokémon fainted' : ((TRAINER[tgt.dex] && TRAINER[tgt.dex].name) || 'Rival') + "'s Pokémon fainted", col: '#ffb060', life: 180 }); }
+        if (tgt.poke.hp <= 0) { tgt.poke.hp = 0; tgt.poke.faintT = 30; B.feed.push({ msg: tgt === B.self ? 'Your Pokémon fainted' : ((TRAINER[tgt.dex] && TRAINER[tgt.dex].name) || 'Rival') + "'s Pokémon fainted", col: '#ffb060', life: 180, dex: tgt.dex }); }
       } else {
         tgt.hp -= p.dmg; tgt.hit = 10;
         if (tgt.hp <= 0) {
           tgt.hp = 0; tgt.alive = false; tgt.elimT = 45;
-          B.feed.push({ msg: tgt === B.self ? 'You were eliminated' : ((TRAINER[tgt.dex] && TRAINER[tgt.dex].name) || 'Rival') + ' was eliminated', col: tgt === B.self ? '#ff6060' : '#8fd0ff', life: 240 });
+          B.feed.push({ msg: tgt === B.self ? 'You were eliminated' : ((TRAINER[tgt.dex] && TRAINER[tgt.dex].name) || 'Rival') + ' was eliminated', col: tgt === B.self ? '#ff6060' : '#8fd0ff', life: 240, dex: tgt.dex });
         }
       }
       B.proj.splice(i, 1); continue;
@@ -2310,7 +2348,7 @@ function brStep(B, inp) {
   for (let i = B.hits.length - 1; i >= 0; i--) { B.hits[i].t--; if (B.hits[i].t <= 0) B.hits.splice(i, 1); }
   if (B.shake > 0.1) B.shake *= 0.85; else B.shake = 0;
   for (let i = B.feed.length - 1; i >= 0; i--) { B.feed[i].life--; if (B.feed[i].life <= 0) B.feed.splice(i, 1); }
-  if (!B.won) { let n = B.self.alive ? 1 : 0; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) n++; if (n <= 1) { B.won = true; B.wonSelf = B.self.alive; B.wonT = B.t; music(B.wonSelf ? 'victory' : 'defeat'); } }
+  if (!B.won) { let n = B.self.alive ? 1 : 0, lastDex = null; if (B.self.alive) lastDex = B.self.dex; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) { n++; lastDex = B.others[i].dex; } if (n <= 1) { B.won = true; B.wonSelf = B.self.alive; B.wonT = B.t; B.winnerDex = lastDex; music(B.wonSelf ? 'victory' : 'defeat'); } }
   B.camX += (s.x - B.camX) * 0.14; B.camY += (s.y - B.camY) * 0.14;
 }
 function brRender(B) {
@@ -2343,8 +2381,24 @@ function brRender(B) {
     const moving = Math.abs(t.vx) + Math.abs(t.vy) > 0.02;
     ctx.globalAlpha = elimF;
     const wash = !t.alive ? 'rgba(255,60,60,.8)' : t.hit > 0 ? 'rgba(255,90,90,.75)' : null;
-    scDraw(ctx, set, moving ? 'Walk' : 'Idle', B.t, t.dir, t.x, t.y, 2, wash);
+    // Gen-5 sprites arrive at fw=32 upscaled; draw at 1.25× for a premium silhouette. Gen-3 (fw=16) stays at 2×.
+    const trAnim = set.an.Idle || set.an.Walk, trSc = trAnim && trAnim.fw >= 32 ? 1.25 : 2;
+    // Aliveness: footstep hop while walking, slow breathing bob when idle, both phase-offset per dex so a crowd isn't synced.
+    const trPhase = t.dex * 0.6;
+    const hopY = t.alive ? (moving ? -Math.abs(Math.sin(B.t * 0.35 + trPhase)) * 2.2 : Math.sin(B.t * 0.08 + trPhase) * 0.6) : 0;
+    scDraw(ctx, set, moving ? 'Walk' : 'Idle', B.t, t.dir, t.x, t.y + hopY, trSc, wash);
     ctx.globalAlpha = 1;
+    // Floating nameplate — portrait + class, dark rounded chip with the trainer's tone as an accent
+    if (t.alive) {
+      const tr = TRAINER[t.dex] || {}, label = e.self ? 'YOU' : (tr.name || 'Rival');
+      ctx.font = '800 9px "Trebuchet MS",system-ui,sans-serif';
+      const lw = ctx.measureText(label).width, npW = lw + 26, npH = 14, nx = t.x - npW / 2, ny = t.y - 50;
+      hudRound(ctx, nx, ny, npW, npH, 4); ctx.fillStyle = 'rgba(14,20,40,.85)'; ctx.fill();
+      hudRound(ctx, nx, ny, npW, 2, 4); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fill();
+      drawPortraitCircle(ctx, t.dex, nx + 7, ny + 7, 5);
+      ctx.textAlign = 'left'; ctx.fillStyle = e.self ? '#ffd23f' : '#f0f3ff';
+      ctx.fillText(label, nx + 14, ny + 10);
+    }
     if (e.self && t.alive) {
       const pulse = 2.5 + Math.sin(B.t * 0.14) * 1.2;
       ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = pulse; ctx.beginPath(); ctx.ellipse(t.x, t.y + 1, 17, 6, 0, 0, 6.2832); ctx.stroke();
@@ -2377,41 +2431,94 @@ function brRender(B) {
     ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, 6.2832); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, 6.2832); ctx.fill();
   }
-  // UI overlay
+  // Premium UI overlay — HUD drawn on the 2D canvas, screen space
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   let aliveN = B.self.alive ? 1 : 0; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) aliveN++;
-  ctx.font = '800 22px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = '#16203a';
-  ctx.strokeText(aliveN + ' ALIVE', 22, 42); ctx.fillStyle = '#ffd23f'; ctx.fillText(aliveN + ' ALIVE', 22, 42);
+  // Top-left: ALIVE counter inside a rounded chip
+  hudRound(ctx, 16, 18, 150, 38, 10); ctx.fillStyle = 'rgba(14,20,40,.78)'; ctx.fill();
+  ctx.font = '800 22px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.65)';
+  ctx.strokeText(aliveN + ' ALIVE', 30, 45); ctx.fillStyle = '#ffd23f'; ctx.fillText(aliveN + ' ALIVE', 30, 45);
+  // Player card: portrait + name + HP bars inside a premium panel
   if (B.self.alive) {
-    const hpf = B.self.hp / B.self.mhp, pkf = B.self.poke ? B.self.poke.hp / B.self.poke.mhp : 0, pname = (TRAINER[B.self.dex] && TRAINER[B.self.dex].name) || 'YOU';
-    ctx.fillStyle = 'rgba(16,22,48,.72)'; ctx.fillRect(18, 58, 204, 48);
-    ctx.fillStyle = hpf > 0.5 ? '#48d868' : hpf > 0.22 ? '#f0c030' : '#f05040'; ctx.fillRect(22, 70, 196 * Math.max(0, hpf), 10);
-    if (B.self.poke) { ctx.fillStyle = pkf > 0 ? '#8fd0ff' : '#555'; ctx.fillRect(22, 86, 196 * Math.max(0, pkf), 8); }
-    ctx.font = '700 11px system-ui,sans-serif'; ctx.lineWidth = 0; ctx.fillStyle = '#c5cde4';
-    ctx.fillText('YOU · ' + pname + ' · ' + Math.ceil(B.self.hp) + '/' + B.self.mhp + ' HP', 22, 68);
-    if (B.self.poke) ctx.fillText(B.self.poke.hp > 0 ? 'Pokémon · ' + Math.ceil(B.self.poke.hp) + '/' + B.self.poke.mhp + ' HP' : 'Pokémon fainted · you take direct hits', 22, 104);
-    // fire button cooldown dot
-    if (B.self.fireCd > 0) { ctx.fillStyle = 'rgba(255,210,63,.35)'; ctx.fillRect(22, 82, 196 * (1 - B.self.fireCd / BR_PLAYER_CD), 2); }
+    const tr = TRAINER[B.self.dex] || {}, hpf = B.self.hp / B.self.mhp, pkf = B.self.poke ? B.self.poke.hp / B.self.poke.mhp : 0;
+    const panelX = 16, panelY = 66, panelW = 272, panelH = 86;
+    hudRound(ctx, panelX, panelY, panelW, panelH, 12); ctx.fillStyle = 'rgba(14,20,40,.82)'; ctx.fill();
+    hudRound(ctx, panelX, panelY, panelW, 5, 12); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fill();
+    drawPortraitCircle(ctx, B.self.dex, panelX + 34, panelY + 44, 24);
+    ctx.textAlign = 'left'; ctx.font = '800 15px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)';
+    const nm = 'YOU · ' + (tr.name || 'Trainer');
+    ctx.strokeText(nm, panelX + 70, panelY + 24); ctx.fillStyle = '#ffd23f'; ctx.fillText(nm, panelX + 70, panelY + 24);
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(panelX + 70, panelY + 30, 186, 12);
+    ctx.fillStyle = hpf > 0.5 ? '#48d868' : hpf > 0.22 ? '#f0c030' : '#f05040'; ctx.fillRect(panelX + 72, panelY + 32, 182 * Math.max(0, hpf), 8);
+    ctx.font = '700 10px system-ui,sans-serif'; ctx.lineWidth = 0; ctx.fillStyle = '#e4e8ff';
+    ctx.fillText('HP  ' + Math.ceil(B.self.hp) + '/' + B.self.mhp, panelX + 74, panelY + 41);
+    if (B.self.poke) {
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(panelX + 70, panelY + 48, 186, 12);
+      ctx.fillStyle = pkf > 0 ? '#8fd0ff' : '#555'; ctx.fillRect(panelX + 72, panelY + 50, 182 * Math.max(0, pkf), 8);
+      ctx.font = '700 10px system-ui,sans-serif'; ctx.fillStyle = '#e4e8ff';
+      ctx.fillText(B.self.poke.hp > 0 ? 'PKMN  ' + Math.ceil(B.self.poke.hp) + '/' + B.self.poke.mhp : 'Pokémon fainted — you take direct hits', panelX + 74, panelY + 59);
+    }
+    ctx.fillStyle = 'rgba(255,210,63,.35)'; ctx.fillRect(panelX + 72, panelY + 65, 182 * (1 - B.self.fireCd / BR_PLAYER_CD), 3);
+    ctx.font = '600 10px system-ui,sans-serif'; ctx.fillStyle = B.self.fireCd > 0 ? '#9aa6c8' : '#ffd23f';
+    ctx.fillText(B.self.fireCd > 0 ? 'ATK recharging…' : 'ATK ready — press F', panelX + 72, panelY + 78);
   } else {
-    ctx.font = '700 15px system-ui,sans-serif'; ctx.fillStyle = '#ff8a8a';
-    ctx.fillText('Eliminated — watching the finale', 22, 72);
+    hudRound(ctx, 16, 66, 272, 50, 12); ctx.fillStyle = 'rgba(40,16,24,.82)'; ctx.fill();
+    ctx.font = '800 15px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ff8a8a'; ctx.textAlign = 'left';
+    ctx.fillText('ELIMINATED', 32, 92); ctx.font = '600 11px system-ui,sans-serif'; ctx.fillStyle = '#c5cde4';
+    ctx.fillText('Watching the finale · ESC to return', 32, 108);
   }
-  // kill feed, top right, newest on top, fades last 60 frames
-  ctx.font = '600 13px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.textAlign = 'right'; ctx.strokeStyle = '#16203a';
+  // Right-side kill feed with portraits
+  ctx.textAlign = 'left';
   for (let i = 0; i < Math.min(5, B.feed.length); i++) {
     const f = B.feed[B.feed.length - 1 - i], a = Math.min(1, f.life / 60);
-    ctx.globalAlpha = a; ctx.strokeText(f.msg, vw - 22, 42 + i * 22); ctx.fillStyle = f.col; ctx.fillText(f.msg, vw - 22, 42 + i * 22);
+    const rowY = 24 + i * 32, rowX = vw - 300, rowW = 280;
+    ctx.globalAlpha = a;
+    hudRound(ctx, rowX, rowY, rowW, 26, 8); ctx.fillStyle = 'rgba(14,20,40,.78)'; ctx.fill();
+    if (f.dex) drawPortraitCircle(ctx, f.dex, rowX + 15, rowY + 13, 10);
+    ctx.font = '700 12px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = f.col || '#f0f3ff';
+    ctx.fillText(f.msg, rowX + (f.dex ? 32 : 10), rowY + 17);
   }
-  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+  ctx.globalAlpha = 1;
+  // Bottom help line
+  ctx.font = '600 13px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)';
   ctx.strokeText('WASD move  ·  F / click fires  ·  ESC quit', 22, vh - 18); ctx.fillStyle = '#c5cde4'; ctx.fillText('WASD move  ·  F / click fires  ·  ESC quit', 22, vh - 18);
-  // winner banner, settles in after a short beat
+  // Spawn intro overlay — first ~180 ticks of the match
+  if (B.intro && B.t < B.intro.until) {
+    const k = B.t / B.intro.until, fade = k < 0.15 ? k / 0.15 : k > 0.78 ? (1 - k) / 0.22 : 1;
+    ctx.globalAlpha = Math.max(0, Math.min(1, fade));
+    ctx.fillStyle = 'rgba(8,12,24,.72)'; ctx.fillRect(0, 0, vw, vh);
+    const tr = TRAINER[B.self.dex] || {};
+    const pw = 440, ph = 210, px = (vw - pw) / 2, py = (vh - ph) / 2;
+    hudRound(ctx, px, py, pw, ph, 18); ctx.fillStyle = 'rgba(14,20,40,.95)'; ctx.fill();
+    hudRound(ctx, px, py, pw, 8, 18); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fill();
+    drawPortraitCircle(ctx, B.self.dex, px + 90, py + 112, 58);
+    ctx.textAlign = 'left'; ctx.font = '700 15px system-ui,sans-serif'; ctx.fillStyle = '#9aa6c8';
+    ctx.fillText('YOU ARE', px + 170, py + 60);
+    ctx.font = '900 38px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = '#16203a';
+    ctx.strokeText(tr.name || 'Trainer', px + 170, py + 100); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fillText(tr.name || 'Trainer', px + 170, py + 100);
+    ctx.font = '700 13px system-ui,sans-serif'; ctx.fillStyle = '#c5cde4';
+    ctx.fillText('24 trainers · last one standing wins', px + 170, py + 128);
+    ctx.font = '700 12px system-ui,sans-serif'; ctx.fillStyle = '#ffd23f';
+    ctx.fillText('WASD · move    F · fire    ESC · quit', px + 170, py + 168);
+    ctx.globalAlpha = 1;
+  }
+  // Winner banner with portrait
   if (B.won && B.t - B.wonT > 45) {
+    ctx.fillStyle = 'rgba(8,12,24,.68)'; ctx.fillRect(0, 0, vw, vh);
     ctx.textAlign = 'center';
-    ctx.font = '900 56px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 8;
+    const champDex = B.wonSelf ? B.self.dex : (B.winnerDex || null);
+    if (champDex) drawPortraitCircle(ctx, champDex, vw / 2, vh / 2 - 90, 56);
+    ctx.font = '900 56px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 8; ctx.strokeStyle = '#16203a';
     const msg = B.wonSelf ? 'ROYALE WINNER!' : 'DEFEATED';
     ctx.strokeText(msg, vw / 2, vh / 2); ctx.fillStyle = B.wonSelf ? '#ffd23f' : '#ff8a8a'; ctx.fillText(msg, vw / 2, vh / 2);
-    ctx.font = '700 18px system-ui,sans-serif'; ctx.lineWidth = 3;
-    ctx.strokeText('Press ESC to return', vw / 2, vh / 2 + 44); ctx.fillStyle = '#c5cde4'; ctx.fillText('Press ESC to return', vw / 2, vh / 2 + 44);
+    if (champDex) {
+      const tr = TRAINER[champDex] || {};
+      ctx.font = '800 20px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 4;
+      const sub = B.wonSelf ? ('as ' + (tr.name || 'Trainer')) : ((tr.name || 'Rival') + ' took the crown');
+      ctx.strokeText(sub, vw / 2, vh / 2 + 32); ctx.fillStyle = tr.tone || '#c5cde4'; ctx.fillText(sub, vw / 2, vh / 2 + 32);
+    }
+    ctx.font = '700 16px system-ui,sans-serif'; ctx.lineWidth = 3;
+    ctx.strokeText('Press ESC to return', vw / 2, vh / 2 + 64); ctx.fillStyle = '#c5cde4'; ctx.fillText('Press ESC to return', vw / 2, vh / 2 + 64);
     ctx.textAlign = 'left';
   }
 }
