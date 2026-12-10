@@ -2133,9 +2133,13 @@ function togglePause() { if (!S || S.over) return; held.up = held.dn = held.lf =
 // "N ALIVE" HUD. Phase 2+ add: dual-entity HP + combat routing, 4-phase storm, catching wild Pokémon, loot pickup
 // economy, evolution during the match, Kanto landmarks, Articuno-style legendary raid. All reuse this surface.
 let BR = null, brEnts = [];
-const BR_MAP_W = AW * 2, BR_MAP_H = AH * 2, BR_ROSTER = 24;
+const BR_MAP_W = 4096, BR_MAP_H = 4096, BR_ROSTER = 24; // the island is 4096 px square (see ISL_W)
+// Pokemon Rivals Royale's storm: per phase [seconds the next circle is shown before it moves, seconds it takes to close,
+// radius as a share of the map, damage per second outside it]. Overtime starts at 12:00 and closes the last circle to nothing.
+const BR_STORM = [[150, 60, 0.45, 1], [60, 45, 0.28, 2], [50, 40, 0.16, 3], [40, 35, 0.08, 5], [35, 35, 0.0375, 8], [35, 50, 0.0156, 12]];
+const BR_STORM_CALM = 45, BR_OVERTIME = 720, BR_OVERTIME_LEN = 90, BR_OVERTIME_DPS = 20;
 // Phase 2 combat tuning. Dual-entity rule from the design brief: while your Pokemon is alive it absorbs hits; when it faints you take damage directly.
-const BR_ATK_RANGE = 230, BR_ATK_CD = 70, BR_POKE_DMG = 12, BR_POKE_HP = 40, BR_TRAINER_HP = 80, BR_PROJ_SPD = 5, BR_PLAYER_CD = 45;
+const BR_ATK_RANGE = 230, BR_ATK_CD = 70, BR_POKE_DMG = 12, BR_POKE_HP = 40, BR_TRAINER_HP = 100, BR_PROJ_SPD = 5, BR_PLAYER_CD = 45;
 // Themed Pokemon per trainer class — each trainer uses one of their canonical Gen-1 species
 const TRAINER_POKE = {
   30001: [19, 23, 32, 27],          // Youngster — small vermin
@@ -2210,29 +2214,334 @@ function drawPortraitCircle(g, dex, cx, cy, r) {
   g.beginPath(); g.arc(cx, cy, r, 0, 6.2832); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.55)'; g.stroke();
   g.restore();
 }
+// ===== BR ISLAND: procedural Kanto-style island (PRR plays on a 512x512-tile island of towns, routes and tall grass) =====
+// Terrain lives on an 8px cell grid over the 4096px world; solid[] marks cells that block walking (1 = water) or walking
+// and moves (2 = trees, rocks, buildings). Thresholds come from quantiles so biome shares stay stable across seeds.
+const ISL_W = 4096, ISL_C = 8, ISL_N = ISL_W / ISL_C;
+const TT = { DEEP: 0, SHAL: 1, SAND: 2, GRASS: 3, TALL: 4, FOREST: 5, ROCK: 6, PATH: 7, TOWN: 8, BRIDGE: 9 };
+const ISL_TOWNS = ['Pallet Town', 'Viridian City', 'Pewter City', 'Cerulean City', 'Vermilion City', 'Lavender Town', 'Celadon City', 'Saffron City', 'Fuchsia City', 'Cinnabar Island'];
+const ISL_ROOFS = ['#d0584c', '#4a7ed0', '#5aa654', '#d48a3a', '#8a5ec0', '#c85a8c'];
+function islRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function islHash(x, y, s) { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16; return (n >>> 0) / 4294967296; }
+function islNoise(seed) {
+  const vn = function (x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+    const a = islHash(xi, yi, seed), b = islHash(xi + 1, yi, seed), c = islHash(xi, yi + 1, seed), d = islHash(xi + 1, yi + 1, seed); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
+  return function (x, y, oct) { let s = 0, amp = 0.5, f = 1, nm = 0; for (let i = 0; i < oct; i++) { s += vn(x * f + i * 17.31, y * f - i * 9.17) * amp; nm += amp; amp *= 0.5; f *= 2; } return s / nm; };
+}
+function islQuant(arr, mask, q) { // value above which the top q share of the masked cells lie
+  const H = new Uint32Array(1024); let n = 0; for (let i = 0; i < arr.length; i++) if (mask[i]) { H[Math.min(1023, Math.floor(arr[i] * 1024))]++; n++; }
+  let acc = 0; for (let b = 1023; b >= 0; b--) { acc += H[b]; if (acc >= n * q) return b / 1024; } return 0;
+}
+function islMake(seed) {
+  const N = ISL_N, C = ISL_C, ter = new Uint8Array(N * N), sol = new Uint8Array(N * N), rnd = islRng(seed);
+  const nE = islNoise(seed), nM = islNoise(seed + 11), nR = islNoise(seed + 23), nG = islNoise(seed + 37), nL = islNoise(seed + 41), nP = islNoise(seed + 53);
+  const sm = function (a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const hg = new Uint8Array(N * N), H = new Float32Array(N * N), M = new Float32Array(N * N), R = new Float32Array(N * N), G = new Float32Array(N * N), L = new Float32Array(N * N), land = new Uint8Array(N * N), inner = new Uint8Array(N * N);
+  for (let cy = 0; cy < N; cy++) for (let cx = 0; cx < N; cx++) {
+    const i = cy * N + cx, dx = cx / N - 0.5, dy = cy / N - 0.5, d = Math.sqrt(dx * dx + dy * dy) * 2;
+    H[i] = 1 - sm(0.56, 0.98, d + (nE(cx / 52, cy / 52, 5) - 0.5) * 0.7); hg[i] = Math.round(H[i] * 255);
+    if (H[i] >= 0.5) { land[i] = 1; M[i] = nM(cx / 44, cy / 44, 4); R[i] = nR(cx / 34, cy / 34, 4); G[i] = nG(cx / 12, cy / 12, 3); L[i] = nL(cx / 30, cy / 30, 3); if (H[i] > 0.97) inner[i] = 1; }
+  }
+  const qF = islQuant(M, land, 0.3), qR = islQuant(R, land, 0.1), qG = islQuant(G, land, 0.26), qL = islQuant(L, inner, 0.035), qL2 = islQuant(L, inner, 0.02), qL3 = islQuant(L, inner, 0.008);
+  for (let i = 0; i < N * N; i++) {
+    const h = H[i];
+    if (h < 0.22) ter[i] = TT.DEEP; else if (h < 0.38) ter[i] = TT.SHAL; else if (h < 0.5) ter[i] = TT.SAND;
+    else if (inner[i] && L[i] > qL) ter[i] = L[i] > qL3 ? TT.DEEP : L[i] > qL2 ? TT.SHAL : TT.SAND; // inland lake with its own beach
+    else if (R[i] > qR && h > 0.9) ter[i] = TT.ROCK;
+    else if (M[i] > qF) ter[i] = (M[i] < qF + 0.02 && G[i] > qG - 0.04) ? TT.TALL : TT.FOREST;
+    else ter[i] = G[i] > qG ? TT.TALL : TT.GRASS;
+  }
+  const at = function (cx, cy) { return cx < 0 || cy < 0 || cx >= N || cy >= N ? TT.DEEP : ter[cy * N + cx]; };
+  const dry = function (t) { return t >= TT.SAND; };
+  // ---- towns: spread over the interior, each a paved plaza ringed by buildings ----
+  const names = ISL_TOWNS.slice(); for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = names[i]; names[i] = names[j]; names[j] = t; }
+  const towns = [];
+  for (let tries = 0; tries < 4000 && towns.length < 7; tries++) {
+    const cx = 40 + Math.floor(rnd() * (N - 80)), cy = 40 + Math.floor(rnd() * (N - 80)), i = cy * N + cx;
+    if (H[i] < 0.99) continue; let ok = true;
+    for (let k = 0; k < towns.length && ok; k++) if (Math.hypot(towns[k].cx - cx, towns[k].cy - cy) < 118) ok = false;
+    for (let oy = -22; oy <= 22 && ok; oy += 4) for (let ox = -26; ox <= 26 && ok; ox += 4) if (!dry(at(cx + ox, cy + oy))) ok = false;
+    if (ok) towns.push({ cx: cx, cy: cy, x: cx * C + C / 2, y: cy * C + C / 2, name: names[towns.length], rx: 15 + Math.floor(rnd() * 4), ry: 10 + Math.floor(rnd() * 3), r: 0 });
+  }
+  towns.forEach(function (T) { T.r = (Math.max(T.rx, T.ry) + 14) * C; });
+  // ---- routes: minimum spanning tree over the towns, 4-5 cells wide, bridges over water ----
+  const edges = [], inT = [0];
+  while (inT.length < towns.length) { let best = null, bd = 1e9; for (const a of inT) for (let b = 0; b < towns.length; b++) { if (inT.indexOf(b) >= 0) continue; const d = Math.hypot(towns[a].cx - towns[b].cx, towns[a].cy - towns[b].cy); if (d < bd) { bd = d; best = [a, b]; } } edges.push(best); inT.push(best[1]); }
+  if (towns.length > 3) { const a = Math.floor(rnd() * towns.length), b = (a + 2 + Math.floor(rnd() * (towns.length - 3))) % towns.length; edges.push([a, b]); } // one loop so the map isn't a pure tree
+  const paint = function (cx, cy, rr, fn) { const r2 = rr * rr; for (let oy = -Math.ceil(rr); oy <= rr; oy++) for (let ox = -Math.ceil(rr); ox <= rr; ox++) { if (ox * ox + oy * oy > r2) continue; const x = cx + ox, y = cy + oy; if (x >= 0 && y >= 0 && x < N && y < N) fn(y * N + x); } };
+  edges.forEach(function (e, ei) {
+    const A = towns[e[0]], B = towns[e[1]], len = Math.hypot(B.cx - A.cx, B.cy - A.cy), nx = -(B.cy - A.cy) / len, ny = (B.cx - A.cx) / len, steps = Math.ceil(len);
+    for (let s = 0; s <= steps; s++) { const k = s / steps, bend = (nP(k * 3 + ei * 7.7, ei * 3.1, 2) - 0.5) * 70 * Math.sin(Math.PI * k), px = Math.round(A.cx + (B.cx - A.cx) * k + nx * bend), py = Math.round(A.cy + (B.cy - A.cy) * k + ny * bend);
+      paint(px, py, 2.3, function (i) { const t = ter[i]; ter[i] = t <= TT.SHAL ? TT.BRIDGE : t === TT.TOWN ? t : TT.PATH; }); }
+  });
+  towns.forEach(function (T) { // plaza
+    for (let oy = -T.ry - 2; oy <= T.ry + 2; oy++) for (let ox = -T.rx - 2; ox <= T.rx + 2; ox++) { const e = (ox * ox) / (T.rx * T.rx) + (oy * oy) / (T.ry * T.ry), x = T.cx + ox, y = T.cy + oy; if (e <= 1 + (islHash(x, y, seed) - 0.5) * 0.12) ter[y * N + x] = TT.TOWN; else if (e < 1.5 && ter[y * N + x] !== TT.PATH && dry(ter[y * N + x])) ter[y * N + x] = TT.GRASS; }
+  });
+  for (let i = 0; i < N * N; i++) if (ter[i] <= TT.SHAL) sol[i] = 1;
+  // ---- buildings around each plaza ----
+  const props = [], loot = [];
+  const free = function (x0, y0, x1, y1, allowPath) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (x < 0 || y < 0 || x >= N || y >= N) return false; const t = ter[y * N + x]; if (sol[y * N + x] || !dry(t) || (!allowPath && (t === TT.PATH || t === TT.BRIDGE || t === TT.TOWN))) return false; } return true; };
+  const block = function (x0, y0, x1, y1, v) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x >= 0 && y >= 0 && x < N && y < N) sol[y * N + x] = v; };
+  towns.forEach(function (T, ti) {
+    const kinds = ['center', 'mart'].concat(ti % 2 === 0 ? ['gym'] : []), n = 6 + Math.floor(rnd() * 2), a0 = rnd() * 6.2832;
+    for (let b = 0; b < n; b++) {
+      const kind = kinds[b] || 'house', wc = kind === 'gym' ? 14 : kind === 'house' ? 8 + Math.floor(rnd() * 3) : 11, dc = kind === 'gym' ? 8 : kind === 'house' ? 5 + Math.floor(rnd() * 2) : 6;
+      const ang = a0 + b * 6.2832 / n + (rnd() - 0.5) * 0.25, dist = 1.0 + 0.32 * rnd();
+      const bx = Math.round(T.cx + Math.cos(ang) * (T.rx + wc / 2 + 2) * dist), by = Math.round(T.cy + Math.sin(ang) * (T.ry + dc / 2 + 2) * dist);
+      const x0 = bx - (wc >> 1), y0 = by - dc + 1, x1 = x0 + wc - 1, y1 = by;
+      if (!free(x0 - 1, y0 - 3, x1 + 1, y1 + 2, true)) continue;
+      block(x0, y0, x1, y1, 2);
+      for (let y = y1 + 1; y <= y1 + 3; y++) for (let x = bx - 1; x <= bx + 1; x++) if (ter[y * N + x] !== TT.TOWN) ter[y * N + x] = TT.PATH; // doorstep path to the plaza
+      props.push({ x: bx * C + (wc % 2 ? C / 2 : 0), y: (y1 + 1) * C, k: 'bld', kind: kind, w: wc * C, d: dc * C, roof: kind === 'center' ? '#d8453c' : kind === 'mart' ? '#3f74d0' : kind === 'gym' ? '#7c8296' : ISL_ROOFS[Math.floor(rnd() * ISL_ROOFS.length)], town: ti, sol: true });
+      loot.push({ x: bx * C, y: (y1 + 2) * C + 6, tier: kind === 'gym' ? 2 : kind === 'house' ? 0 : 1, town: ti });
+    }
+    // plaza centerpiece + a couple of loot spots + lanterns
+    block(T.cx - 2, T.cy - 1, T.cx + 1, T.cy, 2); props.push({ x: T.x, y: T.y + C, k: 'cp_statue', s: 1, sol: true });
+    for (let k = 0; k < 2; k++) loot.push({ x: T.x + (k ? 1 : -1) * (T.rx - 4) * C, y: T.y + (rnd() - 0.5) * T.ry * C, tier: 0, town: ti });
+    for (let k = 0; k < 4; k++) { const a = k * 1.5708 + 0.785, lx = Math.round(T.cx + Math.cos(a) * (T.rx - 2)), ly = Math.round(T.cy + Math.sin(a) * (T.ry - 2)); if (!sol[ly * N + lx]) { sol[ly * N + lx] = 2; props.push({ x: lx * C + C / 2, y: (ly + 1) * C, k: 'cp_lantern', s: 1, sol: true }); } }
+    for (let k = 0; k < 5; k++) { const lx = Math.round(T.cx + (rnd() - 0.5) * T.rx * 1.6), ly = Math.round(T.cy + (rnd() - 0.5) * T.ry * 1.6); if (free(lx - 1, ly, lx + 1, ly, true) && Math.hypot(lx - T.cx, ly - T.cy) > 4) { block(lx - 1, ly, lx + 1, ly, 2); props.push({ x: lx * C + C / 2, y: (ly + 1) * C, k: rnd() < 0.5 ? 'cp_barrel' : 'cp_crate2', s: 1, sol: true }); } }
+  });
+  // ---- nature: trees, rocks, bushes on a jittered 3-cell lattice ----
+  for (let gy = 1; gy < N - 2; gy += 3) for (let gx = 1; gx < N - 2; gx += 3) {
+    const cx = gx + Math.floor(rnd() * 3), cy = gy + Math.floor(rnd() * 3), t = ter[cy * N + cx], r = rnd(), x = cx * C + C / 2, y = (cy + 1) * C;
+    let nearTown = false; for (const T of towns) if (Math.abs(T.cx - cx) < T.rx + 9 && Math.abs(T.cy - cy) < T.ry + 9) { nearTown = true; break; }
+    if (nearTown) continue;
+    if (t === TT.FOREST && r < 0.58) {
+      if (rnd() < 0.09 && free(cx - 1, cy - 1, cx + 1, cy, false)) { block(cx - 1, cy - 1, cx + 1, cy, 2); props.push({ x: x, y: y, k: ['cp_tree1', 'cp_tree2', 'cp_tree3'][Math.floor(rnd() * 3)], s: 1, sol: true, tall: true }); }
+      else if (free(cx, cy, cx + 1, cy, false)) { block(cx, cy, cx + 1, cy, 2); props.push({ x: x + 4, y: y, k: 'sv_tree' + (1 + Math.floor(rnd() * 4)), s: 2, sol: true, tall: true }); }
+    } else if (t === TT.GRASS && r < 0.035 && free(cx, cy, cx + 1, cy, false)) { block(cx, cy, cx + 1, cy, 2); props.push({ x: x + 4, y: y, k: 'sv_tree' + (1 + Math.floor(rnd() * 5)), s: 2, sol: true, tall: true }); }
+    else if (t === TT.GRASS && r < 0.07) props.push({ x: x, y: y, k: ['cp_bush1', 'cp_bush3', 'cp_bush4', 'sv_bush'][Math.floor(rnd() * 4)], s: 0, sol: false });
+    else if (t === TT.ROCK && r < 0.16) {
+      if (rnd() < 0.25 && free(cx - 2, cy - 1, cx + 3, cy, false)) { block(cx - 2, cy - 1, cx + 3, cy, 2); props.push({ x: x + 4, y: y, k: 'cp_bigrock', s: 1, sol: true }); }
+      else if (free(cx, cy, cx + 1, cy, false)) { block(cx, cy, cx + 1, cy, 2); props.push({ x: x + 4, y: y, k: ['sv_rk1', 'sv_rk2', 'sv_rk3', 'sv_rk4', 'cp_rk1', 'cp_rk2'][Math.floor(rnd() * 6)], s: 0, sol: true }); }
+    } else if (t === TT.SAND && r < 0.012 && free(cx, cy, cx + 1, cy, false)) { block(cx, cy, cx + 1, cy, 2); props.push({ x: x + 4, y: y, k: 'sv_rk' + (1 + Math.floor(rnd() * 3)), s: 0, sol: true }); }
+  }
+  // wild loot in the wilds: fewer, rarer
+  for (let k = 0; k < 60; k++) { const cx = Math.floor(rnd() * N), cy = Math.floor(rnd() * N), t = ter[cy * N + cx]; if ((t === TT.FOREST || t === TT.ROCK || t === TT.TALL) && !sol[cy * N + cx]) loot.push({ x: cx * C + C / 2, y: cy * C + C / 2, tier: rnd() < 0.15 ? 2 : rnd() < 0.4 ? 1 : 0, town: -1 }); }
+  // shoreline wave spots for the animated surf
+  const waves = [];
+  for (let cy = 1; cy < N - 1; cy++) for (let cx = 1; cx < N - 1; cx++) { const t = ter[cy * N + cx]; if (t !== TT.SHAL) continue; let sand = false; for (let o = 0; o < 4 && !sand; o++) { const u = at(cx + [1, -1, 0, 0][o], cy + [0, 0, 1, -1][o]); if (u === TT.SAND || u === TT.GRASS) sand = true; } if (sand && islHash(cx, cy, seed + 5) < 0.3) waves.push({ x: cx * C + C / 2, y: cy * C + C / 2, ph: islHash(cy, cx, seed) * 6.28 }); }
+  return { seed: seed, N: N, C: C, ter: ter, sol: sol, hg: hg, towns: towns, props: props, loot: loot, waves: waves };
+}
+// ---- island runtime: collision, baked ground chunks, buildings, props, minimap ----
+const ISL_CH = 512, ISL_CB = 256, ISL_NCH = ISL_W / ISL_CH; // ground is baked in 512 px chunks at half resolution, drawn at 2x like the arenas
+const ISL_PAL = [
+  [[40, 92, 172], [30, 74, 150], [66, 120, 194]], [[74, 154, 214], [58, 134, 198], [126, 194, 234]], [[236, 216, 160], [212, 188, 130], [248, 236, 194]],
+  [[118, 190, 88], [100, 170, 74], [146, 210, 108]], [[60, 142, 66], [34, 100, 48], [104, 182, 88]], [[72, 136, 68], [50, 106, 54], [96, 152, 76]],
+  [[156, 146, 130], [116, 106, 94], [186, 178, 162]], [[212, 182, 124], [178, 148, 98], [230, 206, 152]], [[216, 208, 186], [184, 174, 152], [236, 230, 212]],
+  [[172, 122, 72], [104, 70, 38], [204, 154, 98]]];
+const ISL_TALLP = ['20002000', '22022202', '12121212', '11111111', '00200020', '02220222', '21212121', '11111111'];
+function islBuild(seed) {
+  const M = islMake(seed), N = M.N;
+  M.chunks = {}; M.bins = []; for (let i = 0; i < ISL_NCH * ISL_NCH; i++) M.bins.push([]);
+  M.props.forEach(function (p) { const ci = clamp(Math.floor(p.x / ISL_CH), 0, ISL_NCH - 1), cj = clamp(Math.floor(p.y / ISL_CH), 0, ISL_NCH - 1); M.bins[cj * ISL_NCH + ci].push(p); p.ph = islHash(p.x | 0, p.y | 0, 3) * 6.28; });
+  M.mot = islNoise(seed + 99);
+  M.walk = new Uint8Array(N * N); for (let cy = 0; cy < N; cy++) for (let cx = 0; cx < N; cx++) M.walk[cy * N + cx] = islFree(M, cx * 8 + 4, cy * 8 + 4) ? 1 : 0;
+  const T0 = M.towns[0]; M.reach = T0 ? islFlow(M, T0.x, T0.y) : null; // spots cut off from the main island (islets, walled-in pockets) are never used
+  const mc = document.createElement('canvas'); mc.width = mc.height = N / 2; const mg = mc.getContext('2d'), mi = mg.createImageData(N / 2, N / 2), md = mi.data;
+  for (let y = 0; y < N / 2; y++) for (let x = 0; x < N / 2; x++) { const i = (y * 2) * N + x * 2, t = M.ter[i], c = M.sol[i] === 2 && t !== TT.FOREST ? [70, 60, 56] : ISL_PAL[t][t === TT.FOREST ? 1 : 0], o = (y * (N / 2) + x) * 4; md[o] = c[0]; md[o + 1] = c[1]; md[o + 2] = c[2]; md[o + 3] = 255; }
+  mg.putImageData(mi, 0, 0);
+  M.props.forEach(function (p) { if (p.k === 'bld') { mg.fillStyle = p.roof; mg.fillRect(Math.round((p.x - p.w / 2) / 16), Math.round((p.y - p.d) / 16), Math.max(2, Math.round(p.w / 16)), Math.max(2, Math.round(p.d / 16))); } });
+  M.mini = mc;
+  return M;
+}
+function islSol(M, x, y) { const cx = Math.floor(x / ISL_C), cy = Math.floor(y / ISL_C); return cx < 0 || cy < 0 || cx >= ISL_N || cy >= ISL_N ? 1 : M.sol[cy * ISL_N + cx]; }
+function islTerAt(M, x, y) { const cx = Math.floor(x / ISL_C), cy = Math.floor(y / ISL_C); return cx < 0 || cy < 0 || cx >= ISL_N || cy >= ISL_N ? TT.DEEP : M.ter[cy * ISL_N + cx]; }
+function islFree(M, x, y) { return !islSol(M, x - 6, y) && !islSol(M, x + 6, y) && !islSol(M, x, y - 3) && !islSol(M, x, y + 3); } // the feet are a flat 12x6 oval
+function islMove(M, e, dx, dy) { // slide along walls one axis at a time; returns true when something stopped us
+  let hit = false;
+  if (dx) { if (islFree(M, e.x + dx, e.y)) e.x += dx; else hit = true; }
+  if (dy) { if (islFree(M, e.x, e.y + dy)) e.y += dy; else hit = true; }
+  return hit;
+}
+function islLand(M, rnd, x0, y0, r, tries) { // a random spot a trainer can stand on, near (x0, y0) when given
+  for (let k = 0; k < (tries || 200); k++) {
+    const a = rnd() * 6.2832, d = r === undefined ? 0 : Math.sqrt(rnd()) * r, x = r === undefined ? 64 + rnd() * (ISL_W - 128) : x0 + Math.cos(a) * d, y = r === undefined ? 64 + rnd() * (ISL_W - 128) : y0 + Math.sin(a) * d;
+    if (islFree(M, x, y) && islFree(M, x + 10, y) && islFree(M, x - 10, y) && islFree(M, x, y - 8) && islFree(M, x, y + 8) && islTerAt(M, x, y) !== TT.BRIDGE && islReach(M, x, y)) return { x: x, y: y };
+  }
+  return null;
+}
+function islFlow(M, tx, ty) { // steps from every walkable cell to (tx, ty), so bots outside the circle walk round lakes and woods instead of into them
+  const N = ISL_N;
+  const D = new Uint16Array(N * N).fill(65535), Q = new Int32Array(N * N); let h = 0, n = 0;
+  let sx = clamp(Math.floor(tx / 8), 0, N - 1), sy = clamp(Math.floor(ty / 8), 0, N - 1);
+  for (let r = 0; r < 8 && !M.walk[sy * N + sx]; r++) for (let k = 0; k < 8; k++) { const x = clamp(sx + [r, -r, 0, 0, r, -r, r, -r][k], 0, N - 1), y = clamp(sy + [0, 0, r, -r, r, r, -r, -r][k], 0, N - 1); if (M.walk[y * N + x]) { sx = x; sy = y; break; } }
+  D[sy * N + sx] = 0; Q[n++] = sy * N + sx;
+  while (h < n) { const c = Q[h++], cx = c % N, d = D[c] + 1;
+    if (cx > 0 && M.walk[c - 1] && D[c - 1] > d) { D[c - 1] = d; Q[n++] = c - 1; }
+    if (cx < N - 1 && M.walk[c + 1] && D[c + 1] > d) { D[c + 1] = d; Q[n++] = c + 1; }
+    if (c >= N && M.walk[c - N] && D[c - N] > d) { D[c - N] = d; Q[n++] = c - N; }
+    if (c < N * (N - 1) && M.walk[c + N] && D[c + N] > d) { D[c + N] = d; Q[n++] = c + N; } }
+  return D;
+}
+function islFlowDir(D, x, y) { // the centre of the next cell downhill on a flow field (never cutting a corner); null when already there or cut off
+  const N = ISL_N, cx = clamp(Math.floor(x / 8), 1, N - 2), cy = clamp(Math.floor(y / 8), 1, N - 2), c = cy * N + cx; let best = D[c], bx = 0, by = 0;
+  for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { if (!ox && !oy) continue; const v = D[c + oy * N + ox]; if (v >= best) continue; if (ox && oy && (D[c + ox] === 65535 || D[c + oy * N] === 65535)) continue; best = v; bx = ox; by = oy; }
+  if (!bx && !by) return null; return { x: (cx + bx) * 8 + 4, y: (cy + by) * 8 + 4 };
+}
+function islReach(M, x, y) { if (!M.reach) return true; const cx = Math.floor(x / 8), cy = Math.floor(y / 8); return cx >= 0 && cy >= 0 && cx < ISL_N && cy < ISL_N && M.reach[cy * ISL_N + cx] < 65535; }
+function islBakeChunk(M, ci, cj) {
+  const B = ISL_CB, W = B + 2, N = ISL_N, c = document.createElement('canvas'); c.width = c.height = B; const g = c.getContext('2d');
+  const im = g.createImageData(B, B), d = im.data, X0 = ci * ISL_CH, Y0 = cj * ISL_CH, tb = new Uint8Array(W * W);
+  const sX = new Float32Array(W), sY = new Float32Array(W);
+  for (let i = 0; i < W; i++) { const v = (i - 1) * 2 + 1; sX[i] = 1.7 * Math.sin((X0 + v) * 0.043); sY[i] = 1.3 * Math.sin((Y0 + v) * 0.051); }
+  for (let y = -1; y <= B; y++) for (let x = -1; x <= B; x++) { // terrain under each baked pixel, through a small warp so cell edges wobble instead of stepping
+    const wx = X0 + x * 2 + 1, wy = Y0 + y * 2 + 1, ox = 3.5 * Math.sin(wy * 0.11 + sX[x + 1]), oy = 3.5 * Math.sin(wx * 0.13 + sY[y + 1]);
+    const cx = Math.floor((wx + ox) / 8), cy = Math.floor((wy + oy) / 8);
+    tb[(y + 1) * W + x + 1] = cx < 0 || cy < 0 || cx >= N || cy >= N ? 0 : M.ter[cy * N + cx];
+  }
+  const G = B / 8 + 1, mg = new Float32Array(G * G); // mottling noise every 16 world px, smoothed between
+  for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) mg[j * G + i] = M.mot((X0 + i * 16) / 80, (Y0 + j * 16) / 80, 2);
+  const mot = function (x, y) { const fx = x / 8, fy = y / 8, i = Math.min(G - 2, fx | 0), j = Math.min(G - 2, fy | 0), u = fx - i, v = fy - j, a = mg[j * G + i], b2 = mg[j * G + i + 1], c2 = mg[(j + 1) * G + i], d2 = mg[(j + 1) * G + i + 1]; return a + (b2 - a) * u + (c2 - a) * v + (a - b2 - c2 + d2) * u * v; };
+  const wet = function (t) { return t <= TT.SHAL; }, road = function (t) { return t === TT.PATH || t === TT.TOWN || t === TT.BRIDGE; };
+  for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
+    const k = (y + 1) * W + x + 1, t = tb[k], up = tb[k - W], dn = tb[k + W], lf = tb[k - 1], rt = tb[k + 1], wx = X0 + x * 2, wy = Y0 + y * 2;
+    const pal = ISL_PAL[t], h = islHash(wx, wy, 7);
+    let c = pal[0], sh = 0;
+    if (t === TT.GRASS) { const m = mot(x, y); c = m > 0.6 ? pal[2] : m < 0.4 ? pal[1] : pal[0]; if (h < 0.05) c = pal[2]; else if (h > 0.97) c = pal[1]; }
+    else if (t === TT.TALL) { const q = ISL_TALLP[y & 7].charCodeAt(x & 7) - 48; c = pal[q]; if (up !== TT.TALL && q !== 1) c = pal[2]; }
+    else if (t === TT.FOREST) { const m = mot(x * 1.4, y * 1.4); c = m > 0.55 ? pal[0] : pal[1]; if (h < 0.06) c = [118, 120, 58]; else if (h > 0.96) c = pal[2]; }
+    else if (t === TT.SAND) { c = Math.sin(wy * 0.32 + Math.sin(wx * 0.045) * 3) > 0.92 ? pal[2] : pal[0]; if (h < 0.06) c = pal[1]; }
+    else if (t === TT.SHAL || t === TT.DEEP) { const cy = Math.floor(wy / 8), cx = Math.floor(wx / 8), hv = cx >= 0 && cy >= 0 && cx < N && cy < N ? M.hg[cy * N + cx] : 0;
+      if (hv < 128) { const f = clamp(hv / 112, 0, 1), a = ISL_PAL[0][0], b = ISL_PAL[1][0]; c = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+      if (Math.sin(wy * 0.17 + Math.sin(wx * 0.027) * 4) > 0.95 && mot(x, y) > 0.52) c = pal[2]; else if (h < 0.003) c = [236, 248, 255]; }
+    else if (t === TT.ROCK) { const m = mot(x * 1.9, y * 1.9); c = m > 0.62 ? pal[2] : m < 0.36 ? pal[1] : pal[0]; if (h < 0.06) c = pal[1]; }
+    else if (t === TT.PATH) { if (h < 0.08) c = pal[1]; else if (h > 0.95) c = pal[2]; if (!road(up) || !road(dn) || !road(lf) || !road(rt)) c = pal[1]; }
+    else if (t === TT.TOWN) { const tx = (wx >> 4) & 1, ty2 = (wy >> 4) & 1; c = (wx & 15) < 2 || (wy & 15) < 2 ? pal[1] : tx ^ ty2 ? pal[0] : pal[2]; if (!road(up) || !road(lf)) c = pal[2]; }
+    else if (t === TT.BRIDGE) { c = (wy % 8) < 2 ? pal[1] : pal[0]; if (wet(lf) || wet(rt) || wet(up) || wet(dn)) c = (wx & 4) ? [86, 56, 30] : pal[1]; }
+    if (!wet(t) && t !== TT.BRIDGE && (wet(up) || wet(dn) || wet(lf) || wet(rt))) sh = -0.22; // wet shore line
+    else if (wet(t) && (!wet(up) || !wet(dn) || !wet(lf) || !wet(rt)) && !(up === TT.BRIDGE || dn === TT.BRIDGE || lf === TT.BRIDGE || rt === TT.BRIDGE)) c = [226, 242, 250]; // surf foam
+    else if (t !== TT.TALL && up === TT.TALL) sh = -0.3; // tall grass throws a short shadow onto the ground below it
+    else if (t !== TT.FOREST && t !== TT.TALL && up === TT.FOREST) sh = -0.12;
+    const o = (y * B + x) * 4, n = (h - 0.5) * 6;
+    d[o] = clamp(c[0] * (1 + sh) + n, 0, 255); d[o + 1] = clamp(c[1] * (1 + sh) + n, 0, 255); d[o + 2] = clamp(c[2] * (1 + sh) + n, 0, 255); d[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  const art = !!artImg(ATL_URL);
+  if (art) for (let cy = Math.floor(Y0 / 8) + 1; cy < Math.floor((Y0 + ISL_CH) / 8) - 1; cy++) for (let cx = Math.floor(X0 / 8) + 1; cx < Math.floor((X0 + ISL_CH) / 8) - 1; cx++) { // flowers, pebbles and undergrowth
+    const t = M.ter[cy * N + cx], h = islHash(cx, cy, M.seed + 13); if (M.sol[cy * N + cx]) continue;
+    const bx = (cx * 8 + 4 - X0) / 2, by = (cy * 8 + 8 - Y0) / 2;
+    if (t === TT.GRASS && h < 0.011) atl(g, 'sv_fl' + (1 + Math.floor(h * 455) % 5), bx, by, 1);
+    else if ((t === TT.PATH || t === TT.SAND || t === TT.ROCK) && h < 0.016) atl(g, h < 0.008 ? 'sv_pb1' : 'sv_pb2', bx, by, 1);
+    else if (t === TT.FOREST && h < 0.02) atl(g, 'sv_bush', bx, by, 1);
+  }
+  return { c: c, art: art };
+}
+function islGround(g, M, x0, y0, x1, y1) { // draw the baked chunks under the view; once the first screen is up, bake at most one a frame
+  let budget = M.warm ? 1 : 99; const art = !!artImg(ATL_URL), need = function (ch) { return !ch || (art && !ch.art); };
+  const i0 = Math.floor(x0 / ISL_CH), i1 = Math.floor(x1 / ISL_CH), j0 = Math.floor(y0 / ISL_CH), j1 = Math.floor(y1 / ISL_CH);
+  for (let cj = Math.max(0, j0); cj <= Math.min(ISL_NCH - 1, j1); cj++)
+    for (let ci = Math.max(0, i0); ci <= Math.min(ISL_NCH - 1, i1); ci++) {
+      const key = cj * ISL_NCH + ci; let ch = M.chunks[key];
+      if (need(ch) && budget > 0) { budget--; ch = M.chunks[key] = islBakeChunk(M, ci, cj); }
+      if (ch) g.drawImage(ch.c, ci * ISL_CH, cj * ISL_CH, ISL_CH, ISL_CH);
+    }
+  if (budget > 0 && M.warm) for (let cj = Math.max(0, j0 - 1); cj <= Math.min(ISL_NCH - 1, j1 + 1) && budget > 0; cj++)
+    for (let ci = Math.max(0, i0 - 1); ci <= Math.min(ISL_NCH - 1, i1 + 1) && budget > 0; ci++) { const key = cj * ISL_NCH + ci; if (need(M.chunks[key])) { budget--; M.chunks[key] = islBakeChunk(M, ci, cj); } }
+  M.warm = true;
+}
+function islWaves(g, M, t, x0, y0, x1, y1) { // surf that rolls up the beach
+  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2;
+  for (let i = 0; i < M.waves.length; i++) { const w = M.waves[i]; if (w.x < x0 || w.x > x1 || w.y < y0 || w.y > y1) continue;
+    const k = (t * 0.02 + w.ph) % 6.2832, a = Math.max(0, Math.sin(k)); if (a < 0.05) continue;
+    g.globalAlpha = a * 0.8; g.beginPath(); g.moveTo(w.x - 6 - a * 3, w.y + a * 2); g.quadraticCurveTo(w.x, w.y - 3 - a * 2, w.x + 6 + a * 3, w.y + a * 2); g.stroke(); }
+  g.globalAlpha = 1;
+}
+const islBldC = {};
+function islBld(p) { // a Pokemon Center, Mart, Gym or house in the top-down 3/4 view, drawn once and cached
+  const key = p.kind + p.w + 'x' + p.d + p.roof; if (islBldC[key]) return islBldC[key];
+  const P = 8, w = p.w, wh = p.kind === 'gym' ? 40 : p.kind === 'house' ? 28 : 34, rd = Math.round(p.d * 0.85) + 12, H = wh + rd, c = document.createElement('canvas');
+  c.width = w + P * 2; c.height = H + P * 2; const g = c.getContext('2d'), L = P, R = P + w, Bt = P + H, Wt = Bt - wh, Rt = P;
+  const ol = '#2a2230', roofD = mix(p.roof, -0.35), roofL = mix(p.roof, 0.28);
+  const wall = p.kind === 'center' ? '#f4f0ea' : p.kind === 'mart' ? '#e6eef8' : p.kind === 'gym' ? '#c8ccd6' : '#efe4cc';
+  g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(L + 6, Bt - 4, w, 8); // ground shadow
+  g.fillStyle = ol; g.fillRect(L + 1, Wt - 2, w - 2, wh + 2); g.fillStyle = wall; g.fillRect(L + 3, Wt, w - 6, wh - 2);
+  g.fillStyle = mix(wall, -0.18); g.fillRect(L + 3, Bt - 7, w - 6, 5); // foundation
+  const door = p.kind === 'house' ? 12 : 18, dx = L + w / 2 - door / 2;
+  if (p.kind === 'center' || p.kind === 'mart') { g.fillStyle = ol; g.fillRect(dx - 2, Bt - 22, door + 4, 20); g.fillStyle = '#9ad8f0'; g.fillRect(dx, Bt - 20, door, 18); g.fillStyle = '#e8f8ff'; g.fillRect(dx + 2, Bt - 18, 3, 14); g.fillStyle = ol; g.fillRect(dx + door / 2 - 1, Bt - 20, 2, 18); }
+  else { g.fillStyle = ol; g.fillRect(dx - 2, Bt - 20, door + 4, 18); g.fillStyle = p.kind === 'gym' ? '#5a5e70' : '#8a5a34'; g.fillRect(dx, Bt - 18, door, 16); g.fillStyle = '#ffd23f'; g.fillRect(dx + door - 4, Bt - 11, 2, 2); }
+  const win = function (x) { g.fillStyle = ol; g.fillRect(x - 1, Wt + 5, 14, 12); g.fillStyle = '#7cc4ec'; g.fillRect(x + 1, Wt + 7, 10, 8); g.fillStyle = '#d8f2ff'; g.fillRect(x + 2, Wt + 8, 3, 3); };
+  for (let x = L + 8; x + 12 < dx - 4; x += 20) win(x); for (let x = R - 20; x > dx + door + 4; x -= 20) win(x);
+  g.fillStyle = ol; g.fillRect(L - 2, Rt, w + 4, rd + 6); g.fillStyle = p.roof; g.fillRect(L, Rt + 2, w, rd + 2); // roof slab with an overhang
+  for (let y = Rt + 8; y < Rt + rd; y += 6) { g.fillStyle = roofD; g.fillRect(L + 1, y, w - 2, 1); }
+  g.fillStyle = roofL; g.fillRect(L, Rt + 2, w, Math.max(4, Math.round(rd * 0.22))); g.fillStyle = roofD; g.fillRect(L, Rt + rd + 2, w, 3);
+  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(L + 3, Wt, w - 6, 3); // eave shadow on the wall
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (p.kind === 'center') { const bx = L + w / 2, by = Rt + rd * 0.55; g.fillStyle = ol; g.beginPath(); g.arc(bx, by, 10, 0, 6.2832); g.fill(); g.fillStyle = '#f4f0ea'; g.beginPath(); g.arc(bx, by, 8, 0, 6.2832); g.fill(); g.fillStyle = '#e8453c'; g.beginPath(); g.arc(bx, by, 8, 3.1416, 6.2832); g.fill(); g.fillStyle = ol; g.fillRect(bx - 8, by - 1, 16, 2); g.beginPath(); g.arc(bx, by, 3, 0, 6.2832); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 1.6, 0, 6.2832); g.fill(); }
+  else if (p.kind === 'mart' || p.kind === 'gym') { const t = p.kind === 'mart' ? 'MART' : 'GYM', sw = p.kind === 'mart' ? 30 : 26, sx = L + w / 2 - sw / 2, sy = Wt - 9; g.fillStyle = ol; g.fillRect(sx - 1, sy - 1, sw + 2, 11); g.fillStyle = p.kind === 'mart' ? '#3f74d0' : '#c89a2a'; g.fillRect(sx, sy, sw, 9); g.fillStyle = '#fff'; g.font = '900 8px system-ui,sans-serif'; g.fillText(t, L + w / 2, sy + 5); }
+  if (p.kind === 'gym') { g.fillStyle = '#e0b040'; g.fillRect(L + 3, Wt, 4, wh - 2); g.fillRect(R - 7, Wt, 4, wh - 2); g.fillStyle = roofL; for (let x = L + 10; x < R - 10; x += 16) g.fillRect(x, Rt + 6, 8, 4); }
+  if (p.kind === 'house') { const cx = L + w * 0.72; g.fillStyle = ol; g.fillRect(cx - 1, Rt - 6, 10, 14); g.fillStyle = '#a8584a'; g.fillRect(cx + 1, Rt - 4, 6, 10); g.fillStyle = '#7a3a30'; g.fillRect(cx + 1, Rt - 4, 6, 2); }
+  g.textBaseline = 'alphabetic';
+  return (islBldC[key] = { c: c, P: P, H: H });
+}
+function islPropH(p) { if (p.k === 'bld') return islBld(p).H; const q = ATL[p.k]; return q ? q[3] * (p.s || (p.k.charAt(0) === 's' ? 2 : 1)) : 30; }
+function islPropW(p) { if (p.k === 'bld') return p.w; const q = ATL[p.k]; return q ? q[2] * (p.s || (p.k.charAt(0) === 's' ? 2 : 1)) : 30; }
+function islDrawProp(g, p, t, fade) {
+  g.globalAlpha = fade ? 0.42 : 1;
+  if (p.k === 'bld') { const b = islBld(p); g.drawImage(b.c, Math.round(p.x - p.w / 2 - b.P), Math.round(p.y - b.H - b.P)); g.globalAlpha = 1; return; }
+  const big = p.tall, w = islPropW(p);
+  g.fillStyle = 'rgba(0,0,0,.24)'; g.beginPath(); g.ellipse(p.x + 3, p.y - 2, Math.max(8, w * (big ? 0.34 : 0.4)), big ? 7 : 4, 0, 0, 6.2832); g.fill();
+  if (big) { const sway = Math.sin(t * 0.03 + p.ph) * 0.8; g.save(); g.translate(p.x, p.y); g.transform(1, 0, sway * 0.012, 1, 0, 0); atl(g, p.k, 0, 0, p.s || undefined); g.restore(); }
+  else atl(g, p.k, p.x, p.y, p.s || undefined);
+  g.globalAlpha = 1;
+}
+let islSkirtC = null;
+function islSkirt(g, x, y, w) { // tall-grass blades over the feet of anyone standing in a patch
+  if (!islSkirtC) { const c = document.createElement('canvas'); c.width = 34; c.height = 14; const q = c.getContext('2d');
+    for (let i = 0; i < 9; i++) { const bx = i * 4 - 1, top = 1 + (i * 5) % 4; q.fillStyle = i % 2 ? '#2e7a3c' : '#3c9446'; q.beginPath(); q.moveTo(bx, 14); q.lineTo(bx + 2.5, top); q.lineTo(bx + 5, 14); q.fill(); q.fillStyle = '#7cc86a'; q.fillRect(bx + 2, top + 1, 1, 3); }
+    islSkirtC = c; }
+  g.drawImage(islSkirtC, Math.round(x - w / 2), Math.round(y - 10), w, 14);
+}
 function brStart() {
   if (BR) return; // guard against double-enter from a stuck click
   if (S) { cancelAnimationFrame(raf); S = null; } // bail from any current 1v1
   const arena = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena;
   const pool = TRAINER_IDS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   const selfDex = pool[0]; scGet(selfDex, true);
-  const self = { dex: selfDex, x: BR_MAP_W / 2, y: BR_MAP_H / 2, vx: 0, vy: 0, dir: 0, step: 0, fx: 0, fy: 1, hp: BR_TRAINER_HP, mhp: BR_TRAINER_HP, alive: true, poke: brMakePoke(selfDex, BR_MAP_W / 2, BR_MAP_H / 2), hit: 0, elimT: 0, fireCd: 0 };
+  const M = islBuild(Math.floor(Math.random() * 2147483646) + 1), R = Math.random;
+  // you start on a town plaza; rivals are scattered over the island, never on top of each other
+  const T0 = M.towns[Math.floor(R() * M.towns.length)], sp = (T0 && islLand(M, R, T0.x, T0.y + 30, 90)) || islLand(M, R) || { x: ISL_W / 2, y: ISL_W / 2 }, spots = [sp];
+  const self = { dex: selfDex, x: sp.x, y: sp.y, vx: 0, vy: 0, dir: 0, step: 0, fx: 0, fy: 1, hp: BR_TRAINER_HP, mhp: BR_TRAINER_HP, alive: true, poke: brMakePoke(selfDex, sp.x, sp.y), hit: 0, elimT: 0, fireCd: 0 };
   const others = [];
   for (let i = 1; i < BR_ROSTER; i++) {
-    const dex = pool[i % pool.length], ang = ((i - 1) / (BR_ROSTER - 1)) * 6.2832 + Math.random() * 0.3, r = 420 + Math.random() * 520;
-    const x = clamp(BR_MAP_W / 2 + Math.cos(ang) * r, 60, BR_MAP_W - 60), y = clamp(BR_MAP_H / 2 + Math.sin(ang) * r, 60, BR_MAP_H - 60);
-    others.push({ dex: dex, x: x, y: y, vx: 0, vy: 0, dir: 0, step: 0, hp: BR_TRAINER_HP, mhp: BR_TRAINER_HP, alive: true, destX: x, destY: y, holdT: 60 + Math.floor(Math.random() * 180), poke: brMakePoke(dex, x, y), hit: 0, elimT: 0 });
+    const dex = pool[i % pool.length]; let q = null;
+    for (let k = 0; k < 40; k++) { const c = islLand(M, R); if (c && spots.every(function (o) { return (o.x - c.x) * (o.x - c.x) + (o.y - c.y) * (o.y - c.y) > 300 * 300; })) { q = c; break; } }
+    q = q || islLand(M, R) || sp; spots.push(q);
+    others.push({ dex: dex, x: q.x, y: q.y, vx: 0, vy: 0, dir: 0, step: 0, hp: BR_TRAINER_HP, mhp: BR_TRAINER_HP, alive: true, destX: q.x, destY: q.y, holdT: 60 + Math.floor(R() * 180), poke: brMakePoke(dex, q.x, q.y), hit: 0, elimT: 0, blk: 0, detT: 0, detA: 0 });
     scGet(dex);
   }
-  // Shrinking play zone — starts big + roomy, closes in 5 steps, sits at center.
-  // phase 0 = warm-up (no shrink yet), each subsequent phase: pick a smaller targetR + hold for a shrink + hold time, then wait before the next.
-  const zone = { cx: BR_MAP_W / 2, cy: BR_MAP_H / 2, r: Math.min(BR_MAP_W, BR_MAP_H) * 0.58, targetR: Math.min(BR_MAP_W, BR_MAP_H) * 0.58, phase: 0, maxPhase: 5, holdT: 1200, closing: false };
-  BR = { t: 0, arena: arena, self: self, others: others, camX: self.x, camY: self.y, zoom: 0.8, proj: [], feed: [], hits: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 180 }, zone: zone };
+  // The storm runs on Pokemon Rivals Royale's clock: calm for 45 s, then six phases. Each phase picks a smaller circle
+  // inside the current one (centred on land), shows it while it waits, then slides the storm in to it.
+  const zc = islLand(M, R, ISL_W / 2, ISL_W / 2, 420) || { x: ISL_W / 2, y: ISL_W / 2 };
+  const zone = { cx: zc.x, cy: zc.y, r: 3000, targetR: 3000, tcx: zc.x, tcy: zc.y, sr: 3000, scx: zc.x, scy: zc.y, phase: 0, maxPhase: BR_STORM.length, state: 'calm', left: BR_STORM_CALM * 60, len: BR_STORM_CALM * 60, closing: false, flow: null };
+  BR = { t: 0, arena: arena, map: M, self: self, others: others, camX: self.x, camY: self.y, zoom: 1, proj: [], feed: [], hits: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 180 }, zone: zone, town: -1, banner: null };
   // Kick portrait loads for the whole roster — 26 small PNGs, non-blocking
   loadTrainerPortrait(selfDex); for (let i = 0; i < others.length; i++) loadTrainerPortrait(others[i].dex);
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('battle').classList.add('br'); $('over').classList.add('hid'); $('coach').classList.add('hid'); $('paused').classList.add('hid');
   audio(); music(battleTrack()); paused = false; held.up = held.dn = held.lf = held.rt = 0; held.sx = held.sy = 0;
-  resize(); bake(arena); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(brFrame);
+  resize(); BR.zoom = brZoom(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(brFrame);
+}
+function brZoom() { // about 1150 x 680 world px on screen, snapped so a baked ground pixel covers a whole number of device pixels
+  const base = clamp(Math.min(vw / 1150, vh / 680), 0.6, 1.5), q = 2 * dpr; return Math.max(1, Math.round(base * q)) / q;
+}
+function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 12:00
+  const Z = B.zone, M = B.map;
+  if (Z.state !== 'over' && Z.state !== 'done' && B.t >= BR_OVERTIME * 60) { Z.state = 'over'; Z.closing = true; Z.sr = Z.r; Z.scx = Z.cx; Z.scy = Z.cy; Z.tcx = Z.cx; Z.tcy = Z.cy; Z.targetR = 0; Z.left = Z.len = BR_OVERTIME_LEN * 60; B.feed.push({ msg: 'Overtime! The storm closes in', col: '#ec96ff', life: 240 }); }
+  if (Z.state === 'done') return;
+  if (Z.state === 'shrink' || Z.state === 'over') { const k = 1 - Z.left / Z.len, e = k * k * (3 - 2 * k); Z.r = Z.sr + (Z.targetR - Z.sr) * e; Z.cx = Z.scx + (Z.tcx - Z.scx) * e; Z.cy = Z.scy + (Z.tcy - Z.scy) * e; }
+  if (--Z.left > 0) return;
+  if (Z.state === 'over') { Z.state = 'done'; Z.r = 0; return; }
+  if ((Z.state === 'calm' || Z.state === 'shrink') && Z.phase < Z.maxPhase) { // announce the next circle
+    const P = BR_STORM[Z.phase]; Z.phase++; Z.state = 'wait'; Z.closing = true; Z.left = Z.len = P[0] * 60; Z.targetR = P[2] * ISL_W;
+    const c = brZoneCenter(M, Z, Z.targetR); Z.tcx = c.x; Z.tcy = c.y; Z.flow = islFlow(M, c.x, c.y);
+    B.feed.push({ msg: Z.phase === 1 ? 'The storm is coming. Head for the circle' : 'Storm ' + Z.phase + ' marked on the map', col: '#ec96ff', life: 200 });
+  } else if (Z.state === 'wait') { Z.state = 'shrink'; Z.sr = Z.r; Z.scx = Z.cx; Z.scy = Z.cy; Z.left = Z.len = BR_STORM[Z.phase - 1][1] * 60; B.feed.push({ msg: 'The storm is closing in', col: '#ec96ff', life: 180 }); }
+  else { Z.state = 'hold'; Z.closing = false; Z.left = Z.len = 999999; }
+}
+function brZoneCenter(M, Z, nr) { // a land spot for the next circle, chosen so the new circle sits wholly inside the current one
+  const room = Math.max(0, Z.r - nr);
+  for (let k = 0; k < 60; k++) { const a = Math.random() * 6.2832, d = Math.sqrt(Math.random()) * room, x = Z.cx + Math.cos(a) * d, y = Z.cy + Math.sin(a) * d; if (islFree(M, x, y)) return { x: x, y: y }; }
+  return { x: Z.cx, y: Z.cy };
 }
 function brQuit() {
   if (!BR) return;
@@ -2242,27 +2551,30 @@ function brQuit() {
 }
 function brStep(B, inp) {
   B.t++;
-  const s = B.self;
+  const s = B.self, M = B.map, Z = B.zone;
   if (s.alive) {
     const SP = 1.9, mx = inp.mx || 0, my = inp.my || 0, mag = Math.max(1, Math.hypot(mx, my));
     if (mx || my) {
       s.vx = mx / mag * SP; s.vy = my / mag * SP;
       s.fx = s.vx / SP; s.fy = s.vy / SP;
-      s.x = clamp(s.x + s.vx, 20, BR_MAP_W - 20); s.y = clamp(s.y + s.vy, 20, BR_MAP_H - 20);
+      islMove(M, s, s.vx, s.vy);
       if (Math.abs(s.vx) > Math.abs(s.vy)) s.dir = s.vx > 0 ? 2 : 6; else s.dir = s.vy > 0 ? 0 : 4;
       s.step++;
     } else { s.vx = s.vy = 0; }
     if (s.fireCd > 0) s.fireCd--;
   }
   // AI: close to optimal fire range when the Pokemon is healthy, flee when it faints or drops below 30%, else wander
-  const AI_SP = 0.65, SEEK_R2 = (BR_ATK_RANGE * 1.8) * (BR_ATK_RANGE * 1.8), OPT = BR_ATK_RANGE * 0.65;
+  const AI_SP = 1.45, SEEK_R2 = (BR_ATK_RANGE * 1.8) * (BR_ATK_RANGE * 1.8), OPT = BR_ATK_RANGE * 0.65;
   for (let i = 0; i < B.others.length; i++) {
     const t = B.others[i]; if (!t.alive) continue;
     let near = null, nd2 = SEEK_R2;
     if (B.self.alive) { const dxs = B.self.x - t.x, dys = B.self.y - t.y, d2 = dxs * dxs + dys * dys; if (d2 < nd2) { nd2 = d2; near = B.self; } }
     for (let j = 0; j < B.others.length; j++) { if (j === i) continue; const o = B.others[j]; if (!o.alive) continue; const dxs = o.x - t.x, dys = o.y - t.y, d2 = dxs * dxs + dys * dys; if (d2 < nd2) { nd2 = d2; near = o; } }
     const hasPoke = t.poke && t.poke.hp > 0, lowPoke = t.poke && t.poke.hp < t.poke.mhp * 0.3;
-    if (near && hasPoke && !lowPoke) {
+    const zx = Z.closing ? Z.tcx : Z.cx, zy = Z.closing ? Z.tcy : Z.cy, zr = (Z.closing ? Z.targetR : Z.r) * 0.85, dzx = zx - t.x, dzy = zy - t.y, dz = Math.hypot(dzx, dzy) || 1;
+    if (dz > zr && !(near && hasPoke && !lowPoke && nd2 < OPT * OPT && t.hp > t.mhp * 0.6 && dz < zr + 250)) { // outside the safe circle: walk in, unless healthy, near the edge and already trading shots
+      const f = Z.flow && islFlowDir(Z.flow, t.x, t.y); if (f) { const ux = f.x - t.x, uy = f.y - t.y, ul = Math.hypot(ux, uy) || 1; t.destX = t.x + ux / ul * 40; t.destY = t.y + uy / ul * 40; t.detT = 0; } else { t.destX = t.x + dzx / dz * 120; t.destY = t.y + dzy / dz * 120; } t.holdT = 0;
+    } else if (near && hasPoke && !lowPoke) {
       const dxs = near.x - t.x, dys = near.y - t.y, d = Math.sqrt(nd2);
       if (d > OPT) { t.destX = t.x + dxs / d * 60; t.destY = t.y + dys / d * 60; }
       else { t.destX = t.x; t.destY = t.y; } // inside fire range: hold position
@@ -2273,10 +2585,17 @@ function brStep(B, inp) {
       t.holdT = 0;
     } else if (t.holdT > 0) { t.holdT--; t.vx = t.vy = 0; continue; }
     const dx = t.destX - t.x, dy = t.destY - t.y, d = Math.hypot(dx, dy);
-    if (d < 4) { t.destX = clamp(t.x + (Math.random() - 0.5) * 420, 40, BR_MAP_W - 40); t.destY = clamp(t.y + (Math.random() - 0.5) * 320, 40, BR_MAP_H - 40); t.holdT = 50 + Math.floor(Math.random() * 180); t.vx = t.vy = 0; continue; }
-    const sp = lowPoke ? AI_SP * 1.35 : AI_SP;
-    t.vx = dx / d * sp; t.vy = dy / d * sp;
-    t.x += t.vx; t.y += t.vy;
+    if (d < 4 || t.blk > 150) { // arrived, or boxed in for too long: wander to a fresh spot inside the safe circle
+      const q = islLand(M, Math.random, t.x + dzx / dz * Math.min(200, dz * 0.3), t.y + dzy / dz * Math.min(200, dz * 0.3), 360, 16);
+      t.destX = q ? q.x : t.x; t.destY = q ? q.y : t.y; t.blk = 0; t.detT = 0; t.holdT = 50 + Math.floor(Math.random() * 180); t.vx = t.vy = 0; continue;
+    }
+    const sp = lowPoke ? AI_SP * 1.25 : AI_SP;
+    let ux = dx / d, uy = dy / d;
+    if (t.detT > 0) { t.detT--; const ca = Math.cos(t.detA), sa = Math.sin(t.detA), rx = ux * ca - uy * sa; uy = ux * sa + uy * ca; ux = rx; } // sidestep round whatever is in the way
+    const ox = t.x, oy = t.y;
+    if (islMove(M, t, ux * sp, uy * sp)) { t.blk++; if (t.detT <= 0 || (t.x === ox && t.y === oy)) { t.detA = (t.detA > 0 ? -1 : 1) * (1.1 + Math.random() * 0.7); t.detT = 20 + Math.floor(Math.random() * 30); } }
+    else if (t.blk > 0) t.blk--;
+    t.vx = t.x - ox; t.vy = t.y - oy;
     if (Math.abs(t.vx) > Math.abs(t.vy)) t.dir = t.vx > 0 ? 2 : 6; else t.dir = t.vy > 0 ? 0 : 4;
     t.step++;
   }
@@ -2298,12 +2617,8 @@ function brStep(B, inp) {
       if (t.poke.cd > 0) t.poke.cd--;
     }
   }
-  // Shrinking zone step — phase 0 holds large, then alternating 300-tick shrink + 1200-tick hold through maxPhase.
-  const Z = B.zone;
-  if (Z.holdT > 0) { Z.holdT--; if (Z.holdT === 0 && Z.phase < Z.maxPhase) { Z.phase++; Z.closing = true; Z.targetR = Z.r * (Z.phase === Z.maxPhase ? 0.35 : 0.68); Z.holdT = 300; } }
-  else if (Z.closing) { Z.r += (Z.targetR - Z.r) * 0.012; if (Math.abs(Z.r - Z.targetR) < 2) { Z.r = Z.targetR; Z.closing = false; Z.holdT = Z.phase >= Z.maxPhase ? 999999 : 1500; } }
-  // Out-of-zone damage, scaling up each phase so late-game hugging the wall hurts.
-  const dmgPerTick = 0.05 + Z.phase * 0.08;
+  brStorm(B);
+  const dmgPerTick = Z.phase === 0 ? 0 : (Z.state === 'over' ? BR_OVERTIME_DPS : BR_STORM[Z.phase - 1][3]) / 60;
   for (let i = 0; i < all.length; i++) {
     const t = all[i]; if (!t.alive) continue;
     const dxZ = t.x - Z.cx, dyZ = t.y - Z.cy;
@@ -2349,6 +2664,7 @@ function brStep(B, inp) {
   for (let i = B.proj.length - 1; i >= 0; i--) {
     const p = B.proj[i]; p.x += p.vx; p.y += p.vy; p.life--;
     const tgt = p.target; if (!tgt.alive) { B.proj.splice(i, 1); continue; }
+    if (islSol(M, p.x, p.y) === 2) { B.hits.push({ x: p.x, y: p.y, t: 10, col: '#e8dcc0' }); B.proj.splice(i, 1); continue; } // trees, rocks and walls soak up shots
     const aimPoke = tgt.poke && tgt.poke.hp > 0, hx = aimPoke ? tgt.poke.x : tgt.x, hy = aimPoke ? tgt.poke.y : tgt.y;
     const dxh = p.x - hx, dyh = p.y - hy;
     if (dxh * dxh + dyh * dyh < 14 * 14) {
@@ -2372,35 +2688,45 @@ function brStep(B, inp) {
   if (B.shake > 0.1) B.shake *= 0.85; else B.shake = 0;
   for (let i = B.feed.length - 1; i >= 0; i--) { B.feed[i].life--; if (B.feed[i].life <= 0) B.feed.splice(i, 1); }
   if (!B.won) { let n = B.self.alive ? 1 : 0, lastDex = null; if (B.self.alive) lastDex = B.self.dex; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) { n++; lastDex = B.others[i].dex; } if (n <= 1) { B.won = true; B.wonSelf = B.self.alive; B.wonT = B.t; B.winnerDex = lastDex; music(B.wonSelf ? 'victory' : 'defeat'); } }
+  if (B.t > B.intro.until && B.t % 15 === 0 && s.alive) { // "Pewter City" pops up as you walk into a town
+    let ti = -1; for (let i = 0; i < M.towns.length; i++) { const T = M.towns[i]; if ((s.x - T.x) * (s.x - T.x) + (s.y - T.y) * (s.y - T.y) < T.r * T.r) { ti = i; break; } }
+    if (ti !== B.town) { B.town = ti; if (ti >= 0) B.banner = { name: M.towns[ti].name, t: B.t }; }
+  }
   B.camX += (s.x - B.camX) * 0.14; B.camY += (s.y - B.camY) * 0.14;
+  const hw = vw / (2 * B.zoom), hh = vh / (2 * B.zoom);
+  B.camX = clamp(B.camX, Math.min(hw, ISL_W / 2), Math.max(ISL_W - hw, ISL_W / 2)); B.camY = clamp(B.camY, Math.min(hh, ISL_W / 2), Math.max(ISL_W - hh, ISL_W / 2));
 }
 function brRender(B) {
+  const M = B.map; B.zoom = brZoom();
   const z = B.zoom, shkX = B.shake ? (Math.random() - 0.5) * B.shake : 0, shkY = B.shake ? (Math.random() - 0.5) * B.shake : 0;
-  const cx = B.camX + shkX, cy = B.camY + shkY, halfW = vw / (2 * z) + 80, halfH = vh / (2 * z) + 80;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = OUTER[B.arena]; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.setTransform(z * dpr, 0, 0, z * dpr, (vw / 2 - cx * z) * dpr, (vh * 0.5 - cy * z) * dpr); ctx.imageSmoothingEnabled = false;
-  if (bg) for (let gy = 0; gy < 2; gy++) for (let gx = 0; gx < 2; gx++) ctx.drawImage(bg, gx * AW - MG, gy * AH - MG, AW + MG * 2, AH + MG * 2); // tile the baked arena 2x2 to fill BR_MAP
-  // Shrinking zone — tint everything outside the safe circle a pulsing storm color + draw a pulsing ring at the boundary.
-  { const Z = B.zone, pulse = 0.5 + Math.sin(B.t * 0.07) * 0.05, dangerA = 0.26 + (Z.closing ? Math.sin(B.t * 0.3) * 0.08 : 0);
-    ctx.save();
-    ctx.fillStyle = 'rgba(214,58,112,' + dangerA.toFixed(3) + ')';
-    ctx.beginPath(); ctx.rect(-MG, -MG, BR_MAP_W + MG * 2, BR_MAP_H + MG * 2); ctx.moveTo(Z.cx + Z.r, Z.cy); ctx.arc(Z.cx, Z.cy, Z.r, 0, 6.2832, true); ctx.fill('evenodd');
-    ctx.lineWidth = Z.closing ? 5 : 2.5; ctx.strokeStyle = Z.closing ? 'rgba(255,140,170,0.95)' : 'rgba(214,58,112,0.7)';
-    ctx.beginPath(); ctx.arc(Z.cx, Z.cy, Z.r, 0, 6.2832); ctx.stroke();
-    if (Z.closing) { ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,200,220,' + pulse.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(Z.cx, Z.cy, Z.targetR, 0, 6.2832); ctx.stroke(); }
-    ctx.restore();
-  }
-  // frustum cull + preallocated entity buffer. We also keep an entity around for elimT frames after death so the fade can play.
+  const cx = B.camX + shkX, cy = B.camY + shkY, halfW = vw / (2 * z) + 40, halfH = vh / (2 * z) + 40, x0 = cx - halfW, x1 = cx + halfW, y0 = cy - halfH, y1 = cy + halfH;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#285ca8'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.setTransform(z * dpr, 0, 0, z * dpr, Math.round((vw / 2 - cx * z) * dpr), Math.round((vh * 0.5 - cy * z) * dpr)); ctx.imageSmoothingEnabled = false;
+  islGround(ctx, M, x0, y0, x1, y1);
+  islWaves(ctx, M, B.t, x0, y0, x1, y1);
+  // one y-sorted list of scenery and trainers, so you can walk behind a tree or a house. Eliminated trainers stay for elimT frames so the fade can play.
   const ents = brEnts; ents.length = 0;
+  for (let cj = Math.max(0, Math.floor(y0 / ISL_CH)); cj <= Math.min(ISL_NCH - 1, Math.floor((y1 + 180) / ISL_CH)); cj++)
+    for (let ci = Math.max(0, Math.floor((x0 - 140) / ISL_CH)); ci <= Math.min(ISL_NCH - 1, Math.floor((x1 + 140) / ISL_CH)); ci++) {
+      const bin = M.bins[cj * ISL_NCH + ci]; for (let k = 0; k < bin.length; k++) { const p = bin[k]; if (p.x > x0 - 140 && p.x < x1 + 140 && p.y > y0 && p.y < y1 + 180) ents.push(p); }
+    }
   const visSelf = (B.self.alive || B.self.elimT > 0);
-  if (visSelf && Math.abs(B.self.x - cx) < halfW && Math.abs(B.self.y - cy) < halfH) ents.push({ y: B.self.y, t: B.self, self: true });
-  for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (!o.alive && o.elimT <= 0) continue; if (Math.abs(o.x - cx) < halfW && Math.abs(o.y - cy) < halfH) ents.push({ y: o.y, t: o, self: false }); }
+  if (visSelf && Math.abs(B.self.x - cx) < halfW && Math.abs(B.self.y - cy) < halfH) ents.push({ e: 1, y: B.self.y, t: B.self, self: true });
+  for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (!o.alive && o.elimT <= 0) continue; if (Math.abs(o.x - cx) < halfW && Math.abs(o.y - cy) < halfH) ents.push({ e: 1, y: o.y, t: o, self: false }); }
   ents.sort(function (a, b) { return a.y - b.y; });
+  const me = B.self; let meHid = false, meDr = null;
   for (let i = 0; i < ents.length; i++) {
-    const e = ents[i], t = e.t, set = scGet(t.dex); if (!set) continue;
+    const e = ents[i];
+    if (!e.e) { // scenery: tall pieces go see-through while you stand behind them
+      let fade = false; if (me.alive && (e.tall || e.k === 'bld') && me.y < e.y - 2) { const w = islPropW(e), h = islPropH(e); fade = me.y > e.y - h + 12 && Math.abs(me.x - e.x) < w * 0.45; }
+      if (fade) meHid = true;
+      islDrawProp(ctx, e, B.t, fade); continue;
+    }
+    const t = e.t, set = scGet(t.dex); if (!set) continue;
     // elim fade for the trainer: fade + red flash on the way out
     const elimF = !t.alive && t.elimT > 0 ? t.elimT / 45 : 1;
     ctx.globalAlpha = 0.34 * elimF; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10, 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
+    if (e.self && t.alive) { const pulse = 2.5 + Math.sin(B.t * 0.14) * 1.2; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = pulse; ctx.beginPath(); ctx.ellipse(t.x, t.y + 1, 17, 6, 0, 0, 6.2832); ctx.stroke(); }
     // Pokemon beside the trainer: fade for faintT frames after KO, hidden thereafter
     if (t.poke && (t.poke.hp > 0 || t.poke.faintT > 0)) {
       const pset = scGet(t.poke.dex);
@@ -2412,6 +2738,7 @@ function brRender(B) {
         const pSc = 1.3 + (t.poke.moving || t.poke.hp <= 0 ? 0 : Math.sin(B.t * 0.055 + pPhase) * 0.018);
         ctx.globalAlpha = 0.26 * faintF; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.poke.x, t.poke.y, 8, 3, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = faintF;
         scDraw(ctx, pset, 'Idle', B.t, t.poke.row, t.poke.x, t.poke.y + pHop, pSc, t.poke.hit > 0 ? 'rgba(255,255,255,.6)' : null);
+        if (islTerAt(M, t.poke.x, t.poke.y) === TT.TALL) islSkirt(ctx, t.poke.x, t.poke.y, 26);
         ctx.globalAlpha = 1;
       }
     }
@@ -2424,7 +2751,24 @@ function brRender(B) {
     const trPhase = t.dex * 0.6;
     const hopY = t.alive ? (moving ? -Math.abs(Math.sin(B.t * 0.35 + trPhase)) * 2.2 : Math.sin(B.t * 0.08 + trPhase) * 0.6) : 0;
     scDraw(ctx, set, moving ? 'Walk' : 'Idle', B.t, t.dir, t.x, t.y + hopY, trSc, wash);
+    if (islTerAt(M, t.x, t.y) === TT.TALL) islSkirt(ctx, t.x, t.y, 30);
     ctx.globalAlpha = 1;
+    if (e.self) meDr = [set, moving ? 'Walk' : 'Idle', t.dir, t.y + hopY, trSc];
+  }
+  if (meHid && meDr && me.alive) { ctx.globalAlpha = 0.8; scDraw(ctx, meDr[0], meDr[1], B.t, meDr[2], me.x, meDr[3], meDr[4], 'rgba(255,236,150,.35)'); ctx.globalAlpha = 1; } // x-ray of you through the canopy
+  // Storm: tint everything outside the safe circle, with a ring at the edge and the next circle dotted in while it is announced
+  { const Z = B.zone, pulse = 0.5 + Math.sin(B.t * 0.07) * 0.05, dangerA = 0.3 + (Z.closing ? Math.sin(B.t * 0.3) * 0.06 : 0);
+    ctx.save();
+    ctx.fillStyle = 'rgba(150,52,170,' + dangerA.toFixed(3) + ')';
+    ctx.beginPath(); ctx.rect(x0 - 100, y0 - 100, x1 - x0 + 200, y1 - y0 + 200); ctx.moveTo(Z.cx + Z.r, Z.cy); ctx.arc(Z.cx, Z.cy, Z.r, 0, 6.2832, true); ctx.fill('evenodd');
+    ctx.lineWidth = Z.closing ? 5 : 3; ctx.strokeStyle = Z.closing ? 'rgba(236,150,255,0.95)' : 'rgba(190,110,230,0.8)';
+    ctx.beginPath(); ctx.arc(Z.cx, Z.cy, Z.r, 0, 6.2832); ctx.stroke();
+    if (Z.closing) { ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.strokeStyle = 'rgba(255,255,255,' + (pulse + 0.3).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(Z.tcx, Z.tcy, Z.targetR, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
+    ctx.restore();
+  }
+  // nameplates and health bars sit above the trees and the storm so they always read
+  for (let i = 0; i < ents.length; i++) {
+    const e = ents[i]; if (!e.e) continue; const t = e.t;
     // Floating nameplate — portrait + class, dark rounded chip with the trainer's tone as an accent
     if (t.alive) {
       const tr = TRAINER[t.dex] || {}, label = e.self ? 'YOU' : (tr.name || 'Rival');
@@ -2435,12 +2779,6 @@ function brRender(B) {
       drawPortraitCircle(ctx, t.dex, nx + 7, ny + 7, 5);
       ctx.textAlign = 'left'; ctx.fillStyle = e.self ? '#ffd23f' : '#f0f3ff';
       ctx.fillText(label, nx + 14, ny + 10);
-    }
-    if (e.self && t.alive) {
-      const pulse = 2.5 + Math.sin(B.t * 0.14) * 1.2;
-      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = pulse; ctx.beginPath(); ctx.ellipse(t.x, t.y + 1, 17, 6, 0, 0, 6.2832); ctx.stroke();
-      ctx.font = '800 11px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = '#16203a'; ctx.textAlign = 'center';
-      ctx.strokeText('YOU', t.x, t.y - 44); ctx.fillStyle = '#ffd23f'; ctx.fillText('YOU', t.x, t.y - 44); ctx.textAlign = 'left';
     }
     // HP bars above the head — only for living trainers, larger than phase 2 skeleton
     if (t.alive) {
@@ -2520,31 +2858,29 @@ function brRender(B) {
   ctx.font = '600 13px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)';
   ctx.strokeText('WASD move  ·  F / click fires  ·  ESC quit', 22, vh - 18); ctx.fillStyle = '#c5cde4'; ctx.fillText('WASD move  ·  F / click fires  ·  ESC quit', 22, vh - 18);
   // Storm timer chip, sits under the ALIVE chip
-  { const Z = B.zone, closing = Z.closing, holdSec = Math.max(0, Math.ceil(Z.holdT / 60));
-    const label = Z.phase >= Z.maxPhase && !closing ? 'ZONE FINAL' : closing ? ('ZONE ' + (Z.phase) + ' CLOSING') : ('ZONE ' + (Z.phase + 1) + ' IN ' + holdSec + 's');
-    hudRound(ctx, 174, 18, 180, 38, 10); ctx.fillStyle = closing ? 'rgba(80,16,24,.85)' : 'rgba(14,20,40,.78)'; ctx.fill();
-    hudRound(ctx, 174, 18, 180, 4, 10); ctx.fillStyle = closing ? '#ff6b9b' : '#c98fff'; ctx.fill();
+  { const Z = B.zone, sec = Math.max(0, Math.ceil(Z.left / 60)), closing = Z.state === 'shrink' || Z.state === 'over';
+    const label = Z.state === 'calm' ? 'STORM IN ' + mmss(sec) : Z.state === 'wait' ? 'STORM ' + Z.phase + ' IN ' + mmss(sec) : Z.state === 'shrink' ? 'STORM ' + Z.phase + ' CLOSING' : Z.state === 'hold' ? 'OVERTIME IN ' + mmss(Math.max(0, BR_OVERTIME - Math.floor(B.t / 60))) : 'OVERTIME';
+    hudRound(ctx, 174, 18, 200, 38, 10); ctx.fillStyle = closing ? 'rgba(62,18,80,.88)' : 'rgba(14,20,40,.78)'; ctx.fill();
+    hudRound(ctx, 174, 18, 200, 4, 10); ctx.fillStyle = closing ? '#ec96ff' : '#c98fff'; ctx.fill();
     ctx.font = '800 14px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,.6)';
-    ctx.strokeText(label, 186, 42); ctx.fillStyle = closing ? '#ffb6cf' : '#f0f3ff'; ctx.fillText(label, 186, 42);
+    ctx.strokeText(label, 186, 42); ctx.fillStyle = closing ? '#f3d0ff' : '#f0f3ff'; ctx.fillText(label, 186, 42);
   }
   // Minimap — bottom-right corner, 180×180, shows trainers + zone + camera indicator.
   { const mmW = 180, mmX = vw - mmW - 16, mmY = vh - mmW - 16, ks = mmW / BR_MAP_W;
     hudRound(ctx, mmX - 4, mmY - 4, mmW + 8, mmW + 8, 10); ctx.fillStyle = 'rgba(14,20,40,.85)'; ctx.fill();
     ctx.save();
     ctx.beginPath(); hudRound(ctx, mmX, mmY, mmW, mmW, 6); ctx.clip();
-    // ground tint
-    ctx.fillStyle = '#2b4a2b'; ctx.fillRect(mmX, mmY, mmW, mmW);
-    // zone overlay
+    // the island itself, then the storm over it
+    ctx.imageSmoothingEnabled = true; ctx.drawImage(M.mini, mmX, mmY, mmW, mmW); ctx.imageSmoothingEnabled = false;
     const Z = B.zone;
-    ctx.fillStyle = 'rgba(214,58,112,0.35)'; ctx.fillRect(mmX, mmY, mmW, mmW);
-    ctx.globalCompositeOperation = 'destination-out';
-    ctx.beginPath(); ctx.arc(mmX + Z.cx * ks, mmY + Z.cy * ks, Z.r * ks, 0, 6.2832); ctx.fill();
-    ctx.globalCompositeOperation = 'source-over';
-    // zone boundary
-    ctx.lineWidth = 1.5; ctx.strokeStyle = Z.closing ? '#ff6b9b' : 'rgba(255,255,255,0.55)';
+    ctx.fillStyle = 'rgba(150,52,170,0.45)'; ctx.beginPath(); ctx.rect(mmX, mmY, mmW, mmW); ctx.moveTo(mmX + (Z.cx + Z.r) * ks, mmY + Z.cy * ks); ctx.arc(mmX + Z.cx * ks, mmY + Z.cy * ks, Z.r * ks, 0, 6.2832, true); ctx.fill('evenodd');
+    ctx.lineWidth = 1.5; ctx.strokeStyle = Z.closing ? '#ec96ff' : 'rgba(255,255,255,0.55)';
     ctx.beginPath(); ctx.arc(mmX + Z.cx * ks, mmY + Z.cy * ks, Z.r * ks, 0, 6.2832); ctx.stroke();
-    if (Z.closing) { ctx.strokeStyle = 'rgba(255,200,220,0.9)'; ctx.setLineDash([3, 3]);
-      ctx.beginPath(); ctx.arc(mmX + Z.cx * ks, mmY + Z.cy * ks, Z.targetR * ks, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
+    if (Z.closing) { ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.arc(mmX + Z.tcx * ks, mmY + Z.tcy * ks, Z.targetR * ks, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
+    // towns, and the patch of island on your screen
+    for (let i = 0; i < M.towns.length; i++) { const T = M.towns[i]; ctx.fillStyle = i === B.town ? '#ffd23f' : 'rgba(255,255,255,.85)'; ctx.fillRect(mmX + T.x * ks - 2, mmY + T.y * ks - 2, 4, 4); }
+    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.strokeRect(mmX + (B.camX - vw / (2 * z)) * ks, mmY + (B.camY - vh / (2 * z)) * ks, vw / z * ks, vh / z * ks);
     // enemy dots
     for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (!o.alive) continue;
       ctx.fillStyle = '#ff7878'; ctx.beginPath(); ctx.arc(mmX + o.x * ks, mmY + o.y * ks, 2, 0, 6.2832); ctx.fill(); }
@@ -2557,6 +2893,16 @@ function brRender(B) {
     ctx.restore();
     // outline
     ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1; hudRound(ctx, mmX, mmY, mmW, mmW, 6); ctx.stroke();
+  }
+  // Town name card as you walk in
+  if (B.banner && B.t - B.banner.t < 170) {
+    const k = (B.t - B.banner.t) / 170, a = k < 0.12 ? k / 0.12 : k > 0.72 ? (1 - k) / 0.28 : 1, nm = B.banner.name.toUpperCase();
+    ctx.globalAlpha = Math.max(0, a); ctx.font = '900 26px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center';
+    const tw = ctx.measureText(nm).width, bw = tw + 90, bx = vw / 2 - bw / 2, by = 72 - (1 - Math.min(1, k / 0.12)) * 14;
+    hudRound(ctx, bx, by, bw, 50, 12); ctx.fillStyle = 'rgba(14,20,40,.84)'; ctx.fill();
+    ctx.fillStyle = '#ffd23f'; ctx.fillRect(bx + 18, by + 25, 22, 2); ctx.fillRect(bx + bw - 40, by + 25, 22, 2);
+    ctx.lineWidth = 4; ctx.strokeStyle = '#16203a'; ctx.strokeText(nm, vw / 2, by + 35); ctx.fillStyle = '#f4f6ff'; ctx.fillText(nm, vw / 2, by + 35);
+    ctx.textAlign = 'left'; ctx.globalAlpha = 1;
   }
   // Spawn intro overlay — first ~180 ticks of the match
   if (B.intro && B.t < B.intro.until) {
