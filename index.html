@@ -2954,7 +2954,7 @@ function brMoveBar(B) { // PRR-style move bar along the bottom: name, type, cool
     ctx.restore();
     hudRound(ctx, x + 7, y0 + 7, 17, 17, 4); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill();
     ctx.font = '800 11px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#e4e8ff'; ctx.fillText(String(i + 1), x + 15.5, y0 + 20);
-    if (i < 2 && !B.touch) { ctx.font = '700 8px system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(228,232,255,.55)'; ctx.fillText(i ? 'R-CLICK' : 'CLICK', x + sw - 7, y0 + 14); }
+    if (i < 2 && !B.touch) { const lb = i ? 'R-CLICK' : 'CLICK'; ctx.font = '800 9px system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,24,.75)'; ctx.strokeText(lb, x + sw - 8, y0 - 5); ctx.fillStyle = 'rgba(228,232,255,.9)'; ctx.fillText(lb, x + sw - 8, y0 - 5); } // mouse hint rides above the slot, clear of the move name
     ctx.textAlign = 'left'; ctx.font = '800 13px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = busy ? '#8f99b8' : '#ffffff';
     let nm = mv.n; while (nm.length > 4 && ctx.measureText(nm).width > sw - 36) nm = nm.slice(0, -2) + '…'; ctx.fillText(nm, x + 30, y0 + 21);
     ctx.font = '700 9px system-ui,sans-serif'; ctx.fillStyle = busy ? '#7c86a4' : TLT[mv.t]; ctx.fillText(TY[mv.t].toUpperCase() + ' · ' + KLABEL[mv.k].toUpperCase() + (mv.p ? '  ' + mv.p : ''), x + 9, y0 + 41);
