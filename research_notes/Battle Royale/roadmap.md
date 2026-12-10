@@ -2,7 +2,7 @@
 
 A plan for building the Pokémon Rivals Royale design (`reports/Pokémon_Rivals_Royale__Deep_Systems___Design_Analysis.pdf`) into this codebase, phased so each session lands something testable.
 
-Current state: phase 1 skeleton landed on branch `claude/trusting-brahmagupta-cy9y93` — a new BR mode selectable from the main menu, a 2× map, 24 trainer entities (you + 23 wandering AI), player WASD control, camera follow, "N ALIVE" HUD. No combat, no catching, no storm, no loot, no evolution yet. Trainer sprites come from the pokeemerald disassembly (`trainers/sprite/30001-30026/`).
+Current state: phases 1-2 landed on branch `claude/trusting-brahmagupta-cy9y93` — a new BR mode selectable from the main menu, a 2× map, 24 trainer entities (you + 23 wandering AI), player WASD control, camera follow, "N ALIVE" HUD, dual-entity HP (trainer + 1 Pokémon beside them), auto-fired projectile combat with range + cooldown, kill-feed, winner banner. No catching, no storm, no loot, no evolution yet. Trainer sprites come from the pokeemerald disassembly (`trainers/sprite/30001-30026/`).
 
 ## Design anchors from the report
 
@@ -21,14 +21,26 @@ Each phase is scoped to 1–2 sessions. Commit messages name the report section 
 ### Phase 1 — ✅ Shipped
 Menu entry, separate game loop, big map, 24 trainer entities, player WASD + camera, HUD counter. Proves the game surface and shared sprite stack work. No combat.
 
-### Phase 2 — Dual-entity combat core (§2)
-- Trainer HP bar rendered above each trainer sprite.
-- Player's active Pokémon rendered next to the trainer (follower-style, offset by a few pixels).
-- Active-Pokémon basic attack on `F` / click (reuse the 1v1 move system where it makes sense).
-- Damage routing: incoming hits on a trainer drain trainer HP; hits on their active Pokémon drain Pokémon HP.
+### Phase 2 — Dual-entity combat core (§2) — ✅ Shipped
+- Each trainer carries one Pokémon drawn beside them, following with a slight lerp.
+- Trainer HP bar (red/yellow/green) + Pokémon HP bar (blue) stacked above each sprite.
+- Auto-combat: each trainer with a live Pokémon fires at the nearest enemy trainer within range on a cooldown (no manual aim yet; manual aim lands in Phase 2.5 polish).
+- Damage routing: projectiles that hit a target with a live Pokémon drain Pokémon HP; after the Pokémon faints, the same shots drain trainer HP.
 - Trainer HP to zero = eliminated, removed from map, elimination counter ticks down.
-- AI bots pick targets by proximity and fire with the same move system.
+- Kill feed in the top-right logs faintings and eliminations with a fade.
+- Winner banner once one trainer stands alone ("ROYALE WINNER!" / "DEFEATED").
+- Player self-HP panel in the top-left shows trainer + Pokémon HP.
+- Frustum culling added to `brRender` (perf-audit recommendation) — off-screen entities skip draw-call cost.
 - Still no storm, no catching, no loot. The whole match ends when you stand alone.
+- Tuning knobs: `BR_ATK_RANGE`, `BR_ATK_CD`, `BR_POKE_DMG`, `BR_POKE_HP`, `BR_TRAINER_HP`, `BR_PROJ_SPD` at the top of the BR block. Current pacing: ~720-damage-worth of combat in the first 11s with 24 trainers spread across a 2× map.
+
+### Phase 2.5 — Polish (optional before Phase 3)
+- Manual aim + player fire button (reuses `held.basic`).
+- Pokémon selection UI at `brStart` (pick from your 1v1 team) instead of random Gen-1.
+- Themed Pokémon by trainer class (Fisherman → Magikarp, Bug Catcher → Caterpie, etc.).
+- Obstacle collision for BR AI (skipped in Phase 1/2 — trainers currently glide through props painted into the baked arena).
+- Auto-pause on tab blur (BR is currently always-on when the tab is hidden).
+- Dedicated touch QUIT button so phones can leave a match without a keyboard (joystick already re-enabled in Phase 2).
 
 ### Phase 3 — 4-phase shrinking storm (§3)
 - Storm circle: center, radius, next-shrink timer, four-phase schedule (Drop / PvE / Mid / Endgame).

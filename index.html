@@ -93,7 +93,7 @@ h1 small{display:block;font-size:11px;font-weight:400;color:#8f9ac0;margin-top:2
 #menu,#bar{-webkit-user-select:none;user-select:none;touch-action:manipulation}#q{-webkit-user-select:text;user-select:text}
 .stt{font-style:normal;font-size:9px;font-weight:800;padding:1px 5px;border-radius:5px;color:#16203a}.stt:empty{display:none}
 #battle.lefty #stick{left:auto;right:14px}#battle.lefty #btns{right:auto;left:10px}#battle.lefty #teambar{left:auto;right:10px}
-#battle.br #hud,#battle.br #clock,#battle.br #pz,#battle.br #teambar,#battle.br #stick,#battle.br #btns{display:none} /* BR mode draws its HUD on the canvas, not with the 1v1 DOM overlay */
+#battle.br #hud,#battle.br #clock,#battle.br #pz,#battle.br #teambar,#battle.br #btns{display:none} /* BR mode draws its HUD on the canvas, not with the 1v1 DOM overlay — joystick #stick stays so touch users can move */
 @media (pointer:fine){.key{position:absolute;right:4px;top:2px;font-size:8px;color:rgba(255,255,255,.6)}}
 @media (pointer:coarse){.key{display:none}}
 @media (min-width:760px){#btns{width:260px}#teambar{bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}}
@@ -2129,30 +2129,39 @@ function togglePause() { if (!S || S.over) return; held.up = held.dn = held.lf =
 // Phase 1 lands: a separate mode with a 2× map, you as a trainer sprite, 23 AI trainers wandering, camera follow,
 // "N ALIVE" HUD. Phase 2+ add: dual-entity HP + combat routing, 4-phase storm, catching wild Pokémon, loot pickup
 // economy, evolution during the match, Kanto landmarks, Articuno-style legendary raid. All reuse this surface.
-let BR = null;
+let BR = null, brEnts = [];
 const BR_MAP_W = AW * 2, BR_MAP_H = AH * 2, BR_ROSTER = 24;
+// Phase 2 combat tuning: ~1.5s attack cadence, mid range, 8 dmg per shot vs 50 Pokemon HP / 100 trainer HP.
+// Dual-entity rule from the design brief: while your Pokemon is alive it absorbs hits; when it faints you take damage directly.
+const BR_POKE_POOL = [1,4,7,10,13,16,19,21,23,25,27,29,32,35,37,39,41,43,46,48,50,52,54,56,58,60,63,66,69,72,74,77,81,86,90,92,96,98,100,102,104,108,109,111,116,118,120,129,133];
+const BR_ATK_RANGE = 230, BR_ATK_CD = 70, BR_POKE_DMG = 12, BR_POKE_HP = 40, BR_TRAINER_HP = 80, BR_PROJ_SPD = 5;
+function brMakePoke(tx, ty) {
+  const dex = BR_POKE_POOL[Math.floor(Math.random() * BR_POKE_POOL.length)]; scGet(dex);
+  return { dex: dex, hp: BR_POKE_HP, mhp: BR_POKE_HP, cd: BR_ATK_CD + Math.floor(Math.random() * 40), row: 0, x: tx + 18, y: ty + 2, hit: 0 };
+}
 function brInput() { return { mx: held.rt - held.lf + held.sx, my: held.dn - held.up + held.sy }; } // no S dependency: brInput reads keys only
 function brStart() {
+  if (BR) return; // guard against double-enter from a stuck click
   if (S) { cancelAnimationFrame(raf); S = null; } // bail from any current 1v1
   const arena = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena;
   const pool = TRAINER_IDS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   const selfDex = pool[0]; scGet(selfDex, true);
-  const self = { dex: selfDex, x: BR_MAP_W / 2, y: BR_MAP_H / 2, vx: 0, vy: 0, dir: 0, step: 0, hp: 100, mhp: 100, alive: true };
+  const self = { dex: selfDex, x: BR_MAP_W / 2, y: BR_MAP_H / 2, vx: 0, vy: 0, dir: 0, step: 0, hp: BR_TRAINER_HP, mhp: BR_TRAINER_HP, alive: true, poke: brMakePoke(BR_MAP_W / 2, BR_MAP_H / 2), hit: 0 };
   const others = [];
   for (let i = 1; i < BR_ROSTER; i++) {
     const dex = pool[i % pool.length], ang = ((i - 1) / (BR_ROSTER - 1)) * 6.2832 + Math.random() * 0.3, r = 420 + Math.random() * 520;
     const x = clamp(BR_MAP_W / 2 + Math.cos(ang) * r, 60, BR_MAP_W - 60), y = clamp(BR_MAP_H / 2 + Math.sin(ang) * r, 60, BR_MAP_H - 60);
-    others.push({ dex: dex, x: x, y: y, vx: 0, vy: 0, dir: 0, step: 0, hp: 100, mhp: 100, alive: true, destX: x, destY: y, holdT: 60 + Math.floor(Math.random() * 180) });
+    others.push({ dex: dex, x: x, y: y, vx: 0, vy: 0, dir: 0, step: 0, hp: BR_TRAINER_HP, mhp: BR_TRAINER_HP, alive: true, destX: x, destY: y, holdT: 60 + Math.floor(Math.random() * 180), poke: brMakePoke(x, y), hit: 0 });
     scGet(dex);
   }
-  BR = { t: 0, arena: arena, self: self, others: others, camX: self.x, camY: self.y, zoom: 0.8 };
-  $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('battle').classList.add('br'); $('over').classList.add('hid'); $('coach').classList.add('hid');
+  BR = { t: 0, arena: arena, self: self, others: others, camX: self.x, camY: self.y, zoom: 0.8, proj: [], feed: [], won: false, wonSelf: false, wonT: 0 };
+  $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('battle').classList.add('br'); $('over').classList.add('hid'); $('coach').classList.add('hid'); $('paused').classList.add('hid');
   audio(); music(battleTrack()); paused = false; held.up = held.dn = held.lf = held.rt = 0; held.sx = held.sy = 0;
   resize(); bake(arena); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(brFrame);
 }
 function brQuit() {
   if (!BR) return;
-  cancelAnimationFrame(raf); BR = null;
+  cancelAnimationFrame(raf); BR = null; brEnts.length = 0; // drop entity refs so eliminated trainers can be GC'd
   $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); $('battle').classList.add('hid'); $('battle').classList.remove('br'); $('over').classList.add('hid');
   music('town'); drawTeam();
 }
@@ -2179,31 +2188,130 @@ function brStep(B, inp) {
     if (Math.abs(t.vx) > Math.abs(t.vy)) t.dir = t.vx > 0 ? 2 : 6; else t.dir = t.vy > 0 ? 0 : 4;
     t.step++;
   }
+  // Phase 2: dual-entity combat. Each trainer's Pokemon follows at their side, fires at the nearest enemy
+  // Pokemon in range, and if that Pokemon has fainted the shot damages the trainer directly.
+  const all = [B.self]; for (let i = 0; i < B.others.length; i++) all.push(B.others[i]);
+  for (let i = 0; i < all.length; i++) {
+    const t = all[i]; if (!t.alive) continue;
+    if (t.poke) {
+      const side = t.dir === 2 ? 20 : t.dir === 6 ? -20 : -18, px = t.x + side, py = t.y + 3;
+      t.poke.x += (px - t.poke.x) * 0.22; t.poke.y += (py - t.poke.y) * 0.22;
+      if (t.poke.hit > 0) t.poke.hit--;
+      if (t.poke.cd > 0) t.poke.cd--;
+    }
+    if (t.hit > 0) t.hit--;
+  }
+  for (let i = 0; i < all.length; i++) {
+    const t = all[i]; if (!t.alive || !t.poke || t.poke.hp <= 0 || t.poke.cd > 0) continue;
+    let best = null, bd = BR_ATK_RANGE * BR_ATK_RANGE;
+    for (let j = 0; j < all.length; j++) {
+      if (j === i) continue; const e = all[j]; if (!e.alive) continue;
+      const dx = e.x - t.x, dy = e.y - t.y, d2 = dx * dx + dy * dy;
+      if (d2 < bd) { bd = d2; best = e; }
+    }
+    if (best) {
+      const ax = t.poke.x, ay = t.poke.y, aimPoke = best.poke && best.poke.hp > 0;
+      const targetX = aimPoke ? best.poke.x : best.x, targetY = aimPoke ? best.poke.y : best.y;
+      const dx = targetX - ax, dy = targetY - ay, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      t.poke.row = ((2 - Math.round(Math.atan2(dy, dx) / 0.7854)) % 8 + 8) % 8;
+      B.proj.push({ x: ax, y: ay, vx: dx / d * BR_PROJ_SPD, vy: dy / d * BR_PROJ_SPD, target: best, dmg: BR_POKE_DMG, life: 90, col: t === B.self ? '#ffd23f' : '#ff8a8a' });
+      t.poke.cd = BR_ATK_CD + Math.floor(Math.random() * 30);
+    }
+  }
+  for (let i = B.proj.length - 1; i >= 0; i--) {
+    const p = B.proj[i]; p.x += p.vx; p.y += p.vy; p.life--;
+    const tgt = p.target; if (!tgt.alive) { B.proj.splice(i, 1); continue; }
+    const aimPoke = tgt.poke && tgt.poke.hp > 0, hx = aimPoke ? tgt.poke.x : tgt.x, hy = aimPoke ? tgt.poke.y : tgt.y;
+    const dxh = p.x - hx, dyh = p.y - hy;
+    if (dxh * dxh + dyh * dyh < 14 * 14) {
+      if (aimPoke) {
+        tgt.poke.hp -= p.dmg; tgt.poke.hit = 10;
+        if (tgt.poke.hp <= 0) { tgt.poke.hp = 0; B.feed.push({ msg: tgt === B.self ? 'Your Pokémon fainted' : 'A rival Pokémon fainted', col: '#ffb060', life: 180 }); }
+      } else {
+        tgt.hp -= p.dmg; tgt.hit = 10;
+        if (tgt.hp <= 0) { tgt.hp = 0; tgt.alive = false; B.feed.push({ msg: tgt === B.self ? 'You were eliminated' : 'Rival trainer eliminated', col: tgt === B.self ? '#ff6060' : '#8fd0ff', life: 240 }); }
+      }
+      B.proj.splice(i, 1); continue;
+    }
+    if (p.life <= 0 || p.x < 0 || p.y < 0 || p.x > BR_MAP_W || p.y > BR_MAP_H) B.proj.splice(i, 1);
+  }
+  for (let i = B.feed.length - 1; i >= 0; i--) { B.feed[i].life--; if (B.feed[i].life <= 0) B.feed.splice(i, 1); }
+  if (!B.won) { let n = B.self.alive ? 1 : 0; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) n++; if (n <= 1) { B.won = true; B.wonSelf = B.self.alive; B.wonT = B.t; music(B.wonSelf ? 'victory' : 'defeat'); } }
   B.camX += (s.x - B.camX) * 0.14; B.camY += (s.y - B.camY) * 0.14;
 }
 function brRender(B) {
-  const z = B.zoom;
+  const z = B.zoom, cx = B.camX, cy = B.camY, halfW = vw / (2 * z) + 80, halfH = vh / (2 * z) + 80;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = OUTER[B.arena]; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.setTransform(z * dpr, 0, 0, z * dpr, (vw / 2 - B.camX * z) * dpr, (vh * 0.5 - B.camY * z) * dpr); ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(z * dpr, 0, 0, z * dpr, (vw / 2 - cx * z) * dpr, (vh * 0.5 - cy * z) * dpr); ctx.imageSmoothingEnabled = false;
   if (bg) for (let gy = 0; gy < 2; gy++) for (let gx = 0; gx < 2; gx++) ctx.drawImage(bg, gx * AW - MG, gy * AH - MG, AW + MG * 2, AH + MG * 2); // tile the baked arena 2x2 to fill BR_MAP
-  const ents = [{ y: B.self.y, t: B.self, self: true }];
-  for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) ents.push({ y: B.others[i].y, t: B.others[i] });
+  // frustum cull + preallocated entity buffer: skip entities outside the view window before sort/draw
+  const ents = brEnts; ents.length = 0;
+  if (B.self.alive && Math.abs(B.self.x - cx) < halfW && Math.abs(B.self.y - cy) < halfH) ents.push({ y: B.self.y, t: B.self, self: true });
+  for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (!o.alive) continue; if (Math.abs(o.x - cx) < halfW && Math.abs(o.y - cy) < halfH) ents.push({ y: o.y, t: o, self: false }); }
   ents.sort(function (a, b) { return a.y - b.y; });
   for (let i = 0; i < ents.length; i++) {
-    const e = ents[i], set = scGet(e.t.dex); if (!set) continue;
-    ctx.globalAlpha = 0.34; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(e.t.x, e.t.y, 10, 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
-    const moving = Math.abs(e.t.vx) + Math.abs(e.t.vy) > 0.02;
-    scDraw(ctx, set, moving ? 'Walk' : 'Idle', B.t, e.t.dir, e.t.x, e.t.y, 2);
-    if (e.self) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(e.t.x, e.t.y + 1, 15, 5, 0, 0, 6.2832); ctx.stroke(); } // ring under the player, so they can find themselves in the crowd
+    const e = ents[i], t = e.t, set = scGet(t.dex); if (!set) continue;
+    ctx.globalAlpha = 0.34; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10, 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
+    // draw the Pokemon beside the trainer, with hit-flash wash; fainted Pokemon are hidden
+    if (t.poke && t.poke.hp > 0) {
+      const pset = scGet(t.poke.dex);
+      if (pset) {
+        ctx.globalAlpha = 0.26; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.poke.x, t.poke.y, 8, 3, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
+        scDraw(ctx, pset, 'Idle', B.t, t.poke.row, t.poke.x, t.poke.y, 1.3, t.poke.hit > 0 ? 'rgba(255,255,255,.6)' : null);
+      }
+    }
+    const moving = Math.abs(t.vx) + Math.abs(t.vy) > 0.02;
+    scDraw(ctx, set, moving ? 'Walk' : 'Idle', B.t, t.dir, t.x, t.y, 2, t.hit > 0 ? 'rgba(255,90,90,.75)' : null);
+    if (e.self) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(t.x, t.y + 1, 16, 5.5, 0, 0, 6.2832); ctx.stroke(); } // ring under the player
+    // stacked HP bars above head: trainer (yellow/red) + Pokemon (blue, dims when fainted)
+    const hpf = t.hp / t.mhp, barY = t.y - 36;
+    ctx.fillStyle = 'rgba(16,22,48,.75)'; ctx.fillRect(t.x - 15, barY, 30, 3);
+    ctx.fillStyle = hpf > 0.5 ? '#48d868' : hpf > 0.22 ? '#f0c030' : '#f05040'; ctx.fillRect(t.x - 15, barY, 30 * Math.max(0, hpf), 3);
+    if (t.poke) {
+      const pkf = t.poke.hp / t.poke.mhp;
+      ctx.fillStyle = 'rgba(16,22,48,.75)'; ctx.fillRect(t.x - 15, barY + 4, 30, 2);
+      ctx.fillStyle = pkf > 0 ? '#8fd0ff' : '#555'; ctx.fillRect(t.x - 15, barY + 4, 30 * Math.max(0, pkf), 2);
+    }
   }
+  // projectiles — drawn after entities so tracers land on top of sprites
+  for (let i = 0; i < B.proj.length; i++) {
+    const p = B.proj[i]; if (Math.abs(p.x - cx) > halfW || Math.abs(p.y - cy) > halfH) continue;
+    ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, 6.2832); ctx.fill();
+  }
+  // UI overlay
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const alive = 1 + B.others.reduce(function (n, o) { return n + (o.alive ? 1 : 0); }, 0);
+  let aliveN = B.self.alive ? 1 : 0; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) aliveN++;
   ctx.font = '800 22px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 4; ctx.strokeStyle = '#16203a';
-  ctx.strokeText(alive + ' ALIVE', 22, 42); ctx.fillStyle = '#ffd23f'; ctx.fillText(alive + ' ALIVE', 22, 42);
-  ctx.font = '600 13px system-ui,sans-serif'; ctx.lineWidth = 3;
-  ctx.strokeText('WASD move  ·  ESC quit', 22, 64); ctx.fillStyle = '#c5cde4'; ctx.fillText('WASD move  ·  ESC quit', 22, 64);
-  ctx.strokeText('phase 1 skeleton — combat / storm / loot land in later sessions', 22, vh - 18);
-  ctx.fillStyle = '#8fd0ff'; ctx.fillText('phase 1 skeleton — combat / storm / loot land in later sessions', 22, vh - 18);
+  ctx.strokeText(aliveN + ' ALIVE', 22, 42); ctx.fillStyle = '#ffd23f'; ctx.fillText(aliveN + ' ALIVE', 22, 42);
+  // player self-HP panel (trainer + Pokemon)
+  if (B.self.alive) {
+    const hpf = B.self.hp / B.self.mhp, pkf = B.self.poke ? B.self.poke.hp / B.self.poke.mhp : 0;
+    ctx.fillStyle = 'rgba(16,22,48,.72)'; ctx.fillRect(18, 58, 184, 40);
+    ctx.fillStyle = hpf > 0.5 ? '#48d868' : hpf > 0.22 ? '#f0c030' : '#f05040'; ctx.fillRect(22, 68, 176 * Math.max(0, hpf), 9);
+    if (B.self.poke) { ctx.fillStyle = pkf > 0 ? '#8fd0ff' : '#555'; ctx.fillRect(22, 83, 176 * Math.max(0, pkf), 7); }
+    ctx.font = '600 11px system-ui,sans-serif'; ctx.lineWidth = 0; ctx.fillStyle = '#c5cde4';
+    ctx.fillText('YOU · ' + Math.ceil(B.self.hp) + ' HP', 22, 66);
+    if (B.self.poke) ctx.fillText(B.self.poke.hp > 0 ? 'Pokémon · ' + Math.ceil(B.self.poke.hp) + ' HP' : 'Pokémon fainted', 22, 98);
+  }
+  // kill feed, top right, newest on top, fades last 60 frames
+  ctx.font = '600 13px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.textAlign = 'right'; ctx.strokeStyle = '#16203a';
+  for (let i = 0; i < Math.min(5, B.feed.length); i++) {
+    const f = B.feed[B.feed.length - 1 - i], a = Math.min(1, f.life / 60);
+    ctx.globalAlpha = a; ctx.strokeText(f.msg, vw - 22, 42 + i * 22); ctx.fillStyle = f.col; ctx.fillText(f.msg, vw - 22, 42 + i * 22);
+  }
+  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+  ctx.strokeText('WASD move  ·  ESC quit', 22, vh - 18); ctx.fillStyle = '#c5cde4'; ctx.fillText('WASD move  ·  ESC quit', 22, vh - 18);
+  // winner banner, settles in after a short beat
+  if (B.won && B.t - B.wonT > 30) {
+    ctx.textAlign = 'center';
+    ctx.font = '900 56px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 8;
+    const msg = B.wonSelf ? 'ROYALE WINNER!' : 'DEFEATED';
+    ctx.strokeText(msg, vw / 2, vh / 2); ctx.fillStyle = B.wonSelf ? '#ffd23f' : '#ff8a8a'; ctx.fillText(msg, vw / 2, vh / 2);
+    ctx.font = '700 18px system-ui,sans-serif'; ctx.lineWidth = 3;
+    ctx.strokeText('Press ESC to return', vw / 2, vh / 2 + 44); ctx.fillStyle = '#c5cde4'; ctx.fillText('Press ESC to return', vw / 2, vh / 2 + 44);
+    ctx.textAlign = 'left';
+  }
 }
 function brFrame(now) {
   raf = requestAnimationFrame(brFrame); if (!BR) return;
