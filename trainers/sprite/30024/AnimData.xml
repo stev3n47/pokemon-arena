@@ -4,14 +4,14 @@
     <Anims>
         <Anim>
             <Name>Walk</Name>
-            <FrameWidth>32</FrameWidth>
-            <FrameHeight>64</FrameHeight>
+            <FrameWidth>16</FrameWidth>
+            <FrameHeight>16</FrameHeight>
             <Durations><Duration>10</Duration><Duration>10</Duration><Duration>10</Duration></Durations>
         </Anim>
         <Anim>
             <Name>Idle</Name>
-            <FrameWidth>32</FrameWidth>
-            <FrameHeight>64</FrameHeight>
+            <FrameWidth>16</FrameWidth>
+            <FrameHeight>16</FrameHeight>
             <Durations><Duration>40</Duration></Durations>
         </Anim>
         <Anim><Name>Attack</Name><CopyOf>Walk</CopyOf></Anim>

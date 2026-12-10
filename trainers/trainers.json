@@ -1,184 +1,158 @@
 {
   "30001": {
     "name": "Youngster",
-    "slug": "youngster",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(48,480)"
+    "src": "youngster",
+    "fw": 16,
+    "fh": 32
   },
   "30002": {
     "name": "Lass",
-    "slug": "lass",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(96,480)"
+    "src": "lass",
+    "fw": 16,
+    "fh": 32
   },
   "30003": {
-    "name": "Pok\u00e9fan",
-    "slug": "pokefan",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(720,480)"
+    "name": "Bug Catcher",
+    "src": "bug_catcher",
+    "fw": 16,
+    "fh": 32
   },
   "30004": {
-    "name": "Baker",
-    "slug": "baker",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(176,608)"
+    "name": "Hiker",
+    "src": "hiker",
+    "fw": 16,
+    "fh": 32
   },
   "30005": {
-    "name": "Grandma",
-    "slug": "grandma",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(48,480)"
+    "name": "Fisherman",
+    "src": "fisherman",
+    "fw": 16,
+    "fh": 32
   },
   "30006": {
-    "name": "Grandpa",
-    "slug": "grandpa",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(96,480)"
+    "name": "Camper",
+    "src": "camper",
+    "fw": 16,
+    "fh": 32
   },
   "30007": {
-    "name": "School Kid",
-    "slug": "school_kid",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(144,480)"
+    "name": "Picnicker",
+    "src": "picnicker",
+    "fw": 16,
+    "fh": 32
   },
   "30008": {
-    "name": "Backpacker",
-    "slug": "backpacker",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(576,480)"
+    "name": "Black Belt",
+    "src": "black_belt",
+    "fw": 16,
+    "fh": 32
   },
   "30009": {
-    "name": "Lady",
-    "slug": "lady",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(624,480)"
+    "name": "Swimmer",
+    "src": "swimmer_m",
+    "fw": 16,
+    "fh": 32
   },
   "30010": {
-    "name": "Preschooler",
-    "slug": "preschooler",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(672,480)"
+    "name": "Swimmer",
+    "src": "swimmer_f",
+    "fw": 16,
+    "fh": 32
   },
   "30011": {
     "name": "Beauty",
-    "slug": "beauty",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(720,480)"
+    "src": "beauty",
+    "fw": 16,
+    "fh": 32
   },
   "30012": {
-    "name": "Scientist",
-    "slug": "scientist",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(128,608)"
+    "name": "Gentleman",
+    "src": "gentleman",
+    "fw": 16,
+    "fh": 32
   },
   "30013": {
-    "name": "Nurse",
-    "slug": "nurse",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(176,608)"
+    "name": "Hex Maniac",
+    "src": "hex_maniac",
+    "fw": 16,
+    "fh": 32
   },
   "30014": {
-    "name": "Ace Trainer",
-    "slug": "ace_trainer",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(0,736)"
+    "name": "Expert",
+    "src": "expert_m",
+    "fw": 16,
+    "fh": 32
   },
   "30015": {
-    "name": "Hilbert",
-    "slug": "hilbert",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(400,608)"
+    "name": "Expert",
+    "src": "expert_f",
+    "fw": 16,
+    "fh": 32
   },
   "30016": {
-    "name": "Officer",
-    "slug": "officer",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(448,608)"
+    "name": "Psychic",
+    "src": "psychic_m",
+    "fw": 16,
+    "fh": 32
   },
   "30017": {
-    "name": "Depot Agent",
-    "slug": "depot_agent",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(496,608)"
+    "name": "Sailor",
+    "src": "sailor",
+    "fw": 16,
+    "fh": 32
   },
   "30018": {
-    "name": "Office Worker",
-    "slug": "office_worker",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(544,608)"
+    "name": "Rich Boy",
+    "src": "rich_boy",
+    "fw": 16,
+    "fh": 32
   },
   "30019": {
-    "name": "Harlequin",
-    "slug": "harlequin",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(592,608)"
+    "name": "Pok\u00e9fan",
+    "src": "pokefan_m",
+    "fw": 16,
+    "fh": 32
   },
   "30020": {
-    "name": "Policewoman",
-    "slug": "policewoman",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(96,736)"
+    "name": "Pok\u00e9fan",
+    "src": "pokefan_f",
+    "fw": 16,
+    "fh": 32
   },
   "30021": {
-    "name": "Parasol Lady",
-    "slug": "parasol_lady",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(816,608)"
+    "name": "Ruin Maniac",
+    "src": "maniac",
+    "fw": 16,
+    "fh": 32
   },
   "30022": {
-    "name": "Dancer",
-    "slug": "dancer",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(0,736)"
+    "name": "School Kid",
+    "src": "school_kid_m",
+    "fw": 16,
+    "fh": 32
   },
   "30023": {
-    "name": "Pok\u00e9mon Ranger",
-    "slug": "pokemon_ranger",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(144,736)"
+    "name": "Ninja Boy",
+    "src": "ninja_boy",
+    "fw": 16,
+    "fh": 16
   },
   "30024": {
-    "name": "Hex Maniac",
-    "slug": "hex_maniac",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(96,736)"
+    "name": "Tuber",
+    "src": "tuber_m",
+    "fw": 16,
+    "fh": 16
   },
   "30025": {
-    "name": "Hiker",
-    "slug": "hiker",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(144,736)"
+    "name": "Artist",
+    "src": "artist",
+    "fw": 16,
+    "fh": 32
   },
   "30026": {
-    "name": "Rich Boy",
-    "slug": "rich_boy",
-    "fw": 32,
-    "fh": 64,
-    "src": "gen5@(720,480)"
+    "name": "Cameraman",
+    "src": "cameraman",
+    "fw": 16,
+    "fh": 32
   }
 }

@@ -1,1 +1,1 @@
-Pokémon (Game Freak / Nintendo / Creatures Inc.) Gen-5 (Black/White, Black 2/White 2) overworld trainer sprites, sliced from The Spriters Resource Overworld Entities sheet (sheet #48049, uploaded by various contributors to spriters-resource.com).
+Pokémon (Game Freak / Nintendo / Creatures Inc.) overworld trainer sprites, from the pokeemerald disassembly at https://github.com/pret/pokeemerald.
