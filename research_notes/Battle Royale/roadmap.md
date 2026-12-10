@@ -34,13 +34,27 @@ Menu entry, separate game loop, big map, 24 trainer entities, player WASD + came
 - Still no storm, no catching, no loot. The whole match ends when you stand alone.
 - Tuning knobs: `BR_ATK_RANGE`, `BR_ATK_CD`, `BR_POKE_DMG`, `BR_POKE_HP`, `BR_TRAINER_HP`, `BR_PROJ_SPD` at the top of the BR block. Current pacing: ~720-damage-worth of combat in the first 11s with 24 trainers spread across a 2× map.
 
-### Phase 2.5 — Polish (optional before Phase 3)
-- Manual aim + player fire button (reuses `held.basic`).
-- Pokémon selection UI at `brStart` (pick from your 1v1 team) instead of random Gen-1.
-- Themed Pokémon by trainer class (Fisherman → Magikarp, Bug Catcher → Caterpie, etc.).
-- Obstacle collision for BR AI (skipped in Phase 1/2 — trainers currently glide through props painted into the baked arena).
-- Auto-pause on tab blur (BR is currently always-on when the tab is hidden).
-- Dedicated touch QUIT button so phones can leave a match without a keyboard (joystick already re-enabled in Phase 2).
+### Phase 2.5 — Polish — ✅ Shipped
+- Themed Pokémon per trainer class (Fisherman → Magikarp, Bug Catcher → Caterpie, Hiker → Geodude, etc. — 26-class `TRAINER_POKE` map).
+- Player manual fire on **F / click** — stacks on top of auto-fire. 1.35× damage, 1.25× projectile speed, 0.75s cooldown (vs ~1.5s auto). F now registers in BR's keydown handler.
+- AI seek/flee: alive trainers close to optimal fire range (65% of max range) when healthy, flee at +35% speed when their Pokémon is fainted or below 30% HP, fall back to wander when no enemy is within sight.
+- Pokémon faint animation (30-frame fade) and trainer elimination animation (45-frame red-tinted fade) instead of pop-out.
+- Hit particles — colored burst + white core at impact.
+- Camera shake on player hits (bigger when the player takes a direct trainer hit).
+- Named kill feed — "Gentleman was eliminated", "Sailor's Pokémon fainted".
+- Pulsing player ring + "YOU" label so the player never loses themselves in a cluster.
+- Purple Royale menu button, visually distinct from the yellow Battle button.
+- Bigger HP bars with numeric HP in the player panel; player fire cooldown dot.
+- Spectator state when the player is eliminated — "Eliminated — watching the finale".
+
+**Known late-game pacing issue**: once ~6-8 trainers are left, the remaining ones spread out across the 4× map and engagement rate drops. Phase 3's shrinking storm is the fix — it's not worth tuning this in isolation.
+
+### Phase 2.9 — Still unshipped (land when they become blockers, or merge into later phases)
+- Dedicated touch FIRE + QUIT buttons so phones can play without a keyboard (joystick is already re-enabled).
+- Pokémon selection UI at `brStart` (pick from your 1v1 team) instead of random themed.
+- Obstacle collision for BR AI (trainers currently glide through rocks painted into the baked arena; defer until Phase 7 Kanto map rewrite replaces the bake).
+- Auto-pause on tab blur.
+- Private asset-repo swap (audit flagged: 26 pokeemerald sprites currently ship from the public code repo; move to a separate assets repo before merging anything to `main`).
 
 ### Phase 3 — 4-phase shrinking storm (§3)
 - Storm circle: center, radius, next-shrink timer, four-phase schedule (Drop / PvE / Mid / Endgame).
