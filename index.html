@@ -94,6 +94,8 @@ h1 small{display:block;font-size:11px;font-weight:400;color:#8f9ac0;margin-top:2
 .stt{font-style:normal;font-size:9px;font-weight:800;padding:1px 5px;border-radius:5px;color:#16203a}.stt:empty{display:none}
 #battle.lefty #stick{left:auto;right:14px}#battle.lefty #btns{right:auto;left:10px}#battle.lefty #teambar{left:auto;right:10px}
 #battle.br #hud,#battle.br #clock,#battle.br #pz,#battle.br #teambar,#battle.br #btns{display:none} /* BR mode draws its HUD on the canvas, not with the 1v1 DOM overlay — joystick #stick stays so touch users can move */
+@media (pointer:coarse){#battle.br #btns{display:grid}#battle.br #ult,#battle.br #basic{display:none}#battle.br #pz{display:block;top:auto;bottom:calc(200px + env(safe-area-inset-bottom));right:12px}}@media (pointer:coarse) and (max-height:500px) and (min-width:640px){#battle.br #pz{top:calc(14px + env(safe-area-inset-top));bottom:auto;right:164px}} /* touch: the four move buttons, DODGE (roll) and pause come back */
+#battle.br #cv{cursor:crosshair}
 #brgo{background:linear-gradient(135deg,#7a3bff,#c43bff) !important;color:#fff !important;border-color:#b78bff !important;box-shadow:0 2px 14px rgba(180,80,255,.28)} /* Phase 2.5: visually distinct from Battle so first-timers read Royale as a separate mode */
 #brgo span{color:#f0d8ff !important}
 @media (pointer:fine){.key{position:absolute;right:4px;top:2px;font-size:8px;color:rgba(255,255,255,.6)}}
@@ -1813,15 +1815,16 @@ const TRGB = TCOL.map(function (c) { const n = parseInt(c.slice(1), 16); return 
 const RAMP = { fire: ['#ffffff', '#fff3a0', '#ffd23f', '#ff9a2a', '#f0501a', '#a02a10', '#4a1a10'], ice: ['#ffffff', '#e4f8ff', '#a8dcf4', '#70b8e0', '#4a88c0'], elec: ['#ffffff', '#fffbd0', '#ffe860', '#e8b818'], spark: ['#ffffff', '#fff3a0', '#ffb040', '#c85a1a'] };
 const MRAMP = TCOL.map(function (c, i) { return ['#ffffff', TLT[i], c, c, TDK[i], TDK[i]]; });
 const DUSTC = ['#d8e8b8', '#b8a888', '#ead8a8', '#8a7a74', '#ffffff', '#d8ccb0'];
-const PXS = 2; let fxG = null, fxA = null, fxL = null, gG = null, gA = null, gL = null, fW = 0, fH = 0, vL = 0, vT = 0, lights = [], lightsNext = [];
-function fxFrame() {
+const PXS = 2; let fxAr = 0, fxG = null, fxA = null, fxL = null, gG = null, gA = null, gL = null, fW = 0, fH = 0, vL = 0, vT = 0, lights = [], lightsNext = [];
+function fxFrame(cx0, cy0, zz, ay) { // the effect layers cover the view: the 1v1 camera by default, or the one passed in (Battle Royale)
+  if (cx0 === undefined) { cx0 = camX; cy0 = camY; zz = zoom; ay = 0.44; }
   if (!fxG) { fxG = document.createElement('canvas'); fxA = document.createElement('canvas'); fxL = document.createElement('canvas'); gG = fxG.getContext('2d'); gA = fxA.getContext('2d'); gL = fxL.getContext('2d'); }
-  const w = Math.ceil(vw / zoom / PXS) + 6, h = Math.ceil(vh / zoom / PXS) + 6; if (w !== fW || h !== fH) { fW = w; fH = h; fxG.width = fxA.width = fxL.width = w; fxG.height = fxA.height = fxL.height = h; }
-  vL = Math.floor((camX - vw / 2 / zoom) / PXS) * PXS - PXS * 2; vT = Math.floor((camY - vh * 0.44 / zoom) / PXS) * PXS - PXS * 2;
+  const w = Math.ceil(vw / zz / PXS) + 6, h = Math.ceil(vh / zz / PXS) + 6; if (w !== fW || h !== fH) { fW = w; fH = h; fxG.width = fxA.width = fxL.width = w; fxG.height = fxA.height = fxL.height = h; }
+  vL = Math.floor((cx0 - vw / 2 / zz) / PXS) * PXS - PXS * 2; vT = Math.floor((cy0 - vh * ay / zz) / PXS) * PXS - PXS * 2;
   [gG, gA, gL].forEach(function (g) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fW, fH); g.setTransform(1 / PXS, 0, 0, 1 / PXS, -vL / PXS, -vT / PXS); g.lineCap = 'butt'; g.setLineDash([]); });
 }
 function fxBlit(c, op, al) { ctx.globalAlpha = al || 1; ctx.globalCompositeOperation = op || 'source-over'; ctx.drawImage(c, vL, vT, fW * PXS, fH * PXS); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
-function light(x, y, r, rgb, a) { if (lightsNext.length < 300) lightsNext.push(x, y, r, rgb, a * BRT[S.arena]); }
+function light(x, y, r, rgb, a) { if (lightsNext.length < 300) lightsNext.push(x, y, r, rgb, a * BRT[fxAr]); }
 function drawLights() { ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < lights.length; i += 5) { const x = lights[i], y = lights[i + 1], r = lights[i + 2], gr = ctx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, 'rgba(' + lights[i + 3] + ',' + lights[i + 4] + ')'); gr.addColorStop(1, 'rgba(' + lights[i + 3] + ',0)'); ctx.fillStyle = gr; ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.66); ctx.translate(-x, -y); ctx.fillRect(x - r, y - r, r * 2, r * 2); ctx.restore(); } ctx.globalCompositeOperation = 'source-over'; lights = lightsNext; lightsNext = []; }
 function disc(g, x, y, r) { g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); }
 function P2(o) { if (parts.length < 720) parts.push(o); }
@@ -1846,11 +1849,11 @@ function drawParts() {
     else if (kd === 'shade') { const R = SRAMP[p.ty], s = Math.max(PXS, p.s * (0.5 + 0.7 * k)); gA.fillStyle = R[Math.min(R.length - 1, Math.floor((1 - k) * R.length))]; gA.fillRect(p.x - s / 2, y - s / 2, s, s); }
     else if (kd === 'spark') { const R = RAMP.spark; gL.strokeStyle = R[Math.min(3, Math.floor((1 - k) * 4))]; gL.lineWidth = PXS; gL.beginPath(); gL.moveTo(p.x, y); gL.lineTo(p.x - p.vx * 2.2, y - p.vy * 2.2 + p.vz * 2.2); gL.stroke(); }
     else if (kd === 'wind') { gL.globalAlpha = 0.5 * k; gL.strokeStyle = '#ffffff'; gL.lineWidth = PXS; gL.beginPath(); gL.moveTo(p.x, y); gL.lineTo(p.x - p.vx * 3.5, y - p.vy * 3.5); gL.stroke(); gL.globalAlpha = 1; }
-    else if (kd === 'smoke' || kd === 'mist' || kd === 'dust') { const s = p.s * (2.2 - k * 1.2); gA.globalAlpha = (kd === 'smoke' ? 0.42 : 0.5) * k; gA.fillStyle = kd === 'smoke' ? '#3c363a' : kd === 'mist' ? '#f4fbff' : DUSTC[S.arena]; disc(gA, p.x, y, s / 2 + 1); gA.globalAlpha = 1; }
+    else if (kd === 'smoke' || kd === 'mist' || kd === 'dust') { const s = p.s * (2.2 - k * 1.2); gA.globalAlpha = (kd === 'smoke' ? 0.42 : 0.5) * k; gA.fillStyle = kd === 'smoke' ? '#3c363a' : kd === 'mist' ? '#f4fbff' : DUSTC[fxAr]; disc(gA, p.x, y, s / 2 + 1); gA.globalAlpha = 1; }
     else { const s = Math.max(PXS, p.s); gA.globalAlpha = Math.min(1, k * 4); gA.fillStyle = p.c || '#ffffff'; gA.fillRect(p.x - s / 2, y - s / 2, s, s); if (kd === 'debris') { gA.fillStyle = 'rgba(0,0,0,.35)'; gA.fillRect(p.x - s / 2, y + s / 2 - PXS, s, PXS); } else if (kd === 'water') { gA.fillStyle = '#ffffff'; gA.fillRect(p.x - s / 2, y - s / 2, PXS, PXS); } gA.globalAlpha = 1; } }
 }
 const WATC = ['#bfe6ff', '#6ab4f0', '#3a80d0'];
-function pcol(kind, ty, i) { return kind === 'water' ? (ty === T_POISON ? [TLT[3], TCOL[3], TDK[3]][i % 3] : WATC[i % 3]) : kind === 'leaf' ? [TCOL[ty], TLT[ty], TDK[ty]][i % 3] : kind === 'debris' ? (i % 4 === 0 ? '#3a2c20' : OBC[S.arena][i % 3]) : undefined; }
+function pcol(kind, ty, i) { return kind === 'water' ? (ty === T_POISON ? [TLT[3], TCOL[3], TDK[3]][i % 3] : WATC[i % 3]) : kind === 'leaf' ? [TCOL[ty], TLT[ty], TDK[ty]][i % 3] : kind === 'debris' ? (i % 4 === 0 ? '#3a2c20' : OBC[fxAr][i % 3]) : undefined; }
 // A hit throws off whatever the move is made of.
 function burstParts(ty, x, y, n) {
   const sty = TSTY[ty], kd = PKIND[sty]; emit('spark', x, y + 16, 16, 2, { spd: 4, up: 2, life: 9 });
@@ -1963,10 +1966,10 @@ function sprayFx(e) { // a spray fills its whole cone, sweeping outward
 }
 function drawVfx() {
   for (let i = vfx.length - 1; i >= 0; i--) { const f = vfx[i], k = f.life / f.max, e = 1 - k * k * k;
-    if (f.k === 'shock') { light(f.x, f.y, f.r * 1.7, f.rgb, 0.55 * k); gA.globalAlpha = k * 0.8; gA.strokeStyle = f.c; gA.lineWidth = 2 + 4 * k; gA.beginPath(); gA.ellipse(f.x, f.y, f.r * e, f.r * e * 0.66, 0, 0, 6.2832); gA.stroke(); gA.globalAlpha = 1; gL.globalAlpha = k * 0.7 * BRT[S.arena]; gL.strokeStyle = '#ffffff'; gL.lineWidth = 2 + 3 * k; gL.beginPath(); gL.ellipse(f.x, f.y, f.r * e, f.r * e * 0.66, 0, 0, 6.2832); gL.stroke(); gL.globalAlpha = k * 0.6; gL.strokeStyle = f.c; gL.lineWidth = 3 + 9 * k; gL.beginPath(); gL.ellipse(f.x, f.y, f.r * e * 0.86, f.r * e * 0.57, 0, 0, 6.2832); gL.stroke(); if (k > 0.6) { gL.globalAlpha = (k - 0.6) * 2 * BRT[S.arena]; gL.fillStyle = '#ffffff'; gL.beginPath(); gL.ellipse(f.x, f.y, f.r * 0.5 * e, f.r * 0.33 * e, 0, 0, 6.2832); gL.fill(); } gL.globalAlpha = 1; }
+    if (f.k === 'shock') { light(f.x, f.y, f.r * 1.7, f.rgb, 0.55 * k); gA.globalAlpha = k * 0.8; gA.strokeStyle = f.c; gA.lineWidth = 2 + 4 * k; gA.beginPath(); gA.ellipse(f.x, f.y, f.r * e, f.r * e * 0.66, 0, 0, 6.2832); gA.stroke(); gA.globalAlpha = 1; gL.globalAlpha = k * 0.7 * BRT[fxAr]; gL.strokeStyle = '#ffffff'; gL.lineWidth = 2 + 3 * k; gL.beginPath(); gL.ellipse(f.x, f.y, f.r * e, f.r * e * 0.66, 0, 0, 6.2832); gL.stroke(); gL.globalAlpha = k * 0.6; gL.strokeStyle = f.c; gL.lineWidth = 3 + 9 * k; gL.beginPath(); gL.ellipse(f.x, f.y, f.r * e * 0.86, f.r * e * 0.57, 0, 0, 6.2832); gL.stroke(); if (k > 0.6) { gL.globalAlpha = (k - 0.6) * 2 * BRT[fxAr]; gL.fillStyle = '#ffffff'; gL.beginPath(); gL.ellipse(f.x, f.y, f.r * 0.5 * e, f.r * 0.33 * e, 0, 0, 6.2832); gL.fill(); } gL.globalAlpha = 1; }
     else if (f.k === 'bolts') { for (let j = 0; j < 9; j++) { const a = j * 0.698 + f.x, ex = f.x + Math.cos(a) * f.r * 0.95, ey = f.y + Math.sin(a) * f.r * 0.62; gL.strokeStyle = j % 2 ? '#fffbd0' : TCOL[f.ty]; gL.lineWidth = j % 2 ? PXS : PXS * 2; gL.beginPath(); gL.moveTo(f.x, f.y - 14); for (let q = 1; q < 5; q++) gL.lineTo(f.x + (ex - f.x) * q / 5 + (Math.random() - 0.5) * 22, f.y - 14 + (ey - f.y + 14) * q / 5 + (Math.random() - 0.5) * 16); gL.lineTo(ex, ey); gL.stroke(); } }
     else if (f.k === 'pillar') { light(f.x, f.y, 220, '255,230,150', 0.6 * k); if (!paused) { const kd = PKIND[TSTY[f.ty]], pk = kd === 'fire' || kd === 'ice' || kd === 'magic' || kd === 'shade' ? kd : kd === 'spark' && TSTY[f.ty] === 2 ? 'elec' : 'magic'; for (let q = 0; q < 9; q++) P2({ k: pk, x: f.x + (Math.random() - 0.5) * 70 * k, y: f.y + (Math.random() - 0.5) * 20, z: Math.random() * 40, vx: 0, vy: 0, vz: 7 + Math.random() * 6, life: 22, max: 22, s: 4, ty: f.ty, d: 0 }); emit('spark', f.x, f.y, 4, 2, { spd: 3, up: 6, life: 16 }); } }
-    else if (f.k === 'flash') { const s = f.r * (1.25 - k * 0.55); light(f.x, f.y + 12, f.r * 4, f.rgb, 0.7 * k); gL.globalAlpha = Math.min(1, k * 1.6) * BRT[S.arena]; gL.strokeStyle = '#ffffff'; gL.lineWidth = PXS * (k > 0.5 ? 2 : 1); gL.beginPath(); for (let j = 0; j < 4; j++) { const an = f.a + 0.785 + j * 1.5708, l2 = s * (j % 2 ? 1.7 : 1.1); gL.moveTo(f.x + Math.cos(an) * s * 0.3, f.y + Math.sin(an) * s * 0.3); gL.lineTo(f.x + Math.cos(an) * l2, f.y + Math.sin(an) * l2); } gL.stroke(); gL.fillStyle = f.c; disc(gL, f.x, f.y, s * 0.62 * k); gL.fillStyle = '#ffffff'; disc(gL, f.x, f.y, s * 0.4 * k); gL.globalAlpha = 1; }
+    else if (f.k === 'flash') { const s = f.r * (1.25 - k * 0.55); light(f.x, f.y + 12, f.r * 4, f.rgb, 0.7 * k); gL.globalAlpha = Math.min(1, k * 1.6) * BRT[fxAr]; gL.strokeStyle = '#ffffff'; gL.lineWidth = PXS * (k > 0.5 ? 2 : 1); gL.beginPath(); for (let j = 0; j < 4; j++) { const an = f.a + 0.785 + j * 1.5708, l2 = s * (j % 2 ? 1.7 : 1.1); gL.moveTo(f.x + Math.cos(an) * s * 0.3, f.y + Math.sin(an) * s * 0.3); gL.lineTo(f.x + Math.cos(an) * l2, f.y + Math.sin(an) * l2); } gL.stroke(); gL.fillStyle = f.c; disc(gL, f.x, f.y, s * 0.62 * k); gL.fillStyle = '#ffffff'; disc(gL, f.x, f.y, s * 0.4 * k); gL.globalAlpha = 1; }
     else if (f.k === 'ripple') { gA.globalAlpha = k * 0.8; gA.strokeStyle = '#e8f6ff'; gA.lineWidth = PXS; gA.beginPath(); gA.ellipse(f.x, f.y, f.r * e, f.r * e * 0.6, 0, 0, 6.2832); gA.stroke(); gA.beginPath(); gA.ellipse(f.x, f.y, f.r * e * 0.55, f.r * e * 0.33, 0, 0, 6.2832); gA.stroke(); gA.globalAlpha = 1; }
     else if (f.k === 'frost') { gL.globalAlpha = Math.min(1, k * 2); gL.strokeStyle = '#e6f8ff'; gL.lineWidth = PXS; gL.beginPath(); for (let j = 0; j < 6; j++) { const an = f.a + j * 1.0472, l2 = f.r * e, bx = f.x + Math.cos(an) * l2 * 0.6, by = f.y + Math.sin(an) * l2 * 0.6; gL.moveTo(f.x, f.y); gL.lineTo(f.x + Math.cos(an) * l2, f.y + Math.sin(an) * l2); gL.moveTo(bx, by); gL.lineTo(bx + Math.cos(an + 0.8) * l2 * 0.3, by + Math.sin(an + 0.8) * l2 * 0.3); gL.moveTo(bx, by); gL.lineTo(bx + Math.cos(an - 0.8) * l2 * 0.3, by + Math.sin(an - 0.8) * l2 * 0.3); } gL.stroke(); gL.globalAlpha = 1; }
     if (!paused && --f.life <= 0) vfx.splice(i, 1); }
@@ -2106,14 +2109,14 @@ function bindInput() {
   window.addEventListener('keydown', function (e) {
     if ((!S && !BR) || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase();
     if (k === 'w' || k === 'arrowup') held.up = 1; else if (k === 's' || k === 'arrowdown') held.dn = 1; else if (k === 'a' || k === 'arrowleft') held.lf = 1; else if (k === 'd' || k === 'arrowright') held.rt = 1;
-    else if (BR) { if (k === 'escape') brQuit(); else if (k === 'f' || k === 'h' || k === ' ') held.basic = true; else return; }
+    else if (BR) { if (k === 'escape') brQuit(); else if (k in KM) { if (!e.repeat) press(KM[k]); } else if (k === 'f' || k === 'h') { if (!e.repeat) press(0); } else if (k === ' ') held.dodgeT = 12; else return; }
     else if (k in KM) { if (!e.repeat) press(KM[k]); } else if (k === ' ') { if (!paused) held.dodgeT = 12; } else if (k === 'r') { if (!paused) held.ultT = 16; } else if (k === 'f' || k === 'h') held.basic = true; else if (k === 'p' || k === 'escape') togglePause();
     else if ((k === 'q' || k === 'e') && !e.repeat) { const P = S.pl[0], n = P.team.length; for (let i = 1; i < n; i++) { const j = (P.act + (k === 'e' ? i : n - i)) % n; if (P.team[j].hp > 0) { held.swap = j; held.swapT = 26; break; } } } else return;
     e.preventDefault();
   });
   window.addEventListener('keyup', function (e) { const k = e.key.toLowerCase(); if (k === 'w' || k === 'arrowup') held.up = 0; else if (k === 's' || k === 'arrowdown') held.dn = 0; else if (k === 'a' || k === 'arrowleft') held.lf = 0; else if (k === 'd' || k === 'arrowright') held.rt = 0; else if (k === 'f' || k === 'h' || (BR && k === ' ')) held.basic = false; });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; } });
-  cv.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') { e.preventDefault(); audio(); useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; if (e.button === 2) press(0); else held.basic = true; } });
+  cv.addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') { e.preventDefault(); audio(); useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; if (BR) press(e.button === 2 ? 1 : 0); else if (e.button === 2) press(0); else held.basic = true; } });
   window.addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse' && e.button === 0) held.basic = false; });
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   window.addEventListener('resize', function () { if (S || BR) resize(); });
@@ -2126,7 +2129,7 @@ function bindInput() {
   mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED');
   $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); $('coach').classList.add('hid'); st.seen = true; save(); paused = false; last = performance.now(); musBusSet(); });
 }
-function togglePause() { if (!S || S.over) return; held.up = held.dn = held.lf = held.rt = 0; held.basic = false; paused = !paused; $('paused').classList.toggle('hid', !paused); last = performance.now(); musBusSet(); }
+function togglePause() { if ((!S && !BR) || (S && S.over)) return; held.up = held.dn = held.lf = held.rt = 0; held.basic = false; paused = !paused; $('paused').classList.toggle('hid', !paused); last = performance.now(); musBusSet(); }
 // ===== BATTLE ROYALE (phase 1 skeleton) =====
 // Report §1 pitch: "24-player real-time battle royale… zero-install browser client… shared real-time overworld".
 // Phase 1 lands: a separate mode with a 2× map, you as a trainer sprite, 23 AI trainers wandering, camera follow,
@@ -2138,8 +2141,7 @@ const BR_MAP_W = 4096, BR_MAP_H = 4096, BR_ROSTER = 24; // the island is 4096 px
 // radius as a share of the map, damage per second outside it]. Overtime starts at 12:00 and closes the last circle to nothing.
 const BR_STORM = [[150, 60, 0.45, 1], [60, 45, 0.28, 2], [50, 40, 0.16, 3], [40, 35, 0.08, 5], [35, 35, 0.0375, 8], [35, 50, 0.0156, 12]];
 const BR_STORM_CALM = 45, BR_OVERTIME = 720, BR_OVERTIME_LEN = 90, BR_OVERTIME_DPS = 20;
-// Phase 2 combat tuning. Dual-entity rule from the design brief: while your Pokemon is alive it absorbs hits; when it faints you take damage directly.
-const BR_ATK_RANGE = 230, BR_ATK_CD = 70, BR_POKE_DMG = 12, BR_POKE_HP = 40, BR_TRAINER_HP = 100, BR_PROJ_SPD = 5, BR_PLAYER_CD = 45;
+const BR_TRAINER_HP = 100; // a trainer's own health; the fighting rules are with BR COMBAT below
 // Themed Pokemon per trainer class — each trainer uses one of their canonical Gen-1 species
 const TRAINER_POKE = {
   30001: [19, 23, 32, 27],          // Youngster — small vermin
@@ -2174,11 +2176,16 @@ function brPickPoke(trainerDex) {
   const pool = TRAINER_POKE[trainerDex] || BR_POKE_FALLBACK;
   return pool[Math.floor(Math.random() * pool.length)];
 }
-function brMakePoke(trainerDex, tx, ty) {
-  const dex = brPickPoke(trainerDex); scGet(dex);
-  return { dex: dex, hp: BR_POKE_HP, mhp: BR_POKE_HP, cd: BR_ATK_CD + Math.floor(Math.random() * 40), row: 0, x: tx + 18, y: ty + 2, hit: 0, faintT: 0 };
+function brTrainer(dex, x, y) { // a trainer on the island and the Pokemon fighting beside them
+  const t = { dex: dex, x: x, y: y, vx: 0, vy: 0, dir: 0, step: 0, fx: 0, fy: 1, hp: BR_TRAINER_HP, mhp: BR_TRAINER_HP, alive: true, hit: 0, elimT: 0, stagT: 0, rollT: 0, rollCd: 0, rx: 0, ry: 0, pcT: 0, pcCd: 0, kills: 0,
+    destX: x, destY: y, holdT: 60 + Math.floor(Math.random() * 180), blk: 0, detT: 0, detA: 0, think: 20, strT: 0, strD: 1, agg: 0.3 + Math.random() * 0.7 };
+  t.poke = brMon(brPickPoke(dex), BR_LV0, x + 18, y + 2); t.pref = brPref(t.poke); return t;
 }
-function brInput() { return { mx: held.rt - held.lf + held.sx, my: held.dn - held.up + held.sy, fire: held.basic || held.basicT > 0 }; } // no S dependency: brInput reads keys only
+function brInput() { // keys, buttons and clicks; a press is remembered for a moment so it still counts during a wind-up
+  const inp = { mx: held.rt - held.lf + held.sx, my: held.dn - held.up + held.sy, move: -1, roll: held.dodgeT > 0 };
+  if (held.dodgeT > 0) held.dodgeT--; if (held.moveT > 0) { inp.move = held.move; held.moveT--; }
+  return inp;
+}
 // Premium trainer portraits — lazy-loaded Showdown VS art, cached as HTMLImageElements keyed by dex.
 // `null` is a sentinel so we don't retry a 404'd slug every frame.
 const trainerPortraits = {};
@@ -2492,6 +2499,220 @@ function islSkirt(g, x, y, w) { // tall-grass blades over the feet of anyone sta
     islSkirtC = c; }
   g.drawImage(islSkirtC, Math.round(x - w / 2), Math.round(y - 10), w, 14);
 }
+// ===== BR COMBAT: fights the way Pokemon Rivals Royale plays them =====
+// Your Pokemon fights beside you with its four real moves, aimed where you point. Levels and stats come from the real base
+// stats and damage from the main-series formula. While your Pokemon is up, a hit on you only staggers you; once it faints,
+// hits land on you. A hit from behind deals 1.5x, and a roll dodges through anything.
+const BR_LV0 = 5, BR_LVMAX = 50, BR_ROLL_T = 11, BR_ROLL_SP = 5.6, BR_ROLL_CD = 90, BR_EXPOSE = 1, BR_PC_T = 120, BR_PC_CD = 2400, BR_SEEK = 520;
+const BR_HPX = 2.2, BR_DMGX = 0.8; // real-time fights need more health than the turn-based formula gives: about 4 strong hits or 9 weak ones between equals
+const BR_STT = { 1: 600, 2: 240, 3: 120, 4: 600, 5: 960 }; // how long each status lasts, in ticks
+const BR_PR = 14, BR_TR = 11; // body radius of a Pokemon and of a trainer
+function brSt(b, L) { return Math.floor(2 * b * L / 100) + 5; }
+function brHpOf(b, L) { return Math.round((Math.floor(2 * b * L / 100) + L + 10) * BR_HPX); }
+function brMon(dex, L, x, y) {
+  const m = BYDEX[dex] || BYDEX[25]; scGet(m.dex);
+  const P = { dex: m.dex, m: m, lv: L, xp: L * L * L, x: x, y: y, z: 0, fx: 0, fy: 1, row: 0, hit: 0, hurtT: 0, faintT: 0, moving: false, cds: [0, 0, 0, 0], cast: null, act: null, st: null, guard: 0, haste: 0, power: 0, aimT: 0, fireT: 0, fireK: '', an: 'Idle', at0: 0, hp: 0, mhp: 0, gcd: 0 };
+  brLevel(P, L); P.hp = P.mhp; return P;
+}
+function brLevel(P, L) { const s = P.m.st, old = P.mhp; P.lv = L; P.mhp = brHpOf(s[0], L); P.atk = brSt(s[1], L); P.def = brSt(s[2], L); P.spa = brSt(s[3], L); P.sdf = brSt(s[4], L); P.spe = brSt(s[5], L); if (old && P.hp > 0) P.hp = Math.min(P.mhp, P.hp + P.mhp - old); }
+function brPref(P) { // the range a bot likes to fight at, from the moves it has
+  let close = 0, far = 0; for (let i = 0; i < 4; i++) { const id = P.m.mv[i]; if (id === undefined || !(MOVES[id].p > 0)) continue; const k = MOVES[id].k; if (k === 'melee' || k === 'flurry' || k === 'dash' || k === 'nova' || k === 'cone' || k === 'leap') close++; else far++; }
+  return far > close ? 230 : far === close ? 150 : 80;
+}
+function brNear(B, x, y) { return Math.abs(x - B.camX) < vw / B.zoom * 0.6 + 80 && Math.abs(y - B.camY) < vh / B.zoom * 0.6 + 80; } // on screen or nearly: worth effects and sound
+function brName(t) { return t.self ? 'You' : ((TRAINER[t.dex] && TRAINER[t.dex].name) || 'Rival'); }
+function brTxt(B, x, y, s, c, big) { if (B.txt.length < 70 && brNear(B, x, y)) B.txt.push({ x: x + (Math.random() - 0.5) * 12, y: y, s: s, c: c, big: !!big, life: 48, max: 48 }); }
+function brTgtPt(o) { const D = o.poke; return D && D.hp > 0 && D.z < 6 ? { x: D.x, y: D.y - 12 } : { x: o.x, y: o.y - 14 }; }
+function brFoe(B, t, R) { // the nearest rival within R, by whichever of trainer or Pokemon is closer
+  const P = t.poke, ox = P ? P.x : t.x, oy = P ? P.y : t.y; let best = null, bd = R * R;
+  for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive) continue; let dx = o.x - ox, dy = o.y - oy, d2 = dx * dx + dy * dy; if (o.poke && o.poke.hp > 0) { dx = o.poke.x - ox; dy = o.poke.y - oy; d2 = Math.min(d2, dx * dx + dy * dy); } if (d2 < bd) { bd = d2; best = o; } }
+  return best;
+}
+function brLos(M, x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 16); for (let i = 1; i < n; i++) { const k = i / n; if (islSol(M, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + 12) === 2) return false; } return true; }
+function brAimPt(B, t) { // where you are pointing: the cursor, or with no mouse the nearest rival (led a little)
+  if (t.self && useMouse && mouseAim) return { x: B.camX + (mouseAim.x - vw / 2) / B.zoom, y: B.camY + (mouseAim.y - vh / 2) / B.zoom };
+  const P = t.poke, f = brFoe(B, t, 600); if (f) { const p = brTgtPt(f); return { x: p.x + (f.vx || 0) * 10, y: p.y + (f.vy || 0) * 10 }; }
+  return { x: P.x + (t.fx || 0) * 200, y: P.y - 12 + (t.fy || 1) * 200 };
+}
+function brDmg(A, mv, frac, D) { // the main-series damage formula; D null is a trainer with no Pokemon in front of them
+  const sp = mv.sp === undefined ? (A.spa > A.atk ? 1 : 0) : mv.sp, at = (sp ? A.spa : A.atk) * (A.power > 0 ? 1.3 : 1) * (!sp && A.st && A.st.k === 4 ? 0.75 : 1);
+  const df = D ? (sp ? D.sdf : D.def) : brSt(70, A.lv), e = D ? typeMul(mv.t, D.m) : 1, stab = A.m.ty.indexOf(mv.t) >= 0 ? 1.3 : 1;
+  return { v: ((2 * A.lv / 5 + 2) * Math.max(10, mv.p) * at / df / 50 + 2) * stab * e * frac * (0.85 + Math.random() * 0.15) * (D ? 1 : BR_EXPOSE) * BR_DMGX, e: e };
+}
+function brBack(x, y, fx, fy, ax, ay) { const dx = x - ax, dy = y - ay; return dx * fx + dy * fy > 0.45 * Math.hypot(dx, dy); } // struck from behind: the blow travels the way the target faces
+// One hit from src's Pokemon on tgt, landing on its Pokemon (mon) or on the trainer; (ax, ay) is where it came from.
+// Returns false when it passed through (a roll, a Pokemon in the air or underground) so a shot flies on.
+function brHit(B, src, mv, frac, tgt, mon, ax, ay) {
+  const A = src.poke; if (!A || !tgt.alive || tgt === src) return false;
+  if (tgt.rollT > 0) { if (B.t % 8 === 0) brTxt(B, tgt.x, tgt.y - 46, 'DODGE', '#8fd0ff'); return false; }
+  const D = tgt.poke, out = D && D.hp > 0;
+  if (mon) {
+    if (!out || D.z > 6 || (D.act && D.act.k === 'burrow')) return false;
+    if (D.guard > 0) { if (B.t % 6 === 0) brTxt(B, D.x, D.y - 42, 'BLOCKED', '#bfe6fa'); return true; }
+    const r = brDmg(A, mv, frac, D); if (r.e === 0) { brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4'); return true; }
+    const back = brBack(D.x, D.y, D.fx, D.fy, ax, ay), v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1)));
+    D.hp = Math.max(0, D.hp - v); D.hit = 8; D.hurtT = 14; if (D.st && D.st.k === 2 && D.st.t < BR_STT[2] - 60) D.st = null; // a hit wakes a sleeper
+    brTxt(B, D.x, D.y - 36, String(v), r.e > 1 ? '#ffd23f' : r.e < 1 ? '#aeb8d4' : '#ffffff', r.e > 1 || back);
+    if (back) brTxt(B, D.x, D.y - 54, 'BACK HIT!', '#ff9a5a'); else if (r.e > 1) brTxt(B, D.x, D.y - 54, "IT'S SUPER EFFECTIVE!", '#ffd23f');
+    if (mv.drain && A.hp > 0) A.hp = Math.min(A.mhp, A.hp + Math.round(v * 0.5));
+    if (mv.ail && D.hp > 0 && Math.random() < mv.ch / 100) brStatus(B, D, mv.ail, src);
+    if (tgt.self) B.shake = Math.min(14, B.shake + 3);
+    if (D.hp <= 0) brFaint(B, tgt, src);
+    return true;
+  }
+  if (out) { tgt.stagT = 22; tgt.hit = 8; if (tgt.self || B.t % 5 === 0) brTxt(B, tgt.x, tgt.y - 48, 'STAGGER', '#ffe08a'); return true; }
+  const r = brDmg(A, mv, frac, null), back = brBack(tgt.x, tgt.y, tgt.fx, tgt.fy, ax, ay), v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1)));
+  tgt.hp = Math.max(0, tgt.hp - v); tgt.hit = 10; tgt.stagT = 14; brTxt(B, tgt.x, tgt.y - 40, String(v), '#ff7070', back); if (back) brTxt(B, tgt.x, tgt.y - 58, 'BACK HIT!', '#ff9a5a');
+  if (tgt.self) B.shake = Math.min(16, B.shake + 7);
+  if (tgt.hp <= 0) brElim(B, tgt, src);
+  return true;
+}
+function brStatus(B, D, k, src) {
+  if (!k || D.st || D.hp <= 0) return; const im = STIMM[k]; if (im && im.some(function (ty) { return D.m.ty.indexOf(ty) >= 0; })) return;
+  D.st = { k: k, t: BR_STT[k], src: src }; brTxt(B, D.x, D.y - 56, STAT[k].n, STAT[k].c, true);
+}
+function brFaint(B, t, src) {
+  const D = t.poke; D.hp = 0; D.faintT = 30; D.st = null; D.cast = null; D.act = null; D.z = 0; D.guard = D.haste = D.power = 0;
+  B.feed.push({ msg: t.self ? 'Your ' + D.m.name + ' fainted! You are exposed' : brName(t) + "'s " + D.m.name + ' fainted', col: t.self ? '#ff9a5a' : '#ffb060', life: 200, dex: t.dex });
+  if (src && src !== t) brXp(B, src, D.lv * D.lv + 10);
+  if (brNear(B, D.x, D.y)) { burstParts(D.m.ty[0], D.x, D.y - 14, 12); sfx('ko'); }
+  if (t.self) B.shake = 14;
+}
+function brElim(B, t, src) {
+  t.hp = 0; t.alive = false; t.elimT = 45; t.rollT = 0; if (t.poke) { t.poke.cast = null; t.poke.act = null; t.poke.z = 0; }
+  const who = src && src !== t ? brName(src) : null;
+  B.feed.push({ msg: t.self ? (who ? who + ' eliminated you' : 'You were eliminated') : who ? who + ' eliminated ' + brName(t) : brName(t) + ' was eliminated', col: t.self ? '#ff6060' : src && src.self ? '#ffd23f' : '#8fd0ff', life: 240, dex: t.dex });
+  if (src && src !== t) { src.kills = (src.kills || 0) + 1; brXp(B, src, 60 + (t.poke ? t.poke.lv * t.poke.lv : 25)); }
+  if (brNear(B, t.x, t.y)) sfx('ko');
+}
+function brXp(B, t, n) {
+  const P = t.poke; if (!P || P.hp <= 0 || P.lv >= BR_LVMAX) return; P.xp += n; let up = false;
+  while (P.lv < BR_LVMAX && P.xp >= (P.lv + 1) * (P.lv + 1) * (P.lv + 1)) { brLevel(P, P.lv + 1); up = true; }
+  if (!up) return;
+  brTxt(B, P.x, P.y - 64, 'LEVEL UP!', '#7fe0ff', true);
+  if (brNear(B, P.x, P.y)) emit('magic', P.x, P.y + 2, 4, 24, { spd: 0.8, up: 1.6, life: 30, s: 4, jx: 26, jy: 12, ty: 12 });
+  if (t.self) { sfx('pick'); B.feed.push({ msg: P.m.name + ' grew to Lv ' + P.lv + '!', col: '#7fe0ff', life: 200, dex: t.dex }); }
+}
+function brMonMove(M, P, dx, dy) { const nx = P.x + dx, ny = P.y + dy; if (islSol(M, nx, ny)) return false; P.x = nx; P.y = ny; return true; } // Pokemon stop at water and walls
+function brIn(x, y, r, a, half, px, py) { const dx = px - x, dy = py - y, d2 = dx * dx + dy * dy; if (d2 > r * r) return false; if (!half || d2 < 144) return true; let da = Math.atan2(dy, dx) - a; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; return Math.abs(da) <= half; }
+function brArea(B, t, mv, frac, x, y, r, a, half) { // every rival Pokemon and trainer inside a circle, or inside a wedge of it when half > 0
+  const P = t.poke; let n = 0;
+  for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive) continue; const D = o.poke;
+    if (D && D.hp > 0 && brIn(x, y, r + BR_PR, a, half, D.x, D.y) && brHit(B, t, mv, frac, o, true, P.x, P.y)) { n++; if (brNear(B, D.x, D.y)) impactFx({ ty: mv.t, x: D.x, y: D.y - 14, vx: D.x - P.x, vy: D.y - P.y, big: true, pw: mv.p, hit: true }); }
+    if (brIn(x, y, r + BR_TR, a, half, o.x, o.y) && brHit(B, t, mv, frac, o, false, P.x, P.y)) n++; }
+  return n;
+}
+function brStrike(B, t, mv, frac) { // a close blow in an arc in front of the Pokemon
+  const P = t.poke, a = Math.atan2(P.fy, P.fx), r = mv.q.range || 58;
+  brArea(B, t, mv, frac, P.x + P.fx * 8, P.y + P.fy * 8, r, a, 1.15);
+  if (brNear(B, P.x, P.y)) { B.fx.push({ k: 'slash', x: P.x + P.fx * 14, y: P.y - 12 + P.fy * 10, a: a, r: r, c: TCOL[mv.t], life: 10, max: 10 }); sfx('swing', mv.t); }
+}
+function brCast(B, t, mi, ax, ay) { // start a move: a short wind-up, then brFire
+  const P = t.poke; if (!t.alive || !P || P.hp <= 0 || P.cast || P.act || P.gcd > 0 || P.cds[mi] > 0) return false;
+  if (P.st && (P.st.k === 2 || P.st.k === 3)) return false;
+  const id = P.m.mv[mi]; if (id === undefined) return false;
+  const mv = MOVES[id], q = mv.q, dx = ax - P.x, dy = ay - (P.y - 12), d = Math.hypot(dx, dy) || 1, w = Math.max(3, Math.round(q.wind * 0.75));
+  P.fx = dx / d; P.fy = dy / d; P.aimT = 40; P.cds[mi] = q.cd; P.gcd = w + 30; // a beat of recovery after every move, so a kit can't be dumped in one go
+  const C = P.cast = { mi: mi, mv: mv, t: w, t0: w, ax: ax, ay: ay, lx: 0, ly: 0 };
+  if (mv.k === 'melee' || mv.k === 'flurry') { const s = Math.max(0, Math.min(d - 30, 100)) / w; C.lx = dx / d * s; C.ly = dy / d * s; } // dart in to strike
+  if (brNear(B, P.x, P.y) && (mv.k === 'beam' || mv.k === 'nova')) sfx('charge');
+  return true;
+}
+function brFire(B, t, C) {
+  const P = t.poke, M = B.map, mv = C.mv, q = mv.q, k = mv.k, near = brNear(B, P.x, P.y);
+  const dx = C.ax - P.x, dy = C.ay - (P.y - 12), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.atan2(uy, ux);
+  P.fx = ux; P.fy = uy; P.aimT = 40; P.fireT = 14; P.fireK = k;
+  if (k === 'shot' || k === 'hex' || k === 'multi') {
+    const n = k === 'multi' ? q.count : 1; let hm = null;
+    if (mv.hm) { let bd = 160 * 160; for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive) continue; const p = brTgtPt(o), e2 = (p.x - C.ax) * (p.x - C.ax) + (p.y - C.ay) * (p.y - C.ay); if (e2 < bd) { bd = e2; hm = o; } } } // never-miss moves curve onto whoever you pointed at
+    for (let i = 0; i < n; i++) { const b = a + (i - (n - 1) / 2) * 0.16; B.proj.push({ x: P.x + Math.cos(b) * 16, y: P.y - 12 + Math.sin(b) * 16, vx: Math.cos(b) * q.spd, vy: Math.sin(b) * q.spd, r: q.r, life: q.life, mv: mv, own: t, frac: k === 'multi' ? 0.45 : 1, hex: k === 'hex', c: k === 'hex' && STAT[mv.ail] ? STAT[mv.ail].c : TCOL[mv.t], small: k === 'multi', hm: hm }); }
+    if (near) sfx(k === 'multi' ? 'pew' : 'shot', mv.t);
+  } else if (k === 'melee') brStrike(B, t, mv, 1);
+  else if (k === 'flurry') P.act = { k: 'flurry', mv: mv, n: q.hits, gap: q.gap, t: 0 };
+  else if (k === 'dash') { P.act = { k: 'dash', mv: mv, t: q.t, ux: ux, uy: uy, sp: q.spd, hit: [] }; if (near) sfx('dash', mv.t); }
+  else if (k === 'beam') { P.act = { k: 'beam', mv: mv, t: q.dur, dur: q.dur, every: q.every, ux: ux, uy: uy, len: q.len, w: q.w, ex: P.x, ey: P.y - 12 }; if (near) sfx('beam', mv.t); }
+  else if (k === 'cone') { brArea(B, t, mv, 1, P.x, P.y, q.range, a, q.half); if (near) { sprayFx({ ty: mv.t, x: P.x, y: P.y - 4, a: a, r: q.range, h: q.half }); sfx('swing', mv.t); } }
+  else if (k === 'nova') { brArea(B, t, mv, 1, P.x, P.y, q.r, 0, 0); if (near) { novaFx({ ty: mv.t, x: P.x, y: P.y, r: q.r }); sfx('boom', mv.t); } if (t.self) B.shake = Math.min(14, B.shake + 5); }
+  else if (k === 'air' || k === 'leap' || k === 'burrow') { // jump, fly or tunnel to the spot you pointed at, then come down in a blast
+    const reach = k === 'leap' ? q.reach : 280, gx = C.ax - P.x, gy = C.ay + 12 - P.y, gd = Math.hypot(gx, gy) || 1, s = Math.min(gd, reach);
+    let x1 = P.x + gx / gd * s, y1 = P.y + gy / gd * s; for (let j = 0; j < 12 && islSol(M, x1, y1); j++) { x1 -= gx / gd * s / 12; y1 -= gy / gd * s / 12; }
+    P.act = { k: k, mv: mv, t: 0, T: k === 'leap' ? 24 : k === 'air' ? 50 : 44, x0: P.x, y0: P.y, x1: x1, y1: y1, r: q.r }; if (near) sfx(k === 'burrow' ? 'dig' : 'dash', mv.t);
+  } else if (k === 'heal') { const rest = mv.n === 'Rest'; P.hp = rest ? P.mhp : Math.min(P.mhp, P.hp + Math.round(P.mhp * 0.5)); if (rest) P.st = { k: 2, t: BR_STT[2], src: null }; brTxt(B, P.x, P.y - 46, 'HEALED', '#6ae08a', true); if (near) emit('magic', P.x, P.y + 2, 4, 26, { spd: 0.8, up: 1.6, life: 30, s: 4, jx: 30, jy: 14, ty: 11 }); }
+  else if (k === 'guard') { P.guard = q.t; brTxt(B, P.x, P.y - 46, 'PROTECT', '#bfe6fa'); }
+  else if (k === 'haste') { P.haste = q.t; brTxt(B, P.x, P.y - 46, 'SPEED UP', '#8fd0ff'); if (near) emit('wind', P.x, P.y, 10, 14, { spd: 3, life: 12 }); }
+  else { P.power = q.t; brTxt(B, P.x, P.y - 46, 'POWER UP', '#ff9a5a'); if (near) emit('fire', P.x, P.y, 6, 16, { spd: 1.2, up: 1.4, life: 22, s: 4, ty: 9 }); }
+}
+function brAct(B, t) { // a move that plays out over several ticks
+  const P = t.poke, A = P.act, M = B.map, near = brNear(B, P.x, P.y);
+  if (A.k === 'flurry') { if (A.t % A.gap === 0) { brMonMove(M, P, P.fx * 5, P.fy * 5); brStrike(B, t, A.mv, 0.45); if (--A.n <= 0) P.act = null; } A.t++; }
+  else if (A.k === 'dash') {
+    let stop = false; for (let s = 0; s < 3 && !stop; s++) if (!brMonMove(M, P, A.ux * A.sp / 3, A.uy * A.sp / 3)) stop = true;
+    for (let i = 0; i < B.all.length && !stop; i++) { const o = B.all[i]; if (o === t || !o.alive || A.hit.indexOf(o) >= 0) continue; const D = o.poke, bx = P.x - A.ux * 30, by = P.y - A.uy * 30;
+      if (D && D.hp > 0 && (D.x - P.x) * (D.x - P.x) + (D.y - P.y) * (D.y - P.y) < 26 * 26 && brHit(B, t, A.mv, 1, o, true, bx, by)) { A.hit.push(o); stop = true; if (brNear(B, D.x, D.y)) impactFx({ ty: A.mv.t, x: D.x, y: D.y - 14, vx: A.ux, vy: A.uy, big: true, pw: A.mv.p }); if (t.self || o.self) B.shake = Math.min(14, B.shake + 5); }
+      else if ((o.x - P.x) * (o.x - P.x) + (o.y - P.y) * (o.y - P.y) < 22 * 22 && brHit(B, t, A.mv, 1, o, false, bx, by)) A.hit.push(o); }
+    if (near && B.t % 2 === 0) emit('dust', P.x, P.y, 2, 1, { spd: 0.6, life: 16, s: 4 });
+    if (stop || --A.t <= 0) P.act = null;
+  } else if (A.k === 'beam') {
+    const sx = P.x + A.ux * 12, sy = P.y - 12 + A.uy * 12; let ex = sx, ey = sy, hitO = null, hitMon = false;
+    for (let d = 8; d <= A.len && !hitO; d += 8) { ex = sx + A.ux * d; ey = sy + A.uy * d; if (islSol(M, ex, ey + 12) === 2) break;
+      for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.rollT > 0) continue; const D = o.poke, rm = BR_PR + A.w * 0.5, rt = BR_TR + A.w * 0.4;
+        if (D && D.hp > 0 && D.z < 6 && !(D.act && D.act.k === 'burrow') && (D.x - ex) * (D.x - ex) + (D.y - 12 - ey) * (D.y - 12 - ey) < rm * rm) { hitO = o; hitMon = true; break; }
+        if ((o.x - ex) * (o.x - ex) + (o.y - 14 - ey) * (o.y - 14 - ey) < rt * rt) { hitO = o; break; } } }
+    A.ex = ex; A.ey = ey;
+    if (hitO && (A.dur - A.t) % A.every === 0) brHit(B, t, A.mv, A.every / A.dur, hitO, hitMon, P.x, P.y);
+    if (--A.t <= 0) P.act = null;
+  } else { // air, leap, burrow
+    A.t++; const k = Math.min(1, A.t / A.T), e = k * k * (3 - 2 * k);
+    P.x = A.x0 + (A.x1 - A.x0) * e; P.y = A.y0 + (A.y1 - A.y0) * e; P.z = A.k === 'burrow' ? 0 : Math.sin(k * Math.PI) * (A.k === 'air' ? 90 : 38);
+    if (A.k === 'burrow' && near && B.t % 3 === 0) emit('dust', P.x, P.y, 2, 2, { spd: 1, life: 18, s: 5 });
+    if (A.t >= A.T) { P.z = 0; P.act = null; brArea(B, t, A.mv, 1, P.x, P.y, A.r, 0, 0); if (near) { novaFx({ ty: A.mv.t, x: P.x, y: P.y, r: A.r }); sfx('heavy', A.mv.t); } if (t.self) B.shake = Math.min(16, B.shake + 6); }
+  }
+}
+function brMonTick(B, t) { // timers, status, wind-up and moves for one trainer's Pokemon
+  const P = t.poke, M = B.map;
+  if (P.hit > 0) P.hit--; if (P.hurtT > 0) P.hurtT--; if (P.faintT > 0) P.faintT--; if (P.aimT > 0) P.aimT--; if (P.fireT > 0) P.fireT--; if (P.gcd > 0) P.gcd--;
+  if (P.hp <= 0) return;
+  const rate = P.st && P.st.k === 1 ? 0.6 : 1; for (let i = 0; i < 4; i++) if (P.cds[i] > 0) P.cds[i] = Math.max(0, P.cds[i] - rate); // paralysis slows recharge
+  if (P.guard > 0) P.guard--; if (P.haste > 0) P.haste--; if (P.power > 0) P.power--;
+  if (P.st) { const s = P.st; s.t--;
+    if ((s.k === 4 || s.k === 5) && s.t > 0 && s.t % 120 === 0) { const v = Math.max(1, Math.round(P.mhp / (s.k === 4 ? 16 : 20))); P.hp = Math.max(0, P.hp - v); P.hit = 6; brTxt(B, P.x, P.y - 36, String(v), STAT[s.k].c); if (P.hp <= 0) { brFaint(B, t, s.src); return; } }
+    if (s.t <= 0) P.st = null; }
+  if (P.cast) { const C = P.cast; if (C.lx || C.ly) brMonMove(M, P, C.lx, C.ly); if (--C.t <= 0) { P.cast = null; brFire(B, t, C); } }
+  if (P.act) brAct(B, t);
+}
+function brBotFight(B, t, foe) { // pick the best move for the range and fire it, aimed with a little lead and a little error
+  const P = t.poke; if (!P || P.hp <= 0 || P.cast || P.act || P.gcd > 0 || (P.st && (P.st.k === 2 || P.st.k === 3))) return;
+  const tp = brTgtPt(foe), D = foe.poke && foe.poke.hp > 0 ? foe.poke : null, dd = Math.hypot(tp.x - P.x, tp.y - (P.y - 12));
+  let best = -1, bs = 0, los = -1;
+  const seen = function () { if (los < 0) los = brLos(B.map, P.x, P.y - 12, tp.x, tp.y) ? 1 : 0; return los === 1; };
+  for (let i = 0; i < 4; i++) { if (P.cds[i] > 0) continue; const id = P.m.mv[i]; if (id === undefined) continue; const mv = MOVES[id], q = mv.q, k = mv.k; let ok = false, s = 0;
+    if (k === 'shot' || k === 'multi') ok = dd < q.spd * q.life * 0.8 && seen();
+    else if (k === 'hex') { const im = STIMM[mv.ail]; ok = D && !D.st && dd < q.spd * q.life * 0.7 && !(im && im.some(function (ty) { return D.m.ty.indexOf(ty) >= 0; })) && seen(); s = 55; }
+    else if (k === 'beam') ok = dd < q.len * 0.9 && seen();
+    else if (k === 'melee' || k === 'flurry') ok = dd < 118;
+    else if (k === 'dash') ok = dd < q.spd * q.t + 16;
+    else if (k === 'cone') ok = dd < q.range * 0.9;
+    else if (k === 'nova') ok = dd < q.r * 0.85;
+    else if (k === 'air' || k === 'leap' || k === 'burrow') ok = dd < 250;
+    else if (k === 'heal') { ok = P.hp < P.mhp * 0.45; s = 200; }
+    else if (k === 'guard') { ok = dd < 220 && P.hp < P.mhp * 0.7 && Math.random() < 0.3; s = 45; }
+    else if (k === 'haste') { ok = !P.haste; s = 50; }
+    else { ok = !P.power && dd < 360; s = 70; }
+    if (!ok) continue;
+    if (!s) s = mv.p * (D ? typeMul(mv.t, D.m) : 1) * (P.m.ty.indexOf(mv.t) >= 0 ? 1.3 : 1);
+    s *= 0.8 + Math.random() * 0.4; if (s > bs) { bs = s; best = i; } }
+  if (best < 0) return;
+  const mv = MOVES[P.m.mv[best]], q = mv.q; let ax = tp.x, ay = tp.y;
+  if (mv.k === 'shot' || mv.k === 'multi' || mv.k === 'hex') { const tt = dd / q.spd * 0.7; ax += (foe.vx || 0) * tt; ay += (foe.vy || 0) * tt; }
+  const err = 14 + dd * 0.07; ax += (Math.random() - 0.5) * err; ay += (Math.random() - 0.5) * err;
+  brCast(B, t, best, ax, ay);
+}
+function brBotRoll(B, t) { // roll out of the way of a shot about to land
+  for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (p.own === t) continue; const dx = t.x - p.x, dy = t.y - 14 - p.y, d2 = dx * dx + dy * dy; if (d2 > 95 * 95 || dx * p.vx + dy * p.vy <= 0) continue;
+    const sp = Math.hypot(p.vx, p.vy) || 1; if (Math.abs(dx * p.vy - dy * p.vx) / sp > 26 || Math.random() > 0.1) continue;
+    const s = Math.random() < 0.5 ? 1 : -1; brRoll(t, -p.vy / sp * s, p.vx / sp * s); return; }
+}
+function brRoll(t, ux, uy) { const l = Math.hypot(ux, uy) || 1; t.rollT = BR_ROLL_T; t.rollCd = BR_ROLL_CD; t.rx = ux / l; t.ry = uy / l; t.stagT = 0; }
 function brStart() {
   if (BR) return; // guard against double-enter from a stuck click
   if (S) { cancelAnimationFrame(raf); S = null; } // bail from any current 1v1
@@ -2501,20 +2722,23 @@ function brStart() {
   const M = islBuild(Math.floor(Math.random() * 2147483646) + 1), R = Math.random;
   // you start on a town plaza; rivals are scattered over the island, never on top of each other
   const T0 = M.towns[Math.floor(R() * M.towns.length)], sp = (T0 && islLand(M, R, T0.x, T0.y + 30, 90)) || islLand(M, R) || { x: ISL_W / 2, y: ISL_W / 2 }, spots = [sp];
-  const self = { dex: selfDex, x: sp.x, y: sp.y, vx: 0, vy: 0, dir: 0, step: 0, fx: 0, fy: 1, hp: BR_TRAINER_HP, mhp: BR_TRAINER_HP, alive: true, poke: brMakePoke(selfDex, sp.x, sp.y), hit: 0, elimT: 0, fireCd: 0 };
+  const self = brTrainer(selfDex, sp.x, sp.y); self.self = true;
   const others = [];
   for (let i = 1; i < BR_ROSTER; i++) {
     const dex = pool[i % pool.length]; let q = null;
     for (let k = 0; k < 40; k++) { const c = islLand(M, R); if (c && spots.every(function (o) { return (o.x - c.x) * (o.x - c.x) + (o.y - c.y) * (o.y - c.y) > 300 * 300; })) { q = c; break; } }
     q = q || islLand(M, R) || sp; spots.push(q);
-    others.push({ dex: dex, x: q.x, y: q.y, vx: 0, vy: 0, dir: 0, step: 0, hp: BR_TRAINER_HP, mhp: BR_TRAINER_HP, alive: true, destX: q.x, destY: q.y, holdT: 60 + Math.floor(R() * 180), poke: brMakePoke(dex, q.x, q.y), hit: 0, elimT: 0, blk: 0, detT: 0, detA: 0 });
+    others.push(brTrainer(dex, q.x, q.y));
     scGet(dex);
   }
   // The storm runs on Pokemon Rivals Royale's clock: calm for 45 s, then six phases. Each phase picks a smaller circle
   // inside the current one (centred on land), shows it while it waits, then slides the storm in to it.
   const zc = islLand(M, R, ISL_W / 2, ISL_W / 2, 420) || { x: ISL_W / 2, y: ISL_W / 2 };
   const zone = { cx: zc.x, cy: zc.y, r: 3000, targetR: 3000, tcx: zc.x, tcy: zc.y, sr: 3000, scx: zc.x, scy: zc.y, phase: 0, maxPhase: BR_STORM.length, state: 'calm', left: BR_STORM_CALM * 60, len: BR_STORM_CALM * 60, closing: false, flow: null };
-  BR = { t: 0, arena: arena, map: M, self: self, others: others, camX: self.x, camY: self.y, zoom: 1, proj: [], feed: [], hits: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 180 }, zone: zone, town: -1, banner: null };
+  // Pokemon Centers heal: stand on the mat at the door for two seconds
+  const centers = []; for (let i = 0; i < M.props.length; i++) { const p = M.props[i]; if (p.k !== 'bld' || p.kind !== 'center') continue; let y = p.y + 14; while (y < p.y + 40 && !islFree(M, p.x, y)) y += 4; centers.push({ x: p.x, y: y, town: p.town }); }
+  BR = { t: 0, arena: arena, map: M, self: self, others: others, all: [self].concat(others), camX: self.x, camY: self.y, zoom: 1, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 180 }, zone: zone, town: -1, banner: null, centers: centers, touch: !matchMedia('(pointer:fine)').matches };
+  vfx = []; parts = []; lights = []; lightsNext = []; delete hc.brMon; held.move = -1; held.moveT = 0; held.dodgeT = 0;
   // Kick portrait loads for the whole roster — 26 small PNGs, non-blocking
   loadTrainerPortrait(selfDex); for (let i = 0; i < others.length; i++) loadTrainerPortrait(others[i].dex);
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('battle').classList.add('br'); $('over').classList.add('hid'); $('coach').classList.add('hid'); $('paused').classList.add('hid');
@@ -2545,41 +2769,57 @@ function brZoneCenter(M, Z, nr) { // a land spot for the next circle, chosen so 
 }
 function brQuit() {
   if (!BR) return;
-  cancelAnimationFrame(raf); BR = null; brEnts.length = 0; // drop entity refs so eliminated trainers can be GC'd
+  cancelAnimationFrame(raf); BR = null; brEnts.length = 0; paused = false; $('paused').classList.add('hid'); // drop entity refs so eliminated trainers can be GC'd
   $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); $('battle').classList.add('hid'); $('battle').classList.remove('br'); $('over').classList.add('hid');
   music('town'); drawTeam();
 }
+function brSpd(t) { const P = t.poke; return (t.stagT > 0 ? 0.45 : 1) * (P && P.haste > 0 ? 1.3 : 1) * (P && P.hp > 0 && P.st && P.st.k === 1 ? 0.75 : 1); } // stagger, Agility, paralysis
+function brCenterFor(B, t) { // the nearest Pokemon Center inside the safe circle, if one is close enough to walk to
+  const Z = B.zone; let best = null, bd = 1100 * 1100;
+  for (let i = 0; i < B.centers.length; i++) { const C = B.centers[i], d2 = (C.x - t.x) * (C.x - t.x) + (C.y - t.y) * (C.y - t.y), zr = Z.r - 60; if (d2 < bd && (C.x - Z.cx) * (C.x - Z.cx) + (C.y - Z.cy) * (C.y - Z.cy) < zr * zr) { bd = d2; best = C; } }
+  return best;
+}
 function brStep(B, inp) {
   B.t++;
-  const s = B.self, M = B.map, Z = B.zone;
+  const s = B.self, M = B.map, Z = B.zone, all = B.all;
   if (s.alive) {
-    const SP = 1.9, mx = inp.mx || 0, my = inp.my || 0, mag = Math.max(1, Math.hypot(mx, my));
-    if (mx || my) {
-      s.vx = mx / mag * SP; s.vy = my / mag * SP;
-      s.fx = s.vx / SP; s.fy = s.vy / SP;
-      islMove(M, s, s.vx, s.vy);
-      if (Math.abs(s.vx) > Math.abs(s.vy)) s.dir = s.vx > 0 ? 2 : 6; else s.dir = s.vy > 0 ? 0 : 4;
-      s.step++;
-    } else { s.vx = s.vy = 0; }
-    if (s.fireCd > 0) s.fireCd--;
+    if (inp.roll && s.rollT <= 0 && s.rollCd <= 0) { const mx = inp.mx || 0, my = inp.my || 0; if (mx || my) brRoll(s, mx, my); else brRoll(s, s.fx, s.fy); held.dodgeT = 0; sfx('dash'); }
+    if (s.rollT > 0) { s.rollT--; const ox = s.x, oy = s.y; islMove(M, s, s.rx * BR_ROLL_SP, s.ry * BR_ROLL_SP); s.vx = s.x - ox; s.vy = s.y - oy; s.step++; }
+    else {
+      const SP = 1.9 * brSpd(s), mx = inp.mx || 0, my = inp.my || 0, mag = Math.max(1, Math.hypot(mx, my));
+      if (mx || my) {
+        s.vx = mx / mag * SP; s.vy = my / mag * SP; const l = Math.hypot(s.vx, s.vy) || 1; s.fx = s.vx / l; s.fy = s.vy / l;
+        islMove(M, s, s.vx, s.vy);
+        if (Math.abs(s.vx) > Math.abs(s.vy)) s.dir = s.vx > 0 ? 2 : 6; else s.dir = s.vy > 0 ? 0 : 4;
+        s.step++;
+      } else { s.vx = s.vy = 0; }
+    }
+    if (inp.move >= 0 && s.poke && s.poke.hp > 0) { const a = brAimPt(B, s); if (brCast(B, s, inp.move, a.x, a.y)) held.moveT = 0; }
   }
-  // AI: close to optimal fire range when the Pokemon is healthy, flee when it faints or drops below 30%, else wander
-  const AI_SP = 1.45, SEEK_R2 = (BR_ATK_RANGE * 1.8) * (BR_ATK_RANGE * 1.8), OPT = BR_ATK_RANGE * 0.65;
+  // Bots: fight at the range their moves like (strafing round you), walk into the circle, limp to a Pokemon Center when hurt
+  const AI_SP = 1.45;
   for (let i = 0; i < B.others.length; i++) {
     const t = B.others[i]; if (!t.alive) continue;
-    let near = null, nd2 = SEEK_R2;
-    if (B.self.alive) { const dxs = B.self.x - t.x, dys = B.self.y - t.y, d2 = dxs * dxs + dys * dys; if (d2 < nd2) { nd2 = d2; near = B.self; } }
-    for (let j = 0; j < B.others.length; j++) { if (j === i) continue; const o = B.others[j]; if (!o.alive) continue; const dxs = o.x - t.x, dys = o.y - t.y, d2 = dxs * dxs + dys * dys; if (d2 < nd2) { nd2 = d2; near = o; } }
-    const hasPoke = t.poke && t.poke.hp > 0, lowPoke = t.poke && t.poke.hp < t.poke.mhp * 0.3;
+    const seek = B.t < 3600 ? 160 + 80 * t.agg : (0.45 + 0.55 * t.agg) * BR_SEEK; let near = null, nd2 = seek * seek; // a quiet first minute; after that some bots hunt and some keep to themselves
+    for (let j = 0; j < all.length; j++) { const o = all[j]; if (o === t || !o.alive) continue; const dxs = o.x - t.x, dys = o.y - t.y, d2 = dxs * dxs + dys * dys; if (d2 < nd2) { nd2 = d2; near = o; } }
+    const P = t.poke, hasPoke = P && P.hp > 0, lowPoke = !hasPoke || P.hp < P.mhp * 0.3;
+    if (near && hasPoke && --t.think <= 0) { t.think = 8 + Math.floor(Math.random() * 16); brBotFight(B, t, near); }
+    if (t.rollT <= 0 && t.rollCd <= 0 && B.proj.length) brBotRoll(B, t);
+    if (t.rollT > 0) { t.rollT--; const ox = t.x, oy = t.y; islMove(M, t, t.rx * BR_ROLL_SP, t.ry * BR_ROLL_SP); t.vx = t.x - ox; t.vy = t.y - oy; t.step++; continue; }
     const zx = Z.closing ? Z.tcx : Z.cx, zy = Z.closing ? Z.tcy : Z.cy, zr = (Z.closing ? Z.targetR : Z.r) * 0.85, dzx = zx - t.x, dzy = zy - t.y, dz = Math.hypot(dzx, dzy) || 1;
-    if (dz > zr && !(near && hasPoke && !lowPoke && nd2 < OPT * OPT && t.hp > t.mhp * 0.6 && dz < zr + 250)) { // outside the safe circle: walk in, unless healthy, near the edge and already trading shots
+    const pc = (lowPoke || (P && P.st) || t.hp < t.mhp * 0.5) && t.pcCd <= 0 && !(near && hasPoke && nd2 < 200 * 200) ? brCenterFor(B, t) : null;
+    if (dz > zr && !(near && hasPoke && !lowPoke && nd2 < t.pref * t.pref * 2.2 && t.hp > t.mhp * 0.6 && dz < zr + 250)) { // outside the safe circle: walk in, unless healthy, near the edge and already trading blows
       const f = Z.flow && islFlowDir(Z.flow, t.x, t.y); if (f) { const ux = f.x - t.x, uy = f.y - t.y, ul = Math.hypot(ux, uy) || 1; t.destX = t.x + ux / ul * 40; t.destY = t.y + uy / ul * 40; t.detT = 0; } else { t.destX = t.x + dzx / dz * 120; t.destY = t.y + dzy / dz * 120; } t.holdT = 0;
+    } else if (pc) {
+      t.destX = pc.x; t.destY = pc.y; t.holdT = 0;
+      if ((t.x - pc.x) * (t.x - pc.x) + (t.y - pc.y) * (t.y - pc.y) < 16 * 16) { t.vx = t.vy = 0; continue; } // on the mat: wait for the heal
     } else if (near && hasPoke && !lowPoke) {
-      const dxs = near.x - t.x, dys = near.y - t.y, d = Math.sqrt(nd2);
-      if (d > OPT) { t.destX = t.x + dxs / d * 60; t.destY = t.y + dys / d * 60; }
-      else { t.destX = t.x; t.destY = t.y; } // inside fire range: hold position
+      const dxs = near.x - t.x, dys = near.y - t.y, d = Math.sqrt(nd2) || 1, pr = t.pref;
+      if (d > pr * 1.15) { t.destX = t.x + dxs / d * 60; t.destY = t.y + dys / d * 60; }
+      else if (d < pr * 0.6 && pr > 120) { t.destX = t.x - dxs / d * 60; t.destY = t.y - dys / d * 60; }
+      else { if (--t.strT <= 0) { t.strT = 40 + Math.floor(Math.random() * 70); t.strD = Math.random() < 0.5 ? -1 : 1; } t.destX = t.x - dys / d * 40 * t.strD; t.destY = t.y + dxs / d * 40 * t.strD; }
       t.holdT = 0;
-    } else if (near && (!hasPoke || lowPoke)) {
+    } else if (near && lowPoke) {
       const dxs = t.x - near.x, dys = t.y - near.y, d = Math.sqrt(nd2) || 1;
       t.destX = clamp(t.x + dxs / d * 160, 40, BR_MAP_W - 40); t.destY = clamp(t.y + dys / d * 160, 40, BR_MAP_H - 40);
       t.holdT = 0;
@@ -2589,33 +2829,48 @@ function brStep(B, inp) {
       const q = islLand(M, Math.random, t.x + dzx / dz * Math.min(200, dz * 0.3), t.y + dzy / dz * Math.min(200, dz * 0.3), 360, 16);
       t.destX = q ? q.x : t.x; t.destY = q ? q.y : t.y; t.blk = 0; t.detT = 0; t.holdT = 50 + Math.floor(Math.random() * 180); t.vx = t.vy = 0; continue;
     }
-    const sp = lowPoke ? AI_SP * 1.25 : AI_SP;
+    const sp = (lowPoke ? AI_SP * 1.2 : AI_SP) * brSpd(t);
     let ux = dx / d, uy = dy / d;
     if (t.detT > 0) { t.detT--; const ca = Math.cos(t.detA), sa = Math.sin(t.detA), rx = ux * ca - uy * sa; uy = ux * sa + uy * ca; ux = rx; } // sidestep round whatever is in the way
     const ox = t.x, oy = t.y;
     if (islMove(M, t, ux * sp, uy * sp)) { t.blk++; if (t.detT <= 0 || (t.x === ox && t.y === oy)) { t.detA = (t.detA > 0 ? -1 : 1) * (1.1 + Math.random() * 0.7); t.detT = 20 + Math.floor(Math.random() * 30); } }
     else if (t.blk > 0) t.blk--;
-    t.vx = t.x - ox; t.vy = t.y - oy;
+    t.vx = t.x - ox; t.vy = t.y - oy; const vl = Math.hypot(t.vx, t.vy); if (vl > 0.1) { t.fx = t.vx / vl; t.fy = t.vy / vl; }
     if (Math.abs(t.vx) > Math.abs(t.vy)) t.dir = t.vx > 0 ? 2 : 6; else t.dir = t.vy > 0 ? 0 : 4;
     t.step++;
   }
-  // Pokemon-follow + per-entity timers (elim/faint/hit/fire cooldown)
-  const all = [B.self]; for (let i = 0; i < B.others.length; i++) all.push(B.others[i]);
+  // timers, then each Pokemon: its move, or trotting along beside its trainer
   for (let i = 0; i < all.length; i++) {
     const t = all[i];
-    if (t.elimT > 0) t.elimT--;
-    if (t.hit > 0) t.hit--;
+    if (t.elimT > 0) t.elimT--; if (t.hit > 0) t.hit--;
     if (!t.alive) continue;
-    if (t.poke) {
-      const side = t.dir === 2 ? 20 : t.dir === 6 ? -20 : -18, px = t.x + side, py = t.y + 3;
-      const prevPx = t.poke.x, prevPy = t.poke.y;
-      t.poke.x += (px - t.poke.x) * 0.22; t.poke.y += (py - t.poke.y) * 0.22;
-      // Track movement speed so the renderer can decide between hop-while-moving vs breathing-while-idle.
-      t.poke.moving = (Math.abs(t.poke.x - prevPx) + Math.abs(t.poke.y - prevPy)) > 0.3;
-      if (t.poke.hit > 0) t.poke.hit--;
-      if (t.poke.faintT > 0) t.poke.faintT--;
-      if (t.poke.cd > 0) t.poke.cd--;
+    if (t.stagT > 0) t.stagT--; if (t.rollCd > 0) t.rollCd--; if (t.pcCd > 0) t.pcCd--;
+    const P = t.poke; if (!P) continue;
+    brMonTick(B, t);
+    if (P.hp > 0 && !P.act && !(P.cast && (P.cast.lx || P.cast.ly))) {
+      const side = t.dir === 2 ? 24 : t.dir === 6 ? -24 : -24, px = t.x + side, py = t.y + 5, ox = P.x, oy = P.y, k = t.rollT > 0 ? 0.4 : 0.22;
+      P.x += (px - P.x) * k; P.y += (py - P.y) * k;
+      P.moving = Math.abs(P.x - ox) + Math.abs(P.y - oy) > 0.3;
+      if (P.aimT <= 0 && !P.cast && P.moving) { const vx = P.x - ox, vy = P.y - oy, l = Math.hypot(vx, vy) || 1; P.fx = vx / l; P.fy = vy / l; }
+    } else P.moving = !!P.act;
+    P.row = ((2 - Math.round(Math.atan2(P.fy, P.fx) / 0.7854)) % 8 + 8) % 8;
+  }
+  // shots: fly on until they hit a rival Pokemon or trainer, a tree, rock or wall, or run out of range
+  for (let i = B.proj.length - 1; i >= 0; i--) {
+    const p = B.proj[i];
+    if (p.hm && p.hm.alive) { const tp = brTgtPt(p.hm), want = Math.atan2(tp.y - p.y, tp.x - p.x), sp = Math.hypot(p.vx, p.vy); let a = Math.atan2(p.vy, p.vx), da = want - a; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; a += clamp(da, -0.07, 0.07); p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; }
+    p.x += p.vx; p.y += p.vy; p.life--;
+    let dead = p.life <= 0 || p.x < 0 || p.y < 0 || p.x > BR_MAP_W || p.y > BR_MAP_H;
+    if (!dead && islSol(M, p.x, p.y + 12) === 2) { dead = true; if (brNear(B, p.x, p.y)) impactFx({ ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: false, pw: p.mv.p, hit: true }); }
+    for (let j = 0; j < all.length && !dead; j++) { const o = all[j]; if (o === p.own || !o.alive) continue; const D = o.poke, ax = p.x - p.vx * 8, ay = p.y + 12 - p.vy * 8; let mon = -1;
+      if (D && D.hp > 0 && (D.x - p.x) * (D.x - p.x) + (D.y - 12 - p.y) * (D.y - 12 - p.y) < (BR_PR + p.r * 0.6) * (BR_PR + p.r * 0.6)) mon = 1;
+      else if ((o.x - p.x) * (o.x - p.x) + (o.y - 14 - p.y) * (o.y - 14 - p.y) < (BR_TR + p.r * 0.5) * (BR_TR + p.r * 0.5)) mon = 0;
+      if (mon < 0) continue;
+      if (p.hex) { if (o.rollT > 0 || (mon && (D.z > 6 || (D.act && D.act.k === 'burrow')))) continue; if (mon && !(D.guard > 0)) brStatus(B, D, p.mv.ail, p.own); else if (!mon && D && D.hp > 0) o.stagT = 22; dead = true; }
+      else dead = brHit(B, p.own, p.mv, p.frac, o, mon === 1, ax, ay);
+      if (dead && brNear(B, p.x, p.y)) impactFx({ ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: !p.small, pw: p.mv.p });
     }
+    if (dead) B.proj.splice(i, 1);
   }
   brStorm(B);
   const dmgPerTick = Z.phase === 0 ? 0 : (Z.state === 'over' ? BR_OVERTIME_DPS : BR_STORM[Z.phase - 1][3]) / 60;
@@ -2625,66 +2880,22 @@ function brStep(B, inp) {
     if (dxZ * dxZ + dyZ * dyZ > Z.r * Z.r) {
       t.hp -= dmgPerTick;
       if (t.hp <= 0) {
-        t.hp = 0; t.alive = false; t.elimT = 45;
-        B.feed.push({ msg: t === B.self ? 'The storm got you' : ((TRAINER[t.dex] && TRAINER[t.dex].name) || 'Rival') + ' lost to the storm', col: t === B.self ? '#ff6060' : '#c98fff', life: 240, dex: t.dex });
+        t.hp = 0; t.alive = false; t.elimT = 45; t.rollT = 0; if (t.poke) { t.poke.cast = null; t.poke.act = null; t.poke.z = 0; }
+        B.feed.push({ msg: t === B.self ? 'The storm got you' : brName(t) + ' lost to the storm', col: t === B.self ? '#ff6060' : '#c98fff', life: 240, dex: t.dex });
       }
     }
   }
-  // manual player fire — F key / click / tap. Stronger + shorter cooldown than auto-fire; stacks with the passive auto shot.
-  if (inp.fire && s.alive && s.poke && s.poke.hp > 0 && s.fireCd <= 0) {
-    let near = null, nd2 = 1e9;
-    for (let j = 0; j < B.others.length; j++) { const o = B.others[j]; if (!o.alive) continue; const dxs = o.x - s.x, dys = o.y - s.y, d2 = dxs * dxs + dys * dys; if (d2 < nd2) { nd2 = d2; near = o; } }
-    if (near) {
-      const aimPoke = near.poke && near.poke.hp > 0, tx = aimPoke ? near.poke.x : near.x, ty = aimPoke ? near.poke.y : near.y;
-      const ax = s.poke.x, ay = s.poke.y, dx = tx - ax, dy = ty - ay, d = Math.sqrt(dx * dx + dy * dy) || 1;
-      s.poke.row = ((2 - Math.round(Math.atan2(dy, dx) / 0.7854)) % 8 + 8) % 8;
-      B.proj.push({ x: ax, y: ay, vx: dx / d * BR_PROJ_SPD * 1.25, vy: dy / d * BR_PROJ_SPD * 1.25, target: near, dmg: Math.round(BR_POKE_DMG * 1.35), life: 90, col: '#ffe878' });
-      s.fireCd = BR_PLAYER_CD;
-    }
+  if (B.t % 6 === 0) for (let i = 0; i < all.length; i++) { // Pokemon Centers: two seconds on the mat heals your Pokemon (or gets it back up) and patches you up
+    const t = all[i]; if (!t.alive || !t.poke) continue; const P = t.poke; let at = false;
+    for (let c = 0; c < B.centers.length && !at; c++) { const C = B.centers[c]; at = (t.x - C.x) * (t.x - C.x) + (t.y - C.y) * (t.y - C.y) < 30 * 30; }
+    if (at && t.pcCd <= 0 && (P.hp < P.mhp || P.st || t.hp < t.mhp)) { t.pcT += 6;
+      if (t.pcT >= BR_PC_T) { const rev = P.hp <= 0; P.hp = P.mhp; P.st = null; P.faintT = 0; P.cast = P.act = null; P.z = 0; P.x = t.x + 18; P.y = t.y + 2; t.hp = Math.min(t.mhp, t.hp + 25); t.pcCd = BR_PC_CD; t.pcT = 0;
+        brTxt(B, t.x, t.y - 62, rev ? 'REVIVED!' : 'HEALED!', '#ff8ab0', true); if (brNear(B, t.x, t.y)) emit('magic', t.x, t.y, 4, 30, { spd: 0.9, up: 1.8, life: 32, s: 4, jx: 40, jy: 16, ty: 17 });
+        if (t.self) { sfx('pick'); B.feed.push({ msg: P.m.name + (rev ? ' is back on its feet!' : ' is fully healed!'), col: '#ff8ab0', life: 220, dex: t.dex }); } } }
+    else t.pcT = 0;
   }
-  // auto-fire for every trainer (player included as a passive shot — F stacks on top)
-  for (let i = 0; i < all.length; i++) {
-    const t = all[i]; if (!t.alive || !t.poke || t.poke.hp <= 0 || t.poke.cd > 0) continue;
-    let best = null, bd = BR_ATK_RANGE * BR_ATK_RANGE;
-    for (let j = 0; j < all.length; j++) {
-      if (j === i) continue; const e = all[j]; if (!e.alive) continue;
-      const dx = e.x - t.x, dy = e.y - t.y, d2 = dx * dx + dy * dy;
-      if (d2 < bd) { bd = d2; best = e; }
-    }
-    if (best) {
-      const ax = t.poke.x, ay = t.poke.y, aimPoke = best.poke && best.poke.hp > 0;
-      const targetX = aimPoke ? best.poke.x : best.x, targetY = aimPoke ? best.poke.y : best.y;
-      const dx = targetX - ax, dy = targetY - ay, d = Math.sqrt(dx * dx + dy * dy) || 1;
-      t.poke.row = ((2 - Math.round(Math.atan2(dy, dx) / 0.7854)) % 8 + 8) % 8;
-      B.proj.push({ x: ax, y: ay, vx: dx / d * BR_PROJ_SPD, vy: dy / d * BR_PROJ_SPD, target: best, dmg: BR_POKE_DMG, life: 90, col: t === B.self ? '#ffd23f' : '#ff8a8a' });
-      t.poke.cd = BR_ATK_CD + Math.floor(Math.random() * 30);
-    }
-  }
-  // projectile tick + hit resolve + hit particles + camera shake
-  for (let i = B.proj.length - 1; i >= 0; i--) {
-    const p = B.proj[i]; p.x += p.vx; p.y += p.vy; p.life--;
-    const tgt = p.target; if (!tgt.alive) { B.proj.splice(i, 1); continue; }
-    if (islSol(M, p.x, p.y) === 2) { B.hits.push({ x: p.x, y: p.y, t: 10, col: '#e8dcc0' }); B.proj.splice(i, 1); continue; } // trees, rocks and walls soak up shots
-    const aimPoke = tgt.poke && tgt.poke.hp > 0, hx = aimPoke ? tgt.poke.x : tgt.x, hy = aimPoke ? tgt.poke.y : tgt.y;
-    const dxh = p.x - hx, dyh = p.y - hy;
-    if (dxh * dxh + dyh * dyh < 14 * 14) {
-      B.hits.push({ x: hx, y: hy, t: 12, col: p.col });
-      if (tgt === B.self) B.shake = Math.min(16, B.shake + (aimPoke ? 4 : 9));
-      if (aimPoke) {
-        tgt.poke.hp -= p.dmg; tgt.poke.hit = 10;
-        if (tgt.poke.hp <= 0) { tgt.poke.hp = 0; tgt.poke.faintT = 30; B.feed.push({ msg: tgt === B.self ? 'Your Pokémon fainted' : ((TRAINER[tgt.dex] && TRAINER[tgt.dex].name) || 'Rival') + "'s Pokémon fainted", col: '#ffb060', life: 180, dex: tgt.dex }); }
-      } else {
-        tgt.hp -= p.dmg; tgt.hit = 10;
-        if (tgt.hp <= 0) {
-          tgt.hp = 0; tgt.alive = false; tgt.elimT = 45;
-          B.feed.push({ msg: tgt === B.self ? 'You were eliminated' : ((TRAINER[tgt.dex] && TRAINER[tgt.dex].name) || 'Rival') + ' was eliminated', col: tgt === B.self ? '#ff6060' : '#8fd0ff', life: 240, dex: tgt.dex });
-        }
-      }
-      B.proj.splice(i, 1); continue;
-    }
-    if (p.life <= 0 || p.x < 0 || p.y < 0 || p.x > BR_MAP_W || p.y > BR_MAP_H) B.proj.splice(i, 1);
-  }
-  for (let i = B.hits.length - 1; i >= 0; i--) { B.hits[i].t--; if (B.hits[i].t <= 0) B.hits.splice(i, 1); }
+  for (let i = B.txt.length - 1; i >= 0; i--) if (--B.txt[i].life <= 0) B.txt.splice(i, 1);
+  for (let i = B.fx.length - 1; i >= 0; i--) if (--B.fx[i].life <= 0) B.fx.splice(i, 1);
   if (B.shake > 0.1) B.shake *= 0.85; else B.shake = 0;
   for (let i = B.feed.length - 1; i >= 0; i--) { B.feed[i].life--; if (B.feed[i].life <= 0) B.feed.splice(i, 1); }
   if (!B.won) { let n = B.self.alive ? 1 : 0, lastDex = null; if (B.self.alive) lastDex = B.self.dex; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) { n++; lastDex = B.others[i].dex; } if (n <= 1) { B.won = true; B.wonSelf = B.self.alive; B.wonT = B.t; B.winnerDex = lastDex; music(B.wonSelf ? 'victory' : 'defeat'); } }
@@ -2696,25 +2907,98 @@ function brStep(B, inp) {
   const hw = vw / (2 * B.zoom), hh = vh / (2 * B.zoom);
   B.camX = clamp(B.camX, Math.min(hw, ISL_W / 2), Math.max(ISL_W - hw, ISL_W / 2)); B.camY = clamp(B.camY, Math.min(hh, ISL_W / 2), Math.max(ISL_W - hh, ISL_W / 2));
 }
+function brMonAnim(B, P) { // which SpriteCollab animation a Battle Royale Pokemon shows, and how far into it
+  let an = 'Idle';
+  if (P.hp <= 0 || P.hurtT > 0) an = 'Hurt';
+  else if (P.st && P.st.k === 2) an = 'Sleep';
+  else if (P.cast) an = P.cast.mv.k === 'melee' || P.cast.mv.k === 'flurry' ? 'Attack' : 'Charge';
+  else if (P.act) an = P.act.k === 'beam' ? 'Shoot' : P.act.k === 'dash' || P.act.k === 'flurry' ? 'Attack' : 'Hop';
+  else if (P.fireT > 0) an = P.fireK === 'melee' || P.fireK === 'cone' || P.fireK === 'nova' ? 'Attack' : 'Shoot';
+  else if (P.moving) an = 'Walk';
+  if (an !== P.an) { P.an = an; P.at0 = B.t; }
+  return an === 'Attack' || an === 'Shoot' ? (B.t - P.at0) * 1.4 : an === 'Hurt' || an === 'Hop' ? B.t - P.at0 : B.t;
+}
+function brDrawMon(B, t) {
+  const P = t.poke, set = scGet(P.dex); if (!set) return;
+  const faintF = P.hp > 0 ? 1 : P.faintT / 30; if (faintF <= 0) return;
+  const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y);
+  ctx.globalAlpha = 0.26 * faintF * Math.max(0.3, 1 - P.z / 110); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9 * Math.max(0.5, 1 - P.z / 160), 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
+  if (bur) { ctx.fillStyle = '#6a4a2a'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 13, 6, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#8a6a40'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 2, 10, 4, 0, 0, 6.2832); ctx.fill(); return; } // a mound tunnelling along
+  const tm = brMonAnim(B, P), ph = P.dex * 0.7 + t.dex * 0.3, still = P.hp > 0 && !P.cast && !P.act && !P.fireT;
+  const hop = still ? (P.moving ? -Math.abs(Math.sin(B.t * 0.3 + ph)) * 1.6 : Math.sin(B.t * 0.07 + ph) * 0.5) : 0, sc = 1.3 + (still && !P.moving ? Math.sin(B.t * 0.055 + ph) * 0.018 : 0);
+  const fr = P.st && P.st.k === 3, par = P.st && P.st.k === 1 && (B.t >> 2) % 4 === 0;
+  const wash = P.hit > 0 ? 'rgba(255,255,255,.65)' : fr ? 'rgba(150,220,255,.55)' : par ? 'rgba(255,230,80,.45)' : P.power > 0 && (B.t >> 3) % 2 ? 'rgba(255,120,60,.22)' : null;
+  ctx.globalAlpha = faintF; scDraw(ctx, set, P.an, tm, P.row, P.x, P.y - P.z + hop, sc, wash);
+  if (P.z < 4 && islTerAt(B.map, P.x, P.y) === TT.TALL) islSkirt(ctx, P.x, P.y, 26);
+  if (P.guard > 0) { const a = 0.35 + Math.sin(B.t * 0.4) * 0.12; ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#bfe6fa'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 14 - P.z, 22, 24, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = a + 0.3; ctx.strokeStyle = '#e8f8ff'; ctx.lineWidth = 2; ctx.stroke(); }
+  ctx.globalAlpha = 1;
+  if (near && P.hp > 0 && P.st && B.t % 9 === 0) { const k = P.st.k; if (k === 4) emit('fire', P.x, P.y, 14, 1, { spd: 0.4, up: 1, life: 18, s: 4, jx: 14, ty: 9 }); else if (k === 5) emit('magic', P.x, P.y, 12, 1, { spd: 0.4, up: 0.8, life: 22, s: 4, jx: 14, ty: 3 }); else if (k === 1) emit('elec', P.x, P.y, 14, 1, { spd: 0.5, life: 7, jx: 18, jz: 14, s: 3 }); }
+  if (near && P.haste > 0 && P.moving && B.t % 3 === 0) emit('wind', P.x, P.y, 10, 1, { spd: 1, life: 10, jx: 10 });
+}
+function brDrawFx(B) { // the Battle Royale's own effects, drawn into the shared effect layers
+  for (let i = 0; i < B.fx.length; i++) { const f = B.fx[i], k = f.life / f.max;
+    if (f.k === 'slash') { const a0 = f.a - 1.1 + (1 - k) * 1.6, a1 = f.a + 1.1; if (!f.seen) { f.seen = 1; emit('spark', f.x + Math.cos(f.a) * f.r * 0.7, f.y + 14 + Math.sin(f.a) * f.r * 0.5, 14, 4, { dir: f.a + 1.2, arc: 0.6, spd: 4, up: 1.5, life: 9 }); }
+      if (a1 > a0) { gA.globalAlpha = k * 0.85; gA.strokeStyle = f.c; gA.lineWidth = 4 * k + 2; gA.beginPath(); gA.arc(f.x, f.y, f.r * 0.7, a0, a1); gA.stroke(); gL.globalAlpha = k; gL.strokeStyle = '#ffffff'; gL.lineWidth = 2 * k + 1; gL.beginPath(); gL.arc(f.x, f.y, f.r * 0.72, a0 + 0.15, a1); gL.stroke(); gA.globalAlpha = 1; gL.globalAlpha = 1; } } }
+}
+function brMoveBar(B) { // PRR-style move bar along the bottom: name, type, cooldown sweep and key for each move, then the roll
+  const s = B.self, P = s.poke; if (!s.alive || !P) return;
+  const rw = 74, gap = 8, sw = clamp((vw - 470 - rw) / 4 - gap, 96, 136), sh = 58, tot = 4 * (sw + gap) + rw, x0 = Math.round(vw / 2 - tot / 2), y0 = vh - sh - 14, off = P.hp <= 0 || (P.st && (P.st.k === 2 || P.st.k === 3));
+  for (let i = 0; i < 4; i++) {
+    const x = x0 + i * (sw + gap), id = P.m.mv[i];
+    hudRound(ctx, x, y0, sw, sh, 10); ctx.fillStyle = 'rgba(14,20,40,.86)'; ctx.fill(); if (id === undefined) continue;
+    const mv = MOVES[id], cd = P.cds[i], k = cd / mv.q.cd, busy = cd > 0 || off;
+    ctx.save(); hudRound(ctx, x, y0, sw, sh, 10); ctx.clip();
+    ctx.globalAlpha = 0.22; ctx.fillStyle = TCOL[mv.t]; ctx.fillRect(x, y0, sw, sh); ctx.globalAlpha = 1; ctx.fillRect(x, y0 + sh - 5, sw, 5);
+    if (cd > 0) { ctx.fillStyle = 'rgba(4,8,20,.7)'; ctx.fillRect(x, y0, sw, sh * k); }
+    if (off) { ctx.fillStyle = 'rgba(4,8,20,.55)'; ctx.fillRect(x, y0, sw, sh); }
+    ctx.restore();
+    hudRound(ctx, x + 7, y0 + 7, 17, 17, 4); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill();
+    ctx.font = '800 11px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#e4e8ff'; ctx.fillText(String(i + 1), x + 15.5, y0 + 20);
+    if (i < 2 && !B.touch) { ctx.font = '700 8px system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(228,232,255,.55)'; ctx.fillText(i ? 'R-CLICK' : 'CLICK', x + sw - 7, y0 + 14); }
+    ctx.textAlign = 'left'; ctx.font = '800 13px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = busy ? '#8f99b8' : '#ffffff';
+    let nm = mv.n; while (nm.length > 4 && ctx.measureText(nm).width > sw - 36) nm = nm.slice(0, -2) + '…'; ctx.fillText(nm, x + 30, y0 + 21);
+    ctx.font = '700 9px system-ui,sans-serif'; ctx.fillStyle = busy ? '#7c86a4' : TLT[mv.t]; ctx.fillText(TY[mv.t].toUpperCase() + ' · ' + KLABEL[mv.k].toUpperCase() + (mv.p ? '  ' + mv.p : ''), x + 9, y0 + 41);
+    if (cd > 0) { ctx.font = '900 17px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(String(Math.ceil(cd / 60)), x + sw - 8, y0 + 43); ctx.fillStyle = '#ffffff'; ctx.fillText(String(Math.ceil(cd / 60)), x + sw - 8, y0 + 43); }
+  }
+  const x = x0 + 4 * (sw + gap), rk = s.rollCd / BR_ROLL_CD;
+  hudRound(ctx, x, y0, rw, sh, 10); ctx.fillStyle = 'rgba(14,20,40,.86)'; ctx.fill();
+  ctx.save(); hudRound(ctx, x, y0, rw, sh, 10); ctx.clip(); ctx.fillStyle = '#8fd0ff'; ctx.fillRect(x, y0 + sh - 5, rw, 5); if (rk > 0) { ctx.fillStyle = 'rgba(4,8,20,.7)'; ctx.fillRect(x, y0, rw, sh * rk); } ctx.restore();
+  ctx.textAlign = 'center'; ctx.font = '800 13px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = rk > 0 ? '#8f99b8' : '#ffffff'; ctx.fillText('ROLL', x + rw / 2, y0 + 26);
+  ctx.font = '700 9px system-ui,sans-serif'; ctx.fillStyle = 'rgba(228,232,255,.6)'; ctx.fillText('SPACE', x + rw / 2, y0 + 42); ctx.textAlign = 'left';
+}
+function brBtns(B) { // on touch screens the 1v1 move buttons come back, labelled with this Pokemon's moves
+  const s = B.self, P = s.poke; if (!P) return;
+  if (hc.brMon !== P.dex) { hc.brMon = P.dex; for (let i = 0; i < 4; i++) { const b = $('m' + i), id = P.m.mv[i]; b.textContent = ''; if (id === undefined) { b.style.visibility = 'hidden'; continue; } const mv = MOVES[id]; b.style.visibility = 'visible'; b.style.setProperty('--c', TCOL[mv.t]); b.appendChild(el('b', '', mv.n)); b.appendChild(el('span', '', KLABEL[mv.k])); const cd = el('div', 'cdw'); cd.id = 'mc' + i; b.appendChild(cd); const cn = el('i', 'cdn'); cn.id = 'mt' + i; b.appendChild(cn); delete hc['mc' + i + 'height']; delete hc['mt' + i + 'txt']; } }
+  for (let i = 0; i < 4; i++) { const id = P.m.mv[i]; if (id === undefined) continue; const off = P.hp <= 0 || (P.st && (P.st.k === 2 || P.st.k === 3)); setc('mc' + i, 'height', Math.round((off ? 1 : P.cds[i] / MOVES[id].q.cd) * 100) + '%'); setc('mt' + i, 'txt', P.cds[i] > 0 ? String(Math.ceil(P.cds[i] / 60)) : ''); const b = $('m' + i), v = P.cds[i] > 0 || off ? '1' : '0'; if (b.dataset.cd !== v) b.dataset.cd = v; }
+  setc('dcd', 'height', Math.round(s.rollCd / BR_ROLL_CD * 100) + '%');
+}
 function brRender(B) {
-  const M = B.map; B.zoom = brZoom();
+  const M = B.map; B.zoom = brZoom(); fxAr = 1; // the shared effects take the forest's light and dust
   const z = B.zoom, shkX = B.shake ? (Math.random() - 0.5) * B.shake : 0, shkY = B.shake ? (Math.random() - 0.5) * B.shake : 0;
   const cx = B.camX + shkX, cy = B.camY + shkY, halfW = vw / (2 * z) + 40, halfH = vh / (2 * z) + 40, x0 = cx - halfW, x1 = cx + halfW, y0 = cy - halfH, y1 = cy + halfH;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#285ca8'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(z * dpr, 0, 0, z * dpr, Math.round((vw / 2 - cx * z) * dpr), Math.round((vh * 0.5 - cy * z) * dpr)); ctx.imageSmoothingEnabled = false;
   islGround(ctx, M, x0, y0, x1, y1);
   islWaves(ctx, M, B.t, x0, y0, x1, y1);
-  // one y-sorted list of scenery and trainers, so you can walk behind a tree or a house. Eliminated trainers stay for elimT frames so the fade can play.
+  fxFrame(cx, cy, z, 0.5); tickParts(); drawLights();
+  // Pokemon Center mats, and your aim along the ground
+  for (let i = 0; i < B.centers.length; i++) { const C = B.centers[i]; if (Math.abs(C.x - cx) > halfW || Math.abs(C.y - cy) > halfH) continue; const ready = B.self.pcCd <= 0;
+    ctx.globalAlpha = ready ? 0.5 + Math.sin(B.t * 0.08) * 0.15 : 0.25; ctx.fillStyle = '#ff8ab0'; ctx.beginPath(); ctx.ellipse(C.x, C.y, 18, 8, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = ready ? 0.9 : 0.4; ctx.fillStyle = '#ffffff'; ctx.fillRect(C.x - 6, C.y - 1.5, 12, 3); ctx.fillRect(C.x - 1.5, C.y - 4, 3, 8); ctx.globalAlpha = 1; }
+  const me = B.self, mp = me.poke;
+  if (me.alive && mp && mp.hp > 0 && useMouse && mouseAim && !B.won) { const a = brAimPt(B, me), dx = a.x - mp.x, dy = a.y - (mp.y - 12), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, ex = mp.x + ux * 62, ey = mp.y + uy * 62;
+    ctx.globalAlpha = 0.55; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(mp.x + ux * 16, mp.y + uy * 16); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(ex + ux * 8, ey + uy * 8); ctx.lineTo(ex - uy * 6, ey + ux * 6); ctx.lineTo(ex + uy * 6, ey - ux * 6); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.globalAlpha = 1; }
+  // one y-sorted list of scenery, trainers and Pokemon, so you can walk behind a tree or a house. Eliminated trainers stay for elimT frames so the fade can play.
   const ents = brEnts; ents.length = 0;
   for (let cj = Math.max(0, Math.floor(y0 / ISL_CH)); cj <= Math.min(ISL_NCH - 1, Math.floor((y1 + 180) / ISL_CH)); cj++)
     for (let ci = Math.max(0, Math.floor((x0 - 140) / ISL_CH)); ci <= Math.min(ISL_NCH - 1, Math.floor((x1 + 140) / ISL_CH)); ci++) {
       const bin = M.bins[cj * ISL_NCH + ci]; for (let k = 0; k < bin.length; k++) { const p = bin[k]; if (p.x > x0 - 140 && p.x < x1 + 140 && p.y > y0 && p.y < y1 + 180) ents.push(p); }
     }
-  const visSelf = (B.self.alive || B.self.elimT > 0);
-  if (visSelf && Math.abs(B.self.x - cx) < halfW && Math.abs(B.self.y - cy) < halfH) ents.push({ e: 1, y: B.self.y, t: B.self, self: true });
-  for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (!o.alive && o.elimT <= 0) continue; if (Math.abs(o.x - cx) < halfW && Math.abs(o.y - cy) < halfH) ents.push({ e: 1, y: o.y, t: o, self: false }); }
+  for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (!o.alive && o.elimT <= 0) continue;
+    if (Math.abs(o.x - cx) < halfW && Math.abs(o.y - cy) < halfH) ents.push({ e: 1, y: o.y, t: o, self: !!o.self });
+    const P = o.poke; if (P && (P.hp > 0 || P.faintT > 0) && Math.abs(P.x - cx) < halfW && Math.abs(P.y - cy) < halfH) ents.push({ e: 2, y: P.y, t: o }); }
   ents.sort(function (a, b) { return a.y - b.y; });
-  const me = B.self; let meHid = false, meDr = null;
+  let meHid = false, meDr = null;
   for (let i = 0; i < ents.length; i++) {
     const e = ents[i];
     if (!e.e) { // scenery: tall pieces go see-through while you stand behind them
@@ -2722,40 +3006,28 @@ function brRender(B) {
       if (fade) meHid = true;
       islDrawProp(ctx, e, B.t, fade); continue;
     }
+    if (e.e === 2) { brDrawMon(B, e.t); continue; }
     const t = e.t, set = scGet(t.dex); if (!set) continue;
-    // elim fade for the trainer: fade + red flash on the way out
     const elimF = !t.alive && t.elimT > 0 ? t.elimT / 45 : 1;
     ctx.globalAlpha = 0.34 * elimF; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10, 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
     if (e.self && t.alive) { const pulse = 2.5 + Math.sin(B.t * 0.14) * 1.2; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = pulse; ctx.beginPath(); ctx.ellipse(t.x, t.y + 1, 17, 6, 0, 0, 6.2832); ctx.stroke(); }
-    // Pokemon beside the trainer: fade for faintT frames after KO, hidden thereafter
-    if (t.poke && (t.poke.hp > 0 || t.poke.faintT > 0)) {
-      const pset = scGet(t.poke.dex);
-      if (pset) {
-        const faintF = t.poke.hp > 0 ? 1 : t.poke.faintT / 30;
-        // Partner aliveness: hop while trailing the trainer, breathing when idle.
-        const pPhase = t.poke.dex * 0.7 + t.dex * 0.3;
-        const pHop = t.poke.hp > 0 ? (t.poke.moving ? -Math.abs(Math.sin(B.t * 0.3 + pPhase)) * 1.6 : Math.sin(B.t * 0.07 + pPhase) * 0.5) : 0;
-        const pSc = 1.3 + (t.poke.moving || t.poke.hp <= 0 ? 0 : Math.sin(B.t * 0.055 + pPhase) * 0.018);
-        ctx.globalAlpha = 0.26 * faintF; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.poke.x, t.poke.y, 8, 3, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = faintF;
-        scDraw(ctx, pset, 'Idle', B.t, t.poke.row, t.poke.x, t.poke.y + pHop, pSc, t.poke.hit > 0 ? 'rgba(255,255,255,.6)' : null);
-        if (islTerAt(M, t.poke.x, t.poke.y) === TT.TALL) islSkirt(ctx, t.poke.x, t.poke.y, 26);
-        ctx.globalAlpha = 1;
-      }
-    }
-    const moving = Math.abs(t.vx) + Math.abs(t.vy) > 0.02;
+    const moving = Math.abs(t.vx) + Math.abs(t.vy) > 0.02, roll = t.rollT > 0;
     ctx.globalAlpha = elimF;
-    const wash = !t.alive ? 'rgba(255,60,60,.8)' : t.hit > 0 ? 'rgba(255,90,90,.75)' : null;
-    // Gen-5 sprites arrive at fw=32 upscaled; draw at 1.25× for a premium silhouette. Gen-3 (fw=16) stays at 2×.
-    const trAnim = set.an.Idle || set.an.Walk, trSc = trAnim && trAnim.fw >= 32 ? 1.25 : 2;
-    // Aliveness: footstep hop while walking, slow breathing bob when idle, both phase-offset per dex so a crowd isn't synced.
-    const trPhase = t.dex * 0.6;
-    const hopY = t.alive ? (moving ? -Math.abs(Math.sin(B.t * 0.35 + trPhase)) * 2.2 : Math.sin(B.t * 0.08 + trPhase) * 0.6) : 0;
-    scDraw(ctx, set, moving ? 'Walk' : 'Idle', B.t, t.dir, t.x, t.y + hopY, trSc, wash);
+    const wash = !t.alive ? 'rgba(255,60,60,.8)' : t.hit > 0 ? 'rgba(255,90,90,.75)' : t.stagT > 0 && (B.t >> 1) % 2 ? 'rgba(255,240,180,.55)' : roll ? 'rgba(200,235,255,.35)' : null;
+    const trAnim = set.an.Idle || set.an.Walk, trSc = trAnim && trAnim.fw >= 32 ? 1.25 : 2, trPhase = t.dex * 0.6;
+    const hopY = !t.alive ? 0 : roll ? -Math.sin((1 - t.rollT / BR_ROLL_T) * Math.PI) * 8 : moving ? -Math.abs(Math.sin(B.t * 0.35 + trPhase)) * 2.2 : Math.sin(B.t * 0.08 + trPhase) * 0.6;
+    scDraw(ctx, set, moving ? 'Walk' : 'Idle', roll ? B.t * 3 : B.t, t.dir, t.x, t.y + hopY, trSc, wash);
+    if (roll && B.t % 2 === 0 && brNear(B, t.x, t.y)) emit('dust', t.x, t.y, 2, 1, { spd: 0.7, life: 16, s: 4 });
     if (islTerAt(M, t.x, t.y) === TT.TALL) islSkirt(ctx, t.x, t.y, 30);
     ctx.globalAlpha = 1;
     if (e.self) meDr = [set, moving ? 'Walk' : 'Idle', t.dir, t.y + hopY, trSc];
   }
   if (meHid && meDr && me.alive) { ctx.globalAlpha = 0.8; scDraw(ctx, meDr[0], meDr[1], B.t, meDr[2], me.x, meDr[3], meDr[4], 'rgba(255,236,150,.35)'); ctx.globalAlpha = 1; } // x-ray of you through the canopy
+  // moves: shots, beams and the shared effect layers
+  for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (Math.abs(p.x - cx) < halfW && Math.abs(p.y - cy) < halfH) drawShot(p, B.t); }
+  for (let i = 0; i < B.all.length; i++) { const P = B.all[i].poke; if (P && P.act && P.act.k === 'beam' && brNear(B, P.x, P.y)) drawBeam(P.x + P.act.ux * 12, P.y - 12 + P.act.uy * 12, P.act.ex, P.act.ey, P.act.w * 0.7, P.act.mv.t, B.t); }
+  drawVfx(); brDrawFx(B); drawParts();
+  fxBlit(fxA); fxBlit(fxL, 'lighter', 0.7);
   // Storm: tint everything outside the safe circle, with a ring at the edge and the next circle dotted in while it is announced
   { const Z = B.zone, pulse = 0.5 + Math.sin(B.t * 0.07) * 0.05, dangerA = 0.3 + (Z.closing ? Math.sin(B.t * 0.3) * 0.06 : 0);
     ctx.save();
@@ -2768,109 +3040,102 @@ function brRender(B) {
   }
   // nameplates and health bars sit above the trees and the storm so they always read
   for (let i = 0; i < ents.length; i++) {
-    const e = ents[i]; if (!e.e) continue; const t = e.t;
-    // Floating nameplate — portrait + class, dark rounded chip with the trainer's tone as an accent
-    if (t.alive) {
-      const tr = TRAINER[t.dex] || {}, label = e.self ? 'YOU' : (tr.name || 'Rival');
-      ctx.font = '800 9px "Trebuchet MS",system-ui,sans-serif';
-      const lw = ctx.measureText(label).width, npW = lw + 26, npH = 14, nx = t.x - npW / 2, ny = t.y - 50;
-      hudRound(ctx, nx, ny, npW, npH, 4); ctx.fillStyle = 'rgba(14,20,40,.85)'; ctx.fill();
-      hudRound(ctx, nx, ny, npW, 2, 4); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fill();
-      drawPortraitCircle(ctx, t.dex, nx + 7, ny + 7, 5);
-      ctx.textAlign = 'left'; ctx.fillStyle = e.self ? '#ffd23f' : '#f0f3ff';
-      ctx.fillText(label, nx + 14, ny + 10);
+    const e = ents[i]; if (!e.e) continue; const t = e.t; if (!t.alive) continue;
+    if (e.e === 2) { // the Pokemon's level and health
+      const P = t.poke; if (P.hp <= 0 || (P.act && P.act.k === 'burrow')) continue; const by = P.y + 6, pkf = P.hp / P.mhp, BW = 26, bx = P.x - BW / 2 + 6; // under its feet, clear of the trainer's nameplate
+      ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,30,.85)';
+      const lv = String(P.lv); ctx.strokeText(lv, bx - 2, by + 5); ctx.fillStyle = t.self ? '#ffd23f' : '#e4e8ff'; ctx.fillText(lv, bx - 2, by + 5);
+      ctx.fillStyle = 'rgba(16,22,48,.85)'; ctx.fillRect(bx - 1, by, BW + 2, 5); ctx.fillStyle = hpCol(pkf); ctx.fillRect(bx, by + 1, BW * Math.max(0, pkf), 3);
+      if (P.st) { const S0 = STAT[P.st.k]; ctx.fillStyle = S0.c; ctx.fillRect(bx + BW + 3, by - 2, 20, 9); ctx.fillStyle = '#16203a'; ctx.font = '800 7px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(S0.n, bx + BW + 13, by + 5); }
+      ctx.textAlign = 'left'; continue;
     }
-    // HP bars above the head — only for living trainers, larger than phase 2 skeleton
-    if (t.alive) {
-      const hpf = t.hp / t.mhp, barY = t.y - 36, BW = 36;
-      ctx.fillStyle = 'rgba(16,22,48,.82)'; ctx.fillRect(t.x - BW / 2, barY, BW, 4);
-      ctx.fillStyle = hpf > 0.5 ? '#48d868' : hpf > 0.22 ? '#f0c030' : '#f05040'; ctx.fillRect(t.x - BW / 2, barY, BW * Math.max(0, hpf), 4);
-      if (t.poke) {
-        const pkf = t.poke.hp / t.poke.mhp;
-        ctx.fillStyle = 'rgba(16,22,48,.82)'; ctx.fillRect(t.x - BW / 2, barY + 5, BW, 3);
-        ctx.fillStyle = pkf > 0 ? '#8fd0ff' : '#555'; ctx.fillRect(t.x - BW / 2, barY + 5, BW * Math.max(0, pkf), 3);
-      }
-    }
+    const tr = TRAINER[t.dex] || {}, label = e.self ? 'YOU' : (tr.name || 'Rival'), exposed = !(t.poke && t.poke.hp > 0);
+    ctx.font = '800 9px "Trebuchet MS",system-ui,sans-serif';
+    const lw = ctx.measureText(label).width, npW = lw + 26, npH = 14, nx = t.x - npW / 2, ny = t.y - 52;
+    hudRound(ctx, nx, ny, npW, npH, 4); ctx.fillStyle = 'rgba(14,20,40,.85)'; ctx.fill();
+    hudRound(ctx, nx, ny, npW, 2, 4); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fill();
+    drawPortraitCircle(ctx, t.dex, nx + 7, ny + 7, 5);
+    ctx.textAlign = 'left'; ctx.fillStyle = e.self ? '#ffd23f' : '#f0f3ff'; ctx.fillText(label, nx + 14, ny + 10);
+    const hpf = t.hp / t.mhp, barY = t.y - 36, BW = 34;
+    ctx.fillStyle = 'rgba(16,22,48,.82)'; ctx.fillRect(t.x - BW / 2 - 1, barY - 1, BW + 2, 6);
+    ctx.fillStyle = exposed ? (hpf > 0.35 ? '#ff7a5a' : '#f05040') : hpCol(hpf); ctx.fillRect(t.x - BW / 2, barY, BW * Math.max(0, hpf), 4);
+    if (e.self && t.pcT > 0) { ctx.strokeStyle = '#ff8ab0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(t.x, t.y - 16, 22, -1.5708, -1.5708 + 6.2832 * t.pcT / BR_PC_T); ctx.stroke(); }
   }
-  // hit particles — quick burst of color at the impact point
-  for (let i = 0; i < B.hits.length; i++) {
-    const h = B.hits[i]; if (Math.abs(h.x - cx) > halfW || Math.abs(h.y - cy) > halfH) continue;
-    const a = h.t / 12, r = (12 - h.t) * 2;
-    ctx.globalAlpha = a; ctx.fillStyle = h.col; ctx.beginPath(); ctx.arc(h.x, h.y, r + 2, 0, 6.2832); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.beginPath(); ctx.arc(h.x, h.y, Math.max(1, r * 0.5), 0, 6.2832); ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  // projectiles, drawn above entities so they read as "moving across the field"
-  for (let i = 0; i < B.proj.length; i++) {
-    const p = B.proj[i]; if (Math.abs(p.x - cx) > halfW || Math.abs(p.y - cy) > halfH) continue;
-    ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, 4.5, 0, 6.2832); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(p.x, p.y, 2, 0, 6.2832); ctx.fill();
-  }
-  // Premium UI overlay — HUD drawn on the 2D canvas, screen space
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  let aliveN = B.self.alive ? 1 : 0; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) aliveN++;
-  // Top-left: ALIVE counter inside a rounded chip
+  // damage numbers and call-outs
+  ctx.textAlign = 'center';
+  for (let i = 0; i < B.txt.length; i++) { const f = B.txt[i], k = f.life / f.max, yy = f.y - (1 - k) * 24; ctx.globalAlpha = Math.min(1, k * 2.5); ctx.font = '900 ' + (f.big ? 15 : 11) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#16203a'; ctx.strokeText(f.s, f.x, yy); ctx.fillStyle = f.c; ctx.fillText(f.s, f.x, yy); }
+  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+  // ===== HUD, screen space =====
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
+  if (me.alive && (!mp || mp.hp <= 0 || me.hp < me.mhp * 0.3)) { const a = (mp && mp.hp > 0 ? 0.34 : 0.5) + Math.sin(B.t * 0.1) * 0.1, g = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.hypot(vw, vh) * 0.52); g.addColorStop(0, 'rgba(210,24,24,0)'); g.addColorStop(1, 'rgba(210,24,24,' + a.toFixed(3) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh); } // exposed or nearly out: the edges glow red
+  let aliveN = 0; for (let i = 0; i < B.all.length; i++) if (B.all[i].alive) aliveN++;
+  const touch = B.touch, narrow = vw < 640, hs = narrow || vh < 500 ? 0.8 : 1, stX = narrow ? 16 : 174, stY = narrow ? 62 : 18, cardY = narrow ? 106 : 66; // phones: a smaller top-left block, the storm chip stacked on narrow screens
+  const mmW = touch ? (narrow ? 104 : 132) : 180, mmX = vw - mmW - 16, mmY = touch ? 16 : vh - mmW - 16;
+  ctx.setTransform(dpr * hs, 0, 0, dpr * hs, 0, 0);
   hudRound(ctx, 16, 18, 150, 38, 10); ctx.fillStyle = 'rgba(14,20,40,.78)'; ctx.fill();
   ctx.font = '800 22px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.65)';
   ctx.strokeText(aliveN + ' ALIVE', 30, 45); ctx.fillStyle = '#ffd23f'; ctx.fillText(aliveN + ' ALIVE', 30, 45);
-  // Player card: portrait + name + HP bars inside a premium panel
-  if (B.self.alive) {
-    const tr = TRAINER[B.self.dex] || {}, hpf = B.self.hp / B.self.mhp, pkf = B.self.poke ? B.self.poke.hp / B.self.poke.mhp : 0;
-    const panelX = 16, panelY = 66, panelW = 272, panelH = 86;
-    hudRound(ctx, panelX, panelY, panelW, panelH, 12); ctx.fillStyle = 'rgba(14,20,40,.82)'; ctx.fill();
-    hudRound(ctx, panelX, panelY, panelW, 5, 12); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fill();
-    drawPortraitCircle(ctx, B.self.dex, panelX + 34, panelY + 44, 24);
-    ctx.textAlign = 'left'; ctx.font = '800 15px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)';
-    const nm = 'YOU · ' + (tr.name || 'Trainer');
-    ctx.strokeText(nm, panelX + 70, panelY + 24); ctx.fillStyle = '#ffd23f'; ctx.fillText(nm, panelX + 70, panelY + 24);
-    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(panelX + 70, panelY + 30, 186, 12);
-    ctx.fillStyle = hpf > 0.5 ? '#48d868' : hpf > 0.22 ? '#f0c030' : '#f05040'; ctx.fillRect(panelX + 72, panelY + 32, 182 * Math.max(0, hpf), 8);
-    ctx.font = '700 10px system-ui,sans-serif'; ctx.lineWidth = 0; ctx.fillStyle = '#e4e8ff';
-    ctx.fillText('HP  ' + Math.ceil(B.self.hp) + '/' + B.self.mhp, panelX + 74, panelY + 41);
-    if (B.self.poke) {
-      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(panelX + 70, panelY + 48, 186, 12);
-      ctx.fillStyle = pkf > 0 ? '#8fd0ff' : '#555'; ctx.fillRect(panelX + 72, panelY + 50, 182 * Math.max(0, pkf), 8);
-      ctx.font = '700 10px system-ui,sans-serif'; ctx.fillStyle = '#e4e8ff';
-      ctx.fillText(B.self.poke.hp > 0 ? 'PKMN  ' + Math.ceil(B.self.poke.hp) + '/' + B.self.poke.mhp : 'Pokémon fainted — you take direct hits', panelX + 74, panelY + 59);
+  // Player card: you, then your Pokemon with its level, health and experience
+  if (me.alive) {
+    const tr = TRAINER[me.dex] || {}, hpf = me.hp / me.mhp, X = 16, Y = cardY, W = 300, H = 120;
+    hudRound(ctx, X, Y, W, H, 12); ctx.fillStyle = 'rgba(14,20,40,.84)'; ctx.fill();
+    hudRound(ctx, X, Y, W, 5, 12); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fill();
+    drawPortraitCircle(ctx, me.dex, X + 24, Y + 26, 15);
+    ctx.textAlign = 'left'; ctx.font = '800 13px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)';
+    const nm = 'YOU · ' + (tr.name || 'Trainer'); ctx.strokeText(nm, X + 46, Y + 22); ctx.fillStyle = '#ffd23f'; ctx.fillText(nm, X + 46, Y + 22);
+    ctx.font = '800 11px system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#e4e8ff'; ctx.fillText('KO ' + (me.kills || 0), X + W - 12, Y + 22); ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(X + 46, Y + 28, W - 58, 9); ctx.fillStyle = mp && mp.hp > 0 ? hpCol(hpf) : '#ff6a4a'; ctx.fillRect(X + 47, Y + 29, (W - 60) * Math.max(0, hpf), 7);
+    ctx.font = '700 8px system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('TRAINER ' + Math.ceil(me.hp) + '/' + me.mhp, X + 50, Y + 35.5);
+    if (mp) {
+      const py = Y + 46, pset = scGet(mp.dex);
+      hudRound(ctx, X + 10, py, 52, 64, 9); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
+      if (pset) { const a = pset.an.Idle || pset.an.Walk, sc = a ? Math.min(1.6, 50 / Math.max(a.fw, a.fh) * 1.25) : 1.2; ctx.save(); hudRound(ctx, X + 10, py, 52, 64, 9); ctx.clip(); ctx.globalAlpha = mp.hp > 0 ? 1 : 0.4; scDraw(ctx, pset, mp.hp > 0 ? 'Idle' : 'Sleep', B.t, 0, X + 36, py + 34 + pset.foot * sc, sc); ctx.restore(); ctx.globalAlpha = 1; }
+      ctx.font = '800 14px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(mp.m.name, X + 72, py + 14);
+      const nw = ctx.measureText(mp.m.name).width; ctx.font = '800 11px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText('Lv ' + mp.lv, X + 78 + nw, py + 14);
+      let tx = X + 72; for (let i = 0; i < mp.m.ty.length; i++) { const ty = mp.m.ty[i], lb = TY[ty].toUpperCase(); ctx.font = '800 8px system-ui,sans-serif'; const w = ctx.measureText(lb).width + 10; hudRound(ctx, tx, py + 19, w, 11, 4); ctx.fillStyle = TCOL[ty]; ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillText(lb, tx + 5, py + 27.5); tx += w + 4; }
+      if (mp.st) { const S0 = STAT[mp.st.k]; hudRound(ctx, tx, py + 19, 30, 11, 4); ctx.fillStyle = S0.c; ctx.fill(); ctx.fillStyle = '#16203a'; ctx.font = '800 8px system-ui,sans-serif'; ctx.fillText(S0.n, tx + 6, py + 27.5); }
+      const pkf = mp.hp / mp.mhp, bw = W - 84;
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(X + 72, py + 35, bw, 11); ctx.fillStyle = hpCol(pkf); ctx.fillRect(X + 73, py + 36, (bw - 2) * Math.max(0, pkf), 9);
+      ctx.font = '800 9px system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(mp.hp > 0 ? 'HP ' + mp.hp + ' / ' + mp.mhp : 'FAINTED · get to a Pokémon Center', X + 77, py + 44);
+      const lo = mp.lv * mp.lv * mp.lv, hi = (mp.lv + 1) * (mp.lv + 1) * (mp.lv + 1), xf = mp.lv >= BR_LVMAX ? 1 : (mp.xp - lo) / (hi - lo);
+      ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(X + 72, py + 51, bw, 5); ctx.fillStyle = '#5ab8ff'; ctx.fillRect(X + 73, py + 52, (bw - 2) * clamp(xf, 0, 1), 3);
+      ctx.font = '700 8px system-ui,sans-serif'; ctx.fillStyle = '#9fc8ff'; ctx.fillText('EXP', X + 72, py + 64);
+      if (mp.power > 0 || mp.haste > 0 || mp.guard > 0) { ctx.textAlign = 'right'; ctx.fillStyle = '#ffd23f'; ctx.fillText((mp.power > 0 ? 'ATK↑ ' : '') + (mp.haste > 0 ? 'SPD↑ ' : '') + (mp.guard > 0 ? 'PROTECT' : ''), X + W - 12, py + 64); ctx.textAlign = 'left'; }
     }
-    ctx.fillStyle = 'rgba(255,210,63,.35)'; ctx.fillRect(panelX + 72, panelY + 65, 182 * (1 - B.self.fireCd / BR_PLAYER_CD), 3);
-    ctx.font = '600 10px system-ui,sans-serif'; ctx.fillStyle = B.self.fireCd > 0 ? '#9aa6c8' : '#ffd23f';
-    ctx.fillText(B.self.fireCd > 0 ? 'ATK recharging…' : 'ATK ready — press F', panelX + 72, panelY + 78);
   } else {
-    hudRound(ctx, 16, 66, 272, 50, 12); ctx.fillStyle = 'rgba(40,16,24,.82)'; ctx.fill();
+    hudRound(ctx, 16, cardY, 300, 50, 12); ctx.fillStyle = 'rgba(40,16,24,.82)'; ctx.fill();
     ctx.font = '800 15px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ff8a8a'; ctx.textAlign = 'left';
-    ctx.fillText('ELIMINATED', 32, 92); ctx.font = '600 11px system-ui,sans-serif'; ctx.fillStyle = '#c5cde4';
-    ctx.fillText('Watching the finale · ESC to return', 32, 108);
+    ctx.fillText('ELIMINATED', 32, cardY + 26); ctx.font = '600 11px system-ui,sans-serif'; ctx.fillStyle = '#c5cde4';
+    ctx.fillText('Watching the finale · ESC to return', 32, cardY + 42);
   }
-  // Right-side kill feed with portraits
+  // Storm timer chip, beside the ALIVE chip (under it on narrow screens)
+  { const Z = B.zone, sec = Math.max(0, Math.ceil(Z.left / 60)), closing = Z.state === 'shrink' || Z.state === 'over';
+    const label = Z.state === 'calm' ? 'STORM IN ' + mmss(sec) : Z.state === 'wait' ? 'STORM ' + Z.phase + ' IN ' + mmss(sec) : Z.state === 'shrink' ? 'STORM ' + Z.phase + ' CLOSING' : Z.state === 'hold' ? 'OVERTIME IN ' + mmss(Math.max(0, BR_OVERTIME - Math.floor(B.t / 60))) : 'OVERTIME';
+    hudRound(ctx, stX, stY, 200, 38, 10); ctx.fillStyle = closing ? 'rgba(62,18,80,.88)' : 'rgba(14,20,40,.78)'; ctx.fill();
+    hudRound(ctx, stX, stY, 200, 4, 10); ctx.fillStyle = closing ? '#ec96ff' : '#c98fff'; ctx.fill();
+    ctx.font = '800 14px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,.6)';
+    ctx.strokeText(label, stX + 12, stY + 24); ctx.fillStyle = closing ? '#f3d0ff' : '#f0f3ff'; ctx.fillText(label, stX + 12, stY + 24);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // Kill feed with portraits: top right on desktop; on phones beside or under the minimap, or under the card when narrow
   ctx.textAlign = 'left';
-  for (let i = 0; i < Math.min(5, B.feed.length); i++) {
-    const f = B.feed[B.feed.length - 1 - i], a = Math.min(1, f.life / 60);
-    const rowY = 24 + i * 32, rowX = vw - 300, rowW = 280;
+  const land = touch && !narrow && vh < 500, fX = !touch ? vw - 316 : narrow ? 16 : land ? 316 * hs + 12 : vw - 316, fW = Math.min(300, vw - 32, land ? mmX - 12 - fX : 300), fN = land ? 2 : touch ? 3 : 5, fY = !touch ? 24 : narrow ? (cardY + 130) * hs : land ? 66 : mmW + 32;
+  for (let i = 0; i < Math.min(fN, B.feed.length); i++) {
+    const f = B.feed[B.feed.length - 1 - i], a = Math.min(1, f.life / 60), rowW = fW, rowY = fY + i * 32, rowX = fX;
     ctx.globalAlpha = a;
     hudRound(ctx, rowX, rowY, rowW, 26, 8); ctx.fillStyle = 'rgba(14,20,40,.78)'; ctx.fill();
     if (f.dex) drawPortraitCircle(ctx, f.dex, rowX + 15, rowY + 13, 10);
     ctx.font = '700 12px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = f.col || '#f0f3ff';
-    ctx.fillText(f.msg, rowX + (f.dex ? 32 : 10), rowY + 17);
+    const tx0 = rowX + (f.dex ? 32 : 10); if (ctx.measureText(f.msg).width > rowX + rowW - 8 - tx0) ctx.font = '700 10px "Trebuchet MS",system-ui,sans-serif';
+    ctx.fillText(f.msg, tx0, rowY + 17);
   }
   ctx.globalAlpha = 1;
-  // Bottom help line
-  ctx.font = '600 13px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)';
-  ctx.strokeText('WASD move  ·  F / click fires  ·  ESC quit', 22, vh - 18); ctx.fillStyle = '#c5cde4'; ctx.fillText('WASD move  ·  F / click fires  ·  ESC quit', 22, vh - 18);
-  // Storm timer chip, sits under the ALIVE chip
-  { const Z = B.zone, sec = Math.max(0, Math.ceil(Z.left / 60)), closing = Z.state === 'shrink' || Z.state === 'over';
-    const label = Z.state === 'calm' ? 'STORM IN ' + mmss(sec) : Z.state === 'wait' ? 'STORM ' + Z.phase + ' IN ' + mmss(sec) : Z.state === 'shrink' ? 'STORM ' + Z.phase + ' CLOSING' : Z.state === 'hold' ? 'OVERTIME IN ' + mmss(Math.max(0, BR_OVERTIME - Math.floor(B.t / 60))) : 'OVERTIME';
-    hudRound(ctx, 174, 18, 200, 38, 10); ctx.fillStyle = closing ? 'rgba(62,18,80,.88)' : 'rgba(14,20,40,.78)'; ctx.fill();
-    hudRound(ctx, 174, 18, 200, 4, 10); ctx.fillStyle = closing ? '#ec96ff' : '#c98fff'; ctx.fill();
-    ctx.font = '800 14px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,.6)';
-    ctx.strokeText(label, 186, 42); ctx.fillStyle = closing ? '#f3d0ff' : '#f0f3ff'; ctx.fillText(label, 186, 42);
-  }
-  // Minimap — bottom-right corner, 180×180, shows trainers + zone + camera indicator.
-  { const mmW = 180, mmX = vw - mmW - 16, mmY = vh - mmW - 16, ks = mmW / BR_MAP_W;
+  if (touch) brBtns(B); else brMoveBar(B);
+  // Minimap: the island, the storm, towns (Pokemon Centers in pink), rivals and you
+  { const ks = mmW / BR_MAP_W;
     hudRound(ctx, mmX - 4, mmY - 4, mmW + 8, mmW + 8, 10); ctx.fillStyle = 'rgba(14,20,40,.85)'; ctx.fill();
     ctx.save();
     ctx.beginPath(); hudRound(ctx, mmX, mmY, mmW, mmW, 6); ctx.clip();
-    // the island itself, then the storm over it
     ctx.imageSmoothingEnabled = true; ctx.drawImage(M.mini, mmX, mmY, mmW, mmW); ctx.imageSmoothingEnabled = false;
     const Z = B.zone;
     ctx.fillStyle = 'rgba(150,52,170,0.45)'; ctx.beginPath(); ctx.rect(mmX, mmY, mmW, mmW); ctx.moveTo(mmX + (Z.cx + Z.r) * ks, mmY + Z.cy * ks); ctx.arc(mmX + Z.cx * ks, mmY + Z.cy * ks, Z.r * ks, 0, 6.2832, true); ctx.fill('evenodd');
@@ -2878,57 +3143,52 @@ function brRender(B) {
     ctx.beginPath(); ctx.arc(mmX + Z.cx * ks, mmY + Z.cy * ks, Z.r * ks, 0, 6.2832); ctx.stroke();
     if (Z.closing) { ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.setLineDash([3, 3]);
       ctx.beginPath(); ctx.arc(mmX + Z.tcx * ks, mmY + Z.tcy * ks, Z.targetR * ks, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
-    // towns, and the patch of island on your screen
     for (let i = 0; i < M.towns.length; i++) { const T = M.towns[i]; ctx.fillStyle = i === B.town ? '#ffd23f' : 'rgba(255,255,255,.85)'; ctx.fillRect(mmX + T.x * ks - 2, mmY + T.y * ks - 2, 4, 4); }
+    for (let i = 0; i < B.centers.length; i++) { const C = B.centers[i]; ctx.fillStyle = '#ff6a9a'; ctx.beginPath(); ctx.arc(mmX + C.x * ks + 4, mmY + C.y * ks - 4, 2.6, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillRect(mmX + C.x * ks + 3, mmY + C.y * ks - 4.5, 2, 1); }
     ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.strokeRect(mmX + (B.camX - vw / (2 * z)) * ks, mmY + (B.camY - vh / (2 * z)) * ks, vw / z * ks, vh / z * ks);
-    // enemy dots
-    for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (!o.alive) continue;
-      ctx.fillStyle = '#ff7878'; ctx.beginPath(); ctx.arc(mmX + o.x * ks, mmY + o.y * ks, 2, 0, 6.2832); ctx.fill(); }
-    // player dot — bigger, pulsing
-    if (B.self.alive) {
-      const pp = 2.4 + Math.sin(B.t * 0.18) * 0.8;
-      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(mmX + B.self.x * ks, mmY + B.self.y * ks, pp, 0, 6.2832); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 1; ctx.stroke();
-    }
+    for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (!o.alive) continue; ctx.fillStyle = '#ff7878'; ctx.beginPath(); ctx.arc(mmX + o.x * ks, mmY + o.y * ks, 2, 0, 6.2832); ctx.fill(); }
+    if (me.alive) { const pp = 2.4 + Math.sin(B.t * 0.18) * 0.8; ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(mmX + me.x * ks, mmY + me.y * ks, pp, 0, 6.2832); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 1; ctx.stroke(); }
     ctx.restore();
-    // outline
     ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1; hudRound(ctx, mmX, mmY, mmW, mmW, 6); ctx.stroke();
   }
   // Town name card as you walk in
   if (B.banner && B.t - B.banner.t < 170) {
     const k = (B.t - B.banner.t) / 170, a = k < 0.12 ? k / 0.12 : k > 0.72 ? (1 - k) / 0.28 : 1, nm = B.banner.name.toUpperCase();
+    const bs = touch ? hs : 1, cw = vw / bs; ctx.setTransform(dpr * bs, 0, 0, dpr * bs, 0, 0); // phones: smaller, and below you instead of over you
     ctx.globalAlpha = Math.max(0, a); ctx.font = '900 26px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center';
-    const tw = ctx.measureText(nm).width, bw = tw + 90, bx = vw / 2 - bw / 2, by = 72 - (1 - Math.min(1, k / 0.12)) * 14;
+    const tw = ctx.measureText(nm).width, bw = tw + 90, bx = cw / 2 - bw / 2, by = (touch ? (vh < 500 ? vh - 60 * bs - 12 : vh * 0.6) / bs : 72) - (1 - Math.min(1, k / 0.12)) * 14;
     hudRound(ctx, bx, by, bw, 50, 12); ctx.fillStyle = 'rgba(14,20,40,.84)'; ctx.fill();
     ctx.fillStyle = '#ffd23f'; ctx.fillRect(bx + 18, by + 25, 22, 2); ctx.fillRect(bx + bw - 40, by + 25, 22, 2);
-    ctx.lineWidth = 4; ctx.strokeStyle = '#16203a'; ctx.strokeText(nm, vw / 2, by + 35); ctx.fillStyle = '#f4f6ff'; ctx.fillText(nm, vw / 2, by + 35);
-    ctx.textAlign = 'left'; ctx.globalAlpha = 1;
+    ctx.lineWidth = 4; ctx.strokeStyle = '#16203a'; ctx.strokeText(nm, cw / 2, by + 35); ctx.fillStyle = '#f4f6ff'; ctx.fillText(nm, cw / 2, by + 35);
+    ctx.textAlign = 'left'; ctx.globalAlpha = 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  // Spawn intro overlay — first ~180 ticks of the match
+  // Spawn intro overlay: first ~3 s of the match
   if (B.intro && B.t < B.intro.until) {
     const k = B.t / B.intro.until, fade = k < 0.15 ? k / 0.15 : k > 0.78 ? (1 - k) / 0.22 : 1;
     ctx.globalAlpha = Math.max(0, Math.min(1, fade));
     ctx.fillStyle = 'rgba(8,12,24,.72)'; ctx.fillRect(0, 0, vw, vh);
-    const tr = TRAINER[B.self.dex] || {};
-    const pw = 440, ph = 210, px = (vw - pw) / 2, py = (vh - ph) / 2;
+    const isc = Math.min(1, (vw - 20) / 470, (vh - 20) / 220); ctx.setTransform(dpr * isc, 0, 0, dpr * isc, 0, 0); // shrink the card to fit a phone
+    const tr = TRAINER[me.dex] || {}, pw = 470, ph = 220, px = (vw / isc - pw) / 2, py = (vh / isc - ph) / 2;
     hudRound(ctx, px, py, pw, ph, 18); ctx.fillStyle = 'rgba(14,20,40,.95)'; ctx.fill();
     hudRound(ctx, px, py, pw, 8, 18); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fill();
-    drawPortraitCircle(ctx, B.self.dex, px + 90, py + 112, 58);
+    drawPortraitCircle(ctx, me.dex, px + 90, py + 112, 58);
     ctx.textAlign = 'left'; ctx.font = '700 15px system-ui,sans-serif'; ctx.fillStyle = '#9aa6c8';
-    ctx.fillText('YOU ARE', px + 170, py + 60);
-    ctx.font = '900 38px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = '#16203a';
-    ctx.strokeText(tr.name || 'Trainer', px + 170, py + 100); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fillText(tr.name || 'Trainer', px + 170, py + 100);
+    ctx.fillText('YOU ARE', px + 170, py + 58);
+    ctx.font = '900 36px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = '#16203a';
+    ctx.strokeText(tr.name || 'Trainer', px + 170, py + 96); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fillText(tr.name || 'Trainer', px + 170, py + 96);
     ctx.font = '700 13px system-ui,sans-serif'; ctx.fillStyle = '#c5cde4';
-    ctx.fillText('24 trainers · last one standing wins', px + 170, py + 128);
+    ctx.fillText('with ' + mp.m.name + ' Lv ' + mp.lv + ' · 24 trainers, one winner', px + 170, py + 122);
     ctx.font = '700 12px system-ui,sans-serif'; ctx.fillStyle = '#ffd23f';
-    ctx.fillText('WASD · move    F · fire    ESC · quit', px + 170, py + 168);
-    ctx.globalAlpha = 1;
+    ctx.fillText(touch ? 'Stick moves · buttons attack · DODGE rolls' : 'WASD move · mouse aims · 1–4 / click attack', px + 170, py + 160);
+    ctx.fillText(touch ? 'Stand on a Center mat to heal' : 'SPACE roll · Center mats heal · ESC quit', px + 170, py + 180);
+    ctx.globalAlpha = 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   // Winner banner with portrait
   if (B.won && B.t - B.wonT > 45) {
     ctx.fillStyle = 'rgba(8,12,24,.68)'; ctx.fillRect(0, 0, vw, vh);
+    const wsc = Math.min(1, (vw - 20) / 480); ctx.setTransform(dpr * wsc, 0, 0, dpr * wsc, vw * (1 - wsc) / 2 * dpr, vh * (1 - wsc) / 2 * dpr); // fit the banner on a phone, scaled about the centre
     ctx.textAlign = 'center';
-    const champDex = B.wonSelf ? B.self.dex : (B.winnerDex || null);
+    const champDex = B.wonSelf ? me.dex : (B.winnerDex || null);
     if (champDex) drawPortraitCircle(ctx, champDex, vw / 2, vh / 2 - 90, 56);
     ctx.font = '900 56px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 8; ctx.strokeStyle = '#16203a';
     const msg = B.wonSelf ? 'ROYALE WINNER!' : 'DEFEATED';
@@ -2936,12 +3196,12 @@ function brRender(B) {
     if (champDex) {
       const tr = TRAINER[champDex] || {};
       ctx.font = '800 20px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 4;
-      const sub = B.wonSelf ? ('as ' + (tr.name || 'Trainer')) : ((tr.name || 'Rival') + ' took the crown');
+      const sub = B.wonSelf ? ('as ' + (tr.name || 'Trainer') + ' · ' + (me.kills || 0) + ' KO') : ((tr.name || 'Rival') + ' took the crown');
       ctx.strokeText(sub, vw / 2, vh / 2 + 32); ctx.fillStyle = tr.tone || '#c5cde4'; ctx.fillText(sub, vw / 2, vh / 2 + 32);
     }
     ctx.font = '700 16px system-ui,sans-serif'; ctx.lineWidth = 3;
-    ctx.strokeText('Press ESC to return', vw / 2, vh / 2 + 64); ctx.fillStyle = '#c5cde4'; ctx.fillText('Press ESC to return', vw / 2, vh / 2 + 64);
-    ctx.textAlign = 'left';
+    const back = touch ? 'Tap II then QUIT to return' : 'Press ESC to return'; ctx.strokeText(back, vw / 2, vh / 2 + 64); ctx.fillStyle = '#c5cde4'; ctx.fillText(back, vw / 2, vh / 2 + 64);
+    ctx.textAlign = 'left'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 }
 function brFrame(now) {
@@ -3079,7 +3339,7 @@ function drawCrit(c, t) { const im = artImg(CRIT_URL), fly = CFLY[c.k], hov = fl
   else { ctx.fillStyle = '#9ad06a'; ctx.beginPath(); ctx.ellipse(c.x, c.y - 8 - hov, 11, 9, 0, 0, 6.2832); ctx.fill(); }
   ctx.globalAlpha = 1; if (c.hp < c.mhp && c.die === 0) { const f = Math.max(0, c.hp / c.mhp); ctx.fillStyle = 'rgba(10,14,30,.75)'; ctx.fillRect(c.x - 13, c.y + 5, 26, 4); ctx.fillStyle = hpCol(f); ctx.fillRect(c.x - 12, c.y + 6, 24 * f, 2); } }
 function render() {
-  const P0 = S.pl[0], P1 = S.pl[1], t = S.t;
+  const P0 = S.pl[0], P1 = S.pl[1], t = S.t; fxAr = S.arena;
   const tx = clamp(P0.x + (P1.x - P0.x) * 0.22, vw / 2 / zoom - 40, AW - vw / 2 / zoom + 40), ty = clamp(P0.y + (P1.y - P0.y) * 0.22, vh * 0.44 / zoom - 112, AH - vh * 0.56 / zoom + 150);
   camX += (tx - camX) * 0.14; camY += (ty - camY) * 0.14; if (vw / zoom >= AW + 80) camX = AW / 2;
   const sh = st.shake && !paused ? trauma * trauma * 16 : 0, ox = (Math.random() - 0.5) * sh, oy = (Math.random() - 0.5) * sh;
