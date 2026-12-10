@@ -2224,7 +2224,10 @@ function brStart() {
     others.push({ dex: dex, x: x, y: y, vx: 0, vy: 0, dir: 0, step: 0, hp: BR_TRAINER_HP, mhp: BR_TRAINER_HP, alive: true, destX: x, destY: y, holdT: 60 + Math.floor(Math.random() * 180), poke: brMakePoke(dex, x, y), hit: 0, elimT: 0 });
     scGet(dex);
   }
-  BR = { t: 0, arena: arena, self: self, others: others, camX: self.x, camY: self.y, zoom: 0.8, proj: [], feed: [], hits: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 180 } };
+  // Shrinking play zone — starts big + roomy, closes in 5 steps, sits at center.
+  // phase 0 = warm-up (no shrink yet), each subsequent phase: pick a smaller targetR + hold for a shrink + hold time, then wait before the next.
+  const zone = { cx: BR_MAP_W / 2, cy: BR_MAP_H / 2, r: Math.min(BR_MAP_W, BR_MAP_H) * 0.58, targetR: Math.min(BR_MAP_W, BR_MAP_H) * 0.58, phase: 0, maxPhase: 5, holdT: 1200, closing: false };
+  BR = { t: 0, arena: arena, self: self, others: others, camX: self.x, camY: self.y, zoom: 0.8, proj: [], feed: [], hits: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 180 }, zone: zone };
   // Kick portrait loads for the whole roster — 26 small PNGs, non-blocking
   loadTrainerPortrait(selfDex); for (let i = 0; i < others.length; i++) loadTrainerPortrait(others[i].dex);
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('battle').classList.add('br'); $('over').classList.add('hid'); $('coach').classList.add('hid'); $('paused').classList.add('hid');
@@ -2286,10 +2289,30 @@ function brStep(B, inp) {
     if (!t.alive) continue;
     if (t.poke) {
       const side = t.dir === 2 ? 20 : t.dir === 6 ? -20 : -18, px = t.x + side, py = t.y + 3;
+      const prevPx = t.poke.x, prevPy = t.poke.y;
       t.poke.x += (px - t.poke.x) * 0.22; t.poke.y += (py - t.poke.y) * 0.22;
+      // Track movement speed so the renderer can decide between hop-while-moving vs breathing-while-idle.
+      t.poke.moving = (Math.abs(t.poke.x - prevPx) + Math.abs(t.poke.y - prevPy)) > 0.3;
       if (t.poke.hit > 0) t.poke.hit--;
       if (t.poke.faintT > 0) t.poke.faintT--;
       if (t.poke.cd > 0) t.poke.cd--;
+    }
+  }
+  // Shrinking zone step — phase 0 holds large, then alternating 300-tick shrink + 1200-tick hold through maxPhase.
+  const Z = B.zone;
+  if (Z.holdT > 0) { Z.holdT--; if (Z.holdT === 0 && Z.phase < Z.maxPhase) { Z.phase++; Z.closing = true; Z.targetR = Z.r * (Z.phase === Z.maxPhase ? 0.35 : 0.68); Z.holdT = 300; } }
+  else if (Z.closing) { Z.r += (Z.targetR - Z.r) * 0.012; if (Math.abs(Z.r - Z.targetR) < 2) { Z.r = Z.targetR; Z.closing = false; Z.holdT = Z.phase >= Z.maxPhase ? 999999 : 1500; } }
+  // Out-of-zone damage, scaling up each phase so late-game hugging the wall hurts.
+  const dmgPerTick = 0.05 + Z.phase * 0.08;
+  for (let i = 0; i < all.length; i++) {
+    const t = all[i]; if (!t.alive) continue;
+    const dxZ = t.x - Z.cx, dyZ = t.y - Z.cy;
+    if (dxZ * dxZ + dyZ * dyZ > Z.r * Z.r) {
+      t.hp -= dmgPerTick;
+      if (t.hp <= 0) {
+        t.hp = 0; t.alive = false; t.elimT = 45;
+        B.feed.push({ msg: t === B.self ? 'The storm got you' : ((TRAINER[t.dex] && TRAINER[t.dex].name) || 'Rival') + ' lost to the storm', col: t === B.self ? '#ff6060' : '#c98fff', life: 240, dex: t.dex });
+      }
     }
   }
   // manual player fire — F key / click / tap. Stronger + shorter cooldown than auto-fire; stacks with the passive auto shot.
@@ -2357,6 +2380,16 @@ function brRender(B) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = OUTER[B.arena]; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(z * dpr, 0, 0, z * dpr, (vw / 2 - cx * z) * dpr, (vh * 0.5 - cy * z) * dpr); ctx.imageSmoothingEnabled = false;
   if (bg) for (let gy = 0; gy < 2; gy++) for (let gx = 0; gx < 2; gx++) ctx.drawImage(bg, gx * AW - MG, gy * AH - MG, AW + MG * 2, AH + MG * 2); // tile the baked arena 2x2 to fill BR_MAP
+  // Shrinking zone — tint everything outside the safe circle a pulsing storm color + draw a pulsing ring at the boundary.
+  { const Z = B.zone, pulse = 0.5 + Math.sin(B.t * 0.07) * 0.05, dangerA = 0.26 + (Z.closing ? Math.sin(B.t * 0.3) * 0.08 : 0);
+    ctx.save();
+    ctx.fillStyle = 'rgba(214,58,112,' + dangerA.toFixed(3) + ')';
+    ctx.beginPath(); ctx.rect(-MG, -MG, BR_MAP_W + MG * 2, BR_MAP_H + MG * 2); ctx.moveTo(Z.cx + Z.r, Z.cy); ctx.arc(Z.cx, Z.cy, Z.r, 0, 6.2832, true); ctx.fill('evenodd');
+    ctx.lineWidth = Z.closing ? 5 : 2.5; ctx.strokeStyle = Z.closing ? 'rgba(255,140,170,0.95)' : 'rgba(214,58,112,0.7)';
+    ctx.beginPath(); ctx.arc(Z.cx, Z.cy, Z.r, 0, 6.2832); ctx.stroke();
+    if (Z.closing) { ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,200,220,' + pulse.toFixed(3) + ')'; ctx.beginPath(); ctx.arc(Z.cx, Z.cy, Z.targetR, 0, 6.2832); ctx.stroke(); }
+    ctx.restore();
+  }
   // frustum cull + preallocated entity buffer. We also keep an entity around for elimT frames after death so the fade can play.
   const ents = brEnts; ents.length = 0;
   const visSelf = (B.self.alive || B.self.elimT > 0);
@@ -2373,8 +2406,12 @@ function brRender(B) {
       const pset = scGet(t.poke.dex);
       if (pset) {
         const faintF = t.poke.hp > 0 ? 1 : t.poke.faintT / 30;
+        // Partner aliveness: hop while trailing the trainer, breathing when idle.
+        const pPhase = t.poke.dex * 0.7 + t.dex * 0.3;
+        const pHop = t.poke.hp > 0 ? (t.poke.moving ? -Math.abs(Math.sin(B.t * 0.3 + pPhase)) * 1.6 : Math.sin(B.t * 0.07 + pPhase) * 0.5) : 0;
+        const pSc = 1.3 + (t.poke.moving || t.poke.hp <= 0 ? 0 : Math.sin(B.t * 0.055 + pPhase) * 0.018);
         ctx.globalAlpha = 0.26 * faintF; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.poke.x, t.poke.y, 8, 3, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = faintF;
-        scDraw(ctx, pset, 'Idle', B.t, t.poke.row, t.poke.x, t.poke.y, 1.3, t.poke.hit > 0 ? 'rgba(255,255,255,.6)' : null);
+        scDraw(ctx, pset, 'Idle', B.t, t.poke.row, t.poke.x, t.poke.y + pHop, pSc, t.poke.hit > 0 ? 'rgba(255,255,255,.6)' : null);
         ctx.globalAlpha = 1;
       }
     }
@@ -2482,6 +2519,45 @@ function brRender(B) {
   // Bottom help line
   ctx.font = '600 13px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)';
   ctx.strokeText('WASD move  ·  F / click fires  ·  ESC quit', 22, vh - 18); ctx.fillStyle = '#c5cde4'; ctx.fillText('WASD move  ·  F / click fires  ·  ESC quit', 22, vh - 18);
+  // Storm timer chip, sits under the ALIVE chip
+  { const Z = B.zone, closing = Z.closing, holdSec = Math.max(0, Math.ceil(Z.holdT / 60));
+    const label = Z.phase >= Z.maxPhase && !closing ? 'ZONE FINAL' : closing ? ('ZONE ' + (Z.phase) + ' CLOSING') : ('ZONE ' + (Z.phase + 1) + ' IN ' + holdSec + 's');
+    hudRound(ctx, 174, 18, 180, 38, 10); ctx.fillStyle = closing ? 'rgba(80,16,24,.85)' : 'rgba(14,20,40,.78)'; ctx.fill();
+    hudRound(ctx, 174, 18, 180, 4, 10); ctx.fillStyle = closing ? '#ff6b9b' : '#c98fff'; ctx.fill();
+    ctx.font = '800 14px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(0,0,0,.6)';
+    ctx.strokeText(label, 186, 42); ctx.fillStyle = closing ? '#ffb6cf' : '#f0f3ff'; ctx.fillText(label, 186, 42);
+  }
+  // Minimap — bottom-right corner, 180×180, shows trainers + zone + camera indicator.
+  { const mmW = 180, mmX = vw - mmW - 16, mmY = vh - mmW - 16, ks = mmW / BR_MAP_W;
+    hudRound(ctx, mmX - 4, mmY - 4, mmW + 8, mmW + 8, 10); ctx.fillStyle = 'rgba(14,20,40,.85)'; ctx.fill();
+    ctx.save();
+    ctx.beginPath(); hudRound(ctx, mmX, mmY, mmW, mmW, 6); ctx.clip();
+    // ground tint
+    ctx.fillStyle = '#2b4a2b'; ctx.fillRect(mmX, mmY, mmW, mmW);
+    // zone overlay
+    const Z = B.zone;
+    ctx.fillStyle = 'rgba(214,58,112,0.35)'; ctx.fillRect(mmX, mmY, mmW, mmW);
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath(); ctx.arc(mmX + Z.cx * ks, mmY + Z.cy * ks, Z.r * ks, 0, 6.2832); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    // zone boundary
+    ctx.lineWidth = 1.5; ctx.strokeStyle = Z.closing ? '#ff6b9b' : 'rgba(255,255,255,0.55)';
+    ctx.beginPath(); ctx.arc(mmX + Z.cx * ks, mmY + Z.cy * ks, Z.r * ks, 0, 6.2832); ctx.stroke();
+    if (Z.closing) { ctx.strokeStyle = 'rgba(255,200,220,0.9)'; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.arc(mmX + Z.cx * ks, mmY + Z.cy * ks, Z.targetR * ks, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
+    // enemy dots
+    for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (!o.alive) continue;
+      ctx.fillStyle = '#ff7878'; ctx.beginPath(); ctx.arc(mmX + o.x * ks, mmY + o.y * ks, 2, 0, 6.2832); ctx.fill(); }
+    // player dot — bigger, pulsing
+    if (B.self.alive) {
+      const pp = 2.4 + Math.sin(B.t * 0.18) * 0.8;
+      ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(mmX + B.self.x * ks, mmY + B.self.y * ks, pp, 0, 6.2832); ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.restore();
+    // outline
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1; hudRound(ctx, mmX, mmY, mmW, mmW, 6); ctx.stroke();
+  }
   // Spawn intro overlay — first ~180 ticks of the match
   if (B.intro && B.t < B.intro.until) {
     const k = B.t / B.intro.until, fade = k < 0.15 ? k / 0.15 : k > 0.78 ? (1 - k) / 0.22 : 1;
