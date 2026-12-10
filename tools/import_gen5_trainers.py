@@ -132,7 +132,9 @@ def main() -> int:
 
         dst = out_root / "sprite" / str(dex)
         dst.mkdir(parents=True, exist_ok=True)
-        walk, idle, fw2, fh2 = slice_trainer(sheet, x, y, w, h, cols, rows, fw, fh)
+        # 32×32 Gen-5 "player-size" blocks already carry enough pixel density; 16×32 NPC blocks still get 2× upscaled.
+        upscale = 1 if fw >= 32 else 2
+        walk, idle, fw2, fh2 = slice_trainer(sheet, x, y, w, h, cols, rows, fw, fh, upscale=upscale)
         walk.save(dst / "Walk-Anim.png", optimize=True)
         idle.save(dst / "Idle-Anim.png", optimize=True)
         (dst / "AnimData.xml").write_text(ANIM_XML.format(fw=fw2, fh=fh2))

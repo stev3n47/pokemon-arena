@@ -4,13 +4,13 @@
     <Anims>
         <Anim>
             <Name>Walk</Name>
-            <FrameWidth>16</FrameWidth>
+            <FrameWidth>32</FrameWidth>
             <FrameHeight>32</FrameHeight>
             <Durations><Duration>10</Duration><Duration>10</Duration><Duration>10</Duration></Durations>
         </Anim>
         <Anim>
             <Name>Idle</Name>
-            <FrameWidth>16</FrameWidth>
+            <FrameWidth>32</FrameWidth>
             <FrameHeight>32</FrameHeight>
             <Durations><Duration>40</Duration></Durations>
         </Anim>
