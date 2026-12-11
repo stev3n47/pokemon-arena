@@ -1,59 +1,116 @@
-# WebRTC Multiplayer — Notes for Later
+# WebRTC Multiplayer
 
-**Status:** Not implemented. Notes captured from reverse-engineering
-`poke2darena.com` (Phaser 3 + WebRTC P2P). Revisit when we're ready to
-turn single-player BR into shared-lobby multiplayer.
+**Status:** live for the main arena (1v1 online battle). The Battle Royale is
+still single-player; the notes at the end cover what it would take.
 
-## Why WebRTC (not WebSocket)
+## How to play online
 
-- **$0/mo backend.** We only need a tiny signaling worker (SDP exchange
-  + ICE candidates). Game state goes P2P. Cloudflare Workers + Durable
-  Objects for signaling fits well inside the free tier.
-- Latency ≤ RTT. No relay hop.
-- Scales to ~8–24 peers in a mesh before CPU/bandwidth gets painful.
-  Beyond that, promote one peer to authority or add an SFU.
+1. Menu → **Online battle** → **Create a room**. A 5-character code appears
+   (letters and digits, no look-alikes such as O/0 or I/1).
+2. Send the code, or tap **Copy link** / **Share** (the link is
+   `…/index.html?room=CODE` and joins by itself when opened).
+3. The friend taps **Join** with the code. The match starts as soon as they
+   connect. Each player brings their own saved team (empty slots are filled at
+   random) and their own held items.
 
-## What Poke2D does (confirmed from their bundle)
+## Architecture
 
-- `RTCPeerConnection` with STUN = `stun.cloudflare.com:3478`.
-- Signaling at `https://online.poke2darena.com/...`.
-- Room code = 8-char lowercase hex. Room name = ≤24 chars `[a-z-]`.
-- One-shot `probeUrl(id, name)` validates both regexes client-side
-  before hitting the signaling endpoint.
-- The only external HTTP endpoint is the signaling server — once SDP is
-  swapped, gameplay runs P2P.
-
-## Suggested stack for us
-
-| Piece | Choice |
+| Piece | What we use |
 |---|---|
-| Signaling | Cloudflare Worker + Durable Object (one DO per room) |
-| STUN | `stun.cloudflare.com:3478` (free) or `stun.l.google.com:19302` |
-| TURN | Skip at first. Add Cloudflare Calls TURN if we see NAT failures |
-| Transport | `RTCDataChannel` ordered + reliable for lobby/handshake, unordered + unreliable for position ticks |
-| Authority | Host-authoritative for match start/end + damage; peers send inputs |
-| Tick rate | 15–20 Hz for inputs, interpolate on peers |
-| Serialization | JSON for signaling, compact binary (DataView) for ticks |
+| Signaling | PeerJS 1.5.5 (MIT, vendored in `assets/vendor/`) against the free public broker `0.peerjs.com`. The host's peer ID is `pkarena-v1-<CODE>`; the guest connects to that ID. `?peer=host:port[/path]` (or `https://host/path`) points at your own PeerServer instead. |
+| ICE | STUN `stun.cloudflare.com:3478` and `stun.l.google.com:19302`, plus PeerJS's free TURN relay (`eu-0`/`us-0.turn.peerjs.com`) for networks that block a direct line (carrier NAT on phones). |
+| Transport | One reliable, ordered RTCDataChannel (`serialization: 'raw'`), JSON text messages. |
+| Authority | **Host-authoritative.** The room maker's browser runs the real match (`step()`), with the guest's controls in place of the CPU (`aiInput`). The guest never runs the sim: it draws what it is sent. |
+| Fairness | Online matches use the Normal settings with the CPU damage softening turned off (`PVP`, `out: 1`), so both sides take full damage. |
 
-## Open questions
+### Each frame on the host
 
-1. Lobby size target — PRR runs 24, Poke2D runs 1v1. Our dream is 24 BR
-   with public/private rooms.
-2. Spectators — read-only peers or a separate stream?
-3. Reconnect / mid-match drop handling — probably "host migrates or match
-   ends."
-4. Cheating — mesh topology makes authoritative state hard. Host-auth
-   simplifies but means the host's connection becomes the floor.
+1. `step(S, [playerInput(), NET.rin])` for each 1/60 s tick, then
+   `netCollect()` copies that tick's effect events (`S.ev`).
+2. `netSendState()` sends one message: the **fields of the match state that
+   changed** since the last send (`netDelta`), the new floating texts
+   (`S.fx`, which the guest then ages itself) and the events.
+   - Diffs are per field: top-level keys of `S`, each field of each side, each
+     field of each team member. A field that disappears is sent as `null`.
+   - Shared tables travel as tokens, not copies: Pokémon (`\u0001m<dex>`),
+     moves (`\u0001v<i>`), their arena settings (`q`), ultimates, and `PVP`.
+   - Numbers are rounded to 2 decimals. Projectile/blast `src` links are
+     dropped (the guest does not need them).
+   - Fields the renderer writes for itself (`an`, `at0`, `once`, `row`,
+     `snSeen`, `alen`, `gb`) are never sent.
 
-## When to revisit
+### On the guest
 
-After the 2D renderer pivot is done and single-player BR feels locked-in.
-Multiplayer is a weeks-long project; don't start it until the game loop is
-settled.
+- `netApply` folds each update into the local `S`, **mirrored**: host side 0
+  becomes local side 1, so the guest is always "YOU" on the left HUD, with its
+  own team bar and move buttons. Projectile/blast owners, the winner and event
+  side indexes (`pi`, `ti`) are flipped the same way.
+- Events go into `S.ev`, so `drainEvents()` plays the same sounds, particles,
+  craters and Pokéball swaps as offline.
+- Fighter positions ease toward each new update over a couple of frames, so a
+  late or bunched packet doesn't jerk; jumps over 48 px snap.
+- 60 times a second it sends its controls (`{k:'i'}`) when they change, and at
+  least every 20 ticks. Tabbing away sends "no input".
 
-## References
+### Messages
 
-- Poke2D Arena (closed-source, analyzed via bundle): their protocol is
-  a working reference point.
-- Cloudflare Workers + Durable Objects docs for signaling pattern.
-- `webrtc-perfect-negotiation` pattern for symmetric peer setup.
+| `k` | From → to | Body |
+|---|---|---|
+| `hi` | guest → host | protocol version, team (3 dex numbers), held items |
+| `go` | host → guest | full state (`d`): a match is starting |
+| `s` | host → guest | delta `d`, new floating texts `f`, events `e` |
+| `i` | guest → host | controls: `mx my move basic dodge swap ult aim tx ty` (the host checks and clamps them in `netInp`) |
+| `again` | either way | "I want a rematch"; the host starts one when both have sent it |
+| `bye` | either way | leaving |
+| `no` | host → guest | refused: `full` (already two players) or `version` |
+| `ping` / `pong` | either way | every 2 s; the smoothed round trip shows beside the clock |
+
+No message for 12 s ends the match as "connection lost". A closed connection
+mid-match shows **Your rival left** to the one still there.
+
+## Measured (two Chromium windows through a local PeerServer)
+
+- Host upload about **16–22 KB/s** in a busy fight (roughly 1.3 MB a minute);
+  guest upload about 4 KB/s.
+- Guest state within 1 tick of the host at 2–7 ms round trip.
+- A full match played out with mirrored results (host "You win!", guest
+  "You lose"); rematch and leave both worked; no page errors.
+- Not tested here: the public `0.peerjs.com` broker and the TURN relay (this
+  build environment's network blocks them). The client code is identical;
+  only the broker address differs.
+
+## Testing locally
+
+```bash
+npm i peer express           # in any scratch folder
+node -e "const h=require('http'),e=require('express'),{ExpressPeerServer}=require('peer');const a=e(),s=h.createServer(a);a.use('/',ExpressPeerServer(s,{path:'/'}));s.listen(9000,'127.0.0.1')"
+python3 -m http.server 8099  # in the repo
+# open two windows at http://127.0.0.1:8099/index.html?peer=127.0.0.1:9000
+```
+
+Headless Chromium needs `--disable-features=WebRtcHideLocalIpsWithMdns` to
+connect two windows on one machine.
+
+## Known limits and next steps
+
+1. **The guest feels the round trip.** The host plays with no delay; the
+   guest's moves land one round trip later (tens of ms on the same Wi-Fi,
+   ~60–150 ms across the internet). Next step: predict the guest's own walking
+   locally and correct it from the host (needs input sequence numbers acked in
+   `s`).
+2. **The public broker is best-effort.** If `0.peerjs.com` is down, rooms
+   can't be made (a match already running is unaffected). The fix is our own
+   PeerServer (or a Cloudflare Worker) and a default `?peer=` baked in.
+3. **Reliable channel.** One lost packet holds the next ones back briefly.
+   Fine on good links; an unreliable channel for `s` would need acked baselines.
+4. **Battle Royale.** The same host-authoritative design scales to a 24-player
+   lobby with the host running `brStep` and bots filling empty seats, but the
+   island state is far bigger: it needs interest management (send each player
+   only what is near them) and a compact binary format.
+
+## Background
+
+Poke2D Arena (closed-source, analyzed via its bundle earlier) also runs P2P
+WebRTC with STUN at `stun.cloudflare.com:3478`, 8-character hex room codes and
+a single signaling endpoint; that is where the room-code + STUN design came
+from.
