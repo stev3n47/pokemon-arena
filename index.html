@@ -254,6 +254,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <p>Move animations: the Pokémon Essentials Gen 9 animation pack (<a href="https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack" target="_blank" rel="noopener">HazyCrazy/Essen-V22-Gen9-Animation-Pack</a>) and the effect sprites of the Pokémon Showdown client (<a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">smogon/pokemon-showdown-client</a>), both loaded live. Fire and water slashes from Blazing Arsenal and Tidal Arsenal by <a href="https://tiny-world-king-master.itch.io/" target="_blank" rel="noopener">King Master</a>.</p>
   <p>Arena art: Serene Village by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a> (CC BY 4.0) and Pixel Art Top Down Basic by <a href="https://cainos.itch.io/" target="_blank" rel="noopener">Cainos</a>.</p>
   <p>Wild critters: <a href="https://arslaneren-dev.itch.io/free-pixel-monster-pack" target="_blank" rel="noopener">Pixemith Free Monster Pack</a> (CC0). Item icons: <a href="https://limezu.itch.io/rpg-arsenal" target="_blank" rel="noopener">RPG Arsenal</a> by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a>.</p>
+  <p>Ultimate, Protect, heal and KO effects: sample effects from the <a href="https://effekseer.github.io" target="_blank" rel="noopener">Effekseer</a> editor (CC0) by NextSoft, tktk, AndrewFM, Pierre and the Effekseer project, played by EffekseerForWebGL (MIT).</p>
   <p>Music: original music by Marllon Silva (xDeviruchi), from <a href="https://xdeviruchi.itch.io/16-bit-fantasy-adventure-music-pack" target="_blank" rel="noopener">16-Bit Fantasy &amp; Adventure</a>. More of his music: <a href="https://www.youtube.com/xdeviruchi" target="_blank" rel="noopener">youtube.com/xdeviruchi</a>.</p>
   <p>Pokémon and all related names © Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial, non-commercial fan project and is not affiliated with them.</p>
   <button class="pill on" id="credx" type="button">CLOSE</button>
@@ -392,7 +393,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.10.0', VDATE = '7 December 2026';
+const VERSION = '1.11.0', VDATE = '12 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -1127,7 +1128,7 @@ function stepSide(S, pi, inp) {
     const C = P.cast, q = MV(M, C.mi).q;
     if (C.t > C.t0 * 0.4) { C.ax = ax; C.ay = ay; C.cr = inp.tx !== undefined; } P.fx = C.ax; P.fy = C.ay; mult = q.wind >= 18 ? 0.25 : 0.55;
     if (--C.t <= 0) { P.cast = null; if (C.ult) F.ult = 0; else F.cds[C.mi] = q.cd; P.tgC = !!C.cr; fire(S, pi, C.mi, C.ax, C.ay, C.ult); if (P.dash || P.flurry || P.beam || P.air) return; }
-  } else if (P.rec === 0 && inp.ult && F.ult >= ULT_MAX) { P.cast = { ult: true, mi: 9, t: M.ultMv.q.wind, t0: M.ultMv.q.wind, ax: ax, ay: ay }; fxText(S, P.x, P.y - 74, M.ultMv.n.toUpperCase() + '!', '#ffd23f', true); ev(S, { t: 'snd', n: 'charge' }); ev(S, { t: 'cry', dex: M.dex, rate: 1.08, vol: 0.6 }); }
+  } else if (P.rec === 0 && inp.ult && F.ult >= ULT_MAX) { P.cast = { ult: true, mi: 9, t: M.ultMv.q.wind, t0: M.ultMv.q.wind, ax: ax, ay: ay }; fxText(S, P.x, P.y - 74, M.ultMv.n.toUpperCase() + '!', '#ffd23f', true); ev(S, { t: 'ultc', pi: pi, ty: M.ultMv.t }); ev(S, { t: 'snd', n: 'charge' }); ev(S, { t: 'cry', dex: M.dex, rate: 1.08, vol: 0.6 }); }
   else if (P.rec === 0 && inp.move >= 0 && inp.move < M.mv.length && F.cds[inp.move] === 0) { const q = MOVES[M.mv[inp.move]].q; P.cast = { mi: inp.move, t: q.wind, t0: q.wind, ax: ax, ay: ay }; }
   else if (inp.basic && P.basicCd === 0 && P.rec === 0 && (E.koT === 0 || inp.tx !== undefined)) { // the always-ready basic attack: a quick lunge for physical Pokemon, a bolt for special ones
     P.basicCd = 30; P.fx = ax; P.fy = ay; P.sn++;
@@ -1267,11 +1268,11 @@ function simBatch(n, diff) {
 
 // ===== MENU =====
 const SAVE = 'pokemon-arena-v1';
-let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, left: false, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] } };
+let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, efk: true, left: false, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] } };
 try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && Array.isArray(s.teams)) {
   st.teams = [0, 1, 2].map(function (i) { return (Array.isArray(s.teams[i]) ? s.teams[i] : []).filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 3); }); st.cur = clamp(s.cur | 0, 0, 2);
   if (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard') st.diff = s.diff; if (s.arena >= -1 && s.arena < ARENAS.length) st.arena = s.arena | 0;
-  ['snd', 'mus', 'shake', 'left', 'seen'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
+  ['snd', 'mus', 'shake', 'efk', 'left', 'seen'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
   if (s.rec && typeof s.rec === 'object') ['easy', 'normal', 'hard'].forEach(function (k) { const q = s.rec[k]; if (q && typeof q === 'object') st.rec[k] = { w: q.w | 0, l: q.l | 0, streak: q.streak | 0, best: q.best | 0 }; });
   if (s.held && typeof s.held === 'object') for (const k in s.held) if (BYDEX[+k] && ICON[s.held[k]] !== undefined && ICON[s.held[k]] < 6) st.held[+k] = s.held[k];
   if (s.lad && typeof s.lad === 'object') { st.lad.n = clamp(s.lad.n | 0, 0, LADDER.length); if (Array.isArray(s.lad.t)) st.lad.t = s.lad.t.slice(0, LADDER.length).map(function (v) { return Math.max(0, v | 0); }); }
@@ -2049,9 +2050,10 @@ function drainEvents() {
   for (let i = 0; i < S.ev.length; i++) { const e = S.ev[i];
     if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r); else if (e.t === 'shake') trauma = Math.min(1, trauma + e.v); else if (e.t === 'snd') { if (!msndPlay(e.mn, e.n)) { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
     else if (e.t === 'debris' || e.t === 'chip') { const n = e.t === 'chip' ? 6 : e.n; for (let j = 0; j < n; j++) emit('debris', e.x, e.y, 8, 1, { spd: 2.8, up: 4, life: 34, s: 4, c: pcol('debris', 0, j) }); emit('dust', e.x, e.y, 4, Math.ceil(n / 2), { spd: 2.4, up: 0.5, life: 28, s: 7 }); if (e.t === 'chip') sfx('hit'); }
-    else if (e.t === 'burst') { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); popsOnHit(e); essOnEvent(e); } else if (e.t === 'nova') { novaFx(e); mvfxPlay('nova', e); popsOnNova(e); } else if (e.t === 'impact') { impactFx(e); mvfxPlay('impact', e); popsOnImpact(e); } else if (e.t === 'cast' || e.t === 'land') essOnEvent(e); else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { sprayFx(e); mvfxPlay('spray', e); }
+    else if (e.t === 'burst') { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); popsOnHit(e); essOnEvent(e); } else if (e.t === 'nova') { novaFx(e); mvfxPlay('nova', e); popsOnNova(e); if (e.ult) efkUlt(e.ty, e.x, e.y, e.r); } else if (e.t === 'impact') { impactFx(e); mvfxPlay('impact', e); popsOnImpact(e); } else if (e.t === 'cast' || e.t === 'land') { essOnEvent(e); if (e.t === 'cast') efkCast(e); } else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { sprayFx(e); mvfxPlay('spray', e); }
     else if (e.t === 'ball') { const P = S.pl[e.pi]; swapA[e.pi] = { t0: S.t, out: e.out, x: P.x, y: P.y, row: P.row }; }
-    else if (e.t === 'ko') { emit('smoke', e.x, e.y, 10, 12, { spd: 1.6, up: 0.8, life: 30, s: 7 }); emit('spark', e.x, e.y, 14, 14, { spd: 5, up: 3, life: 14 }); light(e.x, e.y, 150, '255,255,255', 0.6); }
+    else if (e.t === 'ultc') efkCharge(S.pl[e.pi], e.ty, function (P) { return P.cast && P.cast.ult; });
+    else if (e.t === 'ko') { efkPlay('burst', e.x, e.y, { z: 20, life: 24 }); emit('smoke', e.x, e.y, 10, 12, { spd: 1.6, up: 0.8, life: 30, s: 7 }); emit('spark', e.x, e.y, 14, 14, { spd: 5, up: 3, life: 14 }); light(e.x, e.y, 150, '255,255,255', 0.6); }
     else if (e.t === 'clash') { emit('spark', e.x, e.y + 12, 12, 3, { spd: 6, up: 2.5, life: 12 }); burstParts(e.ta, e.x, e.y - 4, 1); burstParts(e.tb, e.x, e.y - 4, 1); light(e.x, e.y + 12, 130, '255,255,255', 0.5); } }
   S.ev.length = 0;
 }
@@ -2068,13 +2070,13 @@ function startBattle(rematch) {
 function battleSetup(dexes, vsTxt) { // everything a match needs on screen, offline or online; S is ready
   netGame = !!NET; music(battleTrack()); setTimeout(function () { if (S && AC && st.mus) { musLoad('victory'); musLoad('defeat'); } }, 8000);
   { const vs = $('vs'); vs.textContent = vsTxt; vs.classList.toggle('hid', !vs.textContent); vs.style.animation = 'none'; void vs.offsetWidth; vs.style.animation = ''; }
-  dexes.forEach(function (d) { scGet(d, true); cryLoad(d); }); msndWant(dexes); essWant(dexes); artPrefetch(); if (netGame) hideSheet('online');
+  dexes.forEach(function (d) { scGet(d, true); cryLoad(d); }); msndWant(dexes); essWant(dexes); artPrefetch(); efkLoad(); efkStop(); if (netGame) hideSheet('online');
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('over').classList.add('hid'); $('paused').classList.add('hid'); $('battle').classList.toggle('lefty', !!st.left); $('battle').classList.toggle('online', netGame); paused = false;
   resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; aimTgt = null; aimMx = aimMy = 0; swapA = [{ t0: 40, out: 0 }, { t0: 52, out: 0 }]; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
   if (!st.seen && !netGame) { paused = true; $('coach').classList.remove('hid'); }
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
-function endBattle() { netLeave(); netGame = false; cancelAnimationFrame(raf); S = null; $('battle').classList.add('hid'); $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); drawTeam(); music('town'); }
+function endBattle() { netLeave(); netGame = false; cancelAnimationFrame(raf); S = null; efkStop(); $('battle').classList.add('hid'); $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); drawTeam(); music('town'); }
 function buildHud() {
   const tb = $('teambar'); tb.textContent = '';
   S.pl[0].team.forEach(function (T, i) { const b = el('button', 'tb glass'); b.type = 'button'; b.id = 'tb' + i; const im = el('img'); im.alt = T.m.name; im.onerror = function () { im.style.visibility = 'hidden'; }; pset(im, T.m.dex); const hp = el('div', 'hp'), u = el('u'); u.id = 'tbh' + i; hp.appendChild(u); const cd = el('div', 'cdw'); cd.id = 'tbc' + i; b.appendChild(im); b.appendChild(hp); b.appendChild(cd); b.addEventListener('pointerdown', function (e) { e.preventDefault(); held.swap = i; held.swapT = 26; }); tb.appendChild(b); });
@@ -2150,11 +2152,84 @@ function bindInput() {
   $('again').addEventListener('click', function () { if (netGame) netAgain(); else startBattle(true); }); $('back').addEventListener('click', endBattle);
   document.addEventListener('visibilitychange', function () { if (document.hidden && S && !S.over && !paused && !netGame) togglePause(); if (document.hidden && NET && NET.role === 'guest' && NET.live) { NET.inS = ''; netTx('{"k":"i","i":' + JSON.stringify(IDLE) + '}'); } musBusSet(); }) // online: tabbing away lets go of the controls, it cannot stop the match;
   // settings
-  const sr = $('setrow'), mk = function (key, on, off) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; b.onclick = function () { st[key] = !st[key]; save(); draw(); if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); sr.appendChild(b); };
-  mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED');
+  const sr = $('setrow'), mk = function (key, on, off) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; b.onclick = function () { st[key] = !st[key]; save(); draw(); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); sr.appendChild(b); };
+  mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED');
   $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); $('coach').classList.add('hid'); st.seen = true; save(); paused = false; last = performance.now(); musBusSet(); });
 }
 function togglePause() { if ((!S && !BR) || (S && S.over)) return; held.up = held.dn = held.lf = held.rt = 0; held.basic = false; paused = !paused; $('paused').classList.toggle('hid', !paused); $('paused').firstElementChild.textContent = netGame ? 'The battle goes on!' : 'Paused'; $('resume').textContent = netGame ? 'BACK' : 'RESUME'; $('quit').textContent = netGame ? 'LEAVE' : 'QUIT'; last = performance.now(); musBusSet(); }
+// ===== EFFEKSEER: GPU effects for the big moments =====
+// Ultimates, Protect, heals, KOs and level-ups also play an effect made in the Effekseer editor, run by Effekseer's WebGL
+// runtime (MIT, assets/vendor/effekseer). The effects are CC0 samples that ship with the editor, exported by
+// tools/efk_export.py (credits in assets/efk/README.md). They draw into a small WebGL canvas at one pixel per world pixel,
+// so they keep the sprites' grain, through an orthographic camera tilted like the arena art. That canvas is drawn into the
+// battle like the other effect layers. The runtime (1.4 MB of WebAssembly) loads when the first battle starts; until it is
+// ready, or without WebGL, or with GPU EFFECTS off, the drawn effects carry on alone.
+const EFK_LIB = 'assets/vendor/effekseer/effekseer.min.js?v=1.80.8', EFK_WASM = 'assets/vendor/effekseer/effekseer.wasm', EFK_DIR = ART_BASE + 'efk/';
+const EFK_MAX = 10, EFK_U = 24, EFK_SIN = Math.sin(50 * Math.PI / 180), EFK_COS = Math.cos(50 * Math.PI / 180); // world px per effect unit; camera 50 degrees above the ground
+const EFX = { // name: [file under assets/efk, scale, speed]
+  thunder: ['ns/MagicThunder', 1, 1], tornado: ['ns/MagicTornade', 0.6, 1.2], sword: ['ns/MagicSword', 0.7, 1.1], dark: ['ns/MagicDark', 1.1, 1.2],
+  heal: ['ns/MagicHeal2', 0.6, 1.3], cold: ['ns/MagicCold', 1, 1.1], meteor: ['ns/MagicMeteo', 1, 1.2], power: ['ns/PowerUp', 1.2, 1],
+  water: ['tk/ToonWater', 0.55, 1.1], hit: ['tk/ToonHit', 0.8, 1.1], leaf: ['v16/Aura01', 0.9, 1.2], shield: ['v16/Barrior01', 0.4, 1],
+  burst: ['afm/actionLines_radial2', 0.45, 1], fire: ['afm/fire', 0.7, 1.1], bless: ['pr/Benediction', 0.32, 1.2]
+};
+// each type's ultimate lands with: [effect, tint] (tint multiplies the effect's own colours)
+const EFK_ULT = [['hit'], ['hit'], ['tornado'], ['dark', [200, 120, 255]], ['meteor', [255, 210, 150]], ['meteor'], ['leaf', [230, 255, 120]], ['dark'], ['sword'], ['fire'],
+  ['water'], ['leaf'], ['thunder'], ['bless', [255, 150, 230]], ['cold'], ['tornado', [190, 150, 255]], ['dark', [255, 130, 140]], ['bless', [255, 190, 240]]];
+let EFK = null, efkLibP = null;
+function efkOn() { return !!(EFK && st.efk !== false); }
+function efkLoad() {
+  if (efkLibP || st.efk === false || typeof WebAssembly !== 'object') return;
+  efkLibP = new Promise(function (ok, no) { if (window.effekseer) return ok(); const s = document.createElement('script'); s.src = EFK_LIB; s.onload = ok; s.onerror = no; document.head.appendChild(s); })
+    .then(function () { return new Promise(function (ok, no) { effekseer.initRuntime(EFK_WASM, ok, no); }); })
+    .then(efkSetup).catch(function () { EFK = null; });
+}
+function efkSetup() {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 16;
+  const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false }); // no depth: effects layer in play order, like the 2D layers
+  if (!gl) return;
+  const c = effekseer.createContext(); c.init(gl, { instanceMaxCount: 4000, squareMaxCount: 16000, enablePremultipliedAlpha: true }); c.setRestorationOfStatesFlag(false);
+  const E = EFK = { c: c, gl: gl, cv: cv, fx: {}, live: [], t: -1, ut: {} };
+  cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (EFK === E) EFK = null; });
+  let left = Object.keys(EFX).length; const done = function () { if (--left === 0 && EFK === E) efkWarm(E); };
+  Object.keys(EFX).forEach(function (k) { const ef = c.loadEffect(EFK_DIR + EFX[k][0] + '.efk', EFX[k][1], function () { E.fx[k] = ef; done(); }, done); });
+}
+// draw every effect once, out of sight, so their shaders are built now and not on the frame a player's first ultimate lands
+function efkWarm(E) {
+  const c = E.c, w = E.cv.width, h = E.cv.height, hs = Object.keys(E.fx).map(function (k) { return c.play(E.fx[k], 0, -500, 0); });
+  E.cv.width = E.cv.height = 64; c.setProjectionOrthographic(4, 4, 1, 400); c.setCameraLookAt(0, 0, 100, 0, 0, 0, 0, 1, 0); c.update(1); E.gl.viewport(0, 0, 64, 64); c.draw();
+  hs.forEach(function (x) { x.stop(); }); E.cv.width = w; E.cv.height = h;
+}
+// play effect k on the ground at world (x, y). o: { z: height, s: scale, sp: speed, c: [r, g, b] tint, a: ground angle, life: frames, f: follow }
+// f is called every frame and returns the position to move to, or null to let the effect end; life ends looping effects
+function efkPlay(k, x, y, o) {
+  if (!efkOn() || EFK.live.length >= EFK_MAX) return null; const ef = EFK.fx[k]; if (!ef) return null; o = o || {};
+  const h = EFK.c.play(ef, x / EFK_U, (o.z || 0) / EFK_U / EFK_COS, y / EFK_U / EFK_SIN);
+  if (o.s) h.setScale(o.s, o.s, o.s); h.setSpeed((o.sp || 1) * EFX[k][2]); if (o.c) h.setAllColor(o.c[0], o.c[1], o.c[2], 255); if (o.a !== undefined) h.setRotation(0, -o.a, 0);
+  EFK.live.push({ h: h, f: o.f, z: o.z || 0, life: o.life || 0, age: 0 }); return h;
+}
+// a fighter gathering power, or holding Protect / healing: the effect follows them while keep(P) holds
+function efkCharge(P, ty, keep) { if (P) efkPlay('power', P.x, P.y, { c: TRGB[ty].split(',').map(Number), f: function () { return keep(P) ? { x: P.x, y: P.y, z: zOf(P) } : null; } }); }
+function efkCast(e) {
+  const mv = MBYN[e.mn], P = S && S.pl[e.pi]; if (!mv || !P) return;
+  if (mv.k === 'guard') efkPlay('shield', P.x, P.y, { z: 4, f: function () { return P.guard > 0 && P.koT <= 0 ? { x: P.x, y: P.y } : null; } });
+  else if (mv.k === 'heal') { let n = 70; efkPlay('heal', P.x, P.y, { f: function () { return --n > 0 ? { x: P.x, y: P.y } : null; } }); }
+}
+// ultimates that land as a run of blasts (meteor rains, multi-hit charges) get one effect every 16 frames, not one per blast
+function efkUlt(ty, x, y, r) { if (!efkOn() || EFK.t - (EFK.ut[ty] || -99) < 16) return; EFK.ut[ty] = EFK.t; const u = EFK_ULT[ty] || EFK_ULT[0]; efkPlay(u[0], x, y, { c: u[1], s: clamp((r || 90) / 90, 0.7, 1.4), life: 70 }); }
+// step and draw the live effects into the view fxFrame just framed; t is the match clock, so effects freeze with the battle
+function efkDraw(t) {
+  if (!EFK) return false; const E = EFK, n = paused ? 0 : E.t < 0 ? 1 : clamp(t - E.t, 0, 6); E.t = t;
+  for (let i = E.live.length - 1; i >= 0; i--) { const L = E.live[i]; if (!L.h.exists) { E.live.splice(i, 1); continue; } if (L.life && (L.age += n) >= L.life) { L.h.stopRoot(); L.life = 0; L.f = null; } if (L.f) { const p = L.f(); if (p) L.h.setLocation(p.x / EFK_U, (p.z === undefined ? L.z : p.z) / EFK_U / EFK_COS, p.y / EFK_U / EFK_SIN); else { L.h.stopRoot(); L.f = null; } } }
+  if (!E.live.length || st.efk === false) return false;
+  if (n) E.c.update(n);
+  const W = fW * PXS, H = fH * PXS; if (E.cv.width !== W || E.cv.height !== H) { E.cv.width = W; E.cv.height = H; }
+  const gx = (vL + W / 2) / EFK_U, gz = (vT + H / 2) / EFK_U / EFK_SIN, gl = E.gl;
+  E.c.setProjectionOrthographic(W / EFK_U, H / EFK_U, 1, 400); E.c.setCameraLookAt(gx, EFK_SIN * 100, gz + EFK_COS * 100, gx, 0, gz, 0, 1, 0);
+  gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); E.c.draw();
+  ctx.drawImage(E.cv, vL, vT, W, H); return true;
+}
+function efkStop() { if (EFK) { EFK.c.stopAll(); EFK.live.length = 0; EFK.t = -1; EFK.ut = {}; } }
+
 // ===== ONLINE 1v1 (WebRTC) =====
 // Two browsers battle peer to peer. The host runs the real match: the guest's input takes the CPU's place, and after
 // each frame the host sends only what changed (fields of the match state, the effect events, new floating text).
@@ -2802,7 +2877,7 @@ function brFaint(B, t, src) {
   const D = t.poke; D.hp = 0; D.faintT = 30; D.st = null; D.cast = null; D.act = null; D.z = 0; D.guard = D.haste = D.power = 0;
   B.feed.push({ msg: t.self ? 'Your ' + D.m.name + ' fainted! You are exposed' : brName(t) + "'s " + D.m.name + ' fainted', col: t.self ? '#ff9a5a' : '#ffb060', life: 200, dex: t.dex });
   if (src && src !== t) brXp(B, src, D.lv * D.lv + 10);
-  if (brNear(B, D.x, D.y)) { burstParts(D.m.ty[0], D.x, D.y - 14, 12); sfx('ko'); }
+  if (brNear(B, D.x, D.y)) { burstParts(D.m.ty[0], D.x, D.y - 14, 12); sfx('ko'); efkPlay('burst', D.x, D.y, { z: 20, life: 24 }); }
   if (t.self) B.shake = 14;
 }
 function brElim(B, t, src) {
@@ -2817,7 +2892,7 @@ function brXp(B, t, n) {
   while (P.lv < BR_LVMAX && P.xp >= (P.lv + 1) * (P.lv + 1) * (P.lv + 1)) { brLevel(P, P.lv + 1); up = true; }
   if (!up) return;
   brTxt(B, P.x, P.y - 64, 'LEVEL UP!', '#7fe0ff', true);
-  if (brNear(B, P.x, P.y)) emit('magic', P.x, P.y + 2, 4, 24, { spd: 0.8, up: 1.6, life: 30, s: 4, jx: 26, jy: 12, ty: 12 });
+  if (brNear(B, P.x, P.y)) { emit('magic', P.x, P.y + 2, 4, 24, { spd: 0.8, up: 1.6, life: 30, s: 4, jx: 26, jy: 12, ty: 12 }); let n = 50; efkPlay('power', P.x, P.y, { c: [127, 224, 255], f: function () { return --n > 0 && P.hp > 0 ? { x: P.x, y: P.y, z: P.z || 0 } : null; } }); }
   if (t.self) { sfx('pick'); B.feed.push({ msg: P.m.name + ' grew to Lv ' + P.lv + '!', col: '#7fe0ff', life: 200, dex: t.dex }); }
 }
 function brMonMove(M, P, dx, dy) { const nx = P.x + dx, ny = P.y + dy; if (islSol(M, nx, ny)) return false; P.x = nx; P.y = ny; return true; } // Pokemon stop at water and walls
@@ -2943,6 +3018,7 @@ function brRoll(t, ux, uy) { const l = Math.hypot(ux, uy) || 1; t.rollT = BR_ROL
 function brStart() {
   if (BR) return; // guard against double-enter from a stuck click
   if (S) { cancelAnimationFrame(raf); S = null; } // bail from any current 1v1
+  efkLoad(); efkStop();
   const arena = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena;
   const pool = TRAINER_IDS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   const selfDex = pool[0]; scGet(selfDex, true);
@@ -2996,7 +3072,7 @@ function brZoneCenter(M, Z, nr) { // a land spot for the next circle, chosen so 
 }
 function brQuit() {
   if (!BR) return;
-  cancelAnimationFrame(raf); BR = null; brEnts.length = 0; paused = false; $('paused').classList.add('hid'); // drop entity refs so eliminated trainers can be GC'd
+  cancelAnimationFrame(raf); BR = null; brEnts.length = 0; paused = false; efkStop(); $('paused').classList.add('hid'); // drop entity refs so eliminated trainers can be GC'd
   $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); $('battle').classList.add('hid'); $('battle').classList.remove('br'); $('over').classList.add('hid');
   music('town'); drawTeam();
 }
@@ -3117,7 +3193,7 @@ function brStep(B, inp) {
     for (let c = 0; c < B.centers.length && !at; c++) { const C = B.centers[c]; at = (t.x - C.x) * (t.x - C.x) + (t.y - C.y) * (t.y - C.y) < 30 * 30; }
     if (at && t.pcCd <= 0 && (P.hp < P.mhp || P.st || t.hp < t.mhp)) { t.pcT += 6;
       if (t.pcT >= BR_PC_T) { const rev = P.hp <= 0; P.hp = P.mhp; P.st = null; P.faintT = 0; P.cast = P.act = null; P.z = 0; P.x = t.x + 18; P.y = t.y + 2; t.hp = Math.min(t.mhp, t.hp + 25); t.pcCd = BR_PC_CD; t.pcT = 0;
-        brTxt(B, t.x, t.y - 62, rev ? 'REVIVED!' : 'HEALED!', '#ff8ab0', true); if (brNear(B, t.x, t.y)) emit('magic', t.x, t.y, 4, 30, { spd: 0.9, up: 1.8, life: 32, s: 4, jx: 40, jy: 16, ty: 17 });
+        brTxt(B, t.x, t.y - 62, rev ? 'REVIVED!' : 'HEALED!', '#ff8ab0', true); if (brNear(B, t.x, t.y)) { emit('magic', t.x, t.y, 4, 30, { spd: 0.9, up: 1.8, life: 32, s: 4, jx: 40, jy: 16, ty: 17 }); efkPlay('heal', t.x, t.y); }
         if (t.self) { sfx('pick'); B.feed.push({ msg: P.m.name + (rev ? ' is back on its feet!' : ' is fully healed!'), col: '#ff8ab0', life: 220, dex: t.dex }); } } }
     else t.pcT = 0;
   }
@@ -3254,7 +3330,7 @@ function brRender(B) {
   for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (Math.abs(p.x - cx) < halfW && Math.abs(p.y - cy) < halfH) drawShot(p, B.t); }
   for (let i = 0; i < B.all.length; i++) { const P = B.all[i].poke; if (P && P.act && P.act.k === 'beam' && brNear(B, P.x, P.y)) drawBeam(P.x + P.act.ux * 12, P.y - 12 + P.act.uy * 12, P.act.ex, P.act.ey, P.act.w * 0.7, P.act.mv.t, B.t); }
   drawVfx(); brDrawFx(B); drawParts();
-  fxBlit(fxA); fxBlit(fxL, 'lighter', 0.7);
+  fxBlit(fxA); fxBlit(fxL, 'lighter', 0.7); efkDraw(B.t);
   // Storm: tint everything outside the safe circle, with a ring at the edge and the next circle dotted in while it is announced
   { const Z = B.zone, pulse = 0.5 + Math.sin(B.t * 0.07) * 0.05, dangerA = 0.3 + (Z.closing ? Math.sin(B.t * 0.3) * 0.06 : 0);
     ctx.save();
@@ -3592,7 +3668,7 @@ function render() {
   drawVfx(); drawSimFx(); drawPops();
   if (S.clash && S.clash.x) { const cx = S.clash.x, cy = S.clash.y, rr = 13 + Math.random() * 7; gA.fillStyle = '#ffffff'; disc(gA, cx, cy, rr * 0.7); gL.fillStyle = '#ffffff'; disc(gL, cx, cy, rr); gL.strokeStyle = '#ffffff'; gL.lineWidth = PXS; for (let q = 0; q < 6; q++) { const an = Math.random() * 6.2832, l0 = rr, l1 = rr + 14 + Math.random() * 26; gL.beginPath(); gL.moveTo(cx + Math.cos(an) * l0, cy + Math.sin(an) * l0); gL.lineTo(cx + Math.cos(an) * l1, cy + Math.sin(an) * l1); gL.stroke(); } }
   drawParts();
-  fxBlit(fxA); fxBlit(fxL, 'lighter', 0.45 + 0.55 * BRT[S.arena]); essDraw();
+  fxBlit(fxA); fxBlit(fxL, 'lighter', 0.45 + 0.55 * BRT[S.arena]); essDraw(); efkDraw(S.t);
   ctx.textAlign = 'center';
   for (let i = 0; i < S.fx.length; i++) { const f = S.fx[i]; if (f.k !== 'txt') continue; const k = f.life / f.max, yy = f.y - (1 - k) * 26; ctx.globalAlpha = Math.min(1, k * 2.5); ctx.font = '800 ' + (f.big ? 20 : 14) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 4; ctx.strokeStyle = '#16203a'; ctx.strokeText(f.s, f.x, yy); ctx.fillStyle = f.c; ctx.fillText(f.s, f.x, yy); }
   ctx.globalAlpha = 1;
