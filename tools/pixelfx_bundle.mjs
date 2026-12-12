@@ -23,9 +23,31 @@ export const EFFECTS = [
   "status/haste",          // Agility or the blue supply: after-images stream behind
   "pickups/collect-burst", // a supply is picked up
   "ui/level-up",           // Battle Royale level up
-  "holy/heal",             // Pokémon Center heal
+  "holy/heal",             // Pokémon Center heal; a crossover fighter's healing move
   "spawn/poof",            // Battle Royale faint
   "ui/confetti",           // the winner's celebration
+  // A crossover fighter's moves (Goku, Naruto, Ryu...) are Pokémon moves; these give them their own look.
+  "projectiles/plasma-shot",    // shots: a ki blast
+  "projectiles/energy-disc",    // cutting shots (Psycho Cut, Air Slash, Water Shuriken): a spinning disc
+  "projectiles/laser-bolt",     // electric shots: a bolt
+  "fire/fireball",              // fire shots
+  "arcane/arcane-beam",         // beams: Hyper Beam, Focus Blast, Steel Beam...
+  "water/water-jet",            // water beams
+  "fire/fire-breath",           // sprays (and, recoloured, every non-ice spray)
+  "ice/frost-breath",           // ice sprays
+  "melee/sword-slash",          // blade strikes
+  "melee/claw-swipe",           // claw strikes
+  "melee/double-slash",         // blade flurries
+  "melee/hammer-smash",         // hammer strikes
+  "melee/uppercut",             // uppercuts landing
+  "impacts/hit-spark",          // a hit landing; a shot that misses
+  "impacts/crit-hit",           // a heavy hit landing
+  "lightning/zap-hit",          // an electric hit landing
+  "explosions/cartoon-pow",     // a heavy hit from a comedy series
+  "explosions/plasma-explosion",// blasts and exploding shots
+  "impacts/ground-slam",        // landing from a leap, a flight or a tunnel
+  "lightning/charge-up",        // power-up moves: powering up
+  "scifi/force-field",          // guard moves
 ];
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
