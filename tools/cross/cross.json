@@ -1,5 +1,5 @@
 {
-  "_": "Crossover fighters, built by tools/cross/build.py. row: [id, name, types, stats (hp atk def spa spd spe), 4 moves, 1, height in decimetres, Ultimate, locomotion], the same as a Pokemon's row; ids start at 20001 and move numbers index the games' shared move table. sheets: source sheets under assets/roster/, by key. anims: each animation's poses, numbered as tools/cross/cutframes.py cuts them from sheet a in reading order (a list that starts with another key takes them from that sheet); python3 tools/cross/contact.py <sheet> <out.png> draws them numbered. px: how many art pixels tall the first idle pose stands (Pokemon stand about 22-30); keep: a sheet already within this share of px keeps its own size. face: the portrait square as [share of the body's height, nudge right, nudge down]. scale: a fixed scale instead of px (each source game's fighters share one, so their sizes stay relative to each other). flip: mirror every pose, for a sheet drawn facing left. apart: keep poses drawn in separate boxes apart even where the boxes touch. dur: how many 1/60 s ticks each pose shows. tag: the short series label on the pick screen. sets: the pick screen's franchise chip for each source game (a fighter's own set overrides it); credits: each source game's credit line.",
+  "_": "Crossover fighters, built by tools/cross/build.py. row: [id, name, types, stats (hp atk def spa spd spe), 4 moves, 1, height in decimetres, Ultimate, locomotion], the same as a Pokemon's row; ids start at 20001 and move numbers index the games' shared move table. sheets: source sheets under assets/roster/, by key. anims: each animation's poses, numbered as tools/cross/cutframes.py cuts them from sheet a in reading order (a list that starts with another key takes them from that sheet); python3 tools/cross/contact.py <sheet> <out.png> draws them numbered. px: how many art pixels tall the first idle pose stands (Pokemon stand about 22-30); keep: a sheet already within this share of px keeps its own size. face: the portrait square as [share of the body's height, nudge right, nudge down]. scale: a fixed scale instead of px (each source game's fighters share one, so their sizes stay relative to each other). flip: mirror every pose, for a sheet drawn facing left. apart: keep poses drawn in separate boxes apart even where the boxes touch. dur: how many 1/60 s ticks each pose shows. tag: the short series label on the pick screen. moves: the fighter's own names for its 4 moves and its Ultimate, in the row's order; the games show these, while each move's type, power, kind, sounds and Pokemon-style animations still come from the Pokemon move it is built on. sets: the pick screen's franchise chip for each source game (a fighter's own set overrides it); credits: each source game's credit line.",
   "defaults": {"px": 32, "keep": 0.25, "dur": {"Idle": 10, "Walk": 6, "Attack": 4, "Shoot": 5, "Charge": 6, "Hurt": 10}, "face": [0.36, 0, 0]},
   "credits": {
     "Jump Ultimate Stars": "Jump Ultimate Stars (Ganbarion / Nintendo) sprites, ripped for The Spriters Resource",
@@ -12,6 +12,7 @@
   "fighters": [
     {
       "row": [20001, "Goku", [1, 0], [85, 115, 75, 110, 75, 110], [91, 233, 110, 122], 1, 17, 47, "w"],
+      "moves": ["Afterimage Rush", "Ki Blast", "Kaio-ken Attack", "Ki Charge", "Kamehameha"],
       "from": "Dragon Ball",
       "tag": "Dragon Ball",
       "game": "Jump Ultimate Stars",
@@ -28,6 +29,7 @@
     },
     {
       "row": [20002, "Vegeta", [1, 16], [80, 125, 80, 110, 70, 100], [109, 84, 123, 190], 1, 16, 246, "w"],
+      "moves": ["Elite Strike", "Blast Barrage", "Saiyan Rush", "Prince's Pride", "Galick Gun"],
       "from": "Dragon Ball",
       "tag": "Dragon Ball",
       "game": "Jump Ultimate Stars",
@@ -44,6 +46,7 @@
     },
     {
       "row": [20003, "Naruto", [1, 2], [90, 105, 75, 95, 70, 105], [289, 307, 233, 259], 1, 15, 36, "w"],
+      "moves": ["Uzumaki Barrage", "Shuriken Volley", "Rasengan", "Shadow Clones", "Rasenshuriken"],
       "from": "Naruto",
       "tag": "Naruto",
       "game": "Jump Ultimate Stars",
@@ -59,6 +62,7 @@
     },
     {
       "row": [20004, "Sasuke", [12, 16], [75, 115, 70, 110, 70, 115], [258, 16, 341, 103], 1, 15, 64, "w"],
+      "moves": ["Kusanagi Slash", "Fireball Jutsu", "Chidori", "Sharingan", "Kirin"],
       "from": "Naruto",
       "tag": "Naruto",
       "game": "Jump Ultimate Stars",
@@ -75,6 +79,7 @@
     },
     {
       "row": [20005, "Luffy", [0, 1], [100, 120, 85, 60, 70, 100], [289, 123, 122, 278], 1, 17, 40, "w"],
+      "moves": ["Gum-Gum Gatling", "Gum-Gum Pistol", "Meat Power", "Gum-Gum Axe", "Gum-Gum Bazooka"],
       "from": "One Piece",
       "tag": "One Piece",
       "game": "Jump Ultimate Stars",
@@ -91,6 +96,7 @@
     },
     {
       "row": [20006, "Ichigo", [16, 7], [85, 125, 75, 95, 70, 110], [258, 213, 323, 69], 1, 18, 285, "w"],
+      "moves": ["Zangetsu Slash", "Flash Step", "Getsuga Tensho", "Bankai", "Mugetsu"],
       "from": "Bleach",
       "tag": "Bleach",
       "game": "Jump Ultimate Stars",
@@ -106,6 +112,7 @@
     },
     {
       "row": [20007, "Sonic", [0], [70, 100, 70, 80, 70, 150], [91, 253, 35, 103], 1, 10, 40, "w"],
+      "moves": ["Spin Dash", "Spin Attack", "Sonic Wind", "Boost", "Light Speed Dash"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",
       "game": "Sonic Battle",
@@ -123,6 +130,7 @@
     },
     {
       "row": [20008, "Shadow", [16, 13], [75, 105, 75, 105, 70, 140], [91, 323, 303, 259], 1, 10, 268, "w"],
+      "moves": ["Homing Attack", "Chaos Spear", "Shadow Kick", "Chaos Control", "Chaos Blast"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",
       "game": "Sonic Battle",
@@ -140,6 +148,7 @@
     },
     {
       "row": [20009, "Knuckles", [4, 1], [95, 125, 95, 55, 70, 90], [109, 67, 290, 122], 1, 11, 28, "w"],
+      "moves": ["Spiral Upper", "Drill Claw", "Drill Dive", "Heat Knuckles", "Knuckle Quake"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",
       "game": "Sonic Battle",
@@ -157,6 +166,7 @@
     },
     {
       "row": [20010, "Mega Man", [8], [80, 90, 90, 110, 80, 100], [136, 301, 16, 206], 1, 13, 262, "w"],
+      "moves": ["Mega Buster", "Thunder Beam", "Fire Storm", "Leaf Shield", "Charge Shot"],
       "from": "Mega Man",
       "tag": "Mega Man",
       "game": "Mega Man: The Power Fighters",
@@ -174,6 +184,7 @@
     },
     {
       "row": [20011, "Zero", [8, 1], [80, 130, 80, 90, 70, 120], [337, 221, 136, 69], 1, 17, 335, "w"],
+      "moves": ["Z-Saber", "Dash Slash", "Buster Shot", "Charge Saber", "Genmu Zero"],
       "from": "Mega Man Zero",
       "tag": "Mega Man",
       "game": "Mega Man Zero",
@@ -190,6 +201,7 @@
     },
     {
       "row": [20012, "Ryu", [1], [90, 115, 85, 100, 80, 90], [233, 219, 62, 122], 1, 17, 246, "w"],
+      "moves": ["Hadoken", "Shoryuken", "Hurricane Kick", "Denjin Charge", "Shinku Hadoken"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -207,6 +219,7 @@
     },
     {
       "row": [20013, "Chun-Li", [1], [80, 105, 75, 95, 85, 125], [62, 233, 253, 364], 1, 17, 160, "w"],
+      "moves": ["Lightning Legs", "Kikoken", "Spin Bird Kick", "Hazanshu", "Hoyokusen"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -225,6 +238,7 @@
     },
     {
       "row": [20014, "SSJ Goku", [1, 0], [85, 125, 80, 115, 80, 115], [219, 233, 110, 122], 1, 17, 47, "w"],
+      "moves": ["Rising Dragon", "Super Ki Blast", "Dragon Fist", "Super Saiyan", "Super Kamehameha"],
       "from": "Dragon Ball",
       "tag": "Dragon Ball",
       "game": "Jump Ultimate Stars",
@@ -242,6 +256,7 @@
     },
     {
       "row": [20015, "SSJ Vegeta", [1, 16], [85, 135, 85, 115, 75, 110], [109, 296, 123, 190], 1, 16, 246, "w"],
+      "moves": ["Saiyan Strike", "Big Bang Attack", "Final Impact", "Super Saiyan", "Final Flash"],
       "from": "Dragon Ball",
       "tag": "Dragon Ball",
       "game": "Jump Ultimate Stars",
@@ -259,6 +274,7 @@
     },
     {
       "row": [20016, "SSJ Gohan", [1, 0], [85, 110, 80, 115, 85, 110], [233, 219, 137, 179], 1, 15, 47, "w"],
+      "moves": ["Masenko", "Rising Strike", "Ki Scatter", "Power Within", "Kamehameha"],
       "from": "Dragon Ball",
       "tag": "Dragon Ball",
       "game": "Jump Ultimate Stars",
@@ -276,6 +292,7 @@
     },
     {
       "row": [20017, "SSJ2 Gohan", [1, 12], [90, 120, 85, 120, 85, 110], [233, 271, 123, 122], 1, 16, 246, "w"],
+      "moves": ["Ki Blast", "Lightning Rush", "Rage Punch", "Super Saiyan 2", "Father-Son Kamehameha"],
       "from": "Dragon Ball",
       "tag": "Dragon Ball",
       "game": "Jump Ultimate Stars",
@@ -293,6 +310,7 @@
     },
     {
       "row": [20018, "Gotenks", [1, 0], [75, 105, 70, 100, 70, 115], [62, 137, 233, 178], 1, 12, 47, "w"],
+      "moves": ["Gotenks Combo", "Galactic Donut", "Die Die Missile", "Fusion Dance", "Big Tree Cannon"],
       "from": "Dragon Ball",
       "tag": "Dragon Ball",
       "game": "Jump Ultimate Stars",
@@ -310,6 +328,7 @@
     },
     {
       "row": [20019, "SSJ Gotenks", [7, 1], [80, 115, 75, 110, 75, 120], [81, 62, 219, 122], 1, 12, 285, "w"],
+      "moves": ["Ghost Attack", "Whirlwind Kicks", "Super Uppercut", "Super Saiyan", "Kamikaze Ghost"],
       "from": "Dragon Ball",
       "tag": "Dragon Ball",
       "game": "Jump Ultimate Stars",
@@ -327,6 +346,7 @@
     },
     {
       "row": [20020, "Frieza", [13, 16], [80, 100, 80, 125, 85, 120], [106, 84, 185, 190], 1, 15, 268, "h"],
+      "moves": ["Death Beam", "Death Saucer", "Death Wave", "Full Power", "Death Ball"],
       "from": "Dragon Ball",
       "tag": "Dragon Ball",
       "game": "Jump Ultimate Stars",
@@ -344,6 +364,7 @@
     },
     {
       "row": [20021, "Majin Buu", [0, 17], [110, 110, 80, 105, 70, 105], [194, 87, 76, 171], 1, 15, 245, "w"],
+      "moves": ["Belly Bump", "Majin Shout", "Candy Beam", "Regenerate", "Angry Explosion"],
       "from": "Dragon Ball",
       "tag": "Dragon Ball",
       "game": "Jump Ultimate Stars",
@@ -361,6 +382,7 @@
     },
     {
       "row": [20022, "Piccolo", [1, 11], [90, 110, 85, 105, 85, 95], [0, 233, 109, 237], 1, 22, 246, "w"],
+      "moves": ["Stretch Arm", "Light Grenade", "Demon Strike", "Regenerate", "Special Beam Cannon"],
       "from": "Dragon Ball",
       "tag": "Dragon Ball",
       "game": "Jump Ultimate Stars",
@@ -378,6 +400,7 @@
     },
     {
       "row": [20023, "Vegito", [1, 13], [90, 130, 85, 120, 80, 115], [219, 323, 233, 122], 1, 18, 246, "w"],
+      "moves": ["Vegito Rush", "Spirit Sword", "Ki Volley", "Potara Power", "Final Kamehameha"],
       "from": "Dragon Ball",
       "tag": "Dragon Ball",
       "game": "Jump Ultimate Stars",
@@ -395,6 +418,7 @@
     },
     {
       "row": [20024, "Arale", [0, 8], [100, 125, 95, 60, 80, 100], [133, 228, 87, 178], 1, 14, 40, "w"],
+      "moves": ["Robo Headbutt", "Arale Punch", "N'cha Blast", "Hoyoyo!", "Kiiin!"],
       "from": "Dr. Slump",
       "tag": "Dr. Slump",
       "game": "Jump Ultimate Stars",
@@ -412,6 +436,7 @@
     },
     {
       "row": [20025, "Dr. Mashirito", [16, 8], [75, 70, 80, 110, 90, 75], [273, 299, 136, 190], 1, 17, 267, "w"],
+      "moves": ["Dirty Trick", "Eye Laser", "Arm Cannon", "Evil Scheme", "Missile Barrage"],
       "from": "Dr. Slump",
       "tag": "Dr. Slump",
       "game": "Jump Ultimate Stars",
@@ -429,6 +454,7 @@
     },
     {
       "row": [20026, "Caramelman J", [8, 12], [90, 95, 110, 105, 80, 70], [221, 301, 136, 206], 1, 20, 262, "h"],
+      "moves": ["Rocket Punch", "Shock Ray", "Arm Cannon", "Steel Body", "Caramel Beam"],
       "from": "Dr. Slump",
       "tag": "Dr. Slump",
       "game": "Jump Ultimate Stars",
@@ -446,6 +472,7 @@
     },
     {
       "row": [20027, "Kenshiro", [1], [95, 135, 90, 60, 85, 95], [280, 109, 123, 39], 1, 18, 110, "w"],
+      "moves": ["Pressure Point", "Hokuto Strike", "Hokuto Rush", "Musou Tensei", "Hyakuretsu Ken"],
       "from": "Fist of the North Star",
       "tag": "Hokuto no Ken",
       "game": "Jump Ultimate Stars",
@@ -463,6 +490,7 @@
     },
     {
       "row": [20028, "Raoh", [1, 16], [110, 140, 100, 90, 85, 75], [290, 233, 49, 122], 1, 21, 246, "w"],
+      "moves": ["Gouken Smash", "Tenha Kassatsu", "Iron Grip", "Fist King Aura", "Hokuto Gouken"],
       "from": "Fist of the North Star",
       "tag": "Hokuto no Ken",
       "game": "Jump Ultimate Stars",
@@ -480,6 +508,7 @@
     },
     {
       "row": [20029, "Kinnikuman", [1, 0], [105, 125, 95, 55, 80, 85], [120, 51, 112, 122], 1, 18, 160, "w"],
+      "moves": ["Muscle Throw", "Kinniku Buster", "Flying Chop", "Garlic Power", "Muscle Spark"],
       "from": "Kinnikuman",
       "tag": "Kinnikuman",
       "game": "Jump Ultimate Stars",
@@ -497,6 +526,7 @@
     },
     {
       "row": [20030, "Gear 2 Luffy", [0, 1], [100, 130, 85, 60, 75, 125], [91, 138, 219, 122], 1, 17, 40, "w"],
+      "moves": ["Jet Pistol", "Jet Gatling", "Jet Stamp", "Gear Second", "Jet Bazooka"],
       "from": "One Piece",
       "tag": "One Piece",
       "game": "Jump Ultimate Stars",
@@ -514,6 +544,7 @@
     },
     {
       "row": [20031, "Nami", [12, 10], [75, 60, 70, 110, 85, 105], [155, 170, 60, 103], 1, 17, 64, "w"],
+      "moves": ["Thunder Ball", "Rain Tempo", "Thunder Lance", "Mirage Tempo", "Thunderbolt Tempo"],
       "from": "One Piece",
       "tag": "One Piece",
       "game": "Jump Ultimate Stars",
@@ -531,6 +562,7 @@
     },
     {
       "row": [20032, "Nami (Perfect)", [12, 10], [80, 60, 75, 120, 90, 110], [301, 235, 61, 103], 1, 17, 64, "w"],
+      "moves": ["Thunder Charge", "Cool Ball", "Cyclone Tempo", "Mirage Tempo", "Thunder Lance Tempo"],
       "from": "One Piece",
       "tag": "One Piece",
       "game": "Jump Ultimate Stars",
@@ -548,6 +580,7 @@
     },
     {
       "row": [20033, "Zoro", [8, 1], [90, 130, 85, 60, 75, 110], [337, 218, 112, 69], 1, 18, 335, "w"],
+      "moves": ["Tora Gari", "Tatsumaki", "Oni Giri", "Santoryu", "Sanzen Sekai"],
       "from": "One Piece",
       "tag": "One Piece",
       "game": "Jump Ultimate Stars",
@@ -565,6 +598,7 @@
     },
     {
       "row": [20034, "Sanji", [1, 9], [85, 125, 80, 60, 75, 120], [62, 353, 139, 122], 1, 18, 160, "w"],
+      "moves": ["Party Table Kick", "Diable Jambe", "Mouton Shot", "Black Leg", "Concasse"],
       "from": "One Piece",
       "tag": "One Piece",
       "game": "Jump Ultimate Stars",
@@ -582,6 +616,7 @@
     },
     {
       "row": [20035, "Robin", [13, 16], [80, 70, 75, 115, 95, 90], [200, 116, 84, 179], 1, 18, 119, "w"],
+      "moves": ["Dos Fleur", "Clutch", "Seis Fleur", "Cien Fleur", "Gigantesco Mano"],
       "from": "One Piece",
       "tag": "One Piece",
       "game": "Jump Ultimate Stars",
@@ -599,6 +634,7 @@
     },
     {
       "row": [20036, "Franky", [8, 9], [100, 110, 100, 105, 75, 70], [221, 12, 136, 206], 1, 22, 262, "w"],
+      "moves": ["Strong Right", "Fresh Fire", "Weapons Left", "Super Armor", "Radical Beam"],
       "from": "One Piece",
       "tag": "One Piece",
       "game": "Jump Ultimate Stars",
@@ -616,6 +652,7 @@
     },
     {
       "row": [20037, "Ryotsu", [0, 1], [110, 110, 85, 60, 75, 95], [37, 109, 51, 69], 1, 17, 50, "w"],
+      "moves": ["Nightstick", "Ryo-san Punch", "Diving Flop", "Get-Rich Scheme", "Ryo-san Rampage"],
       "from": "Kochikame",
       "tag": "Kochikame",
       "game": "Jump Ultimate Stars",
@@ -633,6 +670,7 @@
     },
     {
       "row": [20038, "Kyubi Naruto", [1, 16], [100, 125, 80, 95, 70, 115], [289, 303, 219, 122], 1, 15, 110, "w"],
+      "moves": ["Fox Barrage", "Chakra Claw", "Fox Uppercut", "Kyubi Cloak", "Kyubi Rampage"],
       "from": "Naruto",
       "tag": "Naruto",
       "game": "Jump Ultimate Stars",
@@ -650,6 +688,7 @@
     },
     {
       "row": [20039, "Kakashi", [12, 0], [80, 115, 80, 100, 75, 115], [198, 137, 174, 259], 1, 18, 65, "w"],
+      "moves": ["Chidori", "Kunai Spread", "Ninja Hounds", "Substitution", "Raikiri"],
       "from": "Naruto",
       "tag": "Naruto",
       "game": "Jump Ultimate Stars",
@@ -667,6 +706,7 @@
     },
     {
       "row": [20040, "Sakura", [1, 17], [90, 115, 85, 70, 95, 90], [280, 109, 88, 339], 1, 16, 290, "w"],
+      "moves": ["Chakra Scalpel", "Shannaro!", "Kunoichi Rush", "Medical Jutsu", "Cherry Blossom Impact"],
       "from": "Naruto",
       "tag": "Naruto",
       "game": "Jump Ultimate Stars",
@@ -684,6 +724,7 @@
     },
     {
       "row": [20041, "Renji", [8, 9], [90, 120, 85, 85, 70, 100], [321, 251, 328, 69], 1, 18, 151, "w"],
+      "moves": ["Zabimaru", "Snake Tail", "Baboon Fang", "Hihio Zabimaru", "Higa Zekko"],
       "from": "Bleach",
       "tag": "Bleach",
       "game": "Jump Ultimate Stars",
@@ -701,6 +742,7 @@
     },
     {
       "row": [20042, "Rukia", [14, 7], [80, 90, 75, 115, 90, 100], [150, 142, 81, 179], 1, 14, 108, "w"],
+      "moves": ["Snow Dance", "Tsukishiro", "Sokatsui", "Kido Chant", "Hakuren"],
       "from": "Bleach",
       "tag": "Bleach",
       "game": "Jump Ultimate Stars",
@@ -718,6 +760,7 @@
     },
     {
       "row": [20043, "Hitsugaya", [14, 15], [80, 100, 80, 115, 85, 110], [304, 142, 20, 179], 1, 13, 188, "w"],
+      "moves": ["Guncho Tsurara", "Hyorinmaru", "Ice Dragon", "Daiguren", "Hyoten Hyakkaso"],
       "from": "Bleach",
       "tag": "Bleach",
       "game": "Jump Ultimate Stars",
@@ -735,6 +778,7 @@
     },
     {
       "row": [20044, "Chad", [1, 8], [110, 120, 105, 90, 80, 70], [221, 233, 123, 206], 1, 20, 246, "w"],
+      "moves": ["Gigante Jab", "El Directo", "Diablo Fist", "Gigante Guard", "La Muerte"],
       "from": "Bleach",
       "tag": "Bleach",
       "game": "Jump Ultimate Stars",
@@ -752,6 +796,7 @@
     },
     {
       "row": [20045, "Allen", [17, 8], [85, 110, 80, 100, 80, 100], [243, 88, 136, 69], 1, 17, 359, "w"],
+      "moves": ["Edge End", "Clown Belt", "Cross Grave", "Crown Clown", "Sword of Exorcism"],
       "from": "D.Gray-man",
       "tag": "D.Gray-man",
       "game": "Jump Ultimate Stars",
@@ -769,6 +814,7 @@
     },
     {
       "row": [20046, "Lenalee", [2, 1], [75, 110, 70, 80, 75, 130], [218, 62, 131, 275], 1, 16, 54, "w"],
+      "moves": ["Kirikaze", "Round Dance", "Sky Stomp", "Dark Boots", "Meteor Kick"],
       "from": "D.Gray-man",
       "tag": "D.Gray-man",
       "game": "Jump Ultimate Stars",
@@ -786,6 +832,7 @@
     },
     {
       "row": [20047, "Gon", [0, 1], [90, 115, 75, 60, 70, 110], [91, 133, 109, 39], 1, 15, 105, "w"],
+      "moves": ["Wild Dash", "Stone Headbutt", "Jajanken Scissors", "First Comes Rock", "Jajanken Rock"],
       "from": "Hunter x Hunter",
       "tag": "Hunter x Hunter",
       "game": "Jump Ultimate Stars",
@@ -803,6 +850,7 @@
     },
     {
       "row": [20048, "Killua", [12, 16], [75, 115, 70, 85, 70, 135], [174, 258, 271, 103], 1, 15, 316, "w"],
+      "moves": ["Lightning Palm", "Assassin Claw", "Shippu Jinrai", "Godspeed", "Narukami"],
       "from": "Hunter x Hunter",
       "tag": "Hunter x Hunter",
       "game": "Jump Ultimate Stars",
@@ -820,6 +868,7 @@
     },
     {
       "row": [20049, "Hiei", [9, 16], [70, 125, 70, 90, 65, 130], [130, 258, 175, 103], 1, 14, 15, "w"],
+      "moves": ["Flame Sword", "Jagan Slash", "Mortal Flame", "Jagan Eye", "Kokuryuha"],
       "from": "Yu Yu Hakusho",
       "tag": "Yu Yu Hakusho",
       "game": "Jump Ultimate Stars",
@@ -837,6 +886,7 @@
     },
     {
       "row": [20050, "Kurama", [11, 13], [80, 105, 80, 105, 90, 100], [0, 5, 205, 240], 1, 17, 125, "w"],
+      "moves": ["Rose Whip", "Petal Storm", "Thorn Rush", "Yoko Kurama", "Ojigi Plant"],
       "from": "Yu Yu Hakusho",
       "tag": "Yu Yu Hakusho",
       "game": "Jump Ultimate Stars",
@@ -854,6 +904,7 @@
     },
     {
       "row": [20051, "Yusuke", [7, 1], [85, 120, 80, 100, 75, 105], [257, 109, 219, 122], 1, 17, 81, "w"],
+      "moves": ["Spirit Shotgun", "Haymaker", "Spirit Uppercut", "Spirit Charge", "Spirit Gun"],
       "from": "Yu Yu Hakusho",
       "tag": "Yu Yu Hakusho",
       "game": "Jump Ultimate Stars",
@@ -871,6 +922,7 @@
     },
     {
       "row": [20052, "Yoh", [7, 8], [85, 115, 80, 95, 80, 100], [213, 256, 337, 69], 1, 16, 285, "w"],
+      "moves": ["Spirit Lunge", "Amida Slash", "Harusame Strike", "Over Soul", "Buddha Giri"],
       "from": "Shaman King",
       "tag": "Shaman King",
       "game": "Jump Ultimate Stars",
@@ -888,6 +940,7 @@
     },
     {
       "row": [20053, "Yoh (Spirit Sword)", [7, 8], [90, 125, 85, 100, 85, 100], [256, 228, 244, 69], 1, 16, 285, "w"],
+      "moves": ["Spirit Slash", "Futsunomitama", "Ghost Step", "Spirit of Sword", "Hyper Buddha Giri"],
       "from": "Shaman King",
       "tag": "Shaman King",
       "game": "Jump Ultimate Stars",
@@ -905,6 +958,7 @@
     },
     {
       "row": [20054, "Anna", [16, 7], [75, 105, 70, 100, 90, 100], [167, 126, 81, 190], 1, 16, 212, "w"],
+      "moves": ["Legendary Slap", "Prayer Beads", "Oni Summon", "Itako Rite", "Zenki & Goki"],
       "from": "Shaman King",
       "tag": "Shaman King",
       "game": "Jump Ultimate Stars",
@@ -922,6 +976,7 @@
     },
     {
       "row": [20055, "Jotaro", [1, 13], [95, 130, 90, 70, 80, 100], [289, 120, 118, 39], 1, 19, 162, "w"],
+      "moves": ["Ora Jabs", "Star Grab", "Star Finger", "Star Platinum", "ORA ORA ORA!"],
       "from": "JoJo's Bizarre Adventure",
       "tag": "JoJo",
       "game": "Jump Ultimate Stars",
@@ -939,6 +994,7 @@
     },
     {
       "row": [20056, "DIO", [16, 13], [90, 125, 85, 95, 80, 105], [24, 323, 303, 224], 1, 19, 212, "w"],
+      "moves": ["Vampire Bite", "Knife Throw", "MUDA MUDA", "The World", "Road Roller"],
       "from": "JoJo's Bizarre Adventure",
       "tag": "JoJo",
       "game": "Jump Ultimate Stars",
@@ -956,6 +1012,7 @@
     },
     {
       "row": [20057, "Seiya", [1, 2], [85, 120, 80, 85, 75, 110], [289, 92, 219, 122], 1, 17, 110, "w"],
+      "moves": ["Pegasus Meteor", "Pegasus Wing", "Rolling Crash", "Burning Cosmo", "Pegasus Comet"],
       "from": "Saint Seiya",
       "tag": "Saint Seiya",
       "game": "Jump Ultimate Stars",
@@ -973,6 +1030,7 @@
     },
     {
       "row": [20058, "Hyoga", [14, 1], [85, 95, 80, 115, 85, 95], [150, 305, 142, 179], 1, 17, 108, "w"],
+      "moves": ["Diamond Dust", "Freezing Fist", "Aurora Thunder", "Swan Dance", "Aurora Execution"],
       "from": "Saint Seiya",
       "tag": "Saint Seiya",
       "game": "Jump Ultimate Stars",
@@ -990,6 +1048,7 @@
     },
     {
       "row": [20059, "Kenshin", [8, 2], [80, 120, 75, 70, 75, 135], [91, 337, 218, 103], 1, 16, 335, "w"],
+      "moves": ["Battojutsu", "Ryu Sho Sen", "Ryu Tsui Sen", "Shinsoku", "Kuzu Ryu Sen"],
       "from": "Rurouni Kenshin",
       "tag": "Rurouni Kenshin",
       "game": "Jump Ultimate Stars",
@@ -1007,6 +1066,7 @@
     },
     {
       "row": [20060, "Bobobo", [0, 11], [100, 115, 85, 90, 80, 90], [0, 194, 87, 69], 1, 19, 40, "w"],
+      "moves": ["Nose Hair Whip", "Afro Slam", "Nonsense Shout", "Afro Power", "Super Nose Hair"],
       "from": "Bobobo-bo Bo-bobo",
       "tag": "Bobobo",
       "game": "Jump Ultimate Stars",
@@ -1024,6 +1084,7 @@
     },
     {
       "row": [20061, "Don Patch", [0, 9], [85, 105, 80, 80, 75, 110], [253, 311, 130, 178], 1, 10, 140, "w"],
+      "moves": ["Spiky Spin", "Hajike Barrage", "Sun Spike", "Hajike Mode", "Patch Rampage"],
       "from": "Bobobo-bo Bo-bobo",
       "tag": "Bobobo",
       "game": "Jump Ultimate Stars",
@@ -1041,6 +1102,7 @@
     },
     {
       "row": [20062, "Jaguar", [0, 13], [85, 80, 80, 110, 85, 95], [164, 45, 200, 179], 1, 17, 245, "w"],
+      "moves": ["Recorder Toot", "Recorder Solo", "Nonsense Wave", "Tuning Up", "Grand Finale"],
       "from": "Pyuu to Fuku! Jaguar",
       "tag": "Jaguar",
       "game": "Jump Ultimate Stars",
@@ -1058,6 +1120,7 @@
     },
     {
       "row": [20063, "Fuusuke", [2, 1], [80, 110, 70, 90, 70, 120], [274, 62, 35, 275], 1, 12, 36, "w"],
+      "moves": ["Wind Pellet", "Ninku Kicks", "Wind Blade", "Wind Step", "Great Typhoon"],
       "from": "Ninku",
       "tag": "Ninku",
       "game": "Jump Ultimate Stars",
@@ -1075,6 +1138,7 @@
     },
     {
       "row": [20064, "Gintoki", [0, 1], [95, 125, 85, 60, 75, 110], [68, 109, 330, 69], 1, 17, 50, "w"],
+      "moves": ["Lake Toya Slash", "Yorozuya Punch", "Bokuto Smash", "Strawberry Milk", "Shiroyasha"],
       "from": "Gintama",
       "tag": "Gintama",
       "game": "Jump Ultimate Stars",
@@ -1092,6 +1156,7 @@
     },
     {
       "row": [20065, "Kagura", [1, 0], [95, 125, 80, 85, 70, 105], [280, 215, 123, 122], 1, 15, 73, "w"],
+      "moves": ["Umbrella Bash", "Umbrella Gun", "Yato Punch", "Sukonbu", "Yato Rampage"],
       "from": "Gintama",
       "tag": "Gintama",
       "game": "Jump Ultimate Stars",
@@ -1109,6 +1174,7 @@
     },
     {
       "row": [20066, "Heihachi", [1, 9], [115, 130, 100, 75, 80, 70], [120, 175, 112, 122], 1, 19, 246, "w"],
+      "moves": ["Shoulder Throw", "Burning Fist", "Iron Chop", "Otokojuku Spirit", "Principal's Fury"],
       "from": "Sakigake!! Otokojuku",
       "tag": "Otokojuku",
       "game": "Jump Ultimate Stars",
@@ -1126,6 +1192,7 @@
     },
     {
       "row": [20067, "Momotaro", [8, 1], [90, 125, 85, 70, 80, 105], [337, 109, 151, 69], 1, 18, 371, "w"],
+      "moves": ["Katana Draw", "Otoko Fist", "Blade Rush", "Ready Stance", "Grand Ichimonji"],
       "from": "Sakigake!! Otokojuku",
       "tag": "Otokojuku",
       "game": "Jump Ultimate Stars",
@@ -1143,6 +1210,7 @@
     },
     {
       "row": [20068, "Train", [8, 16], [80, 100, 75, 115, 75, 120], [299, 84, 136, 224], 1, 17, 262, "w"],
+      "moves": ["Hades Shot", "Bad Luck Shot", "Reflect Shot", "Cat Instinct", "Railgun"],
       "from": "Black Cat",
       "tag": "Black Cat",
       "game": "Jump Ultimate Stars",
@@ -1160,6 +1228,7 @@
     },
     {
       "row": [20069, "Sven", [13, 8], [90, 95, 95, 100, 90, 85], [200, 228, 116, 322], 1, 18, 189, "w"],
+      "moves": ["Vision Eye", "Case Bash", "Grasp Eye", "Case Shield", "Dead or Alive"],
       "from": "Black Cat",
       "tag": "Black Cat",
       "game": "Jump Ultimate Stars",
@@ -1177,6 +1246,7 @@
     },
     {
       "row": [20070, "Eve", [8, 17], [80, 105, 85, 105, 85, 100], [243, 199, 228, 216], 1, 14, 342, "w"],
+      "moves": ["Blade Hair", "Nano Spear", "Nano Hammer", "Angel Wings", "Nano Fists"],
       "from": "Black Cat",
       "tag": "Black Cat",
       "game": "Jump Ultimate Stars",
@@ -1194,6 +1264,7 @@
     },
     {
       "row": [20071, "Kazuki", [8, 12], [90, 125, 90, 70, 75, 100], [243, 198, 372, 69], 1, 17, 371, "w"],
+      "moves": ["Lance Swipe", "Sunshine Spark", "Lance Charge", "Busou Renkin", "Sunshine Heart"],
       "from": "Busou Renkin",
       "tag": "Busou Renkin",
       "game": "Jump Ultimate Stars",
@@ -1211,6 +1282,7 @@
     },
     {
       "row": [20072, "Neuro", [16, 13], [90, 110, 85, 115, 85, 95], [24, 84, 323, 190], 1, 17, 296, "w"],
+      "moves": ["Demon Bite", "Evil Tool Blast", "Mystery Hunt", "Sinister Grin", "Demon's Feast"],
       "from": "Majin Tantei Nogami Neuro",
       "tag": "Neuro",
       "game": "Jump Ultimate Stars",
@@ -1228,6 +1300,7 @@
     },
     {
       "row": [20073, "Taikoubou", [2, 13], [80, 70, 80, 120, 90, 105], [274, 35, 106, 179], 1, 16, 36, "w"],
+      "moves": ["Dashinben", "Wind Fang", "Spirit Ray", "Taikyokuzu", "Heaven's Gale"],
       "from": "Houshin Engi",
       "tag": "Houshin Engi",
       "game": "Jump Ultimate Stars",
@@ -1245,6 +1318,7 @@
     },
     {
       "row": [20074, "Taizo", [0], [95, 90, 80, 70, 75, 90], [32, 133, 87, 178], 1, 14, 50, "w"],
+      "moves": ["Body Check", "Hard Headbutt", "Mote Shout", "Cool Pose", "Mote King Rush"],
       "from": "Taizo Mote King Saga",
       "tag": "Taizo",
       "game": "Jump Ultimate Stars",
@@ -1262,6 +1336,7 @@
     },
     {
       "row": [20075, "Yukime", [14, 7], [80, 60, 80, 115, 100, 90], [231, 304, 203, 179], 1, 16, 108, "h"],
+      "moves": ["Snow Breath", "Icicle Shot", "Ghost Wind", "Frozen Heart", "Whiteout"],
       "from": "Jigoku Sensei Nube",
       "tag": "Nube",
       "game": "Jump Ultimate Stars",
@@ -1279,6 +1354,7 @@
     },
     {
       "row": [20076, "Near", [13], [80, 50, 80, 110, 110, 60], [200, 116, 137, 347], 1, 15, 119, "w"],
+      "moves": ["Dice Throw", "Deduction", "Toy Barrage", "Puzzle Wall", "Checkmate"],
       "from": "Death Note",
       "tag": "Death Note",
       "game": "Jump Ultimate Stars",
@@ -1296,6 +1372,7 @@
     },
     {
       "row": [20077, "Kaiba", [15, 0], [85, 75, 80, 115, 85, 95], [324, 20, 137, 190], 1, 18, 357, "w"],
+      "moves": ["White Lightning", "Burst Stream", "Card Toss", "Duelist Pride", "Neutron Blast"],
       "from": "Yu-Gi-Oh!",
       "tag": "Yu-Gi-Oh!",
       "game": "Jump Ultimate Stars",
@@ -1313,6 +1390,7 @@
     },
     {
       "row": [20078, "Yugi", [13, 16], [80, 75, 80, 115, 90, 95], [106, 84, 80, 179], 1, 15, 189, "w"],
+      "moves": ["Card Trick", "Mind Crush", "Dark Magic Attack", "Heart of Cards", "Exodia Obliterate"],
       "from": "Yu-Gi-Oh!",
       "tag": "Yu-Gi-Oh!",
       "game": "Jump Ultimate Stars",
@@ -1330,6 +1408,7 @@
     },
     {
       "row": [20079, "Tails", [2, 8], [70, 75, 70, 105, 80, 115], [274, 35, 136, 275], 1, 8, 36, "w"],
+      "moves": ["Dummy Ring", "Tail Shot", "Cyclone Blaster", "Tail Copter", "Tornado Strike"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",
       "game": "Sonic Battle",
@@ -1347,6 +1426,7 @@
     },
     {
       "row": [20080, "Amy", [17, 8], [80, 115, 80, 70, 80, 100], [199, 228, 88, 178], 1, 9, 371, "w"],
+      "moves": ["Lovely Heart", "Hammer Bonk", "Hammer Spin", "Love Power", "Piko Hammer"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",
       "game": "Sonic Battle",
@@ -1364,6 +1444,7 @@
     },
     {
       "row": [20081, "Cream", [17, 0], [75, 60, 75, 100, 95, 100], [201, 137, 76, 204], 1, 7, 77, "w"],
+      "moves": ["Cheese Toss", "Flower Flurry", "Chao Sparkle", "Cheese Hug", "Chao Beam"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",
       "game": "Sonic Battle",
@@ -1381,6 +1462,7 @@
     },
     {
       "row": [20082, "Rouge", [16, 2], [75, 105, 70, 80, 75, 120], [82, 92, 258, 224], 1, 10, 212, "w"],
+      "moves": ["Heart Bomb", "Bat Wing", "Jewel Thief", "Treasure Hunt", "Screw Kick"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",
       "game": "Sonic Battle",
@@ -1398,6 +1480,7 @@
     },
     {
       "row": [20083, "Dr. Eggman", [8, 16], [85, 70, 95, 115, 90, 60], [299, 273, 136, 190], 1, 18, 267, "h"],
+      "moves": ["Egg Laser", "Robo Claw", "Egg Cannon", "Evil Genius", "Missile Storm"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",
       "game": "Sonic Battle",
@@ -1415,6 +1498,7 @@
     },
     {
       "row": [20084, "Chaos", [10], [85, 90, 80, 100, 95, 90], [22, 107, 235, 334], 1, 10, 27, "w"],
+      "moves": ["Water Shot", "Liquid Lunge", "Chaos Torrent", "Liquid Form", "Perfect Chaos"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",
       "game": "Sonic Battle",
@@ -1432,6 +1516,7 @@
     },
     {
       "row": [20085, "E-102 Gamma", [8, 9], [90, 80, 100, 115, 80, 70], [299, 12, 136, 206], 1, 20, 262, "w"],
+      "moves": ["Gamma Laser", "Burner Arm", "Homing Missile", "Shield Mode", "Gamma Missiles"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",
       "game": "Sonic Battle",
@@ -1449,6 +1534,7 @@
     },
     {
       "row": [20086, "Emerl", [0, 8], [85, 105, 85, 105, 80, 105], [137, 243, 181, 306], 1, 10, 331, "w"],
+      "moves": ["Spark Burst", "Gizoid Claw", "Copy Blast", "Copy Skill", "Gizoid Rampage"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",
       "game": "Sonic Battle",
@@ -1466,6 +1552,7 @@
     },
     {
       "row": [20087, "Proto Man", [8, 1], [80, 100, 100, 100, 85, 95], [299, 233, 136, 206], 1, 13, 262, "w"],
+      "moves": ["Proto Buster", "Proto Strike", "Rapid Buster", "Proto Shield", "Big Bang Strike"],
       "from": "Mega Man",
       "tag": "Mega Man",
       "game": "Mega Man: The Power Fighters",
@@ -1483,6 +1570,7 @@
     },
     {
       "row": [20088, "Bass", [8, 16], [80, 100, 75, 115, 75, 110], [299, 84, 136, 190], 1, 13, 267, "w"],
+      "moves": ["Bass Buster", "Dark Buster", "Spread Buster", "Treble Boost", "Bass Barrage"],
       "from": "Mega Man",
       "tag": "Mega Man",
       "game": "Mega Man: The Power Fighters",
@@ -1500,6 +1588,7 @@
     },
     {
       "row": [20089, "Duo", [8, 1], [105, 120, 105, 85, 85, 75], [221, 109, 228, 122], 1, 20, 342, "w"],
+      "moves": ["Duo Rush", "Duo Punch", "Shoulder Bash", "Energy Charge", "Giant Fist"],
       "from": "Mega Man",
       "tag": "Mega Man",
       "game": "Mega Man: The Power Fighters",
@@ -1517,6 +1606,7 @@
     },
     {
       "row": [20090, "Ken", [1, 9], [85, 120, 80, 95, 75, 100], [233, 175, 219, 122], 1, 17, 15, "w"],
+      "moves": ["Hadoken", "Jinrai Kick", "Shoryuken", "Battle Spirit", "Shoryureppa"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1534,6 +1624,7 @@
     },
     {
       "row": [20091, "Akuma", [1, 16], [85, 130, 80, 110, 75, 105], [233, 84, 219, 190], 1, 18, 246, "w"],
+      "moves": ["Gou Hadoken", "Zanku Hadoken", "Gou Shoryuken", "Satsui no Hado", "Messatsu Gohado"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1552,6 +1643,7 @@
     },
     {
       "row": [20092, "Sagat", [1], [100, 125, 90, 100, 85, 80], [233, 109, 219, 122], 1, 22, 160, "w"],
+      "moves": ["Tiger Shot", "Tiger Knee", "Tiger Uppercut", "Tiger Charge", "Tiger Genocide"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1569,6 +1661,7 @@
     },
     {
       "row": [20093, "M. Bison", [13, 16], [90, 115, 85, 120, 85, 105], [323, 84, 116, 190], 1, 18, 268, "w"],
+      "moves": ["Psycho Shot", "Shadaloo Wave", "Psycho Ball", "Psycho Power", "Psycho Crusher"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1586,6 +1679,7 @@
     },
     {
       "row": [20094, "Guy", [1, 16], [80, 115, 75, 70, 75, 130], [82, 62, 258, 103], 1, 18, 110, "w"],
+      "moves": ["Houzantou", "Senpukyaku", "Izuna Drop", "Hayagake", "Bushin Hasoken"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1603,6 +1697,7 @@
     },
     {
       "row": [20095, "Cammy", [1, 2], [75, 115, 75, 60, 75, 130], [62, 218, 139, 103], 1, 16, 160, "w"],
+      "moves": ["Spiral Arrow", "Cannon Spike", "Hooligan Combo", "Killer Bee", "Spin Drive Smasher"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1620,6 +1715,7 @@
     },
     {
       "row": [20096, "Zangief", [1, 0], [120, 135, 100, 50, 80, 60], [120, 51, 112, 122], 1, 21, 73, "w"],
+      "moves": ["Piledriver", "Body Splash", "Double Lariat", "Red Cyclone", "Atomic Buster"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1638,6 +1734,7 @@
     },
     {
       "row": [20097, "Dhalsim", [9, 13], [80, 70, 75, 115, 95, 75], [11, 200, 12, 179], 1, 18, 18, "w"],
+      "moves": ["Yoga Fire", "Yoga Blast", "Yoga Flame", "Meditation", "Yoga Inferno"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1655,6 +1752,7 @@
     },
     {
       "row": [20098, "Sakura Kasugano", [1, 0], [80, 105, 75, 95, 80, 105], [233, 62, 219, 178], 1, 16, 123, "w"],
+      "moves": ["Hadoken", "Shunpukyaku", "Shouoken", "Sakura Spirit", "Midare Zakura"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1673,6 +1771,7 @@
     },
     {
       "row": [20099, "Vega", [16, 8], [75, 115, 70, 60, 75, 130], [243, 258, 337, 69], 1, 19, 335, "w"],
+      "moves": ["Claw Slash", "Crystal Flash", "Scarlet Terror", "Beauty Pose", "Bloody High Claw"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1690,6 +1789,7 @@
     },
     {
       "row": [20100, "Balrog", [1, 16], [105, 130, 90, 50, 70, 95], [289, 214, 123, 122], 1, 20, 110, "w"],
+      "moves": ["Crazy Buffalo", "Buffalo Head", "Dash Straight", "Turn Punch", "Gigaton Blow"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1708,6 +1808,7 @@
     },
     {
       "row": [20101, "Blanka", [12, 0], [95, 110, 85, 90, 80, 105], [155, 198, 133, 154], 1, 19, 65, "w"],
+      "moves": ["Spark Ball", "Electric Thunder", "Wild Bite", "Jungle Roar", "Rolling Attack"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1726,6 +1827,7 @@
     },
     {
       "row": [20102, "E. Honda", [1, 0], [120, 120, 100, 60, 85, 65], [289, 51, 133, 122], 1, 18, 73, "w"],
+      "moves": ["Hundred Hand Slap", "Sumo Smash", "Sumo Headbutt", "Shiko Stomp", "Super Head Ram"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1743,6 +1845,7 @@
     },
     {
       "row": [20103, "Rose", [13, 7], [80, 70, 80, 115, 100, 90], [200, 126, 80, 179], 1, 17, 189, "w"],
+      "moves": ["Soul Spark", "Soul Reflect", "Soul Spiral", "Soul Satellite", "Aura Soul Spark"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1761,6 +1864,7 @@
     },
     {
       "row": [20104, "Gen", [3, 1], [80, 115, 75, 70, 85, 110], [56, 289, 90, 39], 1, 17, 59, "w"],
+      "moves": ["Hyakurenko", "Mantis Strikes", "Gekiro", "Crane Stance", "Assassin Fist"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1779,6 +1883,7 @@
     },
     {
       "row": [20105, "Rolento", [1, 8], [85, 115, 85, 80, 75, 105], [289, 337, 109, 69], 1, 19, 110, "w"],
+      "moves": ["Patriot Circle", "Baton Smash", "Mekong Delta", "Soldier Spirit", "Take No Prisoner"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1797,6 +1902,7 @@
     },
     {
       "row": [20106, "Cody", [1, 5], [95, 120, 85, 70, 75, 95], [279, 289, 219, 122], 1, 18, 110, "w"],
+      "moves": ["Bad Stone", "Final Destruction", "Criminal Upper", "Prison Break", "Dead End Irony"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1814,6 +1920,7 @@
     },
     {
       "row": [20107, "Dan", [1, 0], [80, 95, 75, 85, 70, 90], [233, 139, 219, 178], 1, 17, 246, "w"],
+      "moves": ["Gadoken", "Dankukyaku", "Koryuken", "Saikyo Taunt", "Shinku Gadoken"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1831,6 +1938,7 @@
     },
     {
       "row": [20108, "Juli", [1, 13], [80, 110, 75, 90, 80, 115], [62, 323, 139, 103], 1, 17, 160, "w"],
+      "moves": ["Spin Knuckle", "Psycho Streak", "Cannon Strike", "Shadaloo Doll", "Spiral Drop"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1849,6 +1957,7 @@
     },
     {
       "row": [20109, "Juni", [1, 13], [80, 115, 75, 85, 80, 115], [289, 106, 219, 103], 1, 16, 110, "w"],
+      "moves": ["Axel Knuckles", "Psycho Bolt", "Rising Spike", "Doll Program", "Spiral Arrow"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1867,6 +1976,7 @@
     },
     {
       "row": [20110, "Charlie", [1, 0], [90, 110, 90, 90, 80, 90], [41, 62, 109, 39], 1, 18, 160, "w"],
+      "moves": ["Sonic Break", "Crossfire Blitz", "Knee Bazooka", "Steady Aim", "Somersault Justice"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1886,6 +1996,7 @@
     },
     {
       "row": [20111, "Karin", [1, 17], [80, 115, 80, 70, 85, 110], [280, 199, 88, 178], 1, 16, 110, "w"],
+      "moves": ["Guren Ken", "Ohoho Laugh", "Ressenha", "Kanzuki Pride", "Kanzuki Finale"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1903,6 +2014,7 @@
     },
     {
       "row": [20112, "Adon", [1, 16], [80, 125, 70, 60, 70, 120], [62, 82, 139, 224], 1, 17, 160, "w"],
+      "moves": ["Jaguar Assault", "Jaguar Tooth", "Rising Jaguar", "Jaguar Pride", "Jaguar Revolver"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1921,6 +2033,7 @@
     },
     {
       "row": [20113, "Birdie", [0, 16], [115, 125, 95, 55, 75, 70], [133, 167, 51, 122], 1, 21, 105, "w"],
+      "moves": ["Bull Head", "Bull Horn", "Bandit Chain", "Donut Break", "Bull Revenger"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1938,6 +2051,7 @@
     },
     {
       "row": [20114, "R. Mika", [1, 17], [95, 120, 90, 60, 80, 95], [120, 199, 295, 122], 1, 16, 364, "w"],
+      "moves": ["Brimstone", "Peach Kiss", "Shooting Peach", "Mic Performance", "Peach Assault"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
@@ -1956,6 +2070,7 @@
     },
     {
       "row": [20115, "Sodom", [8, 1], [100, 120, 105, 60, 80, 70], [337, 120, 228, 206], 1, 21, 342, "w"],
+      "moves": ["Jigoku Scrape", "Butsumetsu Buster", "Daikyo Burning", "Samurai Armor", "Meido Gohoumu"],
       "from": "Street Fighter",
       "tag": "Street Fighter",
       "game": "Street Fighter Alpha 3",
