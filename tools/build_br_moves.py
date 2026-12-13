@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Build the Royale's level-up learnsets and TM tables from PokeAPI's FireRed/LeafGreen data.
 
+Level-1 moves are kept: a Pokemon starts a match with its latest four moves for its level.
+
 The game only knows the moves in its own move table (DATA.moves in index.html), so each
 FireRed/LeafGreen move is matched to it by name and the rest are dropped (mostly status moves
 the Royale has no use for: Growl, Leer, Tail Whip...).
@@ -63,7 +65,7 @@ def main():
             continue
         if r['pokemon_move_method_id'] == LEVEL_UP:
             lv = int(r['level'])
-            if lv >= 2:  # level-1 moves are never "learned" in a match
+            if lv >= 1:  # level-1 moves are what a Pokemon is born knowing (brMon); none is offered later
                 learn.setdefault(dex, set()).add((lv, i))
         elif r['pokemon_move_method_id'] == MACHINE:
             tm_ok.setdefault(i, set()).add(dex)
