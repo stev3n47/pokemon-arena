@@ -403,7 +403,7 @@ const VERSION = '1.16.0', VDATE = '13 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
-const ART_BASE = QS.get('art') || 'assets/', ART_V = '?v=1'; // bump ART_V when assets/ changes, so the 30-day cache lets go
+const ART_BASE = QS.get('art') || 'assets/', ART_V = '?v=2'; // bump ART_V when assets/ changes, so the 30-day cache lets go
 const IMGS = {};
 function artImg(url) { // the picture once it has arrived, otherwise null (and it is asked for)
   let e = IMGS[url];
@@ -3083,7 +3083,7 @@ function brAimPt(B, t) { // where you are pointing: the cursor, or with no mouse
 function brDmg(A, mv, frac, D) { // the main-series damage formula; D null is a trainer with no Pokemon in front of them
   const sp = mv.sp === undefined ? (A.spa > A.atk ? 1 : 0) : mv.sp, at = (sp ? A.spa : A.atk) * (A.power > 0 ? 1.3 : 1) * (!sp && A.st && A.st.k === 4 ? 0.75 : 1);
   const df = D ? (sp ? D.sdf : D.def) : brSt(70, A.lv), e = D ? typeMul(mv.t, D.m) : 1, stab = A.m.ty.indexOf(mv.t) >= 0 ? 1.3 : 1, L = D ? A.lv : Math.min(A.lv, 25); // a trainer's 100 HP does not grow, so blows on one stop growing at Lv 25
-  return { v: ((2 * L / 5 + 2) * Math.max(10, mv.p) * at / df / 50 + 2) * stab * e * frac * (0.85 + Math.random() * 0.15) * (D ? 1 : BR_EXPOSE) * BR_DMGX, e: e };
+  return { v: ((2 * L / 5 + 2) * Math.max(10, mv.p) * at / df / 50 + 2) * stab * (A.held === 'hb' + mv.t ? 1.2 : 1) * e * frac * (0.85 + Math.random() * 0.15) * (D ? 1 : BR_EXPOSE) * BR_DMGX, e: e };
 }
 function brBack(x, y, fx, fy, ax, ay) { const dx = x - ax, dy = y - ay; return dx * fx + dy * fy > 0.45 * Math.hypot(dx, dy); } // struck from behind: the blow travels the way the target faces
 // One hit from src's Pokemon on tgt, landing on its Pokemon (mon) or on the trainer; (ax, ay) is where it came from.
@@ -3098,10 +3098,12 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
     if (D.guard > 0) { if (B.t % 6 === 0) brTxt(B, D.x, D.y - 42, 'BLOCKED', '#bfe6fa'); return true; }
     const r = brDmg(A, mv, frac, D); if (r.e === 0) { brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4'); return true; }
     const back = brBack(D.x, D.y, D.fx, D.fy, ax, ay), v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1)));
-    const hp0 = D.hp; D.hp = Math.max(0, D.hp - v); D.hit = 8; D.hurtT = 14; if (D.st && D.st.k === 2 && D.st.t < BR_STT[2] - 60) D.st = null; // a hit wakes a sleeper
+    const hp0 = D.hp; D.hp = Math.max(0, D.hp - v); D.hit = 8; D.hurtT = 14;
+    if (D.hp <= 0 && D.held === 'band' && hp0 > 1 && Math.random() < 0.1) { D.hp = 1; brTxt(B, D.x, D.y - 68, 'HUNG ON!', '#ffd23f', true); if (tgt.self) B.feed.push({ msg: D.m.name + ' hung on using its Focus Band!', col: '#ffe08a', life: 180, dex: tgt.dex }); } // Focus Band if (D.st && D.st.k === 2 && D.st.t < BR_STT[2] - 60) D.st = null; // a hit wakes a sleeper
     brTxt(B, D.x, D.y - 36, String(v), r.e > 1 ? '#ffd23f' : r.e < 1 ? '#aeb8d4' : '#ffffff', r.e > 1 || back);
     if (back) brTxt(B, D.x, D.y - 54, 'BACK HIT!', '#ff9a5a'); else if (r.e > 1) brTxt(B, D.x, D.y - 54, "IT'S SUPER EFFECTIVE!", '#ffd23f');
     if (mv.drain && A.hp > 0) A.hp = Math.min(A.mhp, A.hp + Math.round((hp0 - D.hp) * 0.5)); // half of what it really took
+    if (A.held === 'bell' && A.hp > 0 && hp0 > D.hp) A.hp = Math.min(A.mhp, A.hp + Math.ceil((hp0 - D.hp) / 8)); // Shell Bell
     if (mv.ail && D.hp > 0 && Math.random() < mv.ch / 100) brStatus(B, D, mv.ail, src);
     if (tgt.self) B.shake = Math.min(14, B.shake + 3);
     if (D.hp <= 0) brFaint(B, tgt, src);
@@ -3163,7 +3165,7 @@ function brCast(B, t, mi, ax, ay) { // start a move: a short wind-up, then brFir
   if (P.st && (P.st.k === 2 || P.st.k === 3)) return false;
   const id = P.mv[mi]; if (id === undefined) return false;
   const mv = MOVES[id], q = mv.q, dx = ax - P.x, dy = ay - (P.y - 12), d = Math.hypot(dx, dy) || 1, w = Math.max(3, Math.round(q.wind * 0.75));
-  P.fx = dx / d; P.fy = dy / d; P.aimT = 40; P.cds[mi] = q.cd; P.gcd = w + 30; // a beat of recovery after every move, so a kit can't be dumped in one go
+  P.fx = dx / d; P.fy = dy / d; P.aimT = 40; P.cds[mi] = q.cd; if (P.held === 'claw' && Math.random() < 0.2) { P.cds[mi] = q.cd / 2; if (brNear(B, P.x, P.y)) brTxt(B, P.x, P.y - 50, 'QUICK CLAW!', '#ffe08a'); } P.gcd = w + 30; // a beat of recovery after every move, so a kit can't be dumped in one go
   const C = P.cast = { mi: mi, mv: mv, t: w, t0: w, ax: ax, ay: ay, lx: 0, ly: 0 };
   if (mv.k === 'melee' || mv.k === 'flurry') { const s = Math.max(0, Math.min(d - 30, 100)) / w; C.lx = dx / d * s; C.ly = dy / d * s; } // dart in to strike
   if (brNear(B, P.x, P.y) && (mv.k === 'beam' || mv.k === 'nova')) sfx('charge');
@@ -3230,6 +3232,7 @@ function brMonTick(B, t) { // timers, status, wind-up and moves for one trainer'
   if (P.st) { const s = P.st; s.t--;
     if ((s.k === 4 || s.k === 5) && s.t > 0 && s.t % 120 === 0) { const v = Math.max(1, Math.round(P.mhp / (s.k === 4 ? 16 : 20))); P.hp = Math.max(0, P.hp - v); P.hit = 6; brTxt(B, P.x, P.y - 36, String(v), STAT[s.k].c); if (P.hp <= 0) { brFaint(B, t, s.src); return; } }
     if (s.t <= 0) P.st = null; }
+  if (P.held) brHeldTick(B, t, P);
   if (P.cast && P.st && (P.st.k === 2 || P.st.k === 3)) P.cast = null; // fell asleep or froze mid wind-up
   if (P.cast) { const C = P.cast; if (C.lx || C.ly) brMonMove(M, P, C.lx, C.ly); if (--C.t <= 0) { P.cast = null; brFire(B, t, C); } }
   if (P.act) brAct(B, t);
@@ -3287,8 +3290,8 @@ const BR_CAP = { poke: 15, great: 10, ultra: 8, master: 1 }; // anything else: 5
 const BR_STONES = ['fire', 'water', 'thunder', 'leaf', 'moon'], BR_EVOIT = BR_STONES.concat(['cable']);
 const BR_LOOT = [ // per tier: [item, weight, least, most]; 'stone' is any of the five stones
   [['poke', 40, 2, 3], ['potion', 30, 1, 2], ['fullheal', 8, 1, 1], ['great', 10, 1, 2], ['xatk', 6, 1, 1], ['xspd', 6, 1, 1]],
-  [['great', 30, 2, 3], ['super', 24, 1, 2], ['revive', 14, 1, 1], ['candy', 12, 1, 1], ['poke', 12, 3, 4], ['stone', 8, 1, 1], ['tm', 6, 1, 1]],
-  [['ultra', 26, 1, 3], ['hyper', 16, 1, 1], ['maxrev', 12, 1, 1], ['candy', 20, 1, 2], ['stone', 16, 1, 1], ['cable', 8, 1, 1], ['tm', 10, 1, 1]]]; // 'tm': any TM or HM
+  [['great', 30, 2, 3], ['super', 24, 1, 2], ['revive', 14, 1, 1], ['candy', 12, 1, 1], ['poke', 12, 3, 4], ['stone', 8, 1, 1], ['tm', 6, 1, 1], ['held', 6, 1, 1]],
+  [['ultra', 26, 1, 3], ['hyper', 16, 1, 1], ['maxrev', 12, 1, 1], ['candy', 20, 1, 2], ['stone', 16, 1, 1], ['cable', 8, 1, 1], ['tm', 10, 1, 1], ['held', 10, 1, 1]]]; // 'tm': any TM or HM; 'held': any held item
 // Kanto evolutions: [into, level] or [into, item]
 /* BR_MOVES:BEGIN */
 // FireRed/LeafGreen level-up moves and TMs (PokeAPI data, matched to this game's moves by name; built by tools/build_br_moves.py)
@@ -3299,6 +3302,29 @@ const BR_TMS = [["TM02",187,"50200000000000000000000000000000000038"],["TM03",17
 BR_TMS.forEach(function (T, i) { const id = 'tm' + i; BR_IT[id] = [T[0] + ' ' + MOVES[T[1]].n, -1, 'tm', i]; BR_CAP[id] = 1; BR_BAG.push(id); });
 function brTmOk(dex, i) { const h = BR_TMS[i][2], b = dex - 1, c = h.length - 1 - (b >> 2); return b >= 0 && c >= 0 && ((parseInt(h[c], 16) >> (b & 3)) & 1) === 1; }
 function brTmFor(t, id, P0) { const i = BR_IT[id][3], mv = BR_TMS[i][1], ok = function (p) { return !!p && !p.evo && brTmOk(p.dex, i) && p.mv.indexOf(mv) < 0; }; return ok(P0) ? P0 : t.party.find(ok) || null; } // who could learn it, the Pokemon out first
+// Held items: one per Pokemon. Give one from the bag (whatever it held goes back in); it works by itself from then on
+const BR_HELD = { left: ['Leftovers', 19, 'heals a little every few seconds'], bell: ['Shell Bell', 20, 'heals 1/8 of the damage it deals'], claw: ['Quick Claw', 21, 'moves may recharge twice as fast'],
+  band: ['Focus Band', 22, 'may hang on with 1 HP'], egg: ['Lucky Egg', 23, '+50% Exp.'], sitrus: ['Sitrus Berry', 24, 'heals 1/4 HP when below half'], lum: ['Lum Berry', 25, 'cures one status condition'] };
+const BR_HSPEC = Object.keys(BR_HELD); // (the type boosters 'hb0'... come after these)
+['Silk Scarf', 'Black Belt', 'Sharp Beak', 'Poison Barb', 'Soft Sand', 'Hard Stone', 'Silver Powder', 'Spell Tag', 'Metal Coat', 'Charcoal', 'Mystic Water', 'Miracle Seed', 'Magnet', 'Twisted Spoon', 'Never-Melt Ice', 'Dragon Fang', 'Black Glasses', 'Pixie Plate'].forEach(function (n, ty) { BR_HELD['hb' + ty] = [n, 26 + ty, TY[ty].charAt(0).toUpperCase() + TY[ty].slice(1) + ' moves +20%']; });
+for (const id in BR_HELD) { BR_IT[id] = [BR_HELD[id][0], BR_HELD[id][1], 'held']; BR_CAP[id] = 1; BR_BAG.push(id); }
+function brHold(B, t, P, id) { // P takes id from the bag; what it held goes back
+  const old = P.held; t.bag[id]--; P.held = id; P.heldT = 0; if (old) t.bag[old] = (t.bag[old] || 0) + 1;
+  if (t.self) { sfx('pick'); B.feed.push({ msg: P.m.name + ' holds ' + BR_HELD[id][0] + ' (' + BR_HELD[id][2] + ')', col: '#ffe08a', life: 240, dex: t.dex }); if (t.poke === P && P.hp > 0) brTxt(B, P.x, P.y - 52, BR_HELD[id][0], '#ffe08a'); }
+}
+function brHeldNext(t) { // the held item in the bag after the one the Pokemon out holds (so clicking the slot again moves on)
+  const ids = BR_BAG.filter(function (id) { return BR_IT[id][2] === 'held' && brHas(t, id); }); if (!ids.length) return null; const P = t.poke, at = P && P.held ? BR_BAG.indexOf(P.held) : -1;
+  for (let i = 0; i < ids.length; i++) if (BR_BAG.indexOf(ids[i]) > at) return ids[i]; return ids[0]; }
+function brHeldPick(t, P) { // a bot's choice: a booster for the type it hits hardest with, else the best general item it has
+  let best = null, bs = 0; for (let i = 0; i < P.mv.length; i++) { const m = MOVES[P.mv[i]]; if (!(m.p > 0) || !brHas(t, 'hb' + m.t)) continue; const s = m.p * (P.m.ty.indexOf(m.t) >= 0 ? 1.3 : 1); if (s > bs) { bs = s; best = 'hb' + m.t; } }
+  if (best) return best; const L = ['left', 'bell', 'sitrus', 'band', 'lum', 'claw', 'egg']; for (let i = 0; i < L.length; i++) if (brHas(t, L[i])) return L[i]; return null; }
+function brBerry(B, t, P, msg) { const nm = BR_HELD[P.held][0]; P.held = null; if (brNear(B, P.x, P.y)) { brTxt(B, P.x, P.y - 46, msg, '#6ae08a', true); sfx('pick'); } if (t.self) B.feed.push({ msg: P.m.name + ' ate its ' + nm + '!', col: '#b8f0c8', life: 160, dex: t.dex }); }
+function brHeldTick(B, t, P) { // Leftovers and the berries; the rest act where their moment comes (damage, a move, Exp.)
+  const h = P.held;
+  if (h === 'left') { P.heldT = (P.heldT || 0) + 1; if (P.heldT >= 240) { P.heldT = 0; if (P.hp < P.mhp) { const v = Math.max(1, Math.round(P.mhp / 16)); P.hp = Math.min(P.mhp, P.hp + v); if (brNear(B, P.x, P.y)) brTxt(B, P.x, P.y - 40, '+' + v, '#6ae08a'); } } }
+  else if (h === 'sitrus') { if (P.hp < P.mhp / 2) { const v = Math.round(P.mhp / 4); P.hp = Math.min(P.mhp, P.hp + v); brBerry(B, t, P, '+' + v + ' HP'); } }
+  else if (h === 'lum') { if (P.st) { P.st = null; brBerry(B, t, P, 'CURED'); } }
+}
 function brTmNext(B, t) { // the first TM in the bag that someone could learn (and is not on offer already)
   for (let i = 0; i < BR_TMS.length; i++) { const id = 'tm' + i; if (!brHas(t, id)) continue; const P = brTmFor(t, id, t.poke); if (P && !(B.learn && B.learn.some(function (o) { return o.tm === id; }))) return id; } return null; }
 const BR_EVO = { 1: [[2, 16]], 2: [[3, 32]], 4: [[5, 16]], 5: [[6, 36]], 7: [[8, 16]], 8: [[9, 36]], 10: [[11, 7]], 11: [[12, 10]], 13: [[14, 7]], 14: [[15, 10]], 16: [[17, 18]], 17: [[18, 36]],
@@ -3376,7 +3402,7 @@ function brLearnTick(B, s) { // the offer on screen waits about 15 s (not while 
 }
 function brXp(B, t, n) { // the Pokemon out gets it all, the rest of the party half (Exp. Share)
   if (!t || t.wild || !t.party) return;
-  for (let i = 0; i < t.party.length; i++) { const P = t.party[i]; if (P.hp > 0) brGain(B, t, P, P === t.poke ? n : Math.round(n * 0.5)); }
+  for (let i = 0; i < t.party.length; i++) { const P = t.party[i]; if (P.hp > 0) brGain(B, t, P, Math.round((P === t.poke ? n : n * 0.5) * (P.held === 'egg' ? 1.5 : 1))); } // (a Lucky Egg: half again)
 }
 function brFoeNear(B, t, R) { // a rival trainer (or a wild Pokemon after this one) within R
   const P = t.poke, x = P ? P.x : t.x, y = P ? P.y : t.y;
@@ -3419,7 +3445,7 @@ function brRelease(B, t) { // V twice: let the Pokemon that is out go
   const P = t.poke; if (!P || t.party.length < 2) { if (t.self) brTxt(B, t.x, t.y - 62, "It's your only Pokémon!", '#c5cde4'); return; }
   if (P.evo || !t.party.some(function (p) { return p !== P && p.hp > 0; })) { if (t.self) brTxt(B, t.x, t.y - 62, P.evo ? 'Not while it is evolving!' : 'Keep a Pokémon that can fight!', '#c5cde4'); return; }
   if (!(t.relT > B.t) || t.relP !== P) { t.relT = B.t + (B.touch ? 150 : 100); t.relP = P; if (t.self) brTxt(B, t.x, t.y - 62, (B.touch ? 'Hold again' : 'Press V again') + ' to release ' + P.m.name, '#ffe08a'); return; } // the second press must be for the same Pokemon
-  t.relT = 0; t.relP = null; t.party.splice(t.party.indexOf(P), 1); t.poke = null; t.act = 0;
+  t.relT = 0; t.relP = null; t.party.splice(t.party.indexOf(P), 1); t.poke = null; t.act = 0; if (P.held) { t.bag[P.held] = (t.bag[P.held] || 0) + 1; P.held = null; } // it leaves its item behind
   if (brNear(B, P.x, P.y)) pfxPlay('spawn/poof', P.x, P.y + 2);
   if (t.self) B.feed.push({ msg: 'Bye-bye, ' + P.m.name + '!', col: '#c5cde4', life: 180, dex: t.dex });
   const j = t.party.findIndex(function (p) { return p.hp > 0; }); if (j >= 0) brSwap(B, t, j, true); else { t.poke = t.party[0]; t.act = 0; }
@@ -3434,6 +3460,7 @@ function brUse(B, t, id) { // one item from the bag, on whichever Pokemon it hel
   if (!brHas(t, id) || !t.alive || t.sky) return false;
   const K = BR_IT[id][2], v = BR_IT[id][3], P = t.poke; let tgt = null, msg = '';
   if (K === 'ball') return brThrowSmart(B, t, id, false);
+  if (K === 'held') { if (!P || P.evo) return false; brHold(B, t, P, id); return true; } // to the Pokemon out
   if (K === 'tm') { const P2 = brTmFor(t, id, P), mv = BR_TMS[v][1]; if (!P2) { if (t.self) brTxt(B, t.x, t.y - 62, 'No one here can learn ' + MOVES[mv].n, '#c5cde4'); return false; } return brOffer(B, t, P2, mv, id); } // spent only once the move is learned
   if (t.itemCd > 0) return false;
   if (K === 'heal') { if (P && P.hp > 0 && P.hp < P.mhp && !P.evo) { tgt = P; const h = Math.min(P.mhp - P.hp, Math.ceil(P.mhp * v)); P.hp += h; msg = '+' + h + ' HP'; } }
@@ -3650,10 +3677,10 @@ function brRaidSpawn(B) { // a legendary bird lands inside the next circle
 }
 // ---- ground loot ----
 function brLootRoll(tier, kind) { // what an item ball holds: one roll per tier step, Marts lean to balls and Centers to medicine
-  const T = BR_LOOT[tier], out = {}, wt = function (e) { const K = e[0] === 'stone' ? 'evo' : e[0] === 'tm' ? 'tm' : BR_IT[e[0]][2]; return e[1] * (kind === 'mart' && K === 'ball' ? 2.5 : kind === 'mart' && K === 'tm' ? 1.5 : kind === 'center' && (K === 'heal' || K === 'rev' || K === 'cure') ? 2.5 : 1); };
+  const T = BR_LOOT[tier], out = {}, wt = function (e) { const K = e[0] === 'stone' ? 'evo' : e[0] === 'tm' || e[0] === 'held' ? e[0] : BR_IT[e[0]][2]; return e[1] * (kind === 'mart' && K === 'ball' ? 2.5 : kind === 'mart' && K === 'tm' ? 1.5 : kind === 'center' && (K === 'heal' || K === 'rev' || K === 'cure') ? 2.5 : 1); };
   for (let k = 0; k <= tier; k++) { let tot = 0; for (let i = 0; i < T.length; i++) tot += wt(T[i]); let r = Math.random() * tot, e = T[0];
     for (let i = 0; i < T.length; i++) { r -= wt(T[i]); if (r <= 0) { e = T[i]; break; } }
-    const id = e[0] === 'stone' ? BR_STONES[Math.floor(Math.random() * BR_STONES.length)] : e[0] === 'tm' ? 'tm' + Math.floor(Math.random() * BR_TMS.length) : e[0]; out[id] = (out[id] || 0) + e[2] + Math.floor(Math.random() * (e[3] - e[2] + 1)); }
+    const id = e[0] === 'stone' ? BR_STONES[Math.floor(Math.random() * BR_STONES.length)] : e[0] === 'tm' ? 'tm' + Math.floor(Math.random() * BR_TMS.length) : e[0] === 'held' ? (Math.random() < 0.5 ? BR_HSPEC[Math.floor(Math.random() * BR_HSPEC.length)] : 'hb' + Math.floor(Math.random() * 18)) : e[0]; out[id] = (out[id] || 0) + e[2] + Math.floor(Math.random() * (e[3] - e[2] + 1)); }
   return out;
 }
 function brLootInit(B) { // item balls at the island's loot spots (nudged off anything solid), and a few more out in the long grass
@@ -3670,11 +3697,13 @@ function brPickup(B, t) { // walk over an item ball, or a fallen trainer's bag, 
     if (!got.length) { if (t.self && !(t.fullT > B.t)) { t.fullT = B.t + 120; brTxt(B, t.x, t.y - 62, 'Bag full', '#c5cde4'); } continue; }
     if (left) L.items = left; else B.loot.splice(i, 1);
     if (brNear(B, t.x, t.y)) { sfx('pick'); if (!pfxPlay('pickups/collect-burst', L.x, L.y - 6)) emit('spark', L.x, L.y - 6, 4, 8, { spd: 2, up: 1, life: 14 }); for (let k = 0; k < got.length && k < 4; k++) brTxt(B, t.x, t.y - 64 - k * 13, '+' + got[k][1] + ' ' + BR_IT[got[k][0]][0], '#bff0ff'); }
+    if (t.self) for (let k = 0; k < got.length; k++) if (BR_IT[got[k][0]][2] === 'held' && t.poke && !t.poke.held && !t.poke.evo) brHold(B, t, t.poke, got[k][0]); // free hands: it takes it at once
     if (t.self) for (let k = 0; k < got.length; k++) if (BR_IT[got[k][0]][2] === 'tm') { const P = brTmFor(t, got[k][0], t.poke); if (P) brOffer(B, t, P, BR_TMS[BR_IT[got[k][0]][3]][1], got[k][0]); } // a TM someone can use: the learn card comes up (skip it to keep the TM)
     if (t.self) B.feed.push({ msg: 'Found ' + got.map(function (g) { const n = BR_IT[g[0]][0]; return g[1] > 1 ? g[1] + ' ' + (/[^aeiou]y$/.test(n) ? n.slice(0, -1) + 'ies' : n + 's') : n; }).join(', '), col: '#bff0ff', life: 170 });
   }
 }
 function brGone(B, t, src) { // a trainer is out: their bag falls where they stood, and your result is fixed
+  for (let i = 0; i < t.party.length; i++) { const p = t.party[i]; if (p.held) { t.bag[p.held] = (t.bag[p.held] || 0) + 1; p.held = null; } } // what its Pokemon held falls with the bag
   let n = 0; const it = {}; for (const id in t.bag) if (t.bag[id] > 0) { it[id] = t.bag[id]; n++; } t.bag = {};
   if (n) B.loot.push({ x: t.x, y: t.y, tier: 2, kind: 'drop', items: it, drop: true, ph: Math.random() * 6.28 });
   t.outAt = B.t;
@@ -4161,8 +4190,9 @@ function brPartyHud(B, X, Y, W, sc) { // your three Pokemon under the card: clic
     if (!P) { ctx.font = '800 9px system-ui,sans-serif'; ctx.fillStyle = 'rgba(200,210,240,.4)'; ctx.textAlign = 'center'; ctx.fillText('EMPTY', x + w / 2, Y + 24); ctx.textAlign = 'left'; continue; }
     const set = scGet(P.dex), out = P.hp > 0;
     if (set) { const a = set.an.Idle || set.an.Walk, k = a ? clamp(30 / set.h, 0.6, 1.4) : 1; ctx.save(); hudRound(ctx, x + 2, Y + 2, 34, h - 4, 8); ctx.clip(); ctx.globalAlpha = out ? 1 : 0.35; scDraw(ctx, set, out ? 'Idle' : 'Sleep', B.t + i * 17, 0, x + 19, Y + h / 2 + set.h * k / 2, k); ctx.restore(); ctx.globalAlpha = 1; }
-    let nm = P.m.name, fs = 10; ctx.font = '800 10px "Trebuchet MS",system-ui,sans-serif'; while (fs > 8 && ctx.measureText(nm).width > w - 42) { fs--; ctx.font = '800 ' + fs + 'px "Trebuchet MS",system-ui,sans-serif'; }
-    while (nm.length > 3 && ctx.measureText(nm).width > w - 42) nm = nm.slice(0, -1); ctx.fillStyle = out ? '#ffffff' : '#9aa3bf'; ctx.fillText(nm, x + 38, Y + 14);
+    const room = w - (P.held ? 56 : 42); if (P.held) brIcon(ctx, P.held, x + w - 10, Y + 10, 0.5); // what it holds, in the corner
+    let nm = P.m.name, fs = 10; ctx.font = '800 10px "Trebuchet MS",system-ui,sans-serif'; while (fs > 8 && ctx.measureText(nm).width > room) { fs--; ctx.font = '800 ' + fs + 'px "Trebuchet MS",system-ui,sans-serif'; }
+    while (nm.length > 3 && ctx.measureText(nm).width > room) nm = nm.slice(0, -1); ctx.fillStyle = out ? '#ffffff' : '#9aa3bf'; ctx.fillText(nm, x + 38, Y + 14);
     ctx.font = '900 9px system-ui,sans-serif'; ctx.fillStyle = !out ? '#ff8a8a' : P.evo ? '#ffe08a' : '#ffd23f'; ctx.fillText(!out ? 'FAINTED' : P.evo ? 'EVOLVING' : 'Lv ' + P.lv, x + 38, Y + 25);
     const f = P.hp / P.mhp; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x + 38, Y + 30, w - 44, 5); ctx.fillStyle = out ? hpCol(f) : '#5a6078'; ctx.fillRect(x + 38, Y + 30, (w - 44) * Math.max(0, f), 5);
     if (!act && out) brUi(B, x * sc, Y * sc, w * sc, h * sc, function () { const S0 = BR; if (S0 && S0.self.party[i]) brSwap(S0, S0.self, i, !(S0.self.poke && S0.self.poke.hp > 0)); });
@@ -4170,18 +4200,19 @@ function brPartyHud(B, X, Y, W, sc) { // your three Pokemon under the card: clic
   }
 }
 function brBagHud(B, X, Y, cols, rows, S) { // what you carry: click or tap an item to use it (a ball goes at the nearest wild Pokemon)
-  const s = B.self, ids = BR_BAG.filter(function (id) { return s.bag[id] > 0 && BR_IT[id][2] !== 'tm'; }), tms = BR_BAG.filter(function (id) { return s.bag[id] > 0 && BR_IT[id][2] === 'tm'; }); let tip = null;
-  if (tms.length) ids.splice(Math.min(ids.length, cols * rows - 1), 0, 'tms'); const n = Math.min(ids.length, cols * rows); // all your TMs share one slot, never pushed off the end
+  const s = B.self, grp = function (K) { return BR_BAG.filter(function (id) { return s.bag[id] > 0 && BR_IT[id][2] === K; }); }, ids = BR_BAG.filter(function (id) { const K = BR_IT[id][2]; return s.bag[id] > 0 && K !== 'tm' && K !== 'held'; }), tms = grp('tm'), hlds = grp('held'); let tip = null;
+  if (hlds.length) ids.splice(Math.min(ids.length, cols * rows - 1), 0, 'helds'); if (tms.length) ids.splice(Math.min(ids.length, cols * rows - 1), 0, 'tms'); const n = Math.min(ids.length, cols * rows); // your TMs share one slot and your held items another, never pushed off the end
   if (!ids.length) { hudRound(ctx, X, Y + (rows - 1) * (S + 4), Math.min(cols, 3) * (S + 4) - 4, S, 8); ctx.fillStyle = 'rgba(14,20,40,.7)'; ctx.fill(); ctx.font = '800 10px system-ui,sans-serif'; ctx.fillStyle = 'rgba(200,210,240,.6)'; ctx.fillText('BAG EMPTY', X + 10, Y + (rows - 1) * (S + 4) + S / 2 + 4); return; }
-  for (let i = 0; i < n; i++) { const id = ids[i], tm = id === 'tms', x = X + (i % cols) * (S + 4), y = Y + (rows - 1 - Math.floor(i / cols)) * (S + 4), K = tm ? 'tm' : BR_IT[id][2], cd = K === 'ball' ? s.ballCd > 0 : K === 'tm' ? false : s.itemCd > 0;
-    const ic = tm ? brTmNext(B, s) || tms[0] : id, cnt = tm ? tms.length : s.bag[id];
+  for (let i = 0; i < n; i++) { const id = ids[i], tm = id === 'tms', hd = id === 'helds', x = X + (i % cols) * (S + 4), y = Y + (rows - 1 - Math.floor(i / cols)) * (S + 4), K = tm ? 'tm' : hd ? 'held' : BR_IT[id][2], cd = K === 'ball' ? s.ballCd > 0 : K === 'tm' || K === 'held' ? false : s.itemCd > 0;
+    const ic = tm ? brTmNext(B, s) || tms[0] : hd ? brHeldNext(s) : id, cnt = tm ? tms.length : hd ? hlds.length : s.bag[id];
     hudRound(ctx, x, y, S, S, 8); ctx.fillStyle = 'rgba(14,20,40,.84)'; ctx.fill();
     ctx.globalAlpha = cd ? 0.45 : 1; brIcon(ctx, ic, x + S / 2, y + S / 2 - 1, S / 38); ctx.globalAlpha = 1;
     if (tm) { ctx.font = '900 9px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText('TM', x + 4, y + 11); ctx.fillStyle = '#ffffff'; ctx.fillText('TM', x + 4, y + 11); }
     ctx.font = '900 11px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText(String(cnt), x + S - 3, y + S - 3); ctx.fillStyle = '#ffffff'; ctx.fillText(String(cnt), x + S - 3, y + S - 3); ctx.textAlign = 'left';
-    brUi(B, x, y, S, S, function () { if (!BR || !BR.self.alive || BR.self.sky) return; if (!tm) { brUse(BR, BR.self, id); return; } const nx = brTmNext(BR, BR.self); if (nx) brUse(BR, BR.self, nx); else brTxt(BR, BR.self.x, BR.self.y - 62, 'No one here can learn your TMs', '#c5cde4'); });
-    if (useMouse && mouseAim && mouseAim.x >= x && mouseAim.x <= x + S && mouseAim.y >= y && mouseAim.y <= y + S) tip = [tm ? tms.slice(0, 3).map(function (k) { return BR_IT[k][0]; }).join(', ') + (tms.length > 3 ? ' +' + (tms.length - 3) : '') : BR_IT[id][0], x + S / 2, y - 6]; }
-  if (tip) { ctx.font = '800 11px system-ui,sans-serif'; const tw = ctx.measureText(tip[0]).width + 14; hudRound(ctx, tip[1] - tw / 2, tip[2] - 20, tw, 18, 6); ctx.fillStyle = 'rgba(8,12,24,.94)'; ctx.fill(); ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(tip[0], tip[1], tip[2] - 7); ctx.textAlign = 'left'; }
+    if (hd) { ctx.font = '900 9px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText('HOLD', x + 3, y + 10); ctx.fillStyle = '#ffe08a'; ctx.fillText('HOLD', x + 3, y + 10); }
+    brUi(B, x, y, S, S, function () { if (!BR || !BR.self.alive || BR.self.sky) return; if (hd) { const nx = brHeldNext(BR.self); if (nx) brUse(BR, BR.self, nx); return; } if (!tm) { brUse(BR, BR.self, id); return; } const nx = brTmNext(BR, BR.self); if (nx) brUse(BR, BR.self, nx); else brTxt(BR, BR.self.x, BR.self.y - 62, 'No one here can learn your TMs', '#c5cde4'); });
+    if (useMouse && mouseAim && mouseAim.x >= x && mouseAim.x <= x + S && mouseAim.y >= y && mouseAim.y <= y + S) tip = [hd ? 'Give ' + BR_HELD[ic][0] + ' to ' + (s.poke ? s.poke.m.name : 'your Pokémon') + ': ' + BR_HELD[ic][2] : tm ? tms.slice(0, 3).map(function (k) { return BR_IT[k][0]; }).join(', ') + (tms.length > 3 ? ' +' + (tms.length - 3) : '') : BR_IT[id][0], x + S / 2, y - 6]; }
+  if (tip) { ctx.font = '800 11px system-ui,sans-serif'; const tw = ctx.measureText(tip[0]).width + 14, tx = clamp(tip[1] - tw / 2, 4, vw - tw - 4); hudRound(ctx, tx, tip[2] - 20, tw, 18, 6); ctx.fillStyle = 'rgba(8,12,24,.94)'; ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillText(tip[0], tx + 7, tip[2] - 7); } // (kept on screen)
 }
 function brDrawPick(B) { // choose your partner, before the airship sets off
   const me = B.self, tr = TRAINER[me.dex] || {}, touch = B.touch;
@@ -4250,7 +4281,8 @@ function brSpecChip(B) { // who you are watching, with arrows to change
   if (!tc) { ctx.font = '700 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,24,.8)'; const h = 'A / D: next trainer · ENTER: play again · ESC: menu'; ctx.strokeText(h, vw / 2, Y - 8); ctx.fillStyle = 'rgba(228,232,255,.85)'; ctx.fillText(h, vw / 2, Y - 8); ctx.textAlign = 'left'; }
 }
 function brBotItems(B, t) { // a bot evolves what it can, eats its candy, and patches its Pokemon up
-  if (t.itemCd > 0 || !t.alive || t.sky) return; const P = t.poke;
+  if (!t.alive || t.sky) return; if (!(t.hT > B.t)) { t.hT = B.t + 120; for (let k = 0; k < t.party.length; k++) { const p = t.party[k]; if (p.held || p.evo) continue; const id = brHeldPick(t, p); if (id) brHold(B, t, p, id); } } // free hands take an item (no cooldown: it is not an item used)
+  if (t.itemCd > 0) return; const P = t.poke;
   if (P && P.hp > 0 && (P.hp < P.mhp * 0.4 || (P.st && brHas(t, 'fullheal'))) && brHealSmart(B, t)) return;
   if (P && P.hp > 0 && P.hp < P.mhp * 0.3 && t.swapCd <= 0) { let j = -1, bf = 0.5; for (let k = 0; k < t.party.length; k++) { const p = t.party[k]; if (p !== P && p.hp > bf * p.mhp && !p.evo) { bf = p.hp / p.mhp; j = k; } } if (j >= 0 && brSwap(B, t, j)) return; } // nothing to heal with: a fresh Pokemon from the bench
   const fight = P && P.hp > 0 && brFoeNear(B, t, 420);
@@ -4259,7 +4291,8 @@ function brBotItems(B, t) { // a bot evolves what it can, eats its candy, and pa
   for (let i = 0; i < BR_EVOIT.length; i++) { const id = BR_EVOIT[i]; if (brHas(t, id) && t.party.some(function (p) { return brEvoItem(p, id); })) { brUse(B, t, id); return; } }
   if (brHas(t, 'candy') && P && P.hp > 0 && P.lv < BR_LVMAX && !P.evo && !P.cast) { brUse(B, t, 'candy'); return; }
   if (P && P.hp <= 0 && !t.party.some(function (p) { return p.hp > 0; })) { brHealSmart(B, t); return; }
-  if (!(t.tmT > B.t) && !fight) { t.tmT = B.t + 120; for (const id in t.bag) { if (!(t.bag[id] > 0) || BR_IT[id][2] !== 'tm') continue; const i = BR_IT[id][3], mv = BR_TMS[i][1];
+  if (!(t.tmT > B.t) && !fight) { t.tmT = B.t + 120;
+    for (const id in t.bag) { if (!(t.bag[id] > 0) || BR_IT[id][2] !== 'tm') continue; const i = BR_IT[id][3], mv = BR_TMS[i][1];
     for (let k = 0; k < t.party.length; k++) { const p = t.party[k]; if (!p.evo && brTmOk(p.dex, i) && p.mv.indexOf(mv) < 0 && brOffer(B, t, p, mv, id)) { t.itemCd = 30; return; } } } }
 }
 function brRender(B) {
