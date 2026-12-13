@@ -2,7 +2,16 @@
 
 A plan for building the Pokémon Rivals Royale design (`reports/Pokémon_Rivals_Royale__Deep_Systems___Design_Analysis.pdf`) into this codebase, phased so each session lands something testable.
 
-Current state: phases 1-2 landed on branch `claude/trusting-brahmagupta-cy9y93` — a new BR mode selectable from the main menu, a 2× map, 24 trainer entities (you + 23 wandering AI), player WASD control, camera follow, "N ALIVE" HUD, dual-entity HP (trainer + 1 Pokémon beside them), auto-fired projectile combat with range + cooldown, kill-feed, winner banner. No catching, no storm, no loot, no evolution yet. Trainer sprites come from the pokeemerald disassembly (`trainers/sprite/30001-30026/`).
+Current state (v1.15.0, 13 December 2026): the whole loop is playable. The 2D top-down island (slice 1), PRR-style combat with levels, four aimed moves, types and the roll (slice 2), and everything below have shipped on branch `claude/trusting-brahmagupta-cy9y93`.
+
+- **Slice 3, party and catching:** starter pick (Bulbasaur, Charmander, Squirtle) and a party of 3 (not 4: one fewer slot keeps the HUD readable on phones). Wild Pokémon spawn by habitat (tall grass, forest, rock, shore), levelled to the storm phase, and about a fifth start asleep. Catching uses the Gen 3/4 catch formula with wobbles and the classic break-free lines. XP uses Gen 5's scaled formula, with half going to the bench. `brWild*`, `brThrow*`, `brCap*`, `brCaught`, `brGain`.
+- **Slice 4, loot:** item balls at the island's loot spots in three tiers. Marts favour balls, Centers favour medicine, and 36 more lie in the long grass. The bag holds 19 items with caps. Beaten trainers drop their bag. Keys: R heal, X best item, G ball, V twice to release. Bots use items and throw balls too. `brLootRoll`, `brPickup`, `brUse*`, `brBotItems`.
+- **Slice 5, drop, raid and end:** an airship crosses the island, bots pick a landing spot, and you jump with Space and steer the parachute. A legendary raid boss (Articuno, Zapdos or Moltres, Lv 45, ×7 HP) lands in the second circle and drops a Master Ball. The results card has Spectate, Play again and Menu, and spectate cycles the survivors. `brShip*`, `brSky*`, `brRaidSpawn`, `brDrawRes`, `brSpec*`.
+- **Slice 6, evolution:** Kanto lines by level, stone or Link Cable (`BR_EVO`), with the flashing silhouette scene. A Pokémon resting in its ball evolves at once.
+- **Rules changed from the report:** wild Pokémon never damage trainers. They fight Pokémon, and they lose interest when you have none out.
+- **Not built yet:** the stealth key, TMs and held items, the move-learn overlay (a Pokémon keeps its level-based moveset), and building interiors.
+
+Older notes follow.
 
 ## Design anchors from the report
 
