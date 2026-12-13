@@ -2,14 +2,15 @@
 
 A plan for building the Pokémon Rivals Royale design (`reports/Pokémon_Rivals_Royale__Deep_Systems___Design_Analysis.pdf`) into this codebase, phased so each session lands something testable.
 
-Current state (v1.15.1, 13 December 2026): the whole loop is playable. The 2D top-down island (slice 1), PRR-style combat with levels, four aimed moves, types and the roll (slice 2), and everything below have shipped on branch `claude/trusting-brahmagupta-cy9y93`.
+Current state (v1.17.0, 13 December 2026): the whole loop is playable. The 2D top-down island (slice 1), PRR-style combat with levels, four aimed moves, types and the roll (slice 2), and everything below have shipped on branch `claude/trusting-brahmagupta-cy9y93`.
 
 - **Slice 3, party and catching:** starter pick (Bulbasaur, Charmander, Squirtle) and a party of 3 (not 4: one fewer slot keeps the HUD readable on phones). Wild Pokémon spawn by habitat (tall grass, forest, rock, shore), levelled to the storm phase, and about a fifth start asleep. Catching uses the Gen 3/4 catch formula with wobbles and the classic break-free lines. XP uses Gen 5's scaled formula, with half going to the bench. `brWild*`, `brThrow*`, `brCap*`, `brCaught`, `brGain`.
 - **Slice 4, loot:** item balls at the island's loot spots in three tiers. Marts favour balls, Centers favour medicine, and 36 more lie in the long grass. The bag holds 19 items with caps. Beaten trainers drop their bag. Keys: R heal, X best item, G ball, V twice to release. Bots use items and throw balls too. `brLootRoll`, `brPickup`, `brUse*`, `brBotItems`.
 - **Slice 5, drop, raid and end:** an airship crosses the island, bots pick a landing spot, and you jump with Space and steer the parachute. A legendary raid boss (Articuno, Zapdos or Moltres, Lv 45, ×7 HP) lands in the second circle and drops a Master Ball. The results card has Spectate, Play again and Menu, and spectate cycles the survivors. `brShip*`, `brSky*`, `brRaidSpawn`, `brDrawRes`, `brSpec*`.
 - **Slice 6, evolution:** Kanto lines by level, stone or Link Cable (`BR_EVO`), with the flashing silhouette scene. A Pokémon resting in its ball evolves at once.
 - **Rules changed from the report:** wild Pokémon never damage trainers. They fight Pokémon, and they lose interest when you have none out.
-- **Not built yet:** the stealth key, TMs and held items, the move-learn overlay (a Pokémon keeps its level-based moveset), and building interiors.
+- **Slice 7, moves, items and buildings (v1.17.0):** level-up learning from the FireRed/LeafGreen learnsets with a learn card (`BR_LEARN`, `brOffer`, `brLearnCard`, `brBotLearn`); 40 TMs and HMs in the loot with the FireRed/LeafGreen compatibility lists (`BR_TMS`, `brTmOk`); held items (`BR_HELD`, `brHold`, `brHeldTick`); the sneak key (C, or the stick part way: half speed, sleepers stay asleep, seen from about half as far); and walkable interiors for every building (`islRooms`, `brDoors`, `brWarp`, `brBotRoom`). Rooms sit in a strip of their own east of the island with their own collision grid (`M.rsol`, read by `islSol`).
+- **Not built yet:** online play in the Royale (it is against computer trainers only).
 
 Older notes follow.
 
