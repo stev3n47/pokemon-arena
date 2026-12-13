@@ -2841,7 +2841,7 @@ function islMake(seed) {
       block(x0, y0, x1, y1, 2);
       for (let y = y1 + 1; y <= y1 + 3; y++) for (let x = bx - 1; x <= bx + 1; x++) if (ter[y * N + x] !== TT.TOWN) ter[y * N + x] = TT.PATH; // doorstep path to the plaza
       props.push({ x: bx * C + (wc % 2 ? C / 2 : 0), y: (y1 + 1) * C, k: 'bld', kind: kind, w: wc * C, d: dc * C, roof: kind === 'center' ? '#d8453c' : kind === 'mart' ? '#3f74d0' : kind === 'gym' ? '#7c8296' : ISL_ROOFS[Math.floor(rnd() * ISL_ROOFS.length)], town: ti, sol: true });
-      loot.push({ x: bx * C, y: (y1 + 2) * C + 6, tier: kind === 'gym' ? 2 : kind === 'house' ? 0 : 1, town: ti, kind: kind });
+      loot.push({ x: bx * C, y: (y1 + 2) * C + 6, tier: kind === 'gym' ? 2 : kind === 'house' ? 0 : 1, town: ti, kind: kind, bi: props.length - 1 });
     }
     // plaza centerpiece + a couple of loot spots + lanterns
     block(T.cx - 2, T.cy - 1, T.cx + 1, T.cy, 2); props.push({ x: T.x, y: T.y + C, k: 'cp_statue', s: 1, sol: true });
@@ -2880,7 +2880,7 @@ const ISL_PAL = [
   [[172, 122, 72], [104, 70, 38], [204, 154, 98]]];
 const ISL_TALLP = ['20002000', '22022202', '12121212', '11111111', '00200020', '02220222', '21212121', '11111111'];
 function islBuild(seed) {
-  const M = islMake(seed), N = M.N;
+  const M = islMake(seed), N = M.N; islRooms(M);
   M.chunks = {}; M.bins = []; for (let i = 0; i < ISL_NCH * ISL_NCH; i++) M.bins.push([]);
   M.props.forEach(function (p) { const ci = clamp(Math.floor(p.x / ISL_CH), 0, ISL_NCH - 1), cj = clamp(Math.floor(p.y / ISL_CH), 0, ISL_NCH - 1); M.bins[cj * ISL_NCH + ci].push(p); p.ph = islHash(p.x | 0, p.y | 0, 3) * 6.28; });
   M.mot = islNoise(seed + 99);
@@ -2893,7 +2893,66 @@ function islBuild(seed) {
   M.mini = mc;
   return M;
 }
-function islSol(M, x, y) { const cx = Math.floor(x / ISL_C), cy = Math.floor(y / ISL_C); return cx < 0 || cy < 0 || cx >= ISL_N || cy >= ISL_N ? 1 : M.sol[cy * ISL_N + cx]; }
+function islSol(M, x, y) { const cx = Math.floor(x / ISL_C), cy = Math.floor(y / ISL_C); if (cx >= ISL_N && M.rsol) { const rx = cx - ISL_RX; return rx >= 0 && rx < ISL_RN && cy >= 0 && cy < ISL_RH ? M.rsol[cy * ISL_RN + rx] : 1; } return cx < 0 || cy < 0 || cx >= ISL_N || cy >= ISL_N ? 1 : M.sol[cy * ISL_N + cx]; } // (past the east edge: the rooms)
+// ---- building interiors: every door leads to a room in "room space", a strip east of the island, out of sight of it ----
+const ISL_RX = ISL_N + 128, ISL_RN = 512, ISL_RH = 480, ISL_RSW = 64, ISL_RSH = 48; // (map cells) where room space starts, its size, and one slot per building
+const ISL_RDIM = { house: [14, 8], center: [18, 9], mart: [16, 8], gym: [22, 12] }; // floor size in room tiles (a tile is 2x2 map cells, 16 px, drawn at the outdoor pixel size)
+const ISL_RNAME = { house: 'House', center: 'Pokémon Center', mart: 'Poké Mart', gym: 'Gym' };
+function islRooms(M) { // the room behind each door: walls, a doorway, furniture (solid where it stands), and the building's item ball moved inside
+  M.rsol = new Uint8Array(ISL_RN * ISL_RH).fill(1); M.rooms = [];
+  const cols = ISL_RN / ISL_RSW, slots = cols * Math.floor(ISL_RH / ISL_RSH);
+  for (let i = 0; i < M.props.length && M.rooms.length < slots; i++) { const p = M.props[i]; if (p.k !== 'bld') continue;
+    const k = M.rooms.length, D = ISL_RDIM[p.kind] || ISL_RDIM.house, W = D[0], H = D[1], ox = ISL_RX + (k % cols) * ISL_RSW + (((ISL_RSW >> 1) - W - 2) >> 1) * 2, oy = Math.floor(k / cols) * ISL_RSH + 4;
+    const X = function (u) { return (ox + u * 2) * 8; }, Y = function (v) { return (oy + v * 2) * 8; }; // a room tile's corner in world px (u: 0 left wall, 1..W floor; v: 0-2 back wall, 3..H+2 floor, H+3 front wall)
+    const set = function (u, v, val) { for (let y = oy + v * 2; y < oy + v * 2 + 2; y++) for (let x = ox + u * 2; x < ox + u * 2 + 2; x++) { const rx = x - ISL_RX; if (rx >= 0 && rx < ISL_RN && y >= 0 && y < ISL_RH) M.rsol[y * ISL_RN + rx] = val; } };
+    const mid = W >> 1, du = 1 + mid; // the doorway: three tiles centred on du
+    for (let v = 0; v <= H + 3; v++) for (let u = 0; u <= W + 1; u++) set(u, v, v >= 3 && v < H + 3 && u >= 1 && u <= W ? 0 : 2);
+    for (let u = du - 1; u <= du + 1; u++) set(u, H + 3, 0);
+    const R = { i: k, kind: p.kind, b: p, W: W, H: H, x: X(0), y: Y(0), w: (W + 2) * 16, h: (H + 4) * 16, fx0: X(1), fy0: Y(3), fx1: X(W + 1), fy1: Y(H + 3),
+      ex: X(du) + 8, inX: X(du) + 8, inY: Y(H + 3) - 14, dx: p.x, dy: p.y, outX: p.x, outY: p.y + 12, furn: [], lx: X(du) + 8, ly: Y(6) + 8 };
+    const furn = function (f, c0, r0, cw, rh, solid) { R.furn.push({ k: f, cx: (1 + c0) * 8, cy: (3 + r0) * 8, cw: cw * 8, ch: rh * 8, x: X(1 + c0), y: Y(3 + r0), w: cw * 16, h: rh * 16 }); if (solid !== false) for (let v = r0; v < r0 + rh; v++) for (let u = c0; u < c0 + cw; u++) set(1 + u, 3 + v, 2); };
+    if (p.kind === 'center') { furn('counter', mid - 4, 0, 8, 2); furn('pc', W - 3, 0, 2, 1); furn('plant', 0, 0, 1, 1); furn('plant', W - 1, 0, 1, 1); furn('bench', 1, H - 2, 3, 1); R.heal = { x: X(1 + mid), y: Y(5) + 9 }; R.lx = X(W - 2) + 8; R.ly = Y(H) + 8; }
+    else if (p.kind === 'mart') { furn('shelf', 2, 0, 4, 2); furn('shelf', W - 6, 0, 4, 2); furn('shelf', 2, 4, 4, 1); furn('shelf', W - 6, 4, 4, 1); furn('till', 0, 2, 1, 3); furn('plant', W - 1, 0, 1, 1); }
+    else if (p.kind === 'gym') { furn('arena', 3, 3, W - 6, H - 5, false); furn('statue', 1, 0, 1, 2); furn('statue', W - 2, 0, 1, 2); furn('statue', 1, H - 3, 1, 2); furn('statue', W - 2, H - 3, 1, 2); R.ly = Y(4) + 8; }
+    else { furn('rug', mid - 2, 3, 4, 2, false); furn('bed', 0, 0, 2, 3); furn('books', W - 4, 0, 2, 1); furn('plant', W - 1, 0, 1, 1); furn('tv', mid - 1, 0, 2, 1); furn('table', mid + 2, 3, 2, 1); }
+    p.room = k; M.rooms.push(R); }
+  for (let i = 0; i < M.loot.length; i++) { const L = M.loot[i]; if (L.bi == null || M.props[L.bi].room == null) continue; const R = M.rooms[M.props[L.bi].room]; L.x = R.lx; L.y = R.ly; L.room = R.i; } // a building's item ball waits inside
+}
+function islRoomCv(R) { // a room drawn once: floor, back wall, side and front walls with the doorway mat, furniture
+  if (R.cv) return R.cv;
+  const c = document.createElement('canvas'); c.width = R.w / 2; c.height = R.h / 2; const g = c.getContext('2d'), W = c.width, H = c.height, ol = '#2a2230', fw = R.W * 8, fh = R.H * 8;
+  const fl = { center: ['#fbeef0', '#ffffff'], mart: ['#e3ecf7', '#ffffff'], gym: ['#9aa0ae', '#a7adbb'] }[R.kind];
+  if (fl) { for (let y = 0; y < fh; y += 16) for (let x = 0; x < fw; x += 16) { g.fillStyle = ((x + y) / 16) % 2 ? fl[0] : fl[1]; g.fillRect(8 + x, 24 + y, 16, 16); } }
+  else { g.fillStyle = '#c4945c'; g.fillRect(8, 24, fw, fh); g.fillStyle = '#a97a46'; for (let y = 0; y < fh; y += 8) { g.fillRect(8, 24 + y + 7, fw, 1); for (let x = (y / 8) % 2 ? 12 : 28; x < fw; x += 32) g.fillRect(8 + x, 24 + y, 1, 7); } } // wooden boards
+  const face = { center: '#f6dede', mart: '#dbe6f4', gym: '#7d8394' }[R.kind] || '#efe0c2', stripe = { center: '#e8453c', mart: '#3f74d0', gym: '#c89a2a' }[R.kind] || '#c8a878';
+  g.fillStyle = face; g.fillRect(8, 8, W - 16, 16); g.fillStyle = mix(face, -0.22); g.fillRect(8, 21, W - 16, 3);
+  if (R.kind === 'house' || R.kind === 'center') for (let x = 22; x < W - 30; x += 40) { g.fillStyle = ol; g.fillRect(x - 1, 9, 16, 9); g.fillStyle = '#7cc4ec'; g.fillRect(x, 10, 14, 7); g.fillStyle = '#d8f2ff'; g.fillRect(x + 1, 11, 4, 2); } // windows
+  g.fillStyle = stripe; g.fillRect(8, 18, W - 16, 2);
+  if (R.kind === 'mart') { g.fillStyle = ol; g.fillRect(W / 2 - 17, 9, 34, 10); g.fillStyle = '#3f74d0'; g.fillRect(W / 2 - 16, 10, 32, 8); g.fillStyle = '#fff'; g.font = '900 7px system-ui,sans-serif'; g.textAlign = 'center'; g.fillText('MART', W / 2, 17); }
+  g.fillStyle = 'rgba(0,0,0,.13)'; g.fillRect(8, 24, W - 16, 4); // the wall's shadow on the floor
+  g.fillStyle = ol; g.fillRect(0, 0, W, 8); g.fillRect(0, 0, 8, H); g.fillRect(W - 8, 0, 8, H); g.fillRect(0, H - 8, W, 8); // wall tops
+  g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(6, 8, 2, H - 16); g.fillRect(W - 8, 8, 2, H - 16); g.fillRect(8, H - 8, W - 16, 1);
+  const mx = (R.ex - R.x) / 2 - 12; g.fillStyle = '#9a3a32'; g.fillRect(mx, H - 8, 24, 8); g.fillStyle = '#d0645a'; g.fillRect(mx + 2, H - 7, 20, 6); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(mx + 12, H - 2); g.lineTo(mx + 8, H - 6); g.lineTo(mx + 16, H - 6); g.closePath(); g.fill(); // the way out
+  const box = function (x, y, w, h, th, top, front) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + 2, y + h - 2, w, 4); g.fillStyle = ol; g.fillRect(x - 1, y - th - 1, w + 2, h + th + 2); const tp = Math.round(h * 0.45); g.fillStyle = top; g.fillRect(x, y - th, w, th + tp); g.fillStyle = front; g.fillRect(x, y + tp, w, h - tp); };
+  R.furn.forEach(function (f) { const x = f.cx, y = f.cy, w = f.cw, h = f.ch;
+    if (f.k === 'counter') { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + 2, y + h - 2, w, 4); g.fillStyle = ol; g.fillRect(x - 1, y - 4, w + 2, h + 5); g.fillStyle = '#f4f0ea'; g.fillRect(x, y - 3, w, 7); g.fillStyle = '#fff'; g.fillRect(x, y - 3, w, 1); g.fillStyle = '#e8453c'; g.fillRect(x, y + 4, w, h - 4); g.fillStyle = '#c8352e'; g.fillRect(x, y + 4, w, 1); // a low counter: Nurse Chansey stands behind it
+      g.fillStyle = ol; g.fillRect(x + 3, y - 7, 20, 7); g.fillStyle = '#5a6078'; g.fillRect(x + 4, y - 6, 18, 5); for (let k = 0; k < 3; k++) { g.fillStyle = '#ff6a5a'; g.beginPath(); g.arc(x + 8 + k * 5, y - 3.5, 1.8, 0, 6.2832); g.fill(); } // the healing machine
+      g.fillStyle = '#fff'; g.fillRect(x + w / 2 - 5, y + 9, 10, 3); g.fillRect(x + w / 2 - 1.5, y + 6, 3, 9); }
+    else if (f.k === 'pc') { box(x, y, w, h, 12, '#b8bcc8', '#8a8fa0'); g.fillStyle = '#7cc4ec'; g.fillRect(x + 3, y - 9, w - 6, 7); }
+    else if (f.k === 'plant') { g.fillStyle = ol; g.fillRect(x + 1, y + 1, 6, 7); g.fillStyle = '#b4683a'; g.fillRect(x + 2, y + 2, 4, 5); g.fillStyle = '#3f8a3a'; g.beginPath(); g.arc(x + 4, y - 2, 5, 0, 6.2832); g.fill(); g.fillStyle = '#62b04e'; g.beginPath(); g.arc(x + 3, y - 4, 3, 0, 6.2832); g.fill(); }
+    else if (f.k === 'bench') box(x, y, w, h, 3, '#c89a5a', '#8a5a34');
+    else if (f.k === 'shelf') { box(x, y, w, h, 14, '#a8784a', '#8a5a34'); const cs = ['#e8453c', '#3f74d0', '#f0c030', '#5aa654', '#9a5ec0']; for (let r = 0; r < 2; r++) for (let k = 0; k * 6 + 2 < w - 2; k++) { g.fillStyle = cs[(k + r * 2) % cs.length]; g.fillRect(x + 2 + k * 6, y - 12 + r * 9, 4, 6); } }
+    else if (f.k === 'till') { box(x, y, w, h, 6, '#d8dce6', '#9aa0b0'); g.fillStyle = '#3a3f52'; g.fillRect(x + 3, y - 4, 9, 6); }
+    else if (f.k === 'statue') { box(x + 2, y + 4, w - 4, h - 4, 4, '#b0b4c0', '#80869a'); g.fillStyle = ol; g.beginPath(); g.arc(x + w / 2, y - 4, 7, 0, 6.2832); g.fill(); g.fillStyle = '#e8453c'; g.beginPath(); g.arc(x + w / 2, y - 4, 6, 3.1416, 6.2832); g.fill(); g.fillStyle = '#f4f0ea'; g.beginPath(); g.arc(x + w / 2, y - 4, 6, 0, 3.1416); g.fill(); g.fillStyle = ol; g.fillRect(x + w / 2 - 6, y - 5, 12, 2); }
+    else if (f.k === 'arena') { g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2; g.strokeRect(x, y, w, h); g.beginPath(); g.moveTo(x, y + h / 2); g.lineTo(x + w, y + h / 2); g.stroke(); g.beginPath(); g.arc(x + w / 2, y + h / 2, Math.min(w, h) * 0.18, 0, 6.2832); g.stroke(); }
+    else if (f.k === 'bed') { box(x, y, w, h, 4, '#8a5a34', '#6a4024'); g.fillStyle = '#f4f0ea'; g.fillRect(x + 2, y - 2, w - 4, 6); g.fillStyle = '#5a8ad8'; g.fillRect(x + 2, y + 5, w - 4, h - 9); g.fillStyle = '#7aa6ec'; g.fillRect(x + 2, y + 5, w - 4, 2); }
+    else if (f.k === 'books') { box(x, y, w, h, 14, '#a8784a', '#8a5a34'); const cs = ['#e8453c', '#3f74d0', '#f0c030', '#5aa654']; for (let k = 0; k * 3 + 2 < w - 2; k++) { g.fillStyle = cs[k % cs.length]; g.fillRect(x + 2 + k * 3, y - 11, 2, 8); } }
+    else if (f.k === 'tv') { box(x, y, w, h, 8, '#3a3f52', '#2a2e3e'); g.fillStyle = '#7cc4ec'; g.fillRect(x + 2, y - 7, w - 4, 6); }
+    else if (f.k === 'table') { box(x, y, w, h, 4, '#c89a5a', '#8a5a34'); g.fillStyle = '#f4f0ea'; g.fillRect(x + 4, y - 3, 4, 3); }
+    else if (f.k === 'rug') { g.fillStyle = '#b8423a'; g.fillRect(x, y, w, h); g.fillStyle = '#d86a5a'; g.fillRect(x + 3, y + 3, w - 6, h - 6); g.fillStyle = '#f0c030'; g.fillRect(x + 6, y + h / 2 - 1, w - 12, 2); } });
+  return (R.cv = c);
+}
+
 function islTerAt(M, x, y) { const cx = Math.floor(x / ISL_C), cy = Math.floor(y / ISL_C); return cx < 0 || cy < 0 || cx >= ISL_N || cy >= ISL_N ? TT.DEEP : M.ter[cy * ISL_N + cx]; }
 function islFree(M, x, y) { return !islSol(M, x - 6, y) && !islSol(M, x + 6, y) && !islSol(M, x, y - 3) && !islSol(M, x, y + 3); } // the feet are a flat 12x6 oval
 function islMove(M, e, dx, dy) { // slide along walls one axis at a time; returns true when something stopped us
@@ -3071,7 +3130,7 @@ function brTxt(B, x, y, s, c, big) { if (B.txt.length < 70 && brNear(B, x, y)) B
 function brTgtPt(o) { const D = o.poke; return D && D.hp > 0 && D.z < 6 ? { x: D.x, y: D.y - 12 } : { x: o.x, y: o.y - 14 }; }
 function brFoe(B, t, R) { // the nearest rival within R, by whichever of trainer or Pokemon is closer
   const P = t.poke, ox = P ? P.x : t.x, oy = P ? P.y : t.y; let best = null, bd = R * R;
-  for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap) continue; let dx = o.x - ox, dy = o.y - oy, d2 = dx * dx + dy * dy; if (o.poke && o.poke.hp > 0) { dx = o.poke.x - ox; dy = o.poke.y - oy; d2 = Math.min(d2, dx * dx + dy * dy); } if (d2 < bd) { bd = d2; best = o; } }
+  for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || (o.room || null) !== (t.room || null)) continue; let dx = o.x - ox, dy = o.y - oy, d2 = dx * dx + dy * dy; if (o.poke && o.poke.hp > 0) { dx = o.poke.x - ox; dy = o.poke.y - oy; d2 = Math.min(d2, dx * dx + dy * dy); } if (d2 < bd) { bd = d2; best = o; } }
   return best;
 }
 function brLos(M, x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 16); for (let i = 1; i < n; i++) { const k = i / n; if (islSol(M, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + 12) === 2) return false; } return true; }
@@ -3090,6 +3149,7 @@ function brBack(x, y, fx, fy, ax, ay) { const dx = x - ax, dy = y - ay; return d
 // Returns false when it passed through (a roll, a Pokemon in the air or underground) so a shot flies on.
 function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that threw it (a shot keeps its thrower through a swap)
   const A = A0 || src.poke; if (!A || !src.alive || !tgt.alive || tgt === src || tgt.cap || (tgt.wild && (!mon || src.wild)) || (src.wild && !mon)) return false; // wild Pokemon fight Pokemon, never trainers
+  if ((src.room || null) !== (tgt.room || null)) return false; // walls between them
   if (!mon && tgt.rollT > 0) { if (B.t % 8 === 0) brTxt(B, tgt.x, tgt.y - 46, 'DODGE', '#8fd0ff'); return false; } // a roll saves the trainer, not their Pokemon
   const D = tgt.poke, out = D && D.hp > 0;
   if (mon) {
@@ -3406,7 +3466,7 @@ function brXp(B, t, n) { // the Pokemon out gets it all, the rest of the party h
 }
 function brFoeNear(B, t, R) { // a rival trainer (or a wild Pokemon after this one) within R
   const P = t.poke, x = P ? P.x : t.x, y = P ? P.y : t.y;
-  for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.sky || o.cap || (o.wild && o.foe !== t)) continue; const D = o.poke, ox = D && D.hp > 0 ? D.x : o.x, oy = D && D.hp > 0 ? D.y : o.y; if ((ox - x) * (ox - x) + (oy - y) * (oy - y) < R * R) return true; }
+  for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.sky || o.cap || (o.wild && o.foe !== t) || (o.room || null) !== (t.room || null)) continue; const D = o.poke, ox = D && D.hp > 0 ? D.x : o.x, oy = D && D.hp > 0 ? D.y : o.y; if ((ox - x) * (ox - x) + (oy - y) * (oy - y) < R * R) return true; }
   return false;
 }
 function brEvolve(B, t, P, to, now) { // now: no animation (a Pokemon resting in its ball)
@@ -3635,7 +3695,7 @@ function brWildTick(B, w) { // a wild Pokemon: dozes, ambles round its patch, an
     return; }
   if ((B.t + (w.hx | 0)) % 30 === 7 && !P.act && !islFree(M, P.x, P.y)) { const q = islLand(M, Math.random, P.x, P.y, 48, 24); if (q) { P.x = q.x; P.y = q.y; } } // wedged in a rock or a tree: step out
   let F = w.foe; const hd2 = (P.x - w.hx) * (P.x - w.hx) + (P.y - w.hy) * (P.y - w.hy);
-  if (F && (!F.alive || F.sky || !(F.poke && F.poke.hp > 0) || --w.foeT <= 0 || hd2 > w.leash * w.leash)) F = w.foe = null; // lost interest, nothing left to fight, or too far from home
+  if (F && (!F.alive || F.sky || F.room || !(F.poke && F.poke.hp > 0) || --w.foeT <= 0 || hd2 > w.leash * w.leash)) F = w.foe = null; // lost interest, gone indoors, nothing left to fight, or too far from home
   if (!F && w.agg && (B.t + (w.hx | 0)) % 20 === 0) { const R = w.raid ? 300 : 110; let bd = R * R;
     for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || !(o.poke && o.poke.hp > 0)) continue; const tp = brTgtPt(o), d2 = (tp.x - P.x) * (tp.x - P.x) + (tp.y + 12 - P.y) * (tp.y + 12 - P.y); if (d2 * (o.sneak ? 4.8 : 1) < bd) { bd = d2; F = o; } } // (sneaking: under half the distance)
     if (F) { w.foe = F; w.foeT = 600; if (!w.raid && brNear(B, P.x, P.y)) brTxt(B, P.x, P.y - 44, '!', '#ff7070', true); } }
@@ -3687,8 +3747,8 @@ function brLootRoll(tier, kind) { // what an item ball holds: one roll per tier 
 }
 function brLootInit(B) { // item balls at the island's loot spots (nudged off anything solid), and a few more out in the long grass
   const M = B.map, R = Math.random; B.loot = [];
-  for (let i = 0; i < M.loot.length; i++) { const L = M.loot[i]; let x = L.x, y = L.y; if (!islFree(M, x, y)) { const q = islLand(M, R, x, y, 40, 30); if (!q) continue; x = q.x; y = q.y; }
-    B.loot.push({ x: x, y: y, tier: L.tier, kind: L.kind || (L.town >= 0 ? 'plaza' : 'wild'), items: null, ph: R() * 6.28 }); }
+  for (let i = 0; i < M.loot.length; i++) { const L = M.loot[i]; let x = L.x, y = L.y; if (L.room == null && !islFree(M, x, y)) { const q = islLand(M, R, x, y, 40, 30); if (!q) continue; x = q.x; y = q.y; }
+    B.loot.push({ x: x, y: y, tier: L.tier, kind: L.kind || (L.town >= 0 ? 'plaza' : 'wild'), items: null, ph: R() * 6.28, room: L.room != null ? M.rooms[L.room] : null }); }
   for (let k = 0; k < 36 && B.hab.tall.length; k++) { const c = B.hab.tall[Math.floor(R() * B.hab.tall.length)]; B.loot.push({ x: (c % ISL_N) * 8 + 4, y: Math.floor(c / ISL_N) * 8 + 4, tier: R() < 0.12 ? 2 : R() < 0.35 ? 1 : 0, kind: 'wild', items: null, ph: R() * 6.28 }); }
 }
 function brPickup(B, t) { // walk over an item ball, or a fallen trainer's bag, to take what fits
@@ -3707,7 +3767,7 @@ function brPickup(B, t) { // walk over an item ball, or a fallen trainer's bag, 
 function brGone(B, t, src) { // a trainer is out: their bag falls where they stood, and your result is fixed
   for (let i = 0; i < t.party.length; i++) { const p = t.party[i]; if (p.held) { t.bag[p.held] = (t.bag[p.held] || 0) + 1; p.held = null; } } // what its Pokemon held falls with the bag
   let n = 0; const it = {}; for (const id in t.bag) if (t.bag[id] > 0) { it[id] = t.bag[id]; n++; } t.bag = {};
-  if (n) B.loot.push({ x: t.x, y: t.y, tier: 2, kind: 'drop', items: it, drop: true, ph: Math.random() * 6.28 });
+  if (n) B.loot.push({ x: t.x, y: t.y, tier: 2, kind: 'drop', items: it, drop: true, ph: Math.random() * 6.28, room: t.room || null });
   t.outAt = B.t;
   if (t.self) { let ahead = 0; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive || B.others[i].outAt === B.t) ahead++; B.place = ahead + 1; B.outT = B.t; B.spec = src && !src.wild && src.alive ? src : null; }
   if (B.spec === t) B.spec = src && !src.wild && src.alive ? src : null;
@@ -3785,7 +3845,9 @@ function brStart() {
   const zone = { cx: zc.x, cy: zc.y, r: 3000, targetR: 3000, tcx: zc.x, tcy: zc.y, sr: 3000, scx: zc.x, scy: zc.y, phase: 0, maxPhase: BR_STORM.length, state: 'calm', left: BR_STORM_CALM * 60, len: BR_STORM_CALM * 60, closing: false, flow: null };
   // Pokemon Centers heal: stand on the mat at the door for two seconds
   const centers = []; for (let i = 0; i < M.props.length; i++) { const p = M.props[i]; if (p.k !== 'bld' || p.kind !== 'center') continue; let y = p.y + 14; while (y < p.y + 40 && !islFree(M, p.x, y)) y += 4; centers.push({ x: p.x, y: y, town: p.town }); }
-  BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers,
+  scGet(113, true); // Nurse Chansey, ready for the first Pokemon Center
+  const ccIn = (M.rooms || []).filter(function (R) { return R.heal; }).map(function (R) { return { x: R.heal.x, y: R.heal.y, room: R }; }); // and the mat by the counter inside
+  BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
     raid: null, place: 0, outT: 0, spec: null, specOn: false, specMx: 0, touch: !matchMedia('(pointer:fine)').matches };
   { const B = BR; brShipInit(B); brLootInit(B); for (let k = 0; k < 64; k++) brWildSpawn(B, false); B.camX = B.ship.x; B.camY = B.ship.y - BR_SHIP_Z * 0.6; }
   vfx = []; parts = []; lights = []; lightsNext = []; delete hc.brMon; held.move = -1; held.moveT = 0; held.dodgeT = 0;
@@ -3799,6 +3861,24 @@ function brStart() {
 function brZoom(zk) { // about 1150 x 680 world px on screen, snapped so a baked ground pixel covers a whole number of device pixels (not while zoomed out over the airship)
   const base = clamp(Math.min(vw / 1150, vh / 680), BR && BR.touch ? 0.8 : 0.6, 1.5) * (zk || 1), q = 2 * dpr; // touch screens: no smaller than 0.8, or labels and item balls shrink to a few pixels
   if (zk && zk < 0.995) return base; return Math.max(1, Math.round(base * q)) / q;
+}
+function brWarp(B, t, R, inside) { // through a door: into room R, or back out of it
+  const x = inside ? R.inX : R.outX, y = inside ? R.inY : R.outY; t.room = inside ? R : null; t.x = x; t.y = y; t.vx = t.vy = 0; t.warpT = 30; t.dir = inside ? 4 : 0; t.fx = 0; t.fy = inside ? -1 : 1; t.inT = 0; t.blk = 0; t.detT = 0; t.holdT = 0; t.destX = x; t.destY = y;
+  const P = t.poke; if (P) { P.x = x + 18; P.y = y + 4; P.z = 0; P.cast = null; if (P.act && P.act.k !== 'burrow') P.act = null; }
+  if (t.self) { B.camX = x; B.camY = y; B.fadeT = 12; sfx('swap'); if (inside) B.banner = { name: ISL_RNAME[R.kind] || 'House', t: B.t }; }
+  if (!inside) t.noRoom = { R: R, until: B.t + 2400 }; // a bot does not walk straight back in
+}
+function brDoors(B, inp) { // walk up into a door to go in; walk down through the doorway to come out (bots: when they want to)
+  const M = B.map; if (!M.rooms || B.ph !== 'play') return;
+  for (let i = 0; i < B.tr.length; i++) { const t = B.tr[i]; if (!t.alive || t.sky || t.rollT > 0) continue; if (t.warpT > 0) { t.warpT--; continue; }
+    if (t.room) { const R = t.room; if (Math.abs(t.x - R.ex) < 22 && t.y > R.fy1 - 3 && (t.self ? (inp.my || 0) > 0.3 : t.goOut)) brWarp(B, t, R, false); continue; }
+    if (!(t.self ? (inp.my || 0) < -0.3 : t.goIn)) continue;
+    for (let k = 0; k < M.rooms.length; k++) { const R = M.rooms[k]; if (Math.abs(t.x - R.dx) < 12 && t.y > R.dy - 2 && t.y < R.dy + 12) { brWarp(B, t, R, true); break; } } }
+}
+function brBotRoom(B, t) { // inside: take the item ball, then head back out (soon, whatever happens: the circle is outside)
+  const R = t.room; t.inT = (t.inT || 0) + 1; let L = null;
+  if (t.inT < 900) for (let k = 0; k < B.loot.length; k++) { const q = B.loot[k]; if (q.room === R && brFits(t, q)) { L = q; break; } }
+  t.goOut = !L; t.destX = L ? L.x : R.ex; t.destY = L ? L.y : R.fy1 + 6; t.holdT = 0;
 }
 function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 12:00
   const Z = B.zone, M = B.map;
@@ -3872,17 +3952,18 @@ function brStep(B, inp) {
     const t = B.others[i]; if (!t.alive || t.sky) continue;
     const P = t.poke, hasPoke = P && P.hp > 0, lowPoke = !hasPoke || P.hp < P.mhp * 0.3;
     const quiet = B.t - (t.landT || 0) < BR_QUIET, seek = quiet ? 160 + 80 * t.agg : (0.45 + 0.55 * t.agg) * BR_SEEK; let near = null, nd2 = seek * seek; // after landing a bot trains on wild Pokemon for a while (only a trainer right beside it starts a fight); after that some hunt and some keep to themselves
-    for (let j = 0; j < all.length; j++) { const o = all[j]; if (o === t || !o.alive || o.cap) continue; const dxs = o.x - t.x, dys = o.y - t.y; let d2 = dxs * dxs + dys * dys;
+    for (let j = 0; j < all.length; j++) { const o = all[j]; if (o === t || !o.alive || o.cap || (o.room || null) !== (t.room || null)) continue; const dxs = o.x - t.x, dys = o.y - t.y; let d2 = dxs * dxs + dys * dys;
       if (o.wild) { if (lowPoke || o.poke.lv > P.lv + 8 || (o.raid && (o.poke.lv > P.lv + 2 || P.hp < P.mhp * 0.6))) continue; d2 *= 1.7; } else { if (o.sneak) d2 *= 2.4; if (quiet && d2 > 110 * 110) continue; } if (d2 < nd2) { nd2 = d2; near = o; } } // (a sneaking trainer is seen at about two thirds of the distance)
     if (near && hasPoke && --t.think <= 0) { t.think = 8 + Math.floor(Math.random() * 16); brBotFight(B, t, near); }
     if ((B.t + i) % 20 === 0) brBotItems(B, t);
     if (near && near.wild && hasPoke && t.ballCd <= 0 && (B.t + i) % 12 === 0) { const W = near.poke; let worst = 0; if (t.party.length >= BR_PARTY) { worst = 99; for (let k = 0; k < t.party.length; k++) if (t.party[k] !== P) worst = Math.min(worst, t.party[k].lv); } // weakened or asleep: throw a ball (with a full party, only for something better than the weakest on the bench)
       if ((W.hp < W.mhp * 0.45 || W.nap || (near.raid && W.hp < W.mhp * 0.15)) && nd2 < 300 * 300 && W.lv > worst + 1) { const id = brBestBall(t, near); if (id) brThrow(B, t, id, W.x, W.y - 12); } }
     const zx = Z.closing ? Z.tcx : Z.cx, zy = Z.closing ? Z.tcy : Z.cy, zr = (Z.closing ? Z.targetR : Z.r) * 0.85, dzx = zx - t.x, dzy = zy - t.y, dz = Math.hypot(dzx, dzy) || 1; // the circle a bot keeps to: the next one once it is marked
-    if ((B.t + i) % 40 === 0) { t.loot = null; if (!near || nd2 > 260 * 260) { let bd = 340 * 340; for (let k = 0; k < B.loot.length; k++) { const L = B.loot[k], d2 = (L.x - t.x) * (L.x - t.x) + (L.y - t.y) * (L.y - t.y); if (d2 < bd && (L.x - zx) * (L.x - zx) + (L.y - zy) * (L.y - zy) < zr * zr && brFits(t, L)) { bd = d2; t.loot = L; } } } } // item balls close by, inside the circle, with something it has room for
+    if ((B.t + i) % 40 === 0) { t.loot = null; if (!near || nd2 > 260 * 260) { let bd = 340 * 340; for (let k = 0; k < B.loot.length; k++) { const L = B.loot[k], lx = L.room ? L.room.dx : L.x, ly = L.room ? L.room.dy : L.y, d2 = (lx - t.x) * (lx - t.x) + (ly - t.y) * (ly - t.y); if (d2 < bd && !(L.room && t.noRoom && t.noRoom.R === L.room && t.noRoom.until > B.t) && (lx - zx) * (lx - zx) + (ly - zy) * (ly - zy) < zr * zr && brFits(t, L)) { bd = d2; t.loot = L; } } } } // item balls close by, inside the circle, with something it has room for
     if (t.rollT <= 0 && t.rollCd <= 0 && B.proj.length) brBotRoll(B, t);
     if (t.rollT > 0) { t.rollT--; const ox = t.x, oy = t.y; islMove(M, t, t.rx * BR_ROLL_SP, t.ry * BR_ROLL_SP); t.vx = t.x - ox; t.vy = t.y - oy; t.step++; continue; }
     if (t.zinT > 0) t.zinT--;
+    t.goIn = false; if (t.room) brBotRoom(B, t); else { // indoors: its own errand
     const pc = (lowPoke || (P && P.st) || t.hp < t.mhp * 0.5) && t.pcCd <= 0 && !(near && hasPoke && nd2 < 200 * 200) ? brCenterFor(B, t, zx, zy, zr) : null; // (with no Pokemon left it always goes: a Pokemon-less trainer can do nothing else)
     if (zr < 12 && dz < 10) { t.vx = t.vy = 0; continue; } // overtime: the last spot, stand on it
     const pcFirst = pc && !hasPoke && !t.party.some(function (p) { return p.hp > 0; }) && (t.x - Z.cx) * (t.x - Z.cx) + (t.y - Z.cy) * (t.y - Z.cy) < (Z.r - 20) * (Z.r - 20); // no Pokemon left: heal first, while still clear of the storm
@@ -3901,8 +3982,8 @@ function brStep(B, inp) {
       const dxs = t.x - near.x, dys = t.y - near.y, d = Math.sqrt(nd2) || 1;
       t.destX = clamp(t.x + dxs / d * 160, 40, BR_MAP_W - 40); t.destY = clamp(t.y + dys / d * 160, 40, BR_MAP_H - 40);
       t.holdT = 0;
-    } else if (t.loot && B.loot.indexOf(t.loot) >= 0) { t.destX = t.loot.x; t.destY = t.loot.y; t.holdT = 0;
-    } else if (t.holdT > 0) { t.holdT--; t.vx = t.vy = 0; continue; }
+    } else if (t.loot && B.loot.indexOf(t.loot) >= 0) { const R = t.loot.room; t.destX = R ? R.dx : t.loot.x; t.destY = R ? R.dy + 6 : t.loot.y; t.goIn = !!R; t.holdT = 0; // indoors: to the door first
+    } else if (t.holdT > 0) { t.holdT--; t.vx = t.vy = 0; continue; } }
     const dx = t.destX - t.x, dy = t.destY - t.y, d = Math.hypot(dx, dy);
     if (d < 4 || t.blk > 150) { // arrived, or boxed in for too long: wander to a fresh spot inside the safe circle
       const q = islLand(M, Math.random, t.x + dzx / dz * Math.min(200, dz * 0.3), t.y + dzy / dz * Math.min(200, dz * 0.3), 360, 16);
@@ -3918,6 +3999,7 @@ function brStep(B, inp) {
     if (Math.abs(t.vx) > Math.abs(t.vy)) t.dir = t.vx > 0 ? 2 : 6; else t.dir = t.vy > 0 ? 0 : 4;
     t.step++;
   }
+  brDoors(B, inp);
   // timers, then each Pokemon: its move, or trotting along beside its trainer
   for (let i = 0; i < all.length; i++) {
     const t = all[i];
@@ -3944,7 +4026,7 @@ function brStep(B, inp) {
     if (!p.own.alive) { B.proj.splice(i, 1); continue; } // the thrower is out (or the wild fainted): its shots fizzle
     if (p.hm && p.hm.alive) { const tp = brTgtPt(p.hm), want = Math.atan2(tp.y - p.y, tp.x - p.x), sp = Math.hypot(p.vx, p.vy); let a = Math.atan2(p.vy, p.vx), da = want - a; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; a += clamp(da, -0.07, 0.07); p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; }
     p.x += p.vx; p.y += p.vy; p.life--;
-    let dead = p.life <= 0 || p.x < 0 || p.y < 0 || p.x > BR_MAP_W || p.y > BR_MAP_H;
+    let dead = p.life <= 0 || p.x < 0 || p.y < 0 || (p.x > BR_MAP_W && !p.own.room) || p.y > BR_MAP_H; // (shots indoors live east of the map)
     if (!dead && islSol(M, p.x, p.y + 12) === 2) { dead = true; if (brNear(B, p.x, p.y)) brImp({ ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: false, pw: p.mv.p, hit: true, d: p.d, mn: p.mv.n, br: 1 }); }
     for (let j = 0; j < all.length && !dead; j++) { const o = all[j]; if (o === p.own || !o.alive || o.cap || (o.wild && p.own.wild)) continue; const D = o.poke, ax = p.x - p.vx * 8, ay = p.y + 12 - p.vy * 8; let mon = -1;
       if (D && D.hp > 0 && (D.x - p.x) * (D.x - p.x) + (D.y - 12 - p.y) * (D.y - 12 - p.y) < (BR_PR + p.r * 0.6) * (BR_PR + p.r * 0.6)) mon = 1;
@@ -3963,7 +4045,7 @@ function brStep(B, inp) {
   const dmgPerTick = Z.phase === 0 || B.won ? 0 : (Z.state === 'over' || Z.state === 'done' ? BR_OVERTIME_DPS : BR_STORM[Z.phase - 1][3]) / 60; // the storm stops once there is a winner
   for (let i = 0; i < all.length && dmgPerTick > 0; i++) {
     const t = all[i]; if (!t.alive || t.wild) continue;
-    const dxZ = t.x - Z.cx, dyZ = t.y - Z.cy;
+    const dxZ = (t.room ? t.room.dx : t.x) - Z.cx, dyZ = (t.room ? t.room.dy : t.y) - Z.cy; // (indoors counts as where the door is)
     if (dxZ * dxZ + dyZ * dyZ > Z.r * Z.r) {
       t.hp -= dmgPerTick; if (t.self && t.hp > 0 && (B.t - (t.stormT || 0)) >= 60) { t.stormT = B.t; brTxt(B, t.x, t.y - 46, '-' + Math.round(dmgPerTick * 60), '#e070ff'); sfx('tick'); }
       if (t.hp <= 0) {
@@ -3976,6 +4058,7 @@ function brStep(B, inp) {
   if (B.t % 6 === 0) for (let i = 0; i < all.length; i++) { // Pokemon Centers: two seconds on the mat heals your Pokemon (or gets it back up) and patches you up
     const t = all[i]; if (!t.alive || !t.poke || t.wild) continue; const P = t.poke; let at = false;
     for (let c = 0; c < B.centers.length && !at; c++) { const C = B.centers[c]; at = (t.x - C.x) * (t.x - C.x) + (t.y - C.y) * (t.y - C.y) < 30 * 30; }
+    if (!at && t.room) for (let c = 0; c < B.ccIn.length && !at; c++) { const C = B.ccIn[c]; at = C.room === t.room && (t.x - C.x) * (t.x - C.x) + (t.y - C.y) * (t.y - C.y) < 30 * 30; }
     if (at && t.pcCd <= 0 && (t.party.some(function (p) { return p.hp < p.mhp || p.st; }) || t.hp < t.mhp)) { t.pcT += 6;
       if (t.pcT >= BR_PC_T) { const rev = P.hp <= 0; for (let k = 0; k < t.party.length; k++) { const p = t.party[k]; p.hp = p.mhp; p.st = null; p.faintT = 0; p.cast = p.act = null; p.z = 0; } P.x = t.x + 18; P.y = t.y + 2; t.sendT = 0; t.hp = Math.min(t.mhp, t.hp + 25); t.pcCd = BR_PC_CD; t.pcT = 0;
         brTxt(B, t.x, t.y - 62, rev ? 'REVIVED!' : 'HEALED!', '#ff8ab0', true); if (brNear(B, t.x, t.y)) { emit('magic', t.x, t.y, 4, 30, { spd: 0.9, up: 1.8, life: 32, s: 4, jx: 40, jy: 16, ty: 17 }); efkPlay('heal', t.x, t.y); const P = t.poke; if (P && P.hp > 0) pfxPlay('holy/heal', P.x, P.y, { opt: { actor: pfxBrActor(B, P) }, f: function () { return { x: P.x, y: P.y - P.z }; } }); }
@@ -3993,17 +4076,18 @@ function brStep(B, inp) {
       if (w) { n = 1; lastDex = w.dex; last = w; if (w.self) B.place = 1; } }
     if (n <= 1) { B.won = true; B.wonSelf = last === B.self; B.wonT = B.t; B.winnerDex = lastDex; if (B.wonSelf) { B.place = 1; B.outT = B.t; } music(B.wonSelf ? 'victory' : 'defeat'); if (B.wonSelf) { const T = B.self; pfxPlay('ui/confetti', T.x - 30, T.y); pfxPlay('ui/confetti', T.x + 30, T.y - 6, { opt: { seed: 23 } }); } } }
   if (B.t % 20 === 0 && s.alive && !s.sky && !B.tipWild) for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (w.alive && !w.raid && Math.abs(w.x - s.x) < 260 && Math.abs(w.y - s.y) < 200) { B.tipWild = true; brTip(B, B.touch ? 'Wild Pokémon! Weaken it, then tap a Poké Ball in your bag' : 'Wild Pokémon! Weaken it, then press G to throw a ball'); break; } }
+  if (B.t % 20 === 5 && s.alive && !s.sky && !s.room && !B.tipDoor && M.rooms) for (let i = 0; i < M.rooms.length; i++) { const R = M.rooms[i]; if (Math.abs(R.dx - s.x) < 90 && Math.abs(R.dy - s.y) < 70) { B.tipDoor = true; brTip(B, (B.touch ? 'Push the stick up into a door' : 'Walk up into a door') + ' to go inside: every building has an item ball'); break; } }
   if (B.t % 20 === 10 && s.alive && !s.sky && !B.tipNap) for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (w.alive && w.poke.nap > 0 && Math.abs(w.x - s.x) < 220 && Math.abs(w.y - s.y) < 170) { B.tipNap = true; brTip(B, (B.touch ? 'Asleep! Push the stick lightly to sneak up' : 'Asleep! Hold C to sneak up') + ': running past wakes it, and sleepers are easier to catch'); break; } }
-  if (B.t % 15 === 0 && s.alive && !s.sky) { // "Pewter City" pops up as you walk into a town
+  if (B.t % 15 === 0 && s.alive && !s.sky && !s.room) { // "Pewter City" pops up as you walk into a town (not again on the way out of a house)
     let ti = -1; for (let i = 0; i < M.towns.length; i++) { const T = M.towns[i]; if ((s.x - T.x) * (s.x - T.x) + (s.y - T.y) * (s.y - T.y) < T.r * T.r) { ti = i; break; } }
     if (ti !== B.town) { B.town = ti; if (ti >= 0) B.banner = { name: M.towns[ti].name, t: B.t }; }
   }
   let fx = s.x, fy = s.y; // the camera: the airship, you on the way down, you, or whoever you are watching
   if (s.sky === 1) { fx = B.ship.x; fy = B.ship.y - BR_SHIP_Z * 0.6; } else if (s.sky === 2) fy = s.y - s.z * 0.6; else if (!s.alive && B.spec) { fx = B.spec.x; fy = B.spec.y; }
-  const zk = s.sky === 1 ? 0.62 : s.sky === 2 ? 0.62 + 0.38 * clamp(1 - s.z / BR_SHIP_Z, 0, 1) : 1; B.zk += (zk - B.zk) * 0.08; if (Math.abs(B.zk - zk) < 0.004) B.zk = zk;
+  const vr = (!s.alive && B.spec ? B.spec : s).room, zk = s.sky === 1 ? 0.62 : s.sky === 2 ? 0.62 + 0.38 * clamp(1 - s.z / BR_SHIP_Z, 0, 1) : vr ? 1.3 : 1; B.zk += (zk - B.zk) * 0.08; if (Math.abs(B.zk - zk) < 0.004) B.zk = zk; // (indoors: closer)
   B.camX += (fx - B.camX) * 0.14; B.camY += (fy - B.camY) * 0.14;
   const hw = vw / (2 * B.zoom), hh = vh / (2 * B.zoom);
-  B.camX = clamp(B.camX, Math.min(hw, ISL_W / 2), Math.max(ISL_W - hw, ISL_W / 2)); B.camY = clamp(B.camY, Math.min(hh, ISL_W / 2), Math.max(ISL_W - hh, ISL_W / 2));
+  if (!vr) { B.camX = clamp(B.camX, Math.min(hw, ISL_W / 2), Math.max(ISL_W - hw, ISL_W / 2)); B.camY = clamp(B.camY, Math.min(hh, ISL_W / 2), Math.max(ISL_W - hh, ISL_W / 2)); }
 }
 function brMonAnim(B, P) { // which SpriteCollab animation a Battle Royale Pokemon shows, and how far into it
   let an = 'Idle';
@@ -4114,7 +4198,7 @@ function brBtns(B) { // on touch screens the 1v1 move buttons come back, labelle
 // ---- drawing the new pieces ----
 function brStar(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.5708 + i * 0.6283, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
 function brDrawLoot(B, x0, y0, x1, y1) { // item balls (Poke, Great or Ultra Ball by tier) and fallen trainers' bags, flat on the ground
-  for (let i = 0; i < B.loot.length; i++) { const L = B.loot[i]; if (L.x < x0 || L.x > x1 || L.y < y0 || L.y > y1) continue;
+  for (let i = 0; i < B.loot.length; i++) { const L = B.loot[i]; if (L.x < x0 || L.x > x1 || L.y < y0 || L.y > y1 || (L.room || null) !== B.vr) continue;
     const bob = Math.sin(B.t * 0.06 + L.ph) * 1.2;
     ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(L.x, L.y + 1, L.drop ? 13 : 9, 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
     if (L.drop) { const ids = Object.keys(L.items || {}).slice(0, 3), a = 0.4 + Math.sin(B.t * 0.1 + L.ph) * 0.2;
@@ -4309,9 +4393,14 @@ function brRender(B) {
   ctx.setTransform(z * dpr, 0, 0, z * dpr, Math.round((vw / 2 - cx * z) * dpr), Math.round((vh * 0.5 - cy * z) * dpr)); ctx.imageSmoothingEnabled = false;
   islGround(ctx, M, x0, y0, x1, y1); if (B.ph !== 'play' || B.self.sky) islPrebake(M);
   islWaves(ctx, M, B.t, x0, y0, x1, y1);
+  const VR = B.vr = (!B.self.alive && B.spec ? B.spec : B.self).room || null; // the room on screen, if any
+  if (VR) { ctx.fillStyle = '#07090f'; ctx.fillRect(x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16); const cv = islRoomCv(VR), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, VR.x, VR.y, VR.w, VR.h);
+    if (VR.kind === 'center') { const f = VR.furn[0], set = scGet(113); if (set) { scDraw(ctx, set, 'Idle', B.t, 0, f.x + f.w / 2 + 8, f.y - 1, 1.5); ctx.drawImage(cv, f.cx - 1, f.cy - 4, f.cw + 2, f.ch + 5, f.x - 2, f.y - 8, f.w + 4, f.h + 10); } } // Nurse Chansey, behind her counter
+    ctx.imageSmoothingEnabled = sm; }
   fxFrame(cx, cy, z, 0.5); drawLights(); // (the particles step with the game, in brFrame, not once per drawn frame)
   // Pokemon Center mats, and your aim along the ground
-  for (let i = 0; i < B.centers.length; i++) { const C = B.centers[i]; if (Math.abs(C.x - cx) > halfW || Math.abs(C.y - cy) > halfH) continue; const ready = B.self.pcCd <= 0;
+  const mats = VR ? B.ccIn.filter(function (c) { return c.room === VR; }) : B.centers;
+  for (let i = 0; i < mats.length; i++) { const C = mats[i]; if (Math.abs(C.x - cx) > halfW || Math.abs(C.y - cy) > halfH) continue; const ready = B.self.pcCd <= 0;
     ctx.globalAlpha = ready ? 0.5 + Math.sin(B.t * 0.08) * 0.15 : 0.25; ctx.fillStyle = '#ff8ab0'; ctx.beginPath(); ctx.ellipse(C.x, C.y, 18, 8, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = ready ? 0.9 : 0.4; ctx.fillStyle = '#ffffff'; ctx.fillRect(C.x - 6, C.y - 1.5, 12, 3); ctx.fillRect(C.x - 1.5, C.y - 4, 3, 8); ctx.globalAlpha = 1; }
   brDrawLoot(B, x0, y0, x1, y1);
   const me = B.self, mp = me.poke;
@@ -4320,13 +4409,13 @@ function brRender(B) {
     ctx.beginPath(); ctx.moveTo(ex + ux * 8, ey + uy * 8); ctx.lineTo(ex - uy * 6, ey + ux * 6); ctx.lineTo(ex + uy * 6, ey - ux * 6); ctx.closePath(); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.globalAlpha = 1; }
   // one y-sorted list of scenery, trainers and Pokemon, so you can walk behind a tree or a house. Eliminated trainers stay for elimT frames so the fade can play.
   const ents = brEnts; ents.length = 0;
-  for (let cj = Math.max(0, Math.floor(y0 / ISL_CH)); cj <= Math.min(ISL_NCH - 1, Math.floor((y1 + 180) / ISL_CH)); cj++)
+  if (!VR) for (let cj = Math.max(0, Math.floor(y0 / ISL_CH)); cj <= Math.min(ISL_NCH - 1, Math.floor((y1 + 180) / ISL_CH)); cj++)
     for (let ci = Math.max(0, Math.floor((x0 - 140) / ISL_CH)); ci <= Math.min(ISL_NCH - 1, Math.floor((x1 + 140) / ISL_CH)); ci++) {
       const bin = M.bins[cj * ISL_NCH + ci]; for (let k = 0; k < bin.length; k++) { const p = bin[k]; if (p.x > x0 - 140 && p.x < x1 + 140 && p.y > y0 && p.y < y1 + 180) ents.push(p); }
     }
   for (let i = 0; i < B.all.length; i++) { const o = B.all[i];
-    if (o.wild) { const P = o.poke; if ((P.hp > 0 || P.faintT > 0 || o.cap) && Math.abs(P.x - cx) < halfW && Math.abs(P.y - cy) < halfH) ents.push({ e: 2, y: P.y, t: o }); continue; }
-    if (!o.alive && o.elimT <= 0) continue;
+    if (o.wild) { const P = o.poke; if (!VR && (P.hp > 0 || P.faintT > 0 || o.cap) && Math.abs(P.x - cx) < halfW && Math.abs(P.y - cy) < halfH) ents.push({ e: 2, y: P.y, t: o }); continue; }
+    if ((!o.alive && o.elimT <= 0) || (o.room || null) !== VR) continue; // (indoors you see who is in the room; outdoors, nobody who is in one)
     if (Math.abs(o.x - cx) < halfW && Math.abs(o.y - cy) < halfH) ents.push({ e: 1, y: o.y, t: o, self: !!o.self });
     const P = o.poke; if (P && (P.hp > 0 || P.faintT > 0) && Math.abs(P.x - cx) < halfW && Math.abs(P.y - cy) < halfH) ents.push({ e: 2, y: P.y, t: o }); }
   ents.sort(function (a, b) { return a.y - b.y; });
@@ -4366,11 +4455,12 @@ function brRender(B) {
   if (B.zone.phase > 0) { const Z = B.zone, pulse = 0.5 + Math.sin(B.t * 0.07) * 0.05, dangerA = 0.3 + (Z.closing ? Math.sin(B.t * 0.3) * 0.06 : 0); // (calm: no storm yet, so nothing to tint)
     ctx.save();
     ctx.fillStyle = 'rgba(150,52,170,' + dangerA.toFixed(3) + ')';
+    if (VR) { if ((VR.dx - Z.cx) * (VR.dx - Z.cx) + (VR.dy - Z.cy) * (VR.dy - Z.cy) > Z.r * Z.r) ctx.fillRect(x0 - 100, y0 - 100, x1 - x0 + 200, y1 - y0 + 200); ctx.restore(); } else { // (indoors: all of the room, when its door is outside the circle)
     ctx.beginPath(); ctx.rect(x0 - 100, y0 - 100, x1 - x0 + 200, y1 - y0 + 200); ctx.moveTo(Z.cx + Z.r, Z.cy); ctx.arc(Z.cx, Z.cy, Z.r, 0, 6.2832, true); ctx.fill('evenodd');
     ctx.lineWidth = Z.closing ? 5 : 3; ctx.strokeStyle = Z.closing ? 'rgba(236,150,255,0.95)' : 'rgba(190,110,230,0.8)';
     ctx.beginPath(); ctx.arc(Z.cx, Z.cy, Z.r, 0, 6.2832); ctx.stroke();
     if (Z.closing) { ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.strokeStyle = 'rgba(255,255,255,' + (pulse + 0.3).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(Z.tcx, Z.tcy, Z.targetR, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
-    ctx.restore();
+    ctx.restore(); }
   }
   brDrawSky(B, cx, cy, halfW, halfH); brDrawShip(B); // high above everything: people on parachutes, and the airship
   // nameplates and health bars sit above the trees and the storm so they always read
@@ -4401,6 +4491,7 @@ function brRender(B) {
   ctx.textAlign = 'center';
   for (let i = 0; i < B.txt.length; i++) { const f = B.txt[i], k = f.life / f.max, yy = f.y - (1 - k) * 24; ctx.globalAlpha = Math.min(1, k * 2.5); ctx.font = '900 ' + (f.big ? 15 : 11) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#16203a'; ctx.strokeText(f.s, f.x, yy); ctx.fillStyle = f.c; ctx.fillText(f.s, f.x, yy); }
   ctx.globalAlpha = 1; ctx.textAlign = 'left';
+  if (VR) { ctx.fillStyle = '#07090f'; ctx.beginPath(); ctx.rect(x0 - 100, y0 - 100, x1 - x0 + 200, y1 - y0 + 200); ctx.rect(VR.x - 28, VR.y - 40, VR.w + 56, VR.h + 56); ctx.fill('evenodd'); }
   // ===== HUD, screen space =====
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
   if (me.alive && !me.sky && B.ph === 'play' && (!mp || mp.hp <= 0 || me.hp < me.mhp * 0.3)) { const a = (mp && mp.hp > 0 ? 0.34 : 0.5) + Math.sin(B.t * 0.1) * 0.1, g = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.hypot(vw, vh) * 0.52); g.addColorStop(0, 'rgba(210,24,24,0)'); g.addColorStop(1, 'rgba(210,24,24,' + a.toFixed(3) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh); } // exposed or nearly out: the edges glow red
@@ -4496,17 +4587,17 @@ function brRender(B) {
     for (let i = 0; i < M.towns.length; i++) { const T = M.towns[i]; ctx.fillStyle = i === B.town ? '#ffd23f' : 'rgba(255,255,255,.85)'; ctx.fillRect(mmX + T.x * ks - 2, mmY + T.y * ks - 2, 4, 4); }
     for (let i = 0; i < B.centers.length; i++) { const C = B.centers[i]; ctx.fillStyle = '#ff6a9a'; ctx.beginPath(); ctx.arc(mmX + C.x * ks + 4, mmY + C.y * ks - 4, 2.6, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillRect(mmX + C.x * ks + 3, mmY + C.y * ks - 4.5, 2, 1); }
     ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.strokeRect(mmX + (B.camX - vw / (2 * z)) * ks, mmY + (B.camY - vh / (2 * z)) * ks, vw / z * ks, vh / z * ks);
-    if (me.alive && !me.sky) { const R2 = 1000 * 1000; ctx.fillStyle = '#ffd23f'; for (let i = 0; i < B.loot.length; i++) { const L = B.loot[i]; if ((L.x - me.x) * (L.x - me.x) + (L.y - me.y) * (L.y - me.y) < R2) ctx.fillRect(mmX + L.x * ks - 1, mmY + L.y * ks - 1, 2, 2); }
+    if (me.alive && !me.sky) { const R2 = 1000 * 1000; ctx.fillStyle = '#ffd23f'; for (let i = 0; i < B.loot.length; i++) { const L = B.loot[i], lx = L.room ? L.room.dx : L.x, ly = L.room ? L.room.dy : L.y, mx0 = me.room ? me.room.dx : me.x, my0 = me.room ? me.room.dy : me.y; if ((lx - mx0) * (lx - mx0) + (ly - my0) * (ly - my0) < R2) ctx.fillRect(mmX + lx * ks - 1, mmY + ly * ks - 1, 2, 2); } // (an item ball indoors shows at its door)
       ctx.fillStyle = '#7dff9a'; for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i], P = w.poke; if (w.alive && !w.raid && (P.x - me.x) * (P.x - me.x) + (P.y - me.y) * (P.y - me.y) < R2) ctx.fillRect(mmX + P.x * ks - 1.5, mmY + P.y * ks - 1.5, 3, 3); } } // what is worth walking to, near you
-    for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (!o.alive || o.sky === 1) continue; ctx.fillStyle = o === B.spec ? '#9fe0ff' : '#ff7878'; ctx.beginPath(); ctx.arc(mmX + o.x * ks, mmY + o.y * ks, o === B.spec ? 3 : 2, 0, 6.2832); ctx.fill(); }
+    for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (!o.alive || o.sky === 1) continue; ctx.fillStyle = o === B.spec ? '#9fe0ff' : '#ff7878'; ctx.beginPath(); ctx.arc(mmX + (o.room ? o.room.dx : o.x) * ks, mmY + (o.room ? o.room.dy : o.y) * ks, o === B.spec ? 3 : 2, 0, 6.2832); ctx.fill(); }
     if (B.ship && B.ship.t < B.ship.T) { const S = B.ship; ctx.strokeStyle = 'rgba(159,224,255,.85)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(mmX + S.x * ks, mmY + S.y * ks); ctx.lineTo(mmX + S.x1 * ks, mmY + S.y1 * ks); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(mmX + S.x * ks, mmY + S.y * ks, 3.5, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#e8453c'; ctx.beginPath(); ctx.arc(mmX + S.x * ks, mmY + S.y * ks, 3.5, 3.1416, 6.2832); ctx.fill(); }
     if (B.raid && B.raid.alive) { const R = B.raid.poke, a = 0.7 + Math.sin(B.t * 0.15) * 0.3; ctx.globalAlpha = a; ctx.fillStyle = '#ffd23f'; brStar(ctx, mmX + R.x * ks, mmY + R.y * ks, 5.5); ctx.globalAlpha = 1; }
-    if (me.alive && me.sky !== 1) { const pp = 2.4 + Math.sin(B.t * 0.18) * 0.8; ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(mmX + me.x * ks, mmY + me.y * ks, pp, 0, 6.2832); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 1; ctx.stroke(); }
+    if (me.alive && me.sky !== 1) { const pp = 2.4 + Math.sin(B.t * 0.18) * 0.8; ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(mmX + (me.room ? me.room.dx : me.x) * ks, mmY + (me.room ? me.room.dy : me.y) * ks, pp, 0, 6.2832); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 1; ctx.stroke(); }
     ctx.restore();
     ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1; hudRound(ctx, mmX, mmY, mmW, mmW, 6); ctx.stroke(); brUi(B, mmX - 4, mmY - 4, mmW + 8, mmW + 8, function () {});
   }
-  if (me.alive && !me.sky && B.ph === 'play' && !B.won) { const Z = B.zone, dx = Z.cx - me.x, dy = Z.cy - me.y, d = Math.hypot(dx, dy) || 1; // in the storm: say so, and point the way to the circle
+  if (me.alive && !me.sky && B.ph === 'play' && !B.won) { const Z = B.zone, dx = Z.cx - (me.room ? me.room.dx : me.x), dy = Z.cy - (me.room ? me.room.dy : me.y), d = Math.hypot(dx, dy) || 1; // in the storm: say so, and point the way to the circle
     if (Z.phase > 0 && d > Z.r) { const a = 0.75 + Math.sin(B.t * 0.2) * 0.25, ux = dx / d, uy = dy / d, ax = vw / 2 + ux * Math.min(vw, vh) * 0.3, ay = vh / 2 + uy * Math.min(vw, vh) * 0.3;
       ctx.globalAlpha = a; ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(uy, ux)); ctx.fillStyle = '#ec96ff'; ctx.strokeStyle = '#16203a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -13); ctx.lineTo(-4, 0); ctx.lineTo(-10, 13); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
       const msg = "YOU'RE IN THE STORM! GET TO THE CIRCLE"; ctx.font = '900 14px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; const tw = ctx.measureText(msg).width + 28, ty = touch ? vh * 0.3 : 112;
@@ -4522,6 +4613,7 @@ function brRender(B) {
     ctx.lineWidth = 4; ctx.strokeStyle = '#16203a'; ctx.strokeText(nm, cw / 2, by + 35); ctx.fillStyle = '#f4f6ff'; ctx.fillText(nm, cw / 2, by + 35);
     ctx.textAlign = 'left'; ctx.globalAlpha = 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+  if (B.fadeT > 0) { ctx.globalAlpha = B.fadeT / 12; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; B.fadeT--; } // through a door
   if (B.learn && B.learn.length && me.alive && !me.sky && !B.won) { brLearnCard(B, touch, narrow, !!st.left); B.tipT = 0; } // a move on offer takes the tip spot (the tip waits)
   else if (B.tips && B.tips.length && me.alive && !me.sky && !B.won) { if (!B.tipT) B.tipT = B.t; const k = (B.t - B.tipT) / 330; // tips: one at a time, about five seconds each
     if (k >= 1) { B.tips.shift(); B.tipT = 0; } else { const msg = B.tips[0], a = Math.min(1, k * 8, (1 - k) * 6); ctx.globalAlpha = a; ctx.textAlign = 'center';
