@@ -94,10 +94,12 @@ h1 small{display:block;font-size:11px;font-weight:400;color:#8f9ac0;margin-top:2
 .stt{font-style:normal;font-size:9px;font-weight:800;padding:1px 5px;border-radius:5px;color:#16203a}.stt:empty{display:none}
 #battle.lefty #stick{left:auto;right:14px}#battle.lefty #btns{right:auto;left:10px}#battle.lefty #teambar{left:auto;right:10px}
 #battle.br #hud,#battle.br #clock,#battle.br #pz,#battle.br #teambar,#battle.br #btns{display:none} /* BR mode draws its HUD on the canvas, not with the 1v1 DOM overlay — joystick #stick stays so touch users can move */
-@media (pointer:coarse){#battle.br #btns{display:grid}#battle.br #ult,#battle.br #basic{display:none}#battle.br #pz{display:block;top:auto;bottom:calc(200px + env(safe-area-inset-bottom));right:12px}}@media (pointer:coarse) and (max-height:500px) and (min-width:640px){#battle.br #pz{top:calc(14px + env(safe-area-inset-top));bottom:auto;right:164px}} /* touch: the four move buttons, DODGE (roll) and pause come back */
+@media (pointer:coarse){#battle.br #btns{display:grid}#battle.br #ult{display:none}#battle.br #basic{border-bottom-color:#6ae08a}#battle.br #pz{display:block;top:auto;bottom:calc(200px + env(safe-area-inset-bottom));right:12px}}@media (pointer:coarse) and (max-height:500px) and (min-width:640px){#battle.br #pz{top:calc(14px + env(safe-area-inset-top));bottom:auto;right:164px}} /* touch: the four move buttons, DODGE (roll) and pause come back */
 #battle.br #cv{cursor:crosshair}#battle.br.brsky #btns,#battle.br.brout #btns,#battle.br.brout #stick{display:none !important}
 #brgo{background:linear-gradient(135deg,#7a3bff,#c43bff) !important;color:#fff !important;border-color:#b78bff !important;box-shadow:0 2px 14px rgba(180,80,255,.28)} /* Phase 2.5: visually distinct from Battle so first-timers read Royale as a separate mode */
 #brgo span{color:#f0d8ff !important}
+#brgo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.1}#brgo b{font-size:16px;font-weight:800}#brgo span{font-size:10px;font-weight:600;opacity:.9}
+#battle.br.brnostk #stick,#battle.br.brnostk #pz,#battle.br.brout #pz{display:none !important}
 @media (pointer:fine){.key{position:absolute;right:4px;top:2px;font-size:8px;color:rgba(255,255,255,.6)}}
 @media (pointer:coarse){.key{display:none}}
 @media (min-width:760px){#btns{width:260px}#teambar{bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}}
@@ -397,7 +399,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.15.1', VDATE = '13 December 2026';
+const VERSION = '1.16.0', VDATE = '13 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -1853,7 +1855,8 @@ const PXS = 2; let fxAr = 0, fxG = null, fxA = null, fxL = null, gG = null, gA =
 function fxFrame(cx0, cy0, zz, ay) { // the effect layers cover the view: the 1v1 camera by default, or the one passed in (Battle Royale)
   if (cx0 === undefined) { cx0 = camX; cy0 = camY; zz = zoom; ay = 0.44; }
   if (!fxG) { fxG = document.createElement('canvas'); fxA = document.createElement('canvas'); fxL = document.createElement('canvas'); gG = fxG.getContext('2d'); gA = fxA.getContext('2d'); gL = fxL.getContext('2d'); }
-  const w = Math.ceil(vw / zz / PXS) + 6, h = Math.ceil(vh / zz / PXS) + 6; if (w !== fW || h !== fH) { fW = w; fH = h; fxG.width = fxA.width = fxL.width = w; fxG.height = fxA.height = fxL.height = h; }
+  const w0 = Math.ceil(vw / zz / PXS) + 6, h0 = Math.ceil(vh / zz / PXS) + 6; // sized in steps of 64, and only shrunk by a lot, so a camera zoom easing in and out does not reallocate the layers every frame
+  if (w0 > fW || h0 > fH || w0 < fW - 128 || h0 < fH - 128) { const w = Math.ceil(w0 / 64) * 64, h = Math.ceil(h0 / 64) * 64; if (w !== fW || h !== fH) { fW = w; fH = h; fxG.width = fxA.width = fxL.width = w; fxG.height = fxA.height = fxL.height = h; } }
   vL = Math.floor((cx0 - vw / 2 / zz) / PXS) * PXS - PXS * 2; vT = Math.floor((cy0 - vh * ay / zz) / PXS) * PXS - PXS * 2;
   [gG, gA, gL].forEach(function (g) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fW, fH); g.setTransform(1 / PXS, 0, 0, 1 / PXS, -vL / PXS, -vT / PXS); g.lineCap = 'butt'; g.setLineDash([]); });
 }
@@ -2153,7 +2156,7 @@ function bindInput() {
     if ((!S && !BR) || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase();
     if (k === 'w' || k === 'arrowup') held.up = 1; else if (k === 's' || k === 'arrowdown') held.dn = 1; else if (k === 'a' || k === 'arrowleft') held.lf = 1; else if (k === 'd' || k === 'arrowright') held.rt = 1;
     else if (BR) { const BK = { q: 'prev', e: 'next', g: 'ball', r: 'heal', x: 'use', v: 'rel' }; // Q/E switch Pokemon, G throws a ball, R heals, X uses an item, V (twice) releases
-      if (k === 'escape') brQuit(); else if (k === 'enter') { if (!BR.self.alive || BR.won) brRestart(); } else if (k in BK) { if (!e.repeat) held.brCmd = BK[k]; } else if (k in KM) { if (!e.repeat) press(KM[k]); } else if (k === 'f' || k === 'h') { if (!e.repeat) press(0); } else if (k === ' ') held.dodgeT = 12; else return; }
+      if (k === 'escape' || k === 'p') { if (BR.self.alive && !BR.won && BR.ph !== 'pick') togglePause(); else if (k === 'escape') brQuit(); } else if (paused) return; else if (k === 'enter') { if (!BR.self.alive || BR.won) brRestart(); } else if (k in BK) { if (!e.repeat) held.brCmd = BK[k]; } else if (k in KM) { if (!e.repeat) press(KM[k]); } else if (k === 'f' || k === 'h') { if (!e.repeat) press(0); } else if (k === ' ') held.dodgeT = 12; else return; }
     else if (k in KM) { if (!e.repeat) press(KM[k]); } else if (k === ' ') { if (!paused) held.dodgeT = 12; } else if (k === 'r') { if (!paused) held.ultT = 16; } else if (k === 'f' || k === 'h') held.basic = true; else if (k === 'p' || k === 'escape') togglePause();
     else if ((k === 'q' || k === 'e') && !e.repeat) { const P = S.pl[0], n = P.team.length; for (let i = 1; i < n; i++) { const j = (P.act + (k === 'e' ? i : n - i)) % n; if (P.team[j].hp > 0) { held.swap = j; held.swapT = 26; break; } } } else return;
     e.preventDefault();
@@ -2161,21 +2164,21 @@ function bindInput() {
   window.addEventListener('keyup', function (e) { const k = e.key.toLowerCase(); if (k === 'w' || k === 'arrowup') held.up = 0; else if (k === 's' || k === 'arrowdown') held.dn = 0; else if (k === 'a' || k === 'arrowleft') held.lf = 0; else if (k === 'd' || k === 'arrowright') held.rt = 0; else if (k === 'f' || k === 'h' || (BR && k === ' ')) held.basic = false; });
   cv.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; } });
   cv.addEventListener('pointerdown', function (e) {
-    if (BR && e.button === 0 && brUiHit(e.clientX, e.clientY)) { e.preventDefault(); audio(); if (e.pointerType === 'mouse') { useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; } return; } // Battle Royale buttons drawn on the canvas: party, bag, starters, results
-    if (e.pointerType === 'mouse') { e.preventDefault(); audio(); useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; if (BR) { if (BR.ph === 'play' && !BR.self.sky) { if (e.button === 1) held.brCmd = 'ball'; else press(e.button === 2 ? 1 : 0); } } else if (e.button === 2) press(0); else held.basic = true; } });
+    if (BR && !paused && brUiHit(e.clientX, e.clientY)) { e.preventDefault(); audio(); if (e.pointerType === 'mouse') { useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; } return; } // Battle Royale buttons drawn on the canvas: party, bag, starters, results
+    if (e.pointerType === 'mouse') { e.preventDefault(); audio(); useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; if (BR) { if (BR.ph === 'play' && !BR.self.sky && !paused) { if (e.button === 1) held.brCmd = 'ball'; else press(e.button === 2 ? 1 : 0); } } else if (e.button === 2) press(0); else held.basic = true; } });
   window.addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse' && e.button === 0) held.basic = false; });
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   window.addEventListener('resize', function () { if (S || BR) resize(); });
   $('pz').addEventListener('pointerdown', function (e) { e.preventDefault(); togglePause(); }); // pointerdown, not click: a click never fires while another finger is on the joystick
   window.addEventListener('blur', function () { held.up = held.dn = held.lf = held.rt = 0; held.basic = false; held.sx = held.sy = 0; }); $('resume').addEventListener('click', togglePause); $('quit').addEventListener('click', function () { if (BR) brQuit(); else endBattle(); });
   $('again').addEventListener('click', function () { if (netGame) netAgain(); else startBattle(true); }); $('back').addEventListener('click', endBattle);
-  document.addEventListener('visibilitychange', function () { if (document.hidden && S && !S.over && !paused && !netGame) togglePause(); if (document.hidden && NET && NET.role === 'guest' && NET.live) { NET.inS = ''; netTx('{"k":"i","i":' + JSON.stringify(IDLE) + '}'); } musBusSet(); }) // online: tabbing away lets go of the controls, it cannot stop the match;
+  document.addEventListener('visibilitychange', function () { if (document.hidden && S && !S.over && !paused && !netGame) togglePause(); if (document.hidden && BR && BR.ph !== 'pick' && BR.self.alive && !BR.won && !paused) togglePause(); if (document.hidden && NET && NET.role === 'guest' && NET.live) { NET.inS = ''; netTx('{"k":"i","i":' + JSON.stringify(IDLE) + '}'); } musBusSet(); }) // online: tabbing away lets go of the controls, it cannot stop the match;
   // settings
   const sr = $('setrow'), mk = function (key, on, off) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; b.onclick = function () { st[key] = !st[key]; save(); draw(); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); sr.appendChild(b); };
   mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED');
   $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); $('coach').classList.add('hid'); st.seen = true; save(); paused = false; last = performance.now(); musBusSet(); });
 }
-function togglePause() { if ((!S && !BR) || (S && S.over)) return; held.up = held.dn = held.lf = held.rt = 0; held.basic = false; paused = !paused; $('paused').classList.toggle('hid', !paused); $('paused').firstElementChild.textContent = netGame ? 'The battle goes on!' : 'Paused'; $('resume').textContent = netGame ? 'BACK' : 'RESUME'; $('quit').textContent = netGame ? 'LEAVE' : 'QUIT'; last = performance.now(); musBusSet(); }
+function togglePause() { if ((!S && !BR) || (S && S.over)) return; held.up = held.dn = held.lf = held.rt = 0; held.basic = false; held.brCmd = null; held.moveT = 0; held.dodgeT = 0; held.basicT = 0; paused = !paused; $('paused').classList.toggle('hid', !paused); $('paused').firstElementChild.textContent = netGame ? 'The battle goes on!' : 'Paused'; $('resume').textContent = netGame ? 'BACK' : 'RESUME'; $('quit').textContent = netGame ? 'LEAVE' : 'QUIT'; last = performance.now(); musBusSet(); }
 // ===== EFFEKSEER: GPU effects for the big moments =====
 // Ultimates, Protect, heals and KOs (and level-ups, with PIXEL EFFECTS off) also play an effect made in the Effekseer editor, run by Effekseer's WebGL
 // runtime (MIT, assets/vendor/effekseer). The effects are CC0 samples that ship with the editor, exported by
@@ -2707,15 +2710,16 @@ function brPickPoke(trainerDex) {
   const pool = TRAINER_POKE[trainerDex] || BR_POKE_FALLBACK;
   return pool[Math.floor(Math.random() * pool.length)];
 }
+function brBase(dex) { for (let k = 0; k < 3; k++) { let pre = 0; for (const f in BR_EVO) if (BR_EVO[f].some(function (e) { return e[0] === dex; })) { pre = +f; break; } if (!pre || !BYDEX[pre]) break; dex = pre; } return dex; } // the first stage of an evolution line
 function brTrainer(dex, x, y) { // a trainer on the island and the Pokemon fighting beside them
   const t = { dex: dex, x: x, y: y, vx: 0, vy: 0, dir: 0, step: 0, fx: 0, fy: 1, hp: BR_TRAINER_HP, mhp: BR_TRAINER_HP, alive: true, hit: 0, elimT: 0, stagT: 0, rollT: 0, rollCd: 0, rx: 0, ry: 0, pcT: 0, pcCd: 0, kills: 0,
     destX: x, destY: y, holdT: 60 + Math.floor(Math.random() * 180), blk: 0, detT: 0, detA: 0, think: 20, strT: 0, strD: 1, agg: 0.3 + Math.random() * 0.7 };
-  t.poke = brMon(brPickPoke(dex), BR_LV0, x + 18, y + 2); t.pref = brPref(t.poke);
+  t.poke = brMon(brBase(brPickPoke(dex)), BR_LV0, x + 18, y + 2); t.pref = brPref(t.poke); // everyone starts on a first stage, like your starter
   t.party = [t.poke]; t.act = 0; t.bag = { poke: 5, potion: 1 }; t.swapCd = 0; t.sendT = 0; t.itemCd = 0; t.ballCd = 0; t.caught = 0; t.z = 0; t.sky = 0; // three Pokemon at most; everyone starts with five Poke Balls
   return t;
 }
 function brInput() { // keys, buttons and clicks; a press is remembered for a moment so it still counts during a wind-up
-  const inp = { mx: held.rt - held.lf + held.sx, my: held.dn - held.up + held.sy, move: -1, roll: held.dodgeT > 0, cmd: held.brCmd || null }; held.brCmd = null;
+  const inp = { mx: held.rt - held.lf + held.sx, my: held.dn - held.up + held.sy, move: -1, roll: held.dodgeT > 0, cmd: held.brCmd || (held.basicT > 0 ? 'heal' : null) }; held.brCmd = null; held.basicT = 0; // on touch the HEAL button stands in for R
   if (held.dodgeT > 0) held.dodgeT--; if (held.moveT > 0) { inp.move = held.move; held.moveT--; }
   return inp;
 }
@@ -2968,7 +2972,7 @@ function islBakeChunk(M, ci, cj) {
   return { c: c, art: art };
 }
 function islGround(g, M, x0, y0, x1, y1) { // draw the baked chunks under the view; once the first screen is up, bake at most one a frame
-  let budget = M.warm ? 1 : 99; const art = !!artImg(ATL_URL), need = function (ch) { return !ch || (art && !ch.art); };
+  let budget = M.warm ? 1 : 99; const art = !!artImg(ATL_URL), need = function (ch) { return !ch || (art && !ch.art); }, b0 = budget;
   const i0 = Math.floor(x0 / ISL_CH), i1 = Math.floor(x1 / ISL_CH), j0 = Math.floor(y0 / ISL_CH), j1 = Math.floor(y1 / ISL_CH);
   for (let cj = Math.max(0, j0); cj <= Math.min(ISL_NCH - 1, j1); cj++)
     for (let ci = Math.max(0, i0); ci <= Math.min(ISL_NCH - 1, i1); ci++) {
@@ -2978,7 +2982,12 @@ function islGround(g, M, x0, y0, x1, y1) { // draw the baked chunks under the vi
     }
   if (budget > 0 && M.warm) for (let cj = Math.max(0, j0 - 1); cj <= Math.min(ISL_NCH - 1, j1 + 1) && budget > 0; cj++)
     for (let ci = Math.max(0, i0 - 1); ci <= Math.min(ISL_NCH - 1, i1 + 1) && budget > 0; ci++) { const key = cj * ISL_NCH + ci; if (need(M.chunks[key])) { budget--; M.chunks[key] = islBakeChunk(M, ci, cj); } }
-  M.warm = true;
+  M.warm = true; M.bakedNow = budget < b0;
+}
+function islPrebake(M) { // while nobody can see the ground move (the starter card, the airship), bake the rest of the island one chunk a frame
+  if (M.bakedNow || M.allBaked) return; const art = !!artImg(ATL_URL);
+  for (let key = 0; key < ISL_NCH * ISL_NCH; key++) { const ch = M.chunks[key]; if (!ch || (art && !ch.art)) { M.chunks[key] = islBakeChunk(M, key % ISL_NCH, Math.floor(key / ISL_NCH)); return; } }
+  if (art) M.allBaked = true;
 }
 function islWaves(g, M, t, x0, y0, x1, y1) { // surf that rolls up the beach
   g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2;
@@ -3021,8 +3030,7 @@ function islDrawProp(g, p, t, fade) {
   if (p.k === 'bld') { const b = islBld(p); g.drawImage(b.c, Math.round(p.x - p.w / 2 - b.P), Math.round(p.y - b.H - b.P)); g.globalAlpha = 1; return; }
   const big = p.tall, w = islPropW(p);
   g.fillStyle = 'rgba(0,0,0,.24)'; g.beginPath(); g.ellipse(p.x + 3, p.y - 2, Math.max(8, w * (big ? 0.34 : 0.4)), big ? 7 : 4, 0, 0, 6.2832); g.fill();
-  if (big) { const sway = Math.sin(t * 0.03 + p.ph) * 0.8; g.save(); g.translate(p.x, p.y); g.transform(1, 0, sway * 0.012, 1, 0, 0); atl(g, p.k, 0, 0, p.s || undefined); g.restore(); }
-  else atl(g, p.k, p.x, p.y, p.s || undefined);
+  atl(g, p.k, p.x, p.y, p.s || undefined);
   g.globalAlpha = 1;
 }
 let islSkirtC = null;
@@ -3069,15 +3077,15 @@ function brAimPt(B, t) { // where you are pointing: the cursor, or with no mouse
 }
 function brDmg(A, mv, frac, D) { // the main-series damage formula; D null is a trainer with no Pokemon in front of them
   const sp = mv.sp === undefined ? (A.spa > A.atk ? 1 : 0) : mv.sp, at = (sp ? A.spa : A.atk) * (A.power > 0 ? 1.3 : 1) * (!sp && A.st && A.st.k === 4 ? 0.75 : 1);
-  const df = D ? (sp ? D.sdf : D.def) : brSt(70, A.lv), e = D ? typeMul(mv.t, D.m) : 1, stab = A.m.ty.indexOf(mv.t) >= 0 ? 1.3 : 1;
-  return { v: ((2 * A.lv / 5 + 2) * Math.max(10, mv.p) * at / df / 50 + 2) * stab * e * frac * (0.85 + Math.random() * 0.15) * (D ? 1 : BR_EXPOSE) * BR_DMGX, e: e };
+  const df = D ? (sp ? D.sdf : D.def) : brSt(70, A.lv), e = D ? typeMul(mv.t, D.m) : 1, stab = A.m.ty.indexOf(mv.t) >= 0 ? 1.3 : 1, L = D ? A.lv : Math.min(A.lv, 25); // a trainer's 100 HP does not grow, so blows on one stop growing at Lv 25
+  return { v: ((2 * L / 5 + 2) * Math.max(10, mv.p) * at / df / 50 + 2) * stab * e * frac * (0.85 + Math.random() * 0.15) * (D ? 1 : BR_EXPOSE) * BR_DMGX, e: e };
 }
 function brBack(x, y, fx, fy, ax, ay) { const dx = x - ax, dy = y - ay; return dx * fx + dy * fy > 0.45 * Math.hypot(dx, dy); } // struck from behind: the blow travels the way the target faces
 // One hit from src's Pokemon on tgt, landing on its Pokemon (mon) or on the trainer; (ax, ay) is where it came from.
 // Returns false when it passed through (a roll, a Pokemon in the air or underground) so a shot flies on.
-function brHit(B, src, mv, frac, tgt, mon, ax, ay) {
-  const A = src.poke; if (!A || !tgt.alive || tgt === src || tgt.cap || (tgt.wild && (!mon || src.wild)) || (src.wild && !mon)) return false; // wild Pokemon fight Pokemon, never trainers
-  if (tgt.rollT > 0) { if (B.t % 8 === 0) brTxt(B, tgt.x, tgt.y - 46, 'DODGE', '#8fd0ff'); return false; }
+function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that threw it (a shot keeps its thrower through a swap)
+  const A = A0 || src.poke; if (!A || !src.alive || !tgt.alive || tgt === src || tgt.cap || (tgt.wild && (!mon || src.wild)) || (src.wild && !mon)) return false; // wild Pokemon fight Pokemon, never trainers
+  if (!mon && tgt.rollT > 0) { if (B.t % 8 === 0) brTxt(B, tgt.x, tgt.y - 46, 'DODGE', '#8fd0ff'); return false; } // a roll saves the trainer, not their Pokemon
   const D = tgt.poke, out = D && D.hp > 0;
   if (mon) {
     if (!out || D.z > 6 || (D.act && D.act.k === 'burrow') || D.evo) return false;
@@ -3085,10 +3093,10 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay) {
     if (D.guard > 0) { if (B.t % 6 === 0) brTxt(B, D.x, D.y - 42, 'BLOCKED', '#bfe6fa'); return true; }
     const r = brDmg(A, mv, frac, D); if (r.e === 0) { brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4'); return true; }
     const back = brBack(D.x, D.y, D.fx, D.fy, ax, ay), v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1)));
-    D.hp = Math.max(0, D.hp - v); D.hit = 8; D.hurtT = 14; if (D.st && D.st.k === 2 && D.st.t < BR_STT[2] - 60) D.st = null; // a hit wakes a sleeper
+    const hp0 = D.hp; D.hp = Math.max(0, D.hp - v); D.hit = 8; D.hurtT = 14; if (D.st && D.st.k === 2 && D.st.t < BR_STT[2] - 60) D.st = null; // a hit wakes a sleeper
     brTxt(B, D.x, D.y - 36, String(v), r.e > 1 ? '#ffd23f' : r.e < 1 ? '#aeb8d4' : '#ffffff', r.e > 1 || back);
     if (back) brTxt(B, D.x, D.y - 54, 'BACK HIT!', '#ff9a5a'); else if (r.e > 1) brTxt(B, D.x, D.y - 54, "IT'S SUPER EFFECTIVE!", '#ffd23f');
-    if (mv.drain && A.hp > 0) A.hp = Math.min(A.mhp, A.hp + Math.round(v * 0.5));
+    if (mv.drain && A.hp > 0) A.hp = Math.min(A.mhp, A.hp + Math.round((hp0 - D.hp) * 0.5)); // half of what it really took
     if (mv.ail && D.hp > 0 && Math.random() < mv.ch / 100) brStatus(B, D, mv.ail, src);
     if (tgt.self) B.shake = Math.min(14, B.shake + 3);
     if (D.hp <= 0) brFaint(B, tgt, src);
@@ -3104,10 +3112,12 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay) {
 function brStatus(B, D, k, src) {
   if (!k || D.st || D.hp <= 0) return; const im = STIMM[k]; if (im && im.some(function (ty) { return D.m.ty.indexOf(ty) >= 0; })) return;
   D.st = { k: k, t: BR_STT[k], src: src }; brTxt(B, D.x, D.y - 56, STAT[k].n, STAT[k].c, true);
+  if (k === 2 || k === 3) { D.cast = null; if (D.act && D.act.k !== 'air' && D.act.k !== 'leap' && D.act.k !== 'burrow') D.act = null; } // asleep or frozen: a move it was winding up never comes
 }
 function brFaint(B, t, src) {
   if (t.wild) { brWildDown(B, t, src); return; }
-  const D = t.poke; D.hp = 0; D.faintT = 30; D.st = null; D.cast = null; D.act = null; D.z = 0; D.guard = D.haste = D.power = 0; D.evo = null;
+  const D = t.poke, evoTo = D.evo && D.evo.to; D.hp = 0; D.faintT = 30; D.st = null; D.cast = null; D.act = null; D.z = 0; D.guard = D.haste = D.power = 0; D.evo = null;
+  if (evoTo) brEvoDone(B, t, D, evoTo); // knocked out mid-evolution (a status tick): it still evolves
   const next = t.party.some(function (p) { return p.hp > 0; }); if (next) t.sendT = BR_SEND_T;
   B.feed.push({ msg: t.self ? 'Your ' + D.m.name + (next ? ' fainted!' : ' fainted! You are exposed') : brName(t) + "'s " + D.m.name + ' fainted', col: t.self ? '#ff9a5a' : '#ffb060', life: 200, dex: t.dex });
   if (src && src !== t && src.poke) brXp(B, src, Math.round(brXpFor(D.lv, src.poke.lv) * 1.5));
@@ -3122,13 +3132,18 @@ function brElim(B, t, src) {
   brGone(B, t, src);
   if (brNear(B, t.x, t.y)) sfx('ko');
 }
-function brMonMove(M, P, dx, dy) { const nx = P.x + dx, ny = P.y + dy; if (islSol(M, nx, ny)) return false; P.x = nx; P.y = ny; return true; } // Pokemon stop at water and walls
+function brMonMove(M, P, dx, dy) { // Pokemon stop at water and walls: whole feet clear, in small steps so a lunge cannot hop a hedge
+  const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
+  for (let i = 0; i < n; i++) { const nx = P.x + dx / n, ny = P.y + dy / n; if (!islFree(M, nx, ny)) return false; P.x = nx; P.y = ny; }
+  return true;
+}
 function brIn(x, y, r, a, half, px, py) { const dx = px - x, dy = py - y, d2 = dx * dx + dy * dy; if (d2 > r * r) return false; if (!half || d2 < 144) return true; let da = Math.atan2(dy, dx) - a; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; return Math.abs(da) <= half; }
 function brArea(B, t, mv, frac, x, y, r, a, half) { // every rival Pokemon and trainer inside a circle, or inside a wedge of it when half > 0
-  const P = t.poke; let n = 0;
-  for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || (o.wild && t.wild)) continue; const D = o.poke;
-    if (D && D.hp > 0 && brIn(x, y, r + BR_PR, a, half, D.x, D.y) && brHit(B, t, mv, frac, o, true, P.x, P.y)) { n++; if (brNear(B, D.x, D.y)) brImp({ ty: mv.t, x: D.x, y: D.y - 14, vx: D.x - P.x, vy: D.y - P.y, big: true, pw: mv.p, hit: true, d: P.dex, mn: mv.n, br: 1 }); }
-    if (brIn(x, y, r + BR_TR, a, half, o.x, o.y) && brHit(B, t, mv, frac, o, false, P.x, P.y)) n++; }
+  const P = t.poke, M = B.map; let n = 0;
+  for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || (o.wild && t.wild)) continue; const D = o.poke, up = D && D.hp > 0;
+    if (up && brIn(x, y, r + BR_PR, a, half, D.x, D.y) && brLos(M, x, y - 12, D.x, D.y - 12) && brHit(B, t, mv, frac, o, true, P.x, P.y)) { n++; if (brNear(B, D.x, D.y)) brImp({ ty: mv.t, x: D.x, y: D.y - 14, vx: D.x - P.x, vy: D.y - P.y, big: true, pw: mv.p, hit: true, d: P.dex, mn: mv.n, br: 1 }); }
+    if (up && D.hp <= 0) continue; // the blow that knocked the Pokemon out does not carry on into its trainer
+    if (brIn(x, y, r + BR_TR, a, half, o.x, o.y) && brLos(M, x, y - 12, o.x, o.y - 14) && brHit(B, t, mv, frac, o, false, P.x, P.y)) n++; } // walls, trees and rocks block a blast as they block a shot
   return n;
 }
 // a blow landing in the Battle Royale: a crossover fighter's own (pixelfx), or the Pokémon kind
@@ -3156,40 +3171,40 @@ function brFire(B, t, C) {
   P.fx = ux; P.fy = uy; P.aimT = 40; P.fireT = 14; P.fireK = k;
   if (k === 'shot' || k === 'hex' || k === 'multi') {
     const n = k === 'multi' ? q.count : 1; let hm = null;
-    if (mv.hm) { let bd = 160 * 160; for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive) continue; const p = brTgtPt(o), e2 = (p.x - C.ax) * (p.x - C.ax) + (p.y - C.ay) * (p.y - C.ay); if (e2 < bd) { bd = e2; hm = o; } } } // never-miss moves curve onto whoever you pointed at
-    for (let i = 0; i < n; i++) { const b = a + (i - (n - 1) / 2) * 0.16; B.proj.push({ x: P.x + Math.cos(b) * 16, y: P.y - 12 + Math.sin(b) * 16, vx: Math.cos(b) * q.spd, vy: Math.sin(b) * q.spd, r: q.r, life: q.life, mv: mv, own: t, frac: k === 'multi' ? 0.45 : 1, hex: k === 'hex', c: k === 'hex' && STAT[mv.ail] ? STAT[mv.ail].c : TCOL[mv.t], small: k === 'multi', hm: hm, d: P.dex }); }
+    if (mv.hm) { let bd = 160 * 160; for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || (o.wild && t.wild)) continue; const p = brTgtPt(o), e2 = (p.x - C.ax) * (p.x - C.ax) + (p.y - C.ay) * (p.y - C.ay); if (e2 < bd) { bd = e2; hm = o; } } } // never-miss moves curve onto whoever you pointed at
+    for (let i = 0; i < n; i++) { const b = a + (i - (n - 1) / 2) * 0.16; B.proj.push({ x: P.x + Math.cos(b) * 16, y: P.y - 12 + Math.sin(b) * 16, vx: Math.cos(b) * q.spd, vy: Math.sin(b) * q.spd, r: q.r, life: q.life, mv: mv, own: t, frac: k === 'multi' ? 0.45 : 1, hex: k === 'hex', c: k === 'hex' && STAT[mv.ail] ? STAT[mv.ail].c : TCOL[mv.t], small: k === 'multi', hm: hm, d: P.dex, P: P }); }
     if (near) sfx(k === 'multi' ? 'pew' : 'shot', mv.t);
   } else if (k === 'melee') brStrike(B, t, mv, 1);
   else if (k === 'flurry') P.act = { k: 'flurry', mv: mv, n: q.hits, gap: q.gap, t: 0 };
-  else if (k === 'dash') { P.act = { k: 'dash', mv: mv, t: q.t, ux: ux, uy: uy, sp: q.spd, hit: [] }; if (near) sfx('dash', mv.t); }
+  else if (k === 'dash') { P.act = { k: 'dash', mv: mv, t: q.t, ux: ux, uy: uy, sp: q.spd, hit: [], hitT: [] }; if (near) sfx('dash', mv.t); }
   else if (k === 'beam') { P.act = { k: 'beam', mv: mv, t: q.dur, dur: q.dur, every: q.every, ux: ux, uy: uy, len: q.len, w: q.w, ex: P.x, ey: P.y - 12 }; if (near) sfx('beam', mv.t); }
   else if (k === 'cone') { brArea(B, t, mv, 1, P.x, P.y, q.range, a, q.half); if (near) { const o = { ty: mv.t, x: P.x, y: P.y - 4, a: a, r: q.range, h: q.half, d: P.dex }; if (!xSpray(o)) sprayFx(o); sfx('swing', mv.t); } }
   else if (k === 'nova') { brArea(B, t, mv, 1, P.x, P.y, q.r, 0, 0); if (near) { const o = { ty: mv.t, x: P.x, y: P.y, r: q.r, d: P.dex, k: k }; if (!xNova(o)) novaFx(o); sfx('boom', mv.t); } if (t.self) B.shake = Math.min(14, B.shake + 5); }
   else if (k === 'air' || k === 'leap' || k === 'burrow') { // jump, fly or tunnel to the spot you pointed at, then come down in a blast
     const reach = k === 'leap' ? q.reach : 280, gx = C.ax - P.x, gy = C.ay + 12 - P.y, gd = Math.hypot(gx, gy) || 1, s = Math.min(gd, reach);
-    let x1 = P.x + gx / gd * s, y1 = P.y + gy / gd * s; for (let j = 0; j < 12 && islSol(M, x1, y1); j++) { x1 -= gx / gd * s / 12; y1 -= gy / gd * s / 12; }
+    let x1 = P.x + gx / gd * s, y1 = P.y + gy / gd * s; for (let j = 0; j < 12 && !islFree(M, x1, y1); j++) { x1 -= gx / gd * s / 12; y1 -= gy / gd * s / 12; } if (!islFree(M, x1, y1)) { x1 = P.x; y1 = P.y; } // come down on open ground, never inside a wall
     P.act = { k: k, mv: mv, t: 0, T: k === 'leap' ? 24 : k === 'air' ? 50 : 44, x0: P.x, y0: P.y, x1: x1, y1: y1, r: q.r }; if (near) sfx(k === 'burrow' ? 'dig' : 'dash', mv.t);
   } else if (k === 'heal') { const rest = mv.n === 'Rest'; P.hp = rest ? P.mhp : Math.min(P.mhp, P.hp + Math.round(P.mhp * 0.5)); if (rest) P.st = { k: 2, t: BR_STT[2], src: null }; brTxt(B, P.x, P.y - 46, 'HEALED', '#6ae08a', true); if (near && !xBuff(k, P.dex, mv.t, P.x, P.y, brFol(P), pfxBrActor(B, P))) emit('magic', P.x, P.y + 2, 4, 26, { spd: 0.8, up: 1.6, life: 30, s: 4, jx: 30, jy: 14, ty: 11 }); }
   else if (k === 'guard') { P.guard = q.t; brTxt(B, P.x, P.y - 46, 'PROTECT', '#bfe6fa'); }
-  else if (k === 'haste') { P.haste = q.t; brTxt(B, P.x, P.y - 46, 'SPEED UP', '#8fd0ff'); if (near) emit('wind', P.x, P.y, 10, 14, { spd: 3, life: 12 }); }
-  else { P.power = q.t; brTxt(B, P.x, P.y - 46, 'POWER UP', '#ff9a5a'); if (near && !xBuff('power', P.dex, mv.t, P.x, P.y, brFol(P), pfxBrActor(B, P))) emit('fire', P.x, P.y, 6, 16, { spd: 1.2, up: 1.4, life: 22, s: 4, ty: 9 }); }
+  else if (k === 'haste') { P.haste = Math.max(P.haste || 0, q.t); brTxt(B, P.x, P.y - 46, 'SPEED UP', '#8fd0ff'); if (near) emit('wind', P.x, P.y, 10, 14, { spd: 3, life: 12 }); }
+  else { P.power = Math.max(P.power || 0, q.t); brTxt(B, P.x, P.y - 46, 'POWER UP', '#ff9a5a'); if (near && !xBuff('power', P.dex, mv.t, P.x, P.y, brFol(P), pfxBrActor(B, P))) emit('fire', P.x, P.y, 6, 16, { spd: 1.2, up: 1.4, life: 22, s: 4, ty: 9 }); }
 }
 function brAct(B, t) { // a move that plays out over several ticks
   const P = t.poke, A = P.act, M = B.map, near = brNear(B, P.x, P.y);
   if (A.k === 'flurry') { if (A.t % A.gap === 0) { brMonMove(M, P, P.fx * 5, P.fy * 5); brStrike(B, t, A.mv, 0.45); if (--A.n <= 0) P.act = null; } A.t++; }
   else if (A.k === 'dash') {
     let stop = false; for (let s = 0; s < 3 && !stop; s++) if (!brMonMove(M, P, A.ux * A.sp / 3, A.uy * A.sp / 3)) stop = true;
-    for (let i = 0; i < B.all.length && !stop; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || (o.wild && t.wild) || A.hit.indexOf(o) >= 0) continue; const D = o.poke, bx = P.x - A.ux * 30, by = P.y - A.uy * 30;
-      if (D && D.hp > 0 && (D.x - P.x) * (D.x - P.x) + (D.y - P.y) * (D.y - P.y) < 26 * 26 && brHit(B, t, A.mv, 1, o, true, bx, by)) { A.hit.push(o); stop = true; if (brNear(B, D.x, D.y)) brImp({ ty: A.mv.t, x: D.x, y: D.y - 14, vx: A.ux, vy: A.uy, big: true, pw: A.mv.p, d: P.dex, mn: A.mv.n, br: 1 }); if (t.self || o.self) B.shake = Math.min(14, B.shake + 5); }
-      else if ((o.x - P.x) * (o.x - P.x) + (o.y - P.y) * (o.y - P.y) < 22 * 22 && brHit(B, t, A.mv, 1, o, false, bx, by)) A.hit.push(o); }
+    for (let i = 0; i < B.all.length && !stop; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || (o.wild && t.wild)) continue; const D = o.poke, bx = P.x - A.ux * 30, by = P.y - A.uy * 30;
+      if (D && D.hp > 0 && A.hit.indexOf(o) < 0 && (D.x - P.x) * (D.x - P.x) + (D.y - P.y) * (D.y - P.y) < 26 * 26 && brHit(B, t, A.mv, 1, o, true, bx, by)) { A.hit.push(o); stop = true; if (brNear(B, D.x, D.y)) brImp({ ty: A.mv.t, x: D.x, y: D.y - 14, vx: A.ux, vy: A.uy, big: true, pw: A.mv.p, d: P.dex, mn: A.mv.n, br: 1 }); if (t.self || o.self) B.shake = Math.min(14, B.shake + 5); }
+      else if (A.hitT.indexOf(o) < 0 && (o.x - P.x) * (o.x - P.x) + (o.y - P.y) * (o.y - P.y) < 22 * 22 && brHit(B, t, A.mv, 1, o, false, bx, by)) A.hitT.push(o); }
     if (near && B.t % 2 === 0) emit('dust', P.x, P.y, 2, 1, { spd: 0.6, life: 16, s: 4 });
     if (stop || --A.t <= 0) P.act = null;
   } else if (A.k === 'beam') {
     const sx = P.x + A.ux * 12, sy = P.y - 12 + A.uy * 12; let ex = sx, ey = sy, hitO = null, hitMon = false;
     for (let d = 8; d <= A.len && !hitO; d += 8) { ex = sx + A.ux * d; ey = sy + A.uy * d; if (islSol(M, ex, ey + 12) === 2) break;
-      for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.rollT > 0 || o.cap || (o.wild && t.wild)) continue; const D = o.poke, rm = BR_PR + A.w * 0.5, rt = BR_TR + A.w * 0.4;
+      for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || (o.wild && t.wild)) continue; const D = o.poke, rm = BR_PR + A.w * 0.5, rt = BR_TR + A.w * 0.4;
         if (D && D.hp > 0 && D.z < 6 && !(D.act && D.act.k === 'burrow') && (D.x - ex) * (D.x - ex) + (D.y - 12 - ey) * (D.y - 12 - ey) < rm * rm) { hitO = o; hitMon = true; break; }
-        if (!o.wild && (o.x - ex) * (o.x - ex) + (o.y - 14 - ey) * (o.y - 14 - ey) < rt * rt) { hitO = o; break; } } }
+        if (!o.wild && !t.wild && o.rollT <= 0 && (o.x - ex) * (o.x - ex) + (o.y - 14 - ey) * (o.y - 14 - ey) < rt * rt) { hitO = o; break; } } }
     A.ex = ex; A.ey = ey;
     if (hitO && (A.dur - A.t) % A.every === 0) brHit(B, t, A.mv, A.every / A.dur, hitO, hitMon, P.x, P.y);
     if (--A.t <= 0) P.act = null;
@@ -3210,6 +3225,7 @@ function brMonTick(B, t) { // timers, status, wind-up and moves for one trainer'
   if (P.st) { const s = P.st; s.t--;
     if ((s.k === 4 || s.k === 5) && s.t > 0 && s.t % 120 === 0) { const v = Math.max(1, Math.round(P.mhp / (s.k === 4 ? 16 : 20))); P.hp = Math.max(0, P.hp - v); P.hit = 6; brTxt(B, P.x, P.y - 36, String(v), STAT[s.k].c); if (P.hp <= 0) { brFaint(B, t, s.src); return; } }
     if (s.t <= 0) P.st = null; }
+  if (P.cast && P.st && (P.st.k === 2 || P.st.k === 3)) P.cast = null; // fell asleep or froze mid wind-up
   if (P.cast) { const C = P.cast; if (C.lx || C.ly) brMonMove(M, P, C.lx, C.ly); if (--C.t <= 0) { P.cast = null; brFire(B, t, C); } }
   if (P.act) brAct(B, t);
 }
@@ -3252,6 +3268,7 @@ function brRoll(t, ux, uy) { const l = Math.hypot(ux, uy) || 1; t.rollT = BR_ROL
 // three Pokemon (Q / E switch; when one faints the next comes out by itself). Items lie on the ground as item balls; walk over
 // one to pick it up. Pokemon evolve at their real levels, or with a stone or the Link Cable. Everyone starts on an airship over
 // the island and jumps when they like, and in storm phase 2 a legendary bird lands as a raid.
+const BR_QUIET = 75 * 60; // after landing, a bot leaves trainers alone this long (unless one is right beside it): the early game is for wild Pokemon and loot
 const BR_PARTY = 3, BR_SWAP_CD = 90, BR_SEND_T = 50, BR_ITEM_CD = 40, BR_BALL_CD = 36, BR_BALL_R = 340, BR_PICK_T = 600, BR_SHIP_T = 960, BR_FALL_T = 150, BR_SHIP_Z = 230;
 const BR_IT_URL = ART_BASE + 'br_items.png' + ART_V; // item sprites from PokeAPI/sprites, one 32 px cell each
 const BR_IT = { // id: [name, cell in br_items.png, kind, value]
@@ -3274,7 +3291,7 @@ const BR_EVO = { 1: [[2, 16]], 2: [[3, 32]], 4: [[5, 16]], 5: [[6, 36]], 7: [[8,
   60: [[61, 25]], 61: [[62, 'water']], 63: [[64, 16]], 64: [[65, 'cable']], 66: [[67, 28]], 67: [[68, 'cable']], 69: [[70, 21]], 70: [[71, 'leaf']], 72: [[73, 30]], 74: [[75, 25]], 75: [[76, 'cable']],
   77: [[78, 40]], 79: [[80, 37]], 81: [[82, 30]], 84: [[85, 31]], 86: [[87, 34]], 88: [[89, 38]], 90: [[91, 'water']], 92: [[93, 25]], 93: [[94, 'cable']], 96: [[97, 26]], 98: [[99, 28]],
   100: [[101, 30]], 102: [[103, 'leaf']], 104: [[105, 28]], 109: [[110, 35]], 111: [[112, 42]], 116: [[117, 32]], 118: [[119, 33]], 120: [[121, 'water']], 129: [[130, 20]],
-  133: [[134, 'water'], [135, 'thunder'], [136, 'fire']], 138: [[139, 40]], 140: [[141, 40]], 147: [[148, 30]], 148: [[149, 55]] };
+  133: [[134, 'water'], [135, 'thunder'], [136, 'fire']], 138: [[139, 40]], 140: [[141, 40]], 147: [[148, 30]], 148: [[149, 50]] };
 // Who lives where: [dex, weight]. Base forms only; a high-level spawn grows into its evolved form.
 const BR_HAB = {
   tall: [[16, 10], [19, 10], [21, 6], [29, 4], [32, 4], [43, 5], [69, 5], [25, 3], [52, 3], [56, 3], [84, 3], [23, 3], [27, 3], [48, 3], [96, 2], [37, 2], [58, 2], [77, 2], [39, 2],
@@ -3304,7 +3321,7 @@ function brGain(B, t, P, n) { // n experience for one Pokemon; levels it up and 
   while (P.lv < BR_LVMAX && P.xp >= (P.lv + 1) * (P.lv + 1) * (P.lv + 1)) { brLevel(P, P.lv + 1); up = true; }
   if (!up) return;
   const act = P === t.poke;
-  if (act) { const near = brNear(B, P.x, P.y), lu = near && pfxPlay('ui/level-up', P.x, P.y, { opt: { actor: pfxBrActor(B, P) }, f: function () { return P.hp > 0 ? { x: P.x, y: P.y - P.z } : null; } });
+  if (act && t.self) { const near = brNear(B, P.x, P.y), lu = near && pfxPlay('ui/level-up', P.x, P.y, { opt: { actor: pfxBrActor(B, P) }, f: function () { return P.hp > 0 ? { x: P.x, y: P.y - P.z } : null; } });
     if (!lu) brTxt(B, P.x, P.y - 64, 'LEVEL UP!', '#7fe0ff', true);
     if (near && !lu) { emit('magic', P.x, P.y + 2, 4, 24, { spd: 0.8, up: 1.6, life: 30, s: 4, jx: 26, jy: 12, ty: 12 }); let k = 50; efkPlay('power', P.x, P.y, { c: [127, 224, 255], f: function () { return --k > 0 && P.hp > 0 ? { x: P.x, y: P.y, z: P.z || 0 } : null; } }); } }
   if (t.self) { if (act) sfx('pick'); B.feed.push({ msg: P.m.name + ' grew to Lv ' + P.lv + '!', col: '#7fe0ff', life: 200, dex: t.dex }); }
@@ -3314,24 +3331,30 @@ function brXp(B, t, n) { // the Pokemon out gets it all, the rest of the party h
   if (!t || t.wild || !t.party) return;
   for (let i = 0; i < t.party.length; i++) { const P = t.party[i]; if (P.hp > 0) brGain(B, t, P, P === t.poke ? n : Math.round(n * 0.5)); }
 }
+function brFoeNear(B, t, R) { // a rival trainer (or a wild Pokemon after this one) within R
+  const P = t.poke, x = P ? P.x : t.x, y = P ? P.y : t.y;
+  for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.sky || o.cap || (o.wild && o.foe !== t)) continue; const D = o.poke, ox = D && D.hp > 0 ? D.x : o.x, oy = D && D.hp > 0 ? D.y : o.y; if ((ox - x) * (ox - x) + (oy - y) * (oy - y) < R * R) return true; }
+  return false;
+}
 function brEvolve(B, t, P, to, now) { // now: no animation (a Pokemon resting in its ball)
   if (P.evo || !BYDEX[to]) return false; scGet(to, !!t.self);
-  if (now || P !== t.poke || P.hp <= 0) { brEvoDone(B, t, P, to); return true; }
+  if (now || P !== t.poke || P.hp <= 0 || brFoeNear(B, t, 360)) { brEvoDone(B, t, P, to); return true; } // in a fight it evolves on the spot: the scene would be a free two seconds of safety
   P.evo = { t: 0, T: 130, to: to }; P.cast = null; P.act = null; P.z = 0;
   if (t.self) B.feed.push({ msg: 'What? ' + P.m.name + ' is evolving!', col: '#ffe08a', life: 160, dex: t.dex });
   return true;
 }
 function brEvoDone(B, t, P, to) {
-  const from = P.m.name; P.evo = null; P.dex = to; P.m = BYDEX[to]; brLevel(P, P.lv); P.cds = [0, 0, 0, 0]; P.an = ''; if (t.poke === P) t.pref = brPref(P);
+  const from = P.m.name; P.evo = null; P.dex = to; P.m = BYDEX[to]; brLevel(P, P.lv); P.an = ''; if (t.poke === P) t.pref = brPref(P); // the cooldowns carry on: evolving is no free reset
   if (P === t.poke && brNear(B, P.x, P.y)) { pfxPlay('ui/confetti', P.x, P.y - 4, { opt: { seed: 7 } }); efkPlay('burst', P.x, P.y, { z: 20, life: 26 }); sfx('ult'); brTxt(B, P.x, P.y - 64, P.m.name.toUpperCase() + '!', '#ffe08a', true); if (t.self) B.shake = Math.min(14, B.shake + 6); }
   if (t.self) B.feed.push({ msg: from + ' evolved into ' + P.m.name + '!', col: '#ffe08a', life: 260, dex: t.dex });
+  const nx = P.hp > 0 && brEvoLv(P); if (nx) brEvolve(B, t, P, nx, P !== t.poke); // a big jump in level can be worth two stages
 }
 // ---- the party ----
 function brSwap(B, t, j, force) { // send out party member j
   const N = t.party[j], O = t.poke; if (!N || N === O || N.hp <= 0 || N.evo) return false;
   if (!force && (t.swapCd > 0 || (O && O.hp > 0 && (O.cast || O.act || O.evo)))) return false;
-  if (O) { O.cast = O.act = null; O.z = 0; O.guard = 0; if (O.hp > 0 && brNear(B, O.x, O.y)) { pfxPlay('spawn/poof', O.x, O.y + 2); sfx('recall'); } }
-  N.x = t.x + (t.dir === 6 ? -24 : 24); N.y = t.y + 5; if (islSol(B.map, N.x, N.y)) { N.x = t.x; N.y = t.y + 6; }
+  if (O) { O.cast = O.act = null; O.z = 0; O.guard = O.haste = O.power = 0; if (O.hp > 0 && brNear(B, O.x, O.y)) { pfxPlay('spawn/poof', O.x, O.y + 2); sfx('recall'); } } // boosts end when it goes back in its ball
+  N.x = t.x + (t.dir === 6 ? -24 : 24); N.y = t.y + 5; if (!islFree(B.map, N.x, N.y)) { N.x = t.x; N.y = t.y + 2; }
   N.cast = N.act = null; N.z = 0; N.faintT = 0; N.gcd = 20; N.an = ''; N.hit = 0; N.fx = t.fx || 0; N.fy = t.fy || 1;
   t.poke = N; t.act = j; t.swapCd = BR_SWAP_CD; t.sendT = 0; t.pref = brPref(N);
   if (brNear(B, N.x, N.y)) { sfx('swap'); pfxPlay('spawn/poof', N.x, N.y + 2); }
@@ -3345,8 +3368,9 @@ function brCycle(B, t, dir) { // Q / E: the previous or next Pokemon that can st
 }
 function brRelease(B, t) { // V twice: let the Pokemon that is out go
   const P = t.poke; if (!P || t.party.length < 2) { if (t.self) brTxt(B, t.x, t.y - 62, "It's your only Pokémon!", '#c5cde4'); return; }
-  if (!(t.relT > B.t)) { t.relT = B.t + 100; if (t.self) brTxt(B, t.x, t.y - 62, 'Press V again to release ' + P.m.name, '#ffe08a'); return; }
-  t.relT = 0; t.party.splice(t.party.indexOf(P), 1); t.poke = null; t.act = 0;
+  if (P.evo || !t.party.some(function (p) { return p !== P && p.hp > 0; })) { if (t.self) brTxt(B, t.x, t.y - 62, P.evo ? 'Not while it is evolving!' : 'Keep a Pokémon that can fight!', '#c5cde4'); return; }
+  if (!(t.relT > B.t) || t.relP !== P) { t.relT = B.t + 100; t.relP = P; if (t.self) brTxt(B, t.x, t.y - 62, 'Press V again to release ' + P.m.name, '#ffe08a'); return; } // the second press must be for the same Pokemon
+  t.relT = 0; t.relP = null; t.party.splice(t.party.indexOf(P), 1); t.poke = null; t.act = 0;
   if (brNear(B, P.x, P.y)) pfxPlay('spawn/poof', P.x, P.y + 2);
   if (t.self) B.feed.push({ msg: 'Bye-bye, ' + P.m.name + '!', col: '#c5cde4', life: 180, dex: t.dex });
   const j = t.party.findIndex(function (p) { return p.hp > 0; }); if (j >= 0) brSwap(B, t, j, true); else { t.poke = t.party[0]; t.act = 0; }
@@ -3368,7 +3392,7 @@ function brUse(B, t, id) { // one item from the bag, on whichever Pokemon it hel
     if (tgt) { tgt.hp = Math.max(1, Math.round(tgt.mhp * v)); tgt.faintT = 0; tgt.st = null; tgt.cast = tgt.act = null; if (tgt === P) { P.x = t.x + 18; P.y = t.y + 4; t.sendT = 0; } msg = 'REVIVED'; } }
   else if (K === 'candy') { if (P && P.hp > 0 && P.lv < BR_LVMAX && !P.evo) { tgt = P; brGain(B, t, P, (P.lv + 1) * (P.lv + 1) * (P.lv + 1) - P.xp); } }
   else if (K === 'evo') { tgt = P && P.hp > 0 && brEvoItem(P, id) ? P : t.party.find(function (p) { return brEvoItem(p, id); }) || null; if (tgt) brEvolve(B, t, tgt, brEvoItem(tgt, id), tgt !== P || P.hp <= 0); }
-  else if (K === 'x') { if (P && P.hp > 0) { tgt = P; if (id === 'xatk') { P.power = 900; msg = 'ATTACK UP'; } else { P.haste = 900; msg = 'SPEED UP'; } } }
+  else if (K === 'x') { if (P && P.hp > 0 && !((id === 'xatk' ? P.power : P.haste) > 0)) { tgt = P; if (id === 'xatk') { P.power = 900; msg = 'ATTACK UP'; } else { P.haste = 900; msg = 'SPEED UP'; } } } // not while the boost is still running
   if (!tgt) { if (t.self) brTxt(B, t.x, t.y - 62, "It won't have any effect.", '#c5cde4'); return false; }
   t.bag[id]--; t.itemCd = BR_ITEM_CD;
   const out = tgt === P && P.hp > 0, x = out ? P.x : t.x, y = out ? P.y : t.y;
@@ -3383,10 +3407,11 @@ function brHealSmart(B, t) { // R: a Revive if the Pokemon out has fainted, a Fu
   if (!id && P && P.hp > 0 && P.st) id = pick(['fullheal']);
   if (!id && P && P.hp > 0 && P.hp < P.mhp) { const miss = (P.mhp - P.hp) / P.mhp; id = miss > 0.55 ? pick(['hyper', 'super', 'potion']) : miss > 0.28 ? pick(['super', 'potion', 'hyper']) : pick(['potion', 'super', 'hyper']); }
   if (!id && t.party.some(function (p) { return p.hp <= 0; })) id = pick(['revive', 'maxrev']);
-  if (!id) { if (t.self && t.itemCd <= 0) brTxt(B, t.x, t.y - 62, P && P.hp >= P.mhp && !P.st ? 'Already healthy' : 'No healing items', '#c5cde4'); return false; }
+  if (!id) { if (t.self && t.itemCd <= 0) brTxt(B, t.x, t.y - 62, P && P.hp <= 0 ? 'No Revive: switch (Q/E) or find a Pokémon Center' : P && P.hp >= P.mhp && !P.st ? 'Already healthy' : 'No healing items', '#c5cde4'); return false; }
   return brUse(B, t, id);
 }
-function brUseSmart(B, t) { // X: an evolution item that works, else a Rare Candy, else an X item
+function brUseSmart(B, t) { // X: an evolution item that works, else a Rare Candy, else an X item (in a fight the X item comes first)
+  if (t.poke && t.poke.hp > 0 && brFoeNear(B, t, 420)) { if (brHas(t, 'xatk') && !(t.poke.power > 0)) return brUse(B, t, 'xatk'); if (brHas(t, 'xspd') && !(t.poke.haste > 0)) return brUse(B, t, 'xspd'); }
   for (let i = 0; i < BR_EVOIT.length; i++) { const id = BR_EVOIT[i]; if (brHas(t, id) && t.party.some(function (p) { return brEvoItem(p, id); })) return brUse(B, t, id); }
   if (brHas(t, 'candy') && t.poke && t.poke.hp > 0 && t.poke.lv < BR_LVMAX) return brUse(B, t, 'candy');
   if (brHas(t, 'xatk') && t.poke && !(t.poke.power > 0)) return brUse(B, t, 'xatk');
@@ -3403,7 +3428,7 @@ function brCatchP(t, w, id) { const a = brCatchA(t, w, id); if (a >= 255) return
 function brBestBall(t, w) { // the cheapest ball with a fair chance, else the best you have; the Master Ball only for a legendary or as the last ball
   let best = null; const L = ['poke', 'great', 'ultra'];
   for (let i = 0; i < L.length; i++) if (brHas(t, L[i])) { best = L[i]; if (!w || brCatchP(t, w, L[i]) >= 0.33) return L[i]; }
-  if (brHas(t, 'master') && (!best || (w && w.raid))) return 'master';
+  if (brHas(t, 'master') && w && (!best || w.raid)) return 'master'; // never at empty ground
   return best;
 }
 function brBallTarget(B, t, ax, ay) { // the wild Pokemon you meant: the one nearest the aim point, or with no aim the nearest in reach
@@ -3424,19 +3449,21 @@ function brThrow(B, t, id, ax, ay) { // a ball in an arc at (ax, ay), a body-hei
 }
 function brThrowSmart(B, t, id, useAim) { // G: at the wild Pokemon you are pointing at (or the nearest), with the right ball
   let ax, ay; if (useAim && t.self && useMouse && mouseAim) { const a = brAimPt(B, t); ax = a.x; ay = a.y; }
-  const w = brBallTarget(B, t, ax, ay);
-  if (!w && ax === undefined) { if (t.self) brTxt(B, t.x, t.y - 62, 'No wild Pokémon in reach', '#c5cde4'); return false; }
+  const w = brBallTarget(B, t, ax, ay) || (ax !== undefined ? brBallTarget(B, t) : null); // nothing where you point: the nearest one in reach
+  if (!w) { if (t.self) brTxt(B, t.x, t.y - 62, 'No wild Pokémon in reach', '#c5cde4'); return false; }
   id = id || brBestBall(t, w); if (!id) { if (t.self) brTxt(B, t.x, t.y - 62, 'No Poké Balls!', '#ff9a8a'); return false; }
-  if (w) { const P = w.poke; ax = P.x + (w.vx || 0) * 6; ay = P.y - 12 + (w.vy || 0) * 6; }
+  { const P = w.poke; ax = P.x + (w.vx || 0) * 6; ay = P.y - 12 + (w.vy || 0) * 6; }
+  if (t.self && t.party.length >= BR_PARTY && !(t.fullWarnT > B.t)) { const R = brReplaced(t, w.poke.lv); t.fullWarnT = B.t + 600; B.feed.push({ msg: R ? 'Party full: a catch takes the place of ' + R.m.name : 'Party full: a catch this weak is let go', col: '#c5cde4', life: 200 }); }
   return brThrow(B, t, id, ax, ay);
 }
 function brBallTick(B) {
   for (let i = B.balls.length - 1; i >= 0; i--) {
     const b = B.balls[i]; b.t++; const k = b.t / b.T; let done = false;
     b.x = b.x0 + (b.x1 - b.x0) * k; b.y = b.y0 + (b.y1 - b.y0) * k; b.z = 22 * (1 - k) + Math.sin(k * Math.PI) * (20 + b.T * 1.4);
-    if (k > 0.3) for (let j = 0; j < B.all.length && !done; j++) { const o = B.all[j]; if (o === b.own || !o.alive || o.cap) continue; const D = o.poke; if (!D || D.hp <= 0 || D.z > 6) continue;
+    if (k > 0.3) for (let j = 0; j < B.all.length && !done; j++) { const o = B.all[j]; if (o === b.own || !o.alive) continue; const D = o.poke; if (!D || (D.hp <= 0 && !o.cap) || D.z > 6) continue;
       const r = o.wild ? BR_PR + 9 + (o.raid ? 12 : 0) : 16, ex = D.x - b.x, ey = D.y - 12 - (b.y - b.z); if (ex * ex + ey * ey > r * r) continue;
-      if (o.wild) brCapStart(B, o, b); else { brTxt(B, D.x, D.y - 40, "CAN'T CATCH THAT!", '#c5cde4'); if (brNear(B, D.x, D.y)) sfx('bounce'); }
+      if (o.cap) { if (b.own.bag) b.own.bag[b.id] = (b.own.bag[b.id] || 0) + 1; if (b.own.self) brTxt(B, D.x, D.y - 40, 'ALREADY IN A BALL', '#c5cde4'); if (brNear(B, D.x, D.y)) sfx('bounce'); } // someone else got there first: you get the ball back
+      else if (o.wild) brCapStart(B, o, b); else { brTxt(B, D.x, D.y - 40, "CAN'T CATCH THAT!", '#c5cde4'); if (brNear(B, D.x, D.y)) sfx('bounce'); }
       done = true; }
     if (!done && b.t >= b.T) { done = true; // a miss: a wild Pokemon right where it landed still counts, and a sleeper nearby wakes up
       const w = brBallTarget(B, b.own, b.x, b.y - 12); if (w && (w.poke.x - b.x) * (w.poke.x - b.x) + (w.poke.y - b.y) * (w.poke.y - b.y) < 26 * 26) brCapStart(B, w, b);
@@ -3464,15 +3491,21 @@ function brCapTick(B, w) {
   if (brNear(B, P.x, P.y)) { sfx('bounce'); if (!pfxPlay('spawn/poof', P.x, P.y + 2)) emit('magic', P.x, P.y, 12, 10, { spd: 1.6, life: 14, s: 3, ty: 0 }); }
   brTxt(B, P.x, P.y - 48, ['Oh no! It broke free!', 'Aww! It appeared to be caught!', 'Aargh! Almost had it!', 'Gah! It was so close, too!'][C.sh], '#ffb060', true);
 }
+function brReplaced(t, lv) { // with a full party, the benched Pokemon a new catch of level lv would replace: the lowest level (a fainted one first on a tie), never one above the catch
+  let R = null; for (let i = 0; i < t.party.length; i++) { const p = t.party[i]; if (p === t.poke) continue; if (!R || p.lv < R.lv || (p.lv === R.lv && p.hp <= 0 && R.hp > 0)) R = p; }
+  return R && R.lv <= lv ? R : null;
+}
 function brCaught(B, w, t) {
-  const P = w.poke, f = P.mhp ? clamp(P.hp / P.mhp, 0.05, 1) : 1; w.cap = null; w.alive = false; P.faintT = 0; P.hp = 0;
-  if (!t || !t.alive || t.wild) return;
+  const P = w.poke, f = P.mhp ? clamp(P.hp / P.mhp, 0.05, 1) : 1;
+  if (!t || !t.alive || t.wild) { w.cap = null; P.nap = 0; P.hit = 8; w.foe = null; w.awake = true; brTxt(B, P.x, P.y - 48, 'It broke free!', '#ffb060', true); return; } // the thrower is out: nobody to keep it
+  w.cap = null; w.alive = false; P.faintT = 0; P.hp = 0;
   const N = brMon(P.dex, P.lv, t.x + 18, t.y + 2); N.hp = Math.max(1, Math.round(N.mhp * f));
   if (w.raid) N.hp = N.mhp;
   t.caught = (t.caught || 0) + 1;
   if (t.party.length < BR_PARTY) t.party.push(N);
-  else { let j = -1, js = 1e9; for (let i = 0; i < t.party.length; i++) { const p = t.party[i]; if (p === t.poke) continue; const s = (p.hp > 0 ? 1000 : 0) + p.lv; if (s < js) { js = s; j = i; } }
-    if (j < 0) j = 0; const R = t.party[j]; t.party[j] = N;
+  else { const R = brReplaced(t, N.lv);
+    if (!R) { if (t.self) B.feed.push({ msg: 'Party full: ' + N.m.name + ' was let go', col: '#c5cde4', life: 200, dex: t.dex }); if (w.raid) B.feed.push({ msg: brName(t) + ' caught ' + N.m.name + '!', col: '#ffd23f', life: 300, dex: t.dex }); brXp(B, t, brXpFor(P.lv, t.poke ? t.poke.lv : P.lv)); return; }
+    t.party[t.party.indexOf(R)] = N;
     if (t.self) B.feed.push({ msg: 'Party full: ' + R.m.name + ' was released', col: '#c5cde4', life: 200, dex: t.dex }); }
   if (t.self) { B.feed.push({ msg: 'Gotcha! ' + N.m.name + ' was caught!', col: '#ffd23f', life: 240, dex: t.dex }); brTxt(B, w.poke.x, w.poke.y - 50, 'GOTCHA!', '#ffd23f', true); }
   if (w.raid) B.feed.push({ msg: brName(t) + ' caught ' + N.m.name + '!', col: '#ffd23f', life: 300, dex: t.dex });
@@ -3495,15 +3528,15 @@ function brHabitats(M) { // the cells each kind of wild Pokemon spawns on, gathe
 function brWildPick(hab) { const L = BR_HAB[hab]; let tot = 0; for (let i = 0; i < L.length; i++) tot += L[i][1]; let r = Math.random() * tot; for (let i = 0; i < L.length; i++) { r -= L[i][1]; if (r <= 0) return L[i][0]; } return L[0][0]; }
 function brWild(B, dex, L, x, y, raid) {
   const P = brMon(dex, L, x, y), w = { wild: true, raid: !!raid, dex: P.dex, x: x, y: y, vx: 0, vy: 0, fx: 0, fy: 1, dir: 0, step: 0, alive: true, hp: 1, mhp: 1, hit: 0, elimT: 0, stagT: 0, rollT: 0, rollCd: 0, kills: 0,
-    poke: P, party: [P], act: 0, hx: x, hy: y, foe: null, foeT: 0, think: 10, wT: 30 + Math.floor(Math.random() * 200), wx: x, wy: y, awake: true, agg: !!raid || Math.random() < 0.16, cap: null, leash: raid ? 440 : 300, pref: brPref(P) };
-  if (raid) { P.mhp *= 7; P.hp = P.mhp; P.big = 1.75; } else if (Math.random() < 0.22) P.nap = 1200 + Math.floor(Math.random() * 3600); // some are asleep in the grass: sneak up and throw
+    poke: P, party: [P], act: 0, hx: x, hy: y, hb: 0, foe: null, foeT: 0, think: 10, wT: 30 + Math.floor(Math.random() * 200), wx: x, wy: y, awake: true, agg: !!raid || Math.random() < 0.16, cap: null, leash: raid ? 440 : 300, pref: brPref(P) };
+  if (raid) { P.mhp = Math.round(P.mhp * 3.5); P.hp = P.mhp; P.big = 1.75; } else if (Math.random() < 0.22) P.nap = 1200 + Math.floor(Math.random() * 3600); // some are asleep in the grass: sneak up and throw
   P.fy = 1; B.wilds.push(w); B.all.push(w); return w;
 }
 function brWildSpawn(B, far) { // one wild Pokemon in its habitat inside the safe circle (the next one, while it is announced); far: out of your sight
   const Z = B.zone, H = B.hab; let hab = 'tall', r = Math.random();
   for (let i = 0; i < BR_HABW.length; i++) { r -= BR_HABW[i][1]; if (r <= 0) { hab = BR_HABW[i][0]; break; } }
-  if (!H[hab].length) hab = 'tall'; if (!H[hab].length) return null;
-  const cx = Z.closing ? Z.tcx : Z.cx, cy = Z.closing ? Z.tcy : Z.cy, zr = (Z.closing ? Z.targetR : Z.r) - 30, vx = vw / (B.zoom || 1) * 0.6 + 60, vy = vh / (B.zoom || 1) * 0.6 + 60;
+  if (!H[hab].length) hab = 'tall'; if (!H[hab].length || (Z.closing ? Z.targetR : Z.r) < 90) return null;
+  const cx = Z.closing ? Z.tcx : Z.cx, cy = Z.closing ? Z.tcy : Z.cy, zr = Math.max(0, (Z.closing ? Z.targetR : Z.r) - 30), vx = vw / (B.zoom || 1) * 0.6 + 60, vy = vh / (B.zoom || 1) * 0.6 + 60;
   for (let k = 0; k < 16; k++) {
     const c = H[hab][Math.floor(Math.random() * H[hab].length)], x = (c % ISL_N) * 8 + 4, y = Math.floor(c / ISL_N) * 8 + 4;
     if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > zr * zr) continue;
@@ -3520,9 +3553,10 @@ function brWildTick(B, w) { // a wild Pokemon: dozes, ambles round its patch, an
   if (!w.awake || P.hp <= 0) return;
   brMonTick(B, w); if (P.hp <= 0 || !w.alive) return;
   if (P.nap > 0) { P.nap--; P.moving = false; w.vx = w.vy = 0; return; }
+  if ((B.t + (w.hx | 0)) % 30 === 7 && !P.act && !islFree(M, P.x, P.y)) { const q = islLand(M, Math.random, P.x, P.y, 48, 24); if (q) { P.x = q.x; P.y = q.y; } } // wedged in a rock or a tree: step out
   let F = w.foe; const hd2 = (P.x - w.hx) * (P.x - w.hx) + (P.y - w.hy) * (P.y - w.hy);
   if (F && (!F.alive || F.sky || !(F.poke && F.poke.hp > 0) || --w.foeT <= 0 || hd2 > w.leash * w.leash)) F = w.foe = null; // lost interest, nothing left to fight, or too far from home
-  if (!F && w.agg && (B.t + w.hx) % 20 === 0) { const R = w.raid ? 300 : 110; let bd = R * R;
+  if (!F && w.agg && (B.t + (w.hx | 0)) % 20 === 0) { const R = w.raid ? 300 : 110; let bd = R * R;
     for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || !(o.poke && o.poke.hp > 0)) continue; const tp = brTgtPt(o), d2 = (tp.x - P.x) * (tp.x - P.x) + (tp.y + 12 - P.y) * (tp.y + 12 - P.y); if (d2 < bd) { bd = d2; F = o; } }
     if (F) { w.foe = F; w.foeT = 600; if (!w.raid && brNear(B, P.x, P.y)) brTxt(B, P.x, P.y - 44, '!', '#ff7070', true); } }
   let ux = 0, uy = 0, sp = 0;
@@ -3534,7 +3568,7 @@ function brWildTick(B, w) { // a wild Pokemon: dozes, ambles round its patch, an
   else if (--w.wT <= 0) { w.wT = 120 + Math.floor(Math.random() * 300); const a = Math.random() * 6.2832, r = 12 + Math.random() * 46; w.wx = w.hx + Math.cos(a) * r; w.wy = w.hy + Math.sin(a) * r; }
   else { const dx = w.wx - P.x, dy = w.wy - P.y, d = Math.hypot(dx, dy); if (d > 3) { ux = dx / d; uy = dy / d; sp = 0.5; } }
   const ox = P.x, oy = P.y;
-  if (sp && !P.cast && !P.act && !P.evo) { sp *= clamp(0.8 + P.m.st[5] / 260, 0.8, 1.3) * (P.st && P.st.k === 1 ? 0.75 : 1) * (P.haste > 0 ? 1.3 : 1); if (islMove(M, P, ux * sp, uy * sp) && !F) w.wT = 0; }
+  if (sp && !P.cast && !P.act && !P.evo && !(P.st && (P.st.k === 2 || P.st.k === 3))) { sp *= clamp(0.8 + P.m.st[5] / 260, 0.8, 1.3) * (P.st && P.st.k === 1 ? 0.75 : 1) * (P.haste > 0 ? 1.3 : 1); const blk = islMove(M, P, ux * sp, uy * sp); if (blk && !F) w.wT = 0; if (blk && !F && hd2 > 3600) { if (++w.hb > 90) { w.hx = P.x | 0; w.hy = P.y | 0; w.hb = 0; } } else w.hb = 0; } // boxed in on the way home: this is home now
   w.vx = P.x - ox; w.vy = P.y - oy; P.moving = Math.abs(w.vx) + Math.abs(w.vy) > 0.15;
   if (P.aimT <= 0 && !P.cast && P.moving) { const l = Math.hypot(w.vx, w.vy) || 1; P.fx = w.vx / l; P.fy = w.vy / l; } else if (P.act) P.moving = true;
   P.row = ((2 - Math.round(Math.atan2(P.fy, P.fx) / 0.7854)) % 8 + 8) % 8; w.x = P.x; w.y = P.y;
@@ -3542,14 +3576,16 @@ function brWildTick(B, w) { // a wild Pokemon: dozes, ambles round its patch, an
 function brWildDown(B, w, src) { // a wild Pokemon fainted: experience for whoever did it, and the raid's prize
   const D = w.poke; D.hp = 0; D.faintT = 30; D.st = null; D.cast = D.act = null; D.z = 0; D.nap = 0; w.alive = false; w.cap = null;
   if (brNear(B, D.x, D.y)) { burstParts(D.m.ty[0], D.x, D.y - 14, w.raid ? 30 : 10); sfx('ko'); pfxPlay('spawn/poof', D.x, D.y + 2); }
-  if (src && !src.wild && src.poke) brXp(B, src, brXpFor(D.lv, src.poke.lv) * (w.raid ? 5 : 1));
+  if (src && !src.wild && src.poke) brXp(B, src, brXpFor(D.lv, src.poke.lv) * (w.raid ? 2 : 1));
   if (w.raid) { B.loot.push({ x: D.x, y: D.y, tier: 2, kind: 'drop', items: { master: 1, candy: 2, maxrev: 1, ultra: 3 }, drop: true, ph: 0 });
     const by = src && !src.wild; B.feed.push({ msg: (by ? brName(src) + ' defeated ' + D.m.name : D.m.name + ' fainted') + '! It dropped a Master Ball', col: '#ffd23f', life: 300, dex: by ? src.dex : null }); }
 }
 function brWildUpkeep(B) { // every half second: keep the wilds topped up inside the circle, send the ones the storm reaches away, wake the ones near people
-  const Z = B.zone, want = Math.round(14 + 56 * clamp(Z.r / 3000, 0, 1)); let n = 0;
+  const Z = B.zone, want = Math.round(14 + 56 * clamp(Z.r / 3000, 0, 1)), lo = BR_WLV[Math.min(BR_WLV.length - 1, Z.phase)][0] - 3; let n = 0, cull = 2;
   for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (!w.alive) continue; n++; if (w.cap) continue; const P = w.poke;
     if ((P.x - Z.cx) * (P.x - Z.cx) + (P.y - Z.cy) * (P.y - Z.cy) > (Z.r + 30) * (Z.r + 30) && !w.raid) { w.alive = false; P.faintT = 0; P.hp = 0; if (brNear(B, P.x, P.y)) pfxPlay('spawn/poof', P.x, P.y + 2); continue; }
+    if (!w.raid && !w.foe && cull > 0 && P.lv < lo && !brNear(B, P.x, P.y)) { w.alive = false; P.faintT = 0; P.hp = 0; cull--; n--; continue; } // out of sight and long outlevelled: a fresh one spawns in its place
+    if (w.raid && !w.flew && !w.foe && Z.closing && Z.targetR >= 500 && (P.x - Z.tcx) * (P.x - Z.tcx) + (P.y - Z.tcy) * (P.y - Z.tcy) > Z.targetR * Z.targetR && !brNear(B, P.x, P.y)) { const q = islLand(B.map, Math.random, Z.tcx, Z.tcy, Z.targetR * 0.6, 80); if (q) { w.flew = true; P.x = w.x = w.hx = Math.round(q.x); P.y = w.y = w.hy = Math.round(q.y); B.feed.push({ msg: P.m.name + ' flew into the circle', col: '#ffd23f', life: 200 }); } } // once, and never into the last small circles, where it would wipe everyone's team
     let aw = !!w.foe; for (let j = 0; j < B.all.length && !aw; j++) { const o = B.all[j]; aw = !o.wild && o.alive && Math.abs(o.x - P.x) < 1100 && Math.abs(o.y - P.y) < 900; } w.awake = aw; }
   if (n < want && B.ph === 'play') brWildSpawn(B, true);
   for (let i = B.all.length - 1; i >= 0; i--) { const o = B.all[i]; if (o.wild && !o.alive && !o.cap && o.poke.faintT <= 0) B.all.splice(i, 1); }
@@ -3557,9 +3593,9 @@ function brWildUpkeep(B) { // every half second: keep the wilds topped up inside
 }
 function brRaidSpawn(B) { // a legendary bird lands inside the next circle
   const Z = B.zone, M = B.map, c = islLand(M, Math.random, Z.tcx, Z.tcy, Math.max(60, Z.targetR * 0.6), 120) || islLand(M, Math.random, Z.cx, Z.cy, Math.max(80, Z.r * 0.5), 120); if (!c) return;
-  const w = brWild(B, [144, 145, 146][Math.floor(Math.random() * 3)], 45, c.x, c.y, true); B.raid = w; scGet(w.dex, true);
+  const lv = BR_WLV[Math.min(BR_WLV.length - 1, Z.phase)][1] + 3, w = brWild(B, [144, 145, 146][Math.floor(Math.random() * 3)], lv, Math.round(c.x), Math.round(c.y), true); B.raid = w; scGet(w.dex, true);
   let where = '', bd = 900 * 900; for (let i = 0; i < M.towns.length; i++) { const T = M.towns[i], d2 = (T.x - c.x) * (T.x - c.x) + (T.y - c.y) * (T.y - c.y); if (d2 < bd) { bd = d2; where = ' near ' + T.name; } }
-  B.feed.push({ msg: 'A wild ' + w.poke.m.name + ' appeared' + where + '! Beat it for a Master Ball', col: '#ffd23f', life: 360 }); B.banner = { name: 'Raid: ' + w.poke.m.name, t: B.t }; sfx('ult');
+  B.feed.push({ msg: 'Raid: ' + w.poke.m.name + ' Lv ' + lv + where + '! Prize: Master Ball', col: '#ffd23f', life: 360 }); B.banner = { name: 'Raid: ' + w.poke.m.name, t: B.t }; sfx('ult');
 }
 // ---- ground loot ----
 function brLootRoll(tier, kind) { // what an item ball holds: one roll per tier step, Marts lean to balls and Centers to medicine
@@ -3583,38 +3619,44 @@ function brPickup(B, t) { // walk over an item ball, or a fallen trainer's bag, 
     if (!got.length) { if (t.self && !(t.fullT > B.t)) { t.fullT = B.t + 120; brTxt(B, t.x, t.y - 62, 'Bag full', '#c5cde4'); } continue; }
     if (left) L.items = left; else B.loot.splice(i, 1);
     if (brNear(B, t.x, t.y)) { sfx('pick'); if (!pfxPlay('pickups/collect-burst', L.x, L.y - 6)) emit('spark', L.x, L.y - 6, 4, 8, { spd: 2, up: 1, life: 14 }); for (let k = 0; k < got.length && k < 4; k++) brTxt(B, t.x, t.y - 64 - k * 13, '+' + got[k][1] + ' ' + BR_IT[got[k][0]][0], '#bff0ff'); }
-    if (t.self) B.feed.push({ msg: 'Found ' + got.map(function (g) { return (g[1] > 1 ? g[1] + ' ' : '') + BR_IT[g[0]][0]; }).join(', '), col: '#bff0ff', life: 170 });
+    if (t.self) B.feed.push({ msg: 'Found ' + got.map(function (g) { const n = BR_IT[g[0]][0]; return g[1] > 1 ? g[1] + ' ' + (/[^aeiou]y$/.test(n) ? n.slice(0, -1) + 'ies' : n + 's') : n; }).join(', '), col: '#bff0ff', life: 170 });
   }
 }
 function brGone(B, t, src) { // a trainer is out: their bag falls where they stood, and your result is fixed
   let n = 0; const it = {}; for (const id in t.bag) if (t.bag[id] > 0) { it[id] = t.bag[id]; n++; } t.bag = {};
   if (n) B.loot.push({ x: t.x, y: t.y, tier: 2, kind: 'drop', items: it, drop: true, ph: Math.random() * 6.28 });
-  if (t.self) { let ahead = 0; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) ahead++; B.place = ahead + 1; B.outT = B.t; B.spec = src && !src.wild && src.alive ? src : null; }
+  t.outAt = B.t;
+  if (t.self) { let ahead = 0; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive || B.others[i].outAt === B.t) ahead++; B.place = ahead + 1; B.outT = B.t; B.spec = src && !src.wild && src.alive ? src : null; }
   if (B.spec === t) B.spec = src && !src.wild && src.alive ? src : null;
 }
 // ---- the airship drop ----
 function brShipInit(B) { // a straight run over the island from sea to sea; every bot picks a place to land and jumps when the ship is closest to it
   const a = Math.random() * 6.2832, c = ISL_W / 2, off = (Math.random() - 0.5) * 900, px = -Math.sin(a) * off, py = Math.cos(a) * off, M = B.map, R = Math.random;
   const S = B.ship = { x0: c - Math.cos(a) * 1900 + px, y0: c - Math.sin(a) * 1900 + py, x1: c + Math.cos(a) * 1900 + px, y1: c + Math.sin(a) * 1900 + py, t: 0, T: BR_SHIP_T, a: a, x: 0, y: 0 }; S.x = S.x0; S.y = S.y0;
-  const L = Math.hypot(S.x1 - S.x0, S.y1 - S.y0), ux = (S.x1 - S.x0) / L, uy = (S.y1 - S.y0) / L;
-  for (let i = 0; i < B.others.length; i++) { const t = B.others[i], T = M.towns.length && R() < 0.55 ? M.towns[Math.floor(R() * M.towns.length)] : null;
-    const q = (T && islLand(M, R, T.x, T.y, T.r, 40)) || islLand(M, R) || { x: c, y: c }, s = clamp(((q.x - S.x0) * ux + (q.y - S.y0) * uy) / L, 0.04, 0.96);
-    t.dropX = q.x; t.dropY = q.y; t.dropAt = Math.round(s * S.T + (R() - 0.5) * 60); }
+  const L = Math.hypot(S.x1 - S.x0, S.y1 - S.y0), ux = (S.x1 - S.x0) / L, uy = (S.y1 - S.y0) / L, off2 = function (q) { return Math.abs((q.x - S.x0) * uy - (q.y - S.y0) * ux); }; // how far a spot is from the flight line
+  S.jumpBy = S.T; for (let k = S.T; k > 0; k -= 8) { const x = S.x0 + (S.x1 - S.x0) * k / S.T, y = S.y0 + (S.y1 - S.y0) * k / S.T; if (islReach(M, x, y) && !islSol(M, x, y)) { S.jumpBy = Math.max(60, k - 30); break; } } // the last moment the ship is still over the island
+  const inTown = M.towns.map(function () { return 0; });
+  for (let i = 0; i < B.others.length; i++) { const t = B.others[i]; let q = null;
+    for (let k = 0; k < 12 && !q; k++) { const ti = M.towns.length && R() < 0.45 ? Math.floor(R() * M.towns.length) : -1, T = ti >= 0 && inTown[ti] < 2 ? M.towns[ti] : null, p = T ? islLand(M, R, T.x, T.y, T.r, 40) : islLand(M, R);
+      if (p && off2(p) < 450) { q = p; if (T) inTown[ti]++; } } // a parachute steers about 500 px on the way down
+    if (!q) { const s0 = 0.15 + R() * 0.7; q = islLand(M, R, S.x0 + (S.x1 - S.x0) * s0, S.y0 + (S.y1 - S.y0) * s0, 380, 60) || islLand(M, R) || { x: c, y: c }; }
+    const s = clamp(((q.x - S.x0) * ux + (q.y - S.y0) * uy) / L, 0.04, 0.96);
+    t.dropX = q.x; t.dropY = q.y; t.dropAt = Math.min(S.jumpBy, Math.round(s * S.T + (R() - 0.5) * 60)); }
   for (let i = 0; i < B.tr.length; i++) { const t = B.tr[i]; t.sky = 1; t.x = S.x; t.y = S.y; t.z = BR_SHIP_Z; }
 }
 function brJump(B, t) { const S = B.ship; t.sky = 2; t.fT = 0; t.x = S.x + (Math.random() - 0.5) * 30; t.y = S.y + (Math.random() - 0.5) * 20; t.z = BR_SHIP_Z; if (t.self) { sfx('dash'); B.feed.push({ msg: 'Jump! Steer to where you want to land', col: '#9fe0ff', life: 180 }); } }
 function brLand(B, t) { // touch down on dry land (nudged off water and walls), with your Pokemon popping out beside you
   const M = B.map; if (!islFree(M, t.x, t.y) || !islReach(M, t.x, t.y) || islTerAt(M, t.x, t.y) === TT.BRIDGE) { const q = islLand(M, Math.random, t.x, t.y, 160, 120) || islLand(M, Math.random, t.x, t.y, 600, 200) || islLand(M, Math.random); if (q) { t.x = q.x; t.y = q.y; } }
-  t.sky = 0; t.z = 0; t.vx = t.vy = 0; t.destX = t.x; t.destY = t.y; t.holdT = 30; B.all.push(t);
-  const P = t.poke; if (P) { P.x = t.x + 18; P.y = t.y + 2; if (islSol(M, P.x, P.y)) { P.x = t.x; P.y = t.y + 6; } if (brNear(B, P.x, P.y)) pfxPlay('spawn/poof', P.x, P.y + 2); }
+  t.sky = 0; t.z = 0; t.vx = t.vy = 0; t.destX = t.x; t.destY = t.y; t.holdT = 30; t.landT = B.t; B.all.push(t);
+  const P = t.poke; if (P) { P.x = t.x + 18; P.y = t.y + 2; if (!islFree(M, P.x, P.y)) { P.x = t.x; P.y = t.y + 2; } if (brNear(B, P.x, P.y)) pfxPlay('spawn/poof', P.x, P.y + 2); }
   if (brNear(B, t.x, t.y)) { emit('dust', t.x, t.y, 2, 8, { spd: 1.2, life: 18, s: 4 }); if (t.self) { sfx('heavy'); B.shake = Math.min(12, B.shake + 5); } }
-  if (t.self) { $('battle').classList.remove('brsky'); hc.brMon = -1; }
+  if (t.self) { $('battle').classList.remove('brsky'); hc.brMon = -1; brTip(B, 'Walk over the glowing item balls to fill your bag'); }
 }
 function brSkyStep(B, inp) { // the ship flies on; people jump (bots at their spot, you when you press), fall and steer
   const S = B.ship; if (S && S.t < S.T + 300) { S.t++; const k = S.t / S.T; S.x = S.x0 + (S.x1 - S.x0) * k; S.y = S.y0 + (S.y1 - S.y0) * k; } // on past the coast once everyone is off
   for (let i = 0; i < B.tr.length; i++) { const t = B.tr[i]; if (!t.sky) continue;
     if (t.sky === 1) { t.x = S.x; t.y = S.y;
-      const go = t.self ? inp.roll || S.t >= S.T : S.t >= t.dropAt || S.t >= S.T; if (go) brJump(B, t); continue; }
+      const go = t.self ? (inp.roll && B.t - B.t0 > 20) || S.t >= (S.jumpBy || S.T) : S.t >= t.dropAt || S.t >= (S.jumpBy || S.T); if (go) brJump(B, t); continue; } // (a second tap on the starter card is not a jump)
     t.fT++; const k = t.fT / BR_FALL_T; t.z = BR_SHIP_Z * Math.max(0, 1 - k) * (1 - k * 0.2);
     let ux = 0, uy = 0; if (t.self) { ux = inp.mx || 0; uy = inp.my || 0; const l = Math.hypot(ux, uy); if (l > 1) { ux /= l; uy /= l; } }
     else { const dx = t.dropX - t.x, dy = t.dropY - t.y, d = Math.hypot(dx, dy); if (d > 4) { ux = dx / d; uy = dy / d; } }
@@ -3633,6 +3675,7 @@ function brRestart() { if (!BR) return; cancelAnimationFrame(raf); BR = null; br
 function brSpecNext(B, dir) { // the next trainer still in, in roster order
   const L = B.others.filter(function (o) { return o.alive; }); if (!L.length) return; const i = L.indexOf(B.spec); B.spec = L[((i < 0 ? 0 : i + dir) % L.length + L.length) % L.length]; B.specOn = true;
 }
+function brTip(B, msg) { B.tips = B.tips || []; B.tips.push(msg); } // a hint for a new player, shown one at a time over the move bar
 function brUi(B, x, y, w, h, f) { B.ui.push({ x: x, y: y, w: w, h: h, f: f }); } // a tap or click target, in CSS pixels
 function brUiHit(x, y) { const B = BR; if (!B || !B.ui) return false; for (let i = B.ui.length - 1; i >= 0; i--) { const u = B.ui[i]; if (x >= u.x && y >= u.y && x <= u.x + u.w && y <= u.y + u.h) { u.f(); return true; } } return false; }
 function brBtn(B, x, y, w, h, label, on, f, sc) { // a canvas button; sc: the scale the HUD is drawn at
@@ -3665,15 +3708,21 @@ function brStart() {
   // Kick portrait loads for the whole roster — 26 small PNGs, non-blocking
   loadTrainerPortrait(selfDex); for (let i = 0; i < others.length; i++) loadTrainerPortrait(others[i].dex);
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('battle').classList.add('br', 'brsky'); $('battle').classList.remove('brout'); $('over').classList.add('hid'); $('coach').classList.add('hid'); $('paused').classList.add('hid');
-  audio(); music(battleTrack()); paused = false; held.up = held.dn = held.lf = held.rt = 0; held.sx = held.sy = 0;
+  audio(); music(battleTrack()); paused = false; held.up = held.dn = held.lf = held.rt = 0; held.sx = held.sy = 0; held.brCmd = null; held.basicT = 0;
+  $('basic').innerHTML = '<b>HEAL</b><span>best item</span><i class="key">R</i>'; // on touch: the Royale's R key
   resize(); BR.zoom = brZoom(BR.zk); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(brFrame);
 }
 function brZoom(zk) { // about 1150 x 680 world px on screen, snapped so a baked ground pixel covers a whole number of device pixels (not while zoomed out over the airship)
-  const base = clamp(Math.min(vw / 1150, vh / 680), 0.6, 1.5) * (zk || 1), q = 2 * dpr; if (zk && zk < 0.995) return base; return Math.max(1, Math.round(base * q)) / q;
+  const base = clamp(Math.min(vw / 1150, vh / 680), BR && BR.touch ? 0.8 : 0.6, 1.5) * (zk || 1), q = 2 * dpr; // touch screens: no smaller than 0.8, or labels and item balls shrink to a few pixels
+  if (zk && zk < 0.995) return base; return Math.max(1, Math.round(base * q)) / q;
 }
 function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 12:00
   const Z = B.zone, M = B.map;
-  if (Z.state !== 'over' && Z.state !== 'done' && brClock(B) >= BR_OVERTIME * 60) { Z.state = 'over'; Z.closing = true; Z.sr = Z.r; Z.scx = Z.cx; Z.scy = Z.cy; Z.tcx = Z.cx; Z.tcy = Z.cy; Z.targetR = 0; Z.left = Z.len = BR_OVERTIME_LEN * 60; B.feed.push({ msg: 'Overtime! The storm closes in', col: '#ec96ff', life: 240 }); }
+  if (Z.state !== 'over' && Z.state !== 'done' && B.ph === 'play' && !B.won) { // sudden death: when nobody left has a Pokemon that can fight (or a Revive), nobody can knock anybody out, so after 30 s the storm settles it
+    let armed = false, live = 0; for (let i = 0; i < B.tr.length && !armed; i++) { const t = B.tr[i]; if (!t.alive) continue; live++; armed = !!t.sky || t.bag.revive > 0 || t.bag.maxrev > 0 || t.party.some(function (p) { return p.hp > 0; }); }
+    Z.sdT = armed || live < 2 ? 0 : (Z.sdT || 0) + 1; }
+  const sd = Z.sdT >= 1800;
+  if (Z.state !== 'over' && Z.state !== 'done' && (brClock(B) >= BR_OVERTIME * 60 || sd)) { Z.state = 'over'; Z.closing = true; Z.sr = Z.r; Z.scx = Z.cx; Z.scy = Z.cy; Z.tcx = Z.cx; Z.tcy = Z.cy; Z.targetR = 0; Z.left = Z.len = BR_OVERTIME_LEN * 60; B.feed.push({ msg: sd ? 'Sudden death! No Pokémon left to fight: the storm closes in' : 'Overtime! The storm closes in', col: '#ec96ff', life: 240 }); }
   if (Z.state === 'done') return;
   if (Z.state === 'shrink' || Z.state === 'over') { const k = 1 - Z.left / Z.len, e = k * k * (3 - 2 * k); Z.r = Z.sr + (Z.targetR - Z.sr) * e; Z.cx = Z.scx + (Z.tcx - Z.scx) * e; Z.cy = Z.scy + (Z.tcy - Z.scy) * e; }
   if (--Z.left > 0) return;
@@ -3687,32 +3736,36 @@ function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 12:
 }
 function brZoneCenter(M, Z, nr) { // a land spot for the next circle, chosen so the new circle sits wholly inside the current one
   const room = Math.max(0, Z.r - nr);
-  for (let k = 0; k < 60; k++) { const a = Math.random() * 6.2832, d = Math.sqrt(Math.random()) * room, x = Z.cx + Math.cos(a) * d, y = Z.cy + Math.sin(a) * d; if (islFree(M, x, y)) return { x: x, y: y }; }
+  for (let k = 0; k < 60; k++) { const a = Math.random() * 6.2832, d = Math.sqrt(Math.random()) * room, x = Z.cx + Math.cos(a) * d, y = Z.cy + Math.sin(a) * d; if (islFree(M, x, y) && islReach(M, x, y)) return { x: x, y: y }; } // never a cut-off islet nobody can walk to
   return { x: Z.cx, y: Z.cy };
 }
 function brQuit() {
   if (!BR) return;
   cancelAnimationFrame(raf); BR = null; brEnts.length = 0; paused = false; efkStop(); pfxStop(); $('paused').classList.add('hid'); // drop entity refs so eliminated trainers can be GC'd
-  $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); $('battle').classList.add('hid'); $('battle').classList.remove('br', 'brsky', 'brout'); $('over').classList.add('hid');
+  $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); $('battle').classList.add('hid'); $('battle').classList.remove('br', 'brsky', 'brout', 'brnostk'); $('over').classList.add('hid');
+  $('basic').innerHTML = '<b>ATTACK</b><span>hold</span><i class="key">F</i>';
   music('town'); drawTeam();
 }
 function brSpd(t) { const P = t.poke; return (t.stagT > 0 ? 0.45 : 1) * (P && P.haste > 0 ? 1.3 : 1) * (P && P.hp > 0 && P.st && P.st.k === 1 ? 0.75 : 1); } // stagger, Agility, paralysis
-function brCenterFor(B, t) { // the nearest Pokemon Center inside the safe circle, if one is close enough to walk to
-  const Z = B.zone; let best = null, bd = 1100 * 1100;
-  for (let i = 0; i < B.centers.length; i++) { const C = B.centers[i], d2 = (C.x - t.x) * (C.x - t.x) + (C.y - t.y) * (C.y - t.y), zr = Z.r - 60; if (d2 < bd && (C.x - Z.cx) * (C.x - Z.cx) + (C.y - Z.cy) * (C.y - Z.cy) < zr * zr) { bd = d2; best = C; } }
+function brCenterFor(B, t, zx, zy, zr) { // the nearest Pokemon Center inside the circle the bot keeps to, if one is close enough to walk to
+  let best = null, bd = 1100 * 1100;
+  for (let i = 0; i < B.centers.length; i++) { const C = B.centers[i], d2 = (C.x - t.x) * (C.x - t.x) + (C.y - t.y) * (C.y - t.y); if (d2 < bd && (C.x - zx) * (C.x - zx) + (C.y - zy) * (C.y - zy) < (zr - 20) * (zr - 20)) { bd = d2; best = C; } }
+  if (!best && !t.party.some(function (p) { return p.hp > 0; })) { const Z = B.zone, r = Z.r - 40; bd = 1100 * 1100; // no Pokemon left and none in the next circle: one still inside the current circle will do
+    for (let i = 0; i < B.centers.length; i++) { const C = B.centers[i], d2 = (C.x - t.x) * (C.x - t.x) + (C.y - t.y) * (C.y - t.y); if (d2 < bd && r > 0 && (C.x - Z.cx) * (C.x - Z.cx) + (C.y - Z.cy) * (C.y - Z.cy) < r * r) { bd = d2; best = C; } } }
   return best;
 }
+function brFits(t, L) { if (!L.items) return true; for (const id in L.items) if ((t.bag[id] || 0) < (BR_CAP[id] || 5)) return true; return false; } // is there anything in this item ball t has room for?
 function brStep(B, inp) {
   B.t++;
   if (B.ph === 'pick') { if (inp.move >= 0 && inp.move < 3) brPickStarter(B, inp.move); held.moveT = 0; held.dodgeT = 0; return; } // the world waits until you choose
   const s = B.self, M = B.map, Z = B.zone, all = B.all;
   if (B.ship && B.ship.t < B.ship.T + 300) brSkyStep(B, inp);
-  if (inp.cmd && s.alive && !s.sky) { const c = inp.cmd; if (c === 'prev' || c === 'next') brCycle(B, s, c === 'next' ? 1 : -1); else if (c === 'ball') brThrowSmart(B, s, null, true); else if (c === 'heal') brHealSmart(B, s); else if (c === 'use') brUseSmart(B, s); else if (c === 'rel') brRelease(B, s); }
+  if (inp.cmd && s.alive && !s.sky && !B.won) { const c = inp.cmd; if (c === 'prev' || c === 'next') brCycle(B, s, c === 'next' ? 1 : -1); else if (c === 'ball') brThrowSmart(B, s, null, true); else if (c === 'heal') brHealSmart(B, s); else if (c === 'use') brUseSmart(B, s); else if (c === 'rel') brRelease(B, s); }
   if (!s.alive && !B.won) { // out: watch someone else (A / D or the arrows to change)
     if (inp.roll && B.t - B.outT > 50 && !B.specOn) { B.specOn = true; if (!B.spec || !B.spec.alive) brSpecNext(B, 1); }
     const mx = Math.sign(inp.mx || 0); if (B.specOn && mx && mx !== B.specMx) brSpecNext(B, mx); B.specMx = mx;
     if (B.spec && !B.spec.alive) brSpecNext(B, 1); }
-  if (s.alive && !s.sky) {
+  if (s.alive && !s.sky && !B.won) { // (once you have won, the results are up and you stand still)
     if (inp.roll && s.rollT <= 0 && s.rollCd <= 0) { const mx = inp.mx || 0, my = inp.my || 0; if (mx || my) brRoll(s, mx, my); else brRoll(s, s.fx, s.fy); held.dodgeT = 0; sfx('dash'); }
     if (s.rollT > 0) { s.rollT--; const ox = s.x, oy = s.y; islMove(M, s, s.rx * BR_ROLL_SP, s.ry * BR_ROLL_SP); s.vx = s.x - ox; s.vy = s.y - oy; s.step++; }
     else {
@@ -3731,20 +3784,23 @@ function brStep(B, inp) {
   for (let i = 0; i < B.others.length; i++) {
     const t = B.others[i]; if (!t.alive || t.sky) continue;
     const P = t.poke, hasPoke = P && P.hp > 0, lowPoke = !hasPoke || P.hp < P.mhp * 0.3;
-    const seek = brClock(B) < 3600 ? 160 + 80 * t.agg : (0.45 + 0.55 * t.agg) * BR_SEEK; let near = null, nd2 = seek * seek; // a quiet first minute; after that some bots hunt and some keep to themselves
+    const quiet = B.t - (t.landT || 0) < BR_QUIET, seek = quiet ? 160 + 80 * t.agg : (0.45 + 0.55 * t.agg) * BR_SEEK; let near = null, nd2 = seek * seek; // after landing a bot trains on wild Pokemon for a while (only a trainer right beside it starts a fight); after that some hunt and some keep to themselves
     for (let j = 0; j < all.length; j++) { const o = all[j]; if (o === t || !o.alive || o.cap) continue; const dxs = o.x - t.x, dys = o.y - t.y; let d2 = dxs * dxs + dys * dys;
-      if (o.wild) { if (lowPoke || o.poke.lv > P.lv + 8 || (o.raid && P.lv < 36)) continue; d2 *= 1.7; } if (d2 < nd2) { nd2 = d2; near = o; } }
+      if (o.wild) { if (lowPoke || o.poke.lv > P.lv + 8 || (o.raid && (o.poke.lv > P.lv + 2 || P.hp < P.mhp * 0.6))) continue; d2 *= 1.7; } else if (quiet && d2 > 110 * 110) continue; if (d2 < nd2) { nd2 = d2; near = o; } }
     if (near && hasPoke && --t.think <= 0) { t.think = 8 + Math.floor(Math.random() * 16); brBotFight(B, t, near); }
     if ((B.t + i) % 20 === 0) brBotItems(B, t);
-    if (near && near.wild && hasPoke && t.ballCd <= 0 && (B.t + i) % 12 === 0) { const W = near.poke; let worst = 0; if (t.party.length >= BR_PARTY) { worst = 99; for (let k = 0; k < t.party.length; k++) worst = Math.min(worst, t.party[k].lv); } // weakened or asleep: throw a ball
+    if (near && near.wild && hasPoke && t.ballCd <= 0 && (B.t + i) % 12 === 0) { const W = near.poke; let worst = 0; if (t.party.length >= BR_PARTY) { worst = 99; for (let k = 0; k < t.party.length; k++) if (t.party[k] !== P) worst = Math.min(worst, t.party[k].lv); } // weakened or asleep: throw a ball (with a full party, only for something better than the weakest on the bench)
       if ((W.hp < W.mhp * 0.45 || W.nap || (near.raid && W.hp < W.mhp * 0.15)) && nd2 < 300 * 300 && W.lv > worst + 1) { const id = brBestBall(t, near); if (id) brThrow(B, t, id, W.x, W.y - 12); } }
-    if ((B.t + i) % 40 === 0) { t.loot = null; if (!near || nd2 > 260 * 260) { let bd = 340 * 340; for (let k = 0; k < B.loot.length; k++) { const L = B.loot[k], d2 = (L.x - t.x) * (L.x - t.x) + (L.y - t.y) * (L.y - t.y); if (d2 < bd && (L.x - Z.cx) * (L.x - Z.cx) + (L.y - Z.cy) * (L.y - Z.cy) < Z.r * Z.r) { bd = d2; t.loot = L; } } } } // item balls close by
+    const zx = Z.closing ? Z.tcx : Z.cx, zy = Z.closing ? Z.tcy : Z.cy, zr = (Z.closing ? Z.targetR : Z.r) * 0.85, dzx = zx - t.x, dzy = zy - t.y, dz = Math.hypot(dzx, dzy) || 1; // the circle a bot keeps to: the next one once it is marked
+    if ((B.t + i) % 40 === 0) { t.loot = null; if (!near || nd2 > 260 * 260) { let bd = 340 * 340; for (let k = 0; k < B.loot.length; k++) { const L = B.loot[k], d2 = (L.x - t.x) * (L.x - t.x) + (L.y - t.y) * (L.y - t.y); if (d2 < bd && (L.x - zx) * (L.x - zx) + (L.y - zy) * (L.y - zy) < zr * zr && brFits(t, L)) { bd = d2; t.loot = L; } } } } // item balls close by, inside the circle, with something it has room for
     if (t.rollT <= 0 && t.rollCd <= 0 && B.proj.length) brBotRoll(B, t);
     if (t.rollT > 0) { t.rollT--; const ox = t.x, oy = t.y; islMove(M, t, t.rx * BR_ROLL_SP, t.ry * BR_ROLL_SP); t.vx = t.x - ox; t.vy = t.y - oy; t.step++; continue; }
-    const zx = Z.closing ? Z.tcx : Z.cx, zy = Z.closing ? Z.tcy : Z.cy, zr = (Z.closing ? Z.targetR : Z.r) * 0.85, dzx = zx - t.x, dzy = zy - t.y, dz = Math.hypot(dzx, dzy) || 1;
-    const pc = (lowPoke || (P && P.st) || t.hp < t.mhp * 0.5) && t.pcCd <= 0 && !(near && hasPoke && nd2 < 200 * 200) ? brCenterFor(B, t) : null;
-    if (dz > zr && !(near && hasPoke && !lowPoke && nd2 < t.pref * t.pref * 2.2 && t.hp > t.mhp * 0.6 && dz < zr + 250)) { // outside the safe circle: walk in, unless healthy, near the edge and already trading blows
-      const f = Z.flow && islFlowDir(Z.flow, t.x, t.y); if (f) { const ux = f.x - t.x, uy = f.y - t.y, ul = Math.hypot(ux, uy) || 1; t.destX = t.x + ux / ul * 40; t.destY = t.y + uy / ul * 40; t.detT = 0; } else { t.destX = t.x + dzx / dz * 120; t.destY = t.y + dzy / dz * 120; } t.holdT = 0;
+    if (t.zinT > 0) t.zinT--;
+    const pc = (lowPoke || (P && P.st) || t.hp < t.mhp * 0.5) && t.pcCd <= 0 && !(near && hasPoke && nd2 < 200 * 200) ? brCenterFor(B, t, zx, zy, zr) : null; // (with no Pokemon left it always goes: a Pokemon-less trainer can do nothing else)
+    if (zr < 12 && dz < 10) { t.vx = t.vy = 0; continue; } // overtime: the last spot, stand on it
+    const pcFirst = pc && !hasPoke && !t.party.some(function (p) { return p.hp > 0; }) && (t.x - Z.cx) * (t.x - Z.cx) + (t.y - Z.cy) * (t.y - Z.cy) < (Z.r - 20) * (Z.r - 20); // no Pokemon left: heal first, while still clear of the storm
+    if (!pcFirst && (dz > zr || (t.zinT > 0 && dz > zr - 60)) && !(near && hasPoke && !lowPoke && nd2 < t.pref * t.pref * 2.2 && t.hp > t.mhp * 0.6 && dz < zr + 250)) { // outside the safe circle: walk in (well inside, not just over the line), unless healthy, near the edge and already trading blows
+      t.zinT = 90; const f = Z.flow && islFlowDir(Z.flow, t.x, t.y); if (f) { const ux = f.x - t.x, uy = f.y - t.y, ul = Math.hypot(ux, uy) || 1; t.destX = t.x + ux / ul * 40; t.destY = t.y + uy / ul * 40; t.detT = 0; } else { t.destX = t.x + dzx / dz * 120; t.destY = t.y + dzy / dz * 120; } t.holdT = 0;
     } else if (pc) {
       t.destX = pc.x; t.destY = pc.y; t.holdT = 0;
       if ((t.x - pc.x) * (t.x - pc.x) + (t.y - pc.y) * (t.y - pc.y) < 16 * 16) { t.vx = t.vy = 0; continue; } // on the mat: wait for the heal
@@ -3787,7 +3843,9 @@ function brStep(B, inp) {
     brMonTick(B, t);
     if (P.hp > 0 && !P.act && !P.evo && !(P.cast && (P.cast.lx || P.cast.ly))) {
       const side = t.dir === 2 ? 24 : t.dir === 6 ? -24 : -24, px = t.x + side, py = t.y + 5, ox = P.x, oy = P.y, k = t.rollT > 0 ? 0.4 : 0.22;
-      P.x += (px - P.x) * k; P.y += (py - P.y) * k;
+      let nx = P.x + (px - P.x) * k, ny = P.y + (py - P.y) * k;
+      if (!islFree(M, nx, ny)) { nx = P.x + (t.x - P.x) * k; ny = P.y + (t.y + 2 - P.y) * k; if (!islFree(M, nx, ny)) { if (!islFree(M, P.x, P.y) || Math.abs(P.x - t.x) + Math.abs(P.y - t.y) > 70) { nx = t.x; ny = t.y + 2; } else { nx = P.x; ny = P.y; } } }
+      P.x = nx; P.y = ny;
       P.moving = Math.abs(P.x - ox) + Math.abs(P.y - oy) > 0.3;
       if (P.aimT <= 0 && !P.cast && P.moving) { const vx = P.x - ox, vy = P.y - oy, l = Math.hypot(vx, vy) || 1; P.fx = vx / l; P.fy = vy / l; }
     } else P.moving = !!P.act;
@@ -3796,6 +3854,7 @@ function brStep(B, inp) {
   // shots: fly on until they hit a rival Pokemon or trainer, a tree, rock or wall, or run out of range
   for (let i = B.proj.length - 1; i >= 0; i--) {
     const p = B.proj[i];
+    if (!p.own.alive) { B.proj.splice(i, 1); continue; } // the thrower is out (or the wild fainted): its shots fizzle
     if (p.hm && p.hm.alive) { const tp = brTgtPt(p.hm), want = Math.atan2(tp.y - p.y, tp.x - p.x), sp = Math.hypot(p.vx, p.vy); let a = Math.atan2(p.vy, p.vx), da = want - a; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; a += clamp(da, -0.07, 0.07); p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; }
     p.x += p.vx; p.y += p.vy; p.life--;
     let dead = p.life <= 0 || p.x < 0 || p.y < 0 || p.x > BR_MAP_W || p.y > BR_MAP_H;
@@ -3803,9 +3862,10 @@ function brStep(B, inp) {
     for (let j = 0; j < all.length && !dead; j++) { const o = all[j]; if (o === p.own || !o.alive || o.cap || (o.wild && p.own.wild)) continue; const D = o.poke, ax = p.x - p.vx * 8, ay = p.y + 12 - p.vy * 8; let mon = -1;
       if (D && D.hp > 0 && (D.x - p.x) * (D.x - p.x) + (D.y - 12 - p.y) * (D.y - 12 - p.y) < (BR_PR + p.r * 0.6) * (BR_PR + p.r * 0.6)) mon = 1;
       else if ((o.x - p.x) * (o.x - p.x) + (o.y - 14 - p.y) * (o.y - 14 - p.y) < (BR_TR + p.r * 0.5) * (BR_TR + p.r * 0.5)) mon = 0;
-      if (mon < 0 || (mon === 0 && o.wild)) continue;
-      if (p.hex) { if (o.rollT > 0 || (mon && (D.z > 6 || (D.act && D.act.k === 'burrow')))) continue; if (mon && !(D.guard > 0)) brStatus(B, D, p.mv.ail, p.own); else if (!mon && D && D.hp > 0) o.stagT = 22; dead = true; }
-      else dead = brHit(B, p.own, p.mv, p.frac, o, mon === 1, ax, ay);
+      if (mon < 0 || (mon === 0 && (o.wild || p.own.wild))) continue; // wild Pokemon's shots fly past trainers
+      if (p.hex) { if ((!mon && o.rollT > 0) || (mon && (D.z > 6 || D.evo || (D.act && D.act.k === 'burrow')))) continue;
+        if (mon && typeMul(p.mv.t, D.m) === 0) brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4'); else if (mon && !(D.guard > 0)) brStatus(B, D, p.mv.ail, p.own); else if (!mon && D && D.hp > 0) o.stagT = 22; dead = true; }
+      else dead = brHit(B, p.own, p.mv, p.frac, o, mon === 1, ax, ay, p.P);
       if (dead && brNear(B, p.x, p.y)) brImp({ ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: !p.small, pw: p.mv.p, d: p.d, mn: p.mv.n, br: 1 });
     }
     if (dead) B.proj.splice(i, 1);
@@ -3813,12 +3873,12 @@ function brStep(B, inp) {
   brBallTick(B);
   brStorm(B);
   if (!B.raid && Z.phase >= 2 && B.ph === 'play') brRaidSpawn(B);
-  const dmgPerTick = Z.phase === 0 ? 0 : (Z.state === 'over' ? BR_OVERTIME_DPS : BR_STORM[Z.phase - 1][3]) / 60;
-  for (let i = 0; i < all.length; i++) {
+  const dmgPerTick = Z.phase === 0 || B.won ? 0 : (Z.state === 'over' || Z.state === 'done' ? BR_OVERTIME_DPS : BR_STORM[Z.phase - 1][3]) / 60; // the storm stops once there is a winner
+  for (let i = 0; i < all.length && dmgPerTick > 0; i++) {
     const t = all[i]; if (!t.alive || t.wild) continue;
     const dxZ = t.x - Z.cx, dyZ = t.y - Z.cy;
     if (dxZ * dxZ + dyZ * dyZ > Z.r * Z.r) {
-      t.hp -= dmgPerTick;
+      t.hp -= dmgPerTick; if (t.self && t.hp > 0 && (B.t - (t.stormT || 0)) >= 60) { t.stormT = B.t; brTxt(B, t.x, t.y - 46, '-' + Math.round(dmgPerTick * 60), '#e070ff'); sfx('tick'); }
       if (t.hp <= 0) {
         t.hp = 0; t.alive = false; t.elimT = 45; t.rollT = 0; if (t.poke) { t.poke.cast = null; t.poke.act = null; t.poke.z = 0; }
         B.feed.push({ msg: t === B.self ? 'The storm got you' : brName(t) + ' lost to the storm', col: t === B.self ? '#ff6060' : '#c98fff', life: 240, dex: t.dex });
@@ -3841,7 +3901,11 @@ function brStep(B, inp) {
   for (let i = B.fx.length - 1; i >= 0; i--) if (--B.fx[i].life <= 0) B.fx.splice(i, 1);
   if (B.shake > 0.1) B.shake *= 0.85; else B.shake = 0;
   for (let i = B.feed.length - 1; i >= 0; i--) { B.feed[i].life--; if (B.feed[i].life <= 0) B.feed.splice(i, 1); }
-  if (!B.won) { let n = B.self.alive ? 1 : 0, lastDex = null; if (B.self.alive) lastDex = B.self.dex; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) { n++; lastDex = B.others[i].dex; } if (n <= 1) { B.won = true; B.wonSelf = B.self.alive; B.wonT = B.t; B.winnerDex = lastDex; if (B.wonSelf) { B.place = 1; B.outT = B.t; } music(B.wonSelf ? 'victory' : 'defeat'); if (B.wonSelf) { const T = B.self; pfxPlay('ui/confetti', T.x - 30, T.y); pfxPlay('ui/confetti', T.x + 30, T.y - 6, { opt: { seed: 23 } }); } } }
+  if (!B.won) { let n = B.self.alive ? 1 : 0, lastDex = null, last = B.self.alive ? B.self : null; if (B.self.alive) lastDex = B.self.dex; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) { n++; lastDex = B.others[i].dex; last = B.others[i]; }
+    if (n === 0) { let w = null; for (let i = 0; i < B.tr.length; i++) { const o = B.tr[i]; if (o.outAt === B.t && (!w || (o.kills || 0) > (w.kills || 0))) w = o; } // the last ones went out on the same tick: the crown goes to the one with more KOs
+      if (w) { n = 1; lastDex = w.dex; last = w; if (w.self) B.place = 1; } }
+    if (n <= 1) { B.won = true; B.wonSelf = last === B.self; B.wonT = B.t; B.winnerDex = lastDex; if (B.wonSelf) { B.place = 1; B.outT = B.t; } music(B.wonSelf ? 'victory' : 'defeat'); if (B.wonSelf) { const T = B.self; pfxPlay('ui/confetti', T.x - 30, T.y); pfxPlay('ui/confetti', T.x + 30, T.y - 6, { opt: { seed: 23 } }); } } }
+  if (B.t % 20 === 0 && s.alive && !s.sky && !B.tipWild) for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (w.alive && !w.raid && Math.abs(w.x - s.x) < 260 && Math.abs(w.y - s.y) < 200) { B.tipWild = true; brTip(B, B.touch ? 'Wild Pokémon! Weaken it, then tap a Poké Ball in your bag' : 'Wild Pokémon! Weaken it, then press G to throw a ball'); break; } }
   if (B.t % 15 === 0 && s.alive && !s.sky) { // "Pewter City" pops up as you walk into a town
     let ti = -1; for (let i = 0; i < M.towns.length; i++) { const T = M.towns[i]; if ((s.x - T.x) * (s.x - T.x) + (s.y - T.y) * (s.y - T.y) < T.r * T.r) { ti = i; break; } }
     if (ti !== B.town) { B.town = ti; if (ti >= 0) B.banner = { name: M.towns[ti].name, t: B.t }; }
@@ -3867,7 +3931,7 @@ function brMonAnim(B, P) { // which SpriteCollab animation a Battle Royale Pokem
   return an === 'Attack' || an === 'Shoot' ? (B.t - P.at0) * 1.4 : an === 'Hurt' || an === 'Hop' ? B.t - P.at0 : B.t;
 }
 function brDrawMon(B, t) {
-  const P = t.poke, set = scGet(P.dex); if (!set) return;
+  const P = t.poke, set = scGet(P.dex, true); if (!set) return; // on screen: fetch its sprite ahead of the rest
   const faintF = P.hp > 0 ? 1 : P.faintT / 30; if (faintF <= 0) return;
   const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y);
   ctx.globalAlpha = 0.26 * faintF * Math.max(0.3, 1 - P.z / 110); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9 * Math.max(0.5, 1 - P.z / 160), 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
@@ -3917,12 +3981,14 @@ function brMoveBar(B) { // PRR-style move bar along the bottom: name, type, cool
     while (nm.length > 4 && ctx.measureText(nm).width > sw - 36) nm = nm.slice(0, -2) + '…'; ctx.fillText(nm, x + 30, y0 + 21);
     ctx.font = '700 9px system-ui,sans-serif'; ctx.fillStyle = busy ? '#7c86a4' : TLT[mv.t]; ctx.fillText(TY[mv.t].toUpperCase() + ' · ' + KLABEL[mv.k].toUpperCase() + (mv.p ? '  ' + mv.p : ''), x + 9, y0 + 41);
     if (cd > 0) { ctx.font = '900 17px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(String(Math.ceil(cd / 60)), x + sw - 8, y0 + 43); ctx.fillStyle = '#ffffff'; ctx.fillText(String(Math.ceil(cd / 60)), x + sw - 8, y0 + 43); }
+    brUi(B, x, y0, sw, sh, function () {}); // a click on the bar is not a move aimed at the bar
   }
   const x = x0 + 4 * (sw + gap), rk = s.rollCd / BR_ROLL_CD;
   hudRound(ctx, x, y0, rw, sh, 10); ctx.fillStyle = 'rgba(14,20,40,.86)'; ctx.fill();
   ctx.save(); hudRound(ctx, x, y0, rw, sh, 10); ctx.clip(); ctx.fillStyle = '#8fd0ff'; ctx.fillRect(x, y0 + sh - 5, rw, 5); if (rk > 0) { ctx.fillStyle = 'rgba(4,8,20,.7)'; ctx.fillRect(x, y0, rw, sh * rk); } ctx.restore();
   ctx.textAlign = 'center'; ctx.font = '800 13px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = rk > 0 ? '#8f99b8' : '#ffffff'; ctx.fillText('ROLL', x + rw / 2, y0 + 26);
   ctx.font = '700 9px system-ui,sans-serif'; ctx.fillStyle = 'rgba(228,232,255,.6)'; ctx.fillText('SPACE', x + rw / 2, y0 + 42); ctx.textAlign = 'left';
+  brUi(B, x, y0, rw, sh, function () { held.dodgeT = 12; }); // clicking ROLL rolls
 }
 function brBtns(B) { // on touch screens the 1v1 move buttons come back, labelled with this Pokemon's moves
   const s = B.self, P = s.poke; if (!P) return;
@@ -3995,7 +4061,7 @@ function brDrawSky(B, cx, cy, halfW, halfH) { // trainers coming down under thei
   for (let i = 0; i < B.tr.length; i++) { const t = B.tr[i]; if (t.sky !== 2 || Math.abs(t.x - cx) > halfW || Math.abs(t.y - t.z - cy) > halfH + 80) continue;
     const set = scGet(t.dex), tr = TRAINER[t.dex] || {}, sy = t.y - t.z, sw = Math.sin(B.t * 0.08 + t.dex) * 0.12, k = t.z / BR_SHIP_Z;
     ctx.globalAlpha = 0.32 * (1 - k * 0.6); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10 * (1 - k * 0.5), 4 * (1 - k * 0.5), 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
-    if (t.self) { ctx.globalAlpha = 0.7; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.ellipse(t.x, t.y, 16, 6, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+    if (t.self) { ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(t.x, t.y, 30, 11, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } // where you will land
     ctx.save(); ctx.translate(t.x, sy); ctx.rotate(sw);
     ctx.strokeStyle = 'rgba(40,30,50,.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-22, -64); ctx.lineTo(-5, -30); ctx.moveTo(22, -64); ctx.lineTo(5, -30); ctx.moveTo(0, -64); ctx.lineTo(0, -32); ctx.stroke();
     ctx.fillStyle = '#2a2230'; ctx.beginPath(); ctx.ellipse(0, -64, 27, 16, 0, 3.1416, 6.2832); ctx.fill();
@@ -4003,10 +4069,11 @@ function brDrawSky(B, cx, cy, halfW, halfH) { // trainers coming down under thei
     ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.ellipse(0, -64, 9, 14, 0, 3.1416, 6.2832); ctx.fill();
     ctx.restore();
     if (set) { const a = set.an.Idle || set.an.Walk, sc = a && a.fw >= 32 ? 1.25 : 2; scDraw(ctx, set, 'Idle', B.t, t.dir, t.x, sy, sc); }
+    if (t.self) { const ay = sy - 92 + Math.sin(B.t * 0.15) * 3; ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(t.x, ay + 10); ctx.lineTo(t.x - 8, ay); ctx.lineTo(t.x + 8, ay); ctx.closePath(); ctx.fill(); ctx.font = '900 12px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#16203a'; ctx.strokeText('YOU', t.x, ay - 4); ctx.fillText('YOU', t.x, ay - 4); ctx.textAlign = 'left'; } // which parachute is yours
   }
 }
 function brPartyHud(B, X, Y, W, sc) { // your three Pokemon under the card: click or tap one to send it out
-  const s = B.self, n = BR_PARTY, gap = 6, w = (W - gap * (n - 1)) / n, h = 40;
+  const s = B.self, n = BR_PARTY, gap = 6, w = (W - gap * (n - 1)) / n, h = B.touch ? 46 : 40; // the only way to switch on touch: big enough for a thumb
   for (let i = 0; i < n; i++) { const x = X + i * (w + gap), P = s.party[i], act = !!P && P === s.poke;
     hudRound(ctx, x, Y, w, h, 9); ctx.fillStyle = act ? 'rgba(36,48,92,.92)' : 'rgba(14,20,40,.82)'; ctx.fill(); if (act) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke(); }
     if (!P) { ctx.font = '800 9px system-ui,sans-serif'; ctx.fillStyle = 'rgba(200,210,240,.4)'; ctx.textAlign = 'center'; ctx.fillText('EMPTY', x + w / 2, Y + 24); ctx.textAlign = 'left'; continue; }
@@ -4049,7 +4116,7 @@ function brDrawPick(B) { // choose your partner, before the airship sets off
     ctx.font = '800 9px system-ui,sans-serif'; let tw = 0; const lbs = m.ty.map(function (ty) { return TY[ty].toUpperCase(); }); lbs.forEach(function (l) { tw += ctx.measureText(l).width + 14; }); let tx = x + cw / 2 - (tw - 4) / 2; ctx.textAlign = 'left';
     for (let j = 0; j < m.ty.length; j++) { const w = ctx.measureText(lbs[j]).width + 10; hudRound(ctx, tx, cy0 + 162, w, 13, 4); ctx.fillStyle = TCOL[m.ty[j]]; ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillText(lbs[j], tx + 5, cy0 + 172); tx += w + 4; }
     if (!touch) { hudRound(ctx, x + 8, cy0 + 8, 20, 20, 5); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill(); ctx.font = '900 12px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(String(i + 1), x + 18, cy0 + 23); ctx.textAlign = 'left'; }
-    brUi(B, x * sc, cy0 * sc, cw * sc, ch * sc, function () { if (BR) brPickStarter(BR, i); });
+    brUi(B, x * sc, cy0 * sc, cw * sc, ch * sc, function () { if (BR && BR.t > 20) brPickStarter(BR, i); }); // (not the second half of a double click on PLAY AGAIN)
   }
   ctx.font = '700 12px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#c5cde4';
   ctx.fillText(touch ? 'Tap one. Then tap to jump off the airship.' : 'Click one or press 1, 2 or 3. Then SPACE to jump off the airship.', X + W / 2, Y + H - 18); ctx.textAlign = 'left';
@@ -4083,33 +4150,41 @@ function brDrawRes(B) { // the result: your placing, what you did, your team, an
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 function brSpecChip(B) { // who you are watching, with arrows to change
-  const t = B.spec; if (!t) return; const tr = TRAINER[t.dex] || {}, P = t.poke, W = Math.min(420, vw - 24), H = 46, X = (vw - W) / 2, Y = vh - H - (B.touch ? 160 : 18);
+  const t = B.spec; if (!t) return; const tr = TRAINER[t.dex] || {}, P = t.poke, tc = B.touch, W = Math.min(420, vw - 24), H = tc ? 56 : 46, A = tc ? 44 : 34, X = (vw - W) / 2, Y = vh - H - 18;
   hudRound(ctx, X, Y, W, H, 12); ctx.fillStyle = 'rgba(14,20,40,.9)'; ctx.fill();
-  drawPortraitCircle(ctx, t.dex, X + 62, Y + 23, 15);
-  ctx.font = '700 10px system-ui,sans-serif'; ctx.fillStyle = '#9aa6c8'; ctx.fillText('SPECTATING', X + 84, Y + 18);
-  ctx.font = '900 14px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = tr.tone || '#ffffff'; ctx.fillText((tr.name || 'Rival') + (P && P.hp > 0 ? ' · ' + P.m.name + ' Lv ' + P.lv : ''), X + 84, Y + 36);
-  const arrow = function (x, d) { hudRound(ctx, x, Y + 6, 34, 34, 8); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(x + 17 - d * 6, Y + 23); ctx.lineTo(x + 17 + d * 5, Y + 15); ctx.lineTo(x + 17 + d * 5, Y + 31); ctx.closePath(); ctx.fill(); brUi(B, x, Y + 6, 34, 34, function () { if (BR) brSpecNext(BR, -d); }); };
-  arrow(X + 8, 1); arrow(X + W - 42, -1);
-  hudRound(ctx, X + W - 120, Y + 10, 70, 26, 8); ctx.fillStyle = 'rgba(255,210,63,.9)'; ctx.fill(); ctx.font = '900 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#16203a'; ctx.fillText('RESULTS', X + W - 85, Y + 27); ctx.textAlign = 'left';
-  brUi(B, X + W - 120, Y + 10, 70, 26, function () { if (BR) BR.specOn = false; });
+  drawPortraitCircle(ctx, t.dex, X + 62 + (tc ? 10 : 0), Y + H / 2, 15);
+  ctx.font = '700 10px system-ui,sans-serif'; ctx.fillStyle = '#9aa6c8'; ctx.fillText('SPECTATING', X + 84 + (tc ? 10 : 0), Y + H / 2 - 5);
+  const rbW = 74, rbX = X + W - A - 14 - rbW, nmMax = rbX - 8 - (X + 84 + (tc ? 10 : 0));
+  let nm = (tr.name || 'Rival') + (P && P.hp > 0 ? ' · ' + P.m.name + ' Lv ' + P.lv : ''); ctx.font = '900 14px "Trebuchet MS",system-ui,sans-serif'; while (nm.length > 4 && ctx.measureText(nm).width > nmMax) nm = nm.slice(0, -2) + '…';
+  ctx.fillStyle = tr.tone || '#ffffff'; ctx.fillText(nm, X + 84 + (tc ? 10 : 0), Y + H / 2 + 13);
+  const arrow = function (x, d) { const ay = Y + (H - A) / 2; hudRound(ctx, x, ay, A, A, 8); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.moveTo(x + A / 2 - d * 6, ay + A / 2); ctx.lineTo(x + A / 2 + d * 5, ay + A / 2 - 8); ctx.lineTo(x + A / 2 + d * 5, ay + A / 2 + 8); ctx.closePath(); ctx.fill(); brUi(B, x, ay, A, A, function () { if (BR) brSpecNext(BR, -d); }); };
+  arrow(X + 6, 1); arrow(X + W - A - 6, -1);
+  const rbH = tc ? 44 : 26, rbY = Y + (H - rbH) / 2; hudRound(ctx, rbX, rbY, rbW, rbH, 8); ctx.fillStyle = 'rgba(255,210,63,.9)'; ctx.fill(); ctx.font = '900 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#16203a'; ctx.fillText('RESULTS', rbX + rbW / 2, rbY + rbH / 2 + 4); ctx.textAlign = 'left';
+  brUi(B, rbX, rbY, rbW, rbH, function () { if (BR) BR.specOn = false; });
+  if (!tc) { ctx.font = '700 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,24,.8)'; const h = 'A / D: next trainer · ENTER: play again · ESC: menu'; ctx.strokeText(h, vw / 2, Y - 8); ctx.fillStyle = 'rgba(228,232,255,.85)'; ctx.fillText(h, vw / 2, Y - 8); ctx.textAlign = 'left'; }
 }
 function brBotItems(B, t) { // a bot evolves what it can, eats its candy, and patches its Pokemon up
   if (t.itemCd > 0 || !t.alive || t.sky) return; const P = t.poke;
+  if (P && P.hp > 0 && (P.hp < P.mhp * 0.4 || (P.st && brHas(t, 'fullheal'))) && brHealSmart(B, t)) return;
+  if (P && P.hp > 0 && P.hp < P.mhp * 0.3 && t.swapCd <= 0) { let j = -1, bf = 0.5; for (let k = 0; k < t.party.length; k++) { const p = t.party[k]; if (p !== P && p.hp > bf * p.mhp && !p.evo) { bf = p.hp / p.mhp; j = k; } } if (j >= 0 && brSwap(B, t, j)) return; } // nothing to heal with: a fresh Pokemon from the bench
+  const fight = P && P.hp > 0 && brFoeNear(B, t, 420);
+  if (fight && brHas(t, 'xatk') && !(P.power > 0)) { brUse(B, t, 'xatk'); return; }
+  if (fight && brHas(t, 'xspd') && !(P.haste > 0)) { brUse(B, t, 'xspd'); return; }
   for (let i = 0; i < BR_EVOIT.length; i++) { const id = BR_EVOIT[i]; if (brHas(t, id) && t.party.some(function (p) { return brEvoItem(p, id); })) { brUse(B, t, id); return; } }
-  if (brHas(t, 'candy') && P && P.hp > 0 && !P.evo && !P.cast) { brUse(B, t, 'candy'); return; }
-  if (P && P.hp > 0 && (P.hp < P.mhp * 0.4 || (P.st && brHas(t, 'fullheal')))) { brHealSmart(B, t); return; }
+  if (brHas(t, 'candy') && P && P.hp > 0 && P.lv < BR_LVMAX && !P.evo && !P.cast) { brUse(B, t, 'candy'); return; }
   if (P && P.hp <= 0 && !t.party.some(function (p) { return p.hp > 0; })) brHealSmart(B, t);
 }
 function brRender(B) {
   const outNow = !B.self.alive || !!B.won; if (outNow !== !!B.outCls) { B.outCls = outNow; $('battle').classList.toggle('brout', outNow); } // touch controls step aside for the results
+  const noStk = B.ph === 'pick' || B.self.sky === 1; if (noStk !== !!B.stkCls) { B.stkCls = noStk; $('battle').classList.toggle('brnostk', noStk); } // and for the starter card and the airship (a tap anywhere jumps)
   const M = B.map; B.zoom = brZoom(B.zk); fxAr = 1; pfxTick(B.t); B.ui.length = 0; // the shared effects take the forest's light and dust
   const z = B.zoom, shk = st.shake && !paused ? B.shake : 0, shkX = shakeX(shk), shkY = shakeY(shk); // SHAKE OFF holds the camera still here too
   const cx = B.camX + shkX, cy = B.camY + shkY, halfW = vw / (2 * z) + 40, halfH = vh / (2 * z) + 40, x0 = cx - halfW, x1 = cx + halfW, y0 = cy - halfH, y1 = cy + halfH;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#285ca8'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(z * dpr, 0, 0, z * dpr, Math.round((vw / 2 - cx * z) * dpr), Math.round((vh * 0.5 - cy * z) * dpr)); ctx.imageSmoothingEnabled = false;
-  islGround(ctx, M, x0, y0, x1, y1);
+  islGround(ctx, M, x0, y0, x1, y1); if (B.ph !== 'play' || B.self.sky) islPrebake(M);
   islWaves(ctx, M, B.t, x0, y0, x1, y1);
-  fxFrame(cx, cy, z, 0.5); tickParts(); drawLights();
+  fxFrame(cx, cy, z, 0.5); drawLights(); // (the particles step with the game, in brFrame, not once per drawn frame)
   // Pokemon Center mats, and your aim along the ground
   for (let i = 0; i < B.centers.length; i++) { const C = B.centers[i]; if (Math.abs(C.x - cx) > halfW || Math.abs(C.y - cy) > halfH) continue; const ready = B.self.pcCd <= 0;
     ctx.globalAlpha = ready ? 0.5 + Math.sin(B.t * 0.08) * 0.15 : 0.25; ctx.fillStyle = '#ff8ab0'; ctx.beginPath(); ctx.ellipse(C.x, C.y, 18, 8, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = ready ? 0.9 : 0.4; ctx.fillStyle = '#ffffff'; ctx.fillRect(C.x - 6, C.y - 1.5, 12, 3); ctx.fillRect(C.x - 1.5, C.y - 4, 3, 8); ctx.globalAlpha = 1; }
@@ -4158,11 +4233,12 @@ function brRender(B) {
   // moves: shots, beams and the shared effect layers
   brDrawBalls(B);
   for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (Math.abs(p.x - cx) < halfW && Math.abs(p.y - cy) < halfH) drawShot(p, B.t); }
-  for (let i = 0; i < B.all.length; i++) { const P = B.all[i].poke; if (P && P.act && P.act.k === 'beam' && brNear(B, P.x, P.y)) drawBeam(P.x + P.act.ux * 12, P.y - 12 + P.act.uy * 12, P.act.ex, P.act.ey, P.act.w * 0.7, P.act.mv.t, B.t, P.dex, 'xb' + i); }
+  let fxN = B.proj.length + B.fx.length + vfx.length + parts.length + (PFX ? PFX.live.length + PFX.att.size : 0);
+  for (let i = 0; i < B.all.length; i++) { const P = B.all[i].poke; if (P && P.act && P.act.k === 'beam' && brNear(B, P.x, P.y)) { fxN++; drawBeam(P.x + P.act.ux * 12, P.y - 12 + P.act.uy * 12, P.act.ex, P.act.ey, P.act.w * 0.7, P.act.mv.t, B.t, P.dex, 'xb' + i); } }
   drawVfx(); brDrawFx(B); drawParts();
-  pfxDrawA(); fxBlit(fxA); fxBlit(fxL, 'lighter', 0.7); efkDraw(B.t); pfxDraw();
+  pfxDrawA(); if (fxN) { fxBlit(fxA); fxBlit(fxL, 'lighter', 0.7); } efkDraw(B.t); pfxDraw(); // (two full-screen draws saved when the layers are empty)
   // Storm: tint everything outside the safe circle, with a ring at the edge and the next circle dotted in while it is announced
-  { const Z = B.zone, pulse = 0.5 + Math.sin(B.t * 0.07) * 0.05, dangerA = 0.3 + (Z.closing ? Math.sin(B.t * 0.3) * 0.06 : 0);
+  if (B.zone.phase > 0) { const Z = B.zone, pulse = 0.5 + Math.sin(B.t * 0.07) * 0.05, dangerA = 0.3 + (Z.closing ? Math.sin(B.t * 0.3) * 0.06 : 0); // (calm: no storm yet, so nothing to tint)
     ctx.save();
     ctx.fillStyle = 'rgba(150,52,170,' + dangerA.toFixed(3) + ')';
     ctx.beginPath(); ctx.rect(x0 - 100, y0 - 100, x1 - x0 + 200, y1 - y0 + 200); ctx.moveTo(Z.cx + Z.r, Z.cy); ctx.arc(Z.cx, Z.cy, Z.r, 0, 6.2832, true); ctx.fill('evenodd');
@@ -4177,7 +4253,7 @@ function brRender(B) {
     const e = ents[i]; if (!e.e) continue; const t = e.t; if (!t.alive || t.cap) continue;
     if (e.e === 2) { // the Pokemon's level and health
       const P = t.poke; if (P.hp <= 0 || (P.act && P.act.k === 'burrow')) continue;
-      if (t.wild) { brWildTag(B, t); continue; } const by = P.y + 6, pkf = P.hp / P.mhp, BW = 26, bx = P.x - BW / 2 + 6; // under its feet, clear of the trainer's nameplate
+      if (!scGet(P.dex)) continue; if (t.wild) { brWildTag(B, t); continue; } const by = P.y + 6, pkf = P.hp / P.mhp, BW = 26, bx = P.x - BW / 2 + 6; // under its feet, clear of the trainer's nameplate
       ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,30,.85)';
       const lv = String(P.lv); ctx.strokeText(lv, bx - 2, by + 5); ctx.fillStyle = t.self ? '#ffd23f' : '#e4e8ff'; ctx.fillText(lv, bx - 2, by + 5);
       ctx.fillStyle = 'rgba(16,22,48,.85)'; ctx.fillRect(bx - 1, by, BW + 2, 5); ctx.fillStyle = hpCol(pkf); ctx.fillRect(bx, by + 1, BW * Math.max(0, pkf), 3);
@@ -4231,14 +4307,16 @@ function brRender(B) {
       if (mp.st) { const S0 = STAT[mp.st.k]; hudRound(ctx, tx, py + 19, 30, 11, 4); ctx.fillStyle = S0.c; ctx.fill(); ctx.fillStyle = '#16203a'; ctx.font = '800 8px system-ui,sans-serif'; ctx.fillText(S0.n, tx + 6, py + 27.5); }
       const pkf = mp.hp / mp.mhp, bw = W - 84;
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(X + 72, py + 35, bw, 11); ctx.fillStyle = hpCol(pkf); ctx.fillRect(X + 73, py + 36, (bw - 2) * Math.max(0, pkf), 9);
-      ctx.font = '800 9px system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(mp.hp > 0 ? 'HP ' + mp.hp + ' / ' + mp.mhp : 'FAINTED · get to a Pokémon Center', X + 77, py + 44);
+      ctx.font = '800 9px system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(mp.hp > 0 ? 'HP ' + mp.hp + ' / ' + mp.mhp : brHas(me, 'revive') || brHas(me, 'maxrev') ? (touch ? 'FAINTED · tap HEAL to revive' : 'FAINTED · press R to revive') : me.sendT > 0 ? 'FAINTED · the next one is coming' : me.party.some(function (p) { return p.hp > 0; }) ? 'FAINTED · ' + (touch ? 'tap' : 'Q/E or click') + ' a Pokémon below' : 'FAINTED · get to a Pokémon Center', X + 77, py + 44);
       const lo = mp.lv * mp.lv * mp.lv, hi = (mp.lv + 1) * (mp.lv + 1) * (mp.lv + 1), xf = mp.lv >= BR_LVMAX ? 1 : (mp.xp - lo) / (hi - lo);
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(X + 72, py + 51, bw, 5); ctx.fillStyle = '#5ab8ff'; ctx.fillRect(X + 73, py + 52, (bw - 2) * clamp(xf, 0, 1), 3);
       ctx.font = '700 8px system-ui,sans-serif'; ctx.fillStyle = '#9fc8ff'; ctx.fillText('EXP', X + 72, py + 64);
       if (mp.power > 0 || mp.haste > 0 || mp.guard > 0) { ctx.textAlign = 'right'; ctx.fillStyle = '#ffd23f'; ctx.fillText((mp.power > 0 ? 'ATK↑ ' : '') + (mp.haste > 0 ? 'SPD↑ ' : '') + (mp.guard > 0 ? 'PROTECT' : ''), X + W - 12, py + 64); ctx.textAlign = 'left'; }
     }
+    brUi(B, X * hs, Y * hs, W * hs, H * hs, function () {});
     brPartyHud(B, X, Y + H + 6, W, hs);
   }
+  brUi(B, 16 * hs, 18 * hs, 150 * hs, 38 * hs, function () {}); brUi(B, stX * hs, stY * hs, 200 * hs, 38 * hs, function () {});
   // Storm timer chip, beside the ALIVE chip (under it on narrow screens)
   { const Z = B.zone, sec = Math.max(0, Math.ceil(Z.left / 60)), closing = Z.state === 'shrink' || Z.state === 'over';
     const label = Z.state === 'calm' ? 'STORM IN ' + mmss(sec) : Z.state === 'wait' ? 'STORM ' + Z.phase + ' IN ' + mmss(sec) : Z.state === 'shrink' ? 'STORM ' + Z.phase + ' CLOSING' : Z.state === 'hold' ? 'OVERTIME IN ' + mmss(Math.max(0, BR_OVERTIME - Math.floor(brClock(B) / 60))) : 'OVERTIME';
@@ -4250,7 +4328,7 @@ function brRender(B) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // Kill feed with portraits: top right on desktop; on phones beside or under the minimap, or under the card when narrow
   ctx.textAlign = 'left';
-  const land = touch && !narrow && vh < 500, fX = !touch ? vw - 316 : narrow ? 16 : land ? 316 * hs + 12 : vw - 316, fW = Math.min(300, vw - 32, land ? mmX - 12 - fX : 300), fN = land ? 2 : touch ? 3 : 5, fY = !touch ? 24 : narrow ? (cardY + 176) * hs : land ? 66 : mmW + 32;
+  const land = touch && !narrow && vh < 500, fX = !touch ? vw - 316 : narrow ? 16 : land ? 316 * hs + 12 : vw - 316, fW = Math.min(300, vw - 32, land ? mmX - 12 - fX : 300), fN = land ? 2 : touch ? 3 : 5, fY = !touch ? 24 : narrow ? (cardY + 182) * hs : land ? 66 : mmW + 32;
   for (let i = 0; i < Math.min(fN, B.feed.length); i++) {
     const f = B.feed[B.feed.length - 1 - i], a = Math.min(1, f.life / 60), rowW = fW, rowY = fY + i * 32, rowX = fX;
     ctx.globalAlpha = a;
@@ -4259,21 +4337,21 @@ function brRender(B) {
     ctx.font = '700 12px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = f.col || '#f0f3ff';
     const tx0 = rowX + (f.dex ? 32 : 10), room = rowX + rowW - 8 - tx0; let msg = f.msg; if (ctx.measureText(msg).width > room) ctx.font = '700 10px "Trebuchet MS",system-ui,sans-serif';
     if (ctx.measureText(msg).width > room) { while (msg.length > 4 && ctx.measureText(msg + '…').width > room) msg = msg.slice(0, -1); msg += '…'; }
-    ctx.fillText(msg, tx0, rowY + 17);
+    ctx.fillText(msg, tx0, rowY + 17); brUi(B, rowX, rowY, rowW, 26, function () {});
   }
   ctx.globalAlpha = 1;
-  if (me.alive && !me.sky && B.ph === 'play') {
+  if (me.alive && !me.sky && B.ph === 'play' && !B.won) {
     if (touch) brBtns(B); else brMoveBar(B);
     let S = 40, bx, by, cols, rows = 1; const lefty = !!st.left; // the bag: bottom left beside the move bar; on touch between the stick and the buttons, or over the stick on a narrow phone
     if (!touch) { const sw = clamp((vw - 470 - 74) / 4 - 8, 96, 136), bar0 = Math.round(vw / 2 - (4 * (sw + 8) + 74) / 2); rows = 2; cols = Math.max(2, Math.floor((bar0 - 30 + 4) / (S + 4))); bx = 16; by = vh - 14 - 2 * S - 4; }
-    else if (!narrow) { S = 38; const l = lefty ? 232 : 160, r = lefty ? vw - 160 : vw - 232; cols = Math.max(2, Math.floor((r - l + 4) / (S + 4))); bx = l; by = vh - 14 - S; }
-    else { S = 36; cols = 4; bx = lefty ? vw - 14 - 4 * (S + 4) : 14; by = vh - 14 - 132 - 10 - S; }
+    else if (!narrow) { S = 38; const bw0 = vw >= 760 ? 282 : 232, l = lefty ? bw0 : 160, r = lefty ? vw - 160 : vw - bw0; cols = Math.max(2, Math.floor((r - l + 4) / (S + 4))); bx = l; by = vh - 14 - S; } // clear of the move buttons, which are wider on big screens
+    else { S = 36; cols = 4; rows = 2; bx = lefty ? vw - 14 - 4 * (S + 4) : 14; by = vh - 14 - 132 - 10 - 2 * S - 4; } // narrow phones: two rows over the stick (by is the top row)
     brBagHud(B, bx, by, cols, rows, S);
-    if (!touch) { ctx.font = '800 10px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,24,.8)'; const hint = 'G ball · R heal · X use item · Q/E switch'; ctx.strokeText(hint, bx, by - 8); ctx.fillStyle = 'rgba(228,232,255,.85)'; ctx.fillText(hint, bx, by - 8); }
+    if (!touch) { ctx.font = '800 10px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,24,.8)'; const hint = 'G / middle-click ball · R heal · X item · Q/E switch · V×2 release · Esc pause'; ctx.strokeText(hint, bx, by - 8); ctx.fillStyle = 'rgba(228,232,255,.85)'; ctx.fillText(hint, bx, by - 8); }
   }
   if (me.sky && B.ph !== 'pick') { // on the airship, or on the way down
     if (me.sky === 1) brUi(B, 0, 0, vw, vh, function () { held.dodgeT = 12; });
-    const left = Math.max(0, Math.ceil((B.ship.T - B.ship.t) / 60)), msg = me.sky === 1 ? (touch ? 'TAP TO JUMP' : 'SPACE OR CLICK TO JUMP') + ' · ' + left + 's' : 'STEER WITH ' + (touch ? 'THE STICK' : 'WASD');
+    const left = Math.max(0, Math.ceil(((B.ship.jumpBy || B.ship.T) - B.ship.t) / 60)), msg = me.sky === 1 ? (left <= 3 ? 'JUMPING IN ' + left + '…' : (touch ? 'TAP TO JUMP' : 'SPACE OR CLICK TO JUMP') + ' · ' + left + 's') : 'STEER WITH ' + (touch ? 'THE STICK' : 'WASD');
     ctx.font = '900 16px "Trebuchet MS",system-ui,sans-serif'; const w = ctx.measureText(msg).width + 40, x = vw / 2 - w / 2, y = vh - (touch ? 64 : 84);
     hudRound(ctx, x, y, w, 40, 12); ctx.fillStyle = 'rgba(14,20,40,.88)'; ctx.fill(); hudRound(ctx, x, y, w, 4, 12); ctx.fillStyle = '#9fe0ff'; ctx.fill();
     ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(msg, vw / 2, y + 26); ctx.textAlign = 'left';
@@ -4293,25 +4371,41 @@ function brRender(B) {
     for (let i = 0; i < M.towns.length; i++) { const T = M.towns[i]; ctx.fillStyle = i === B.town ? '#ffd23f' : 'rgba(255,255,255,.85)'; ctx.fillRect(mmX + T.x * ks - 2, mmY + T.y * ks - 2, 4, 4); }
     for (let i = 0; i < B.centers.length; i++) { const C = B.centers[i]; ctx.fillStyle = '#ff6a9a'; ctx.beginPath(); ctx.arc(mmX + C.x * ks + 4, mmY + C.y * ks - 4, 2.6, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillRect(mmX + C.x * ks + 3, mmY + C.y * ks - 4.5, 2, 1); }
     ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 1; ctx.strokeRect(mmX + (B.camX - vw / (2 * z)) * ks, mmY + (B.camY - vh / (2 * z)) * ks, vw / z * ks, vh / z * ks);
+    if (me.alive && !me.sky) { const R2 = 1000 * 1000; ctx.fillStyle = '#ffd23f'; for (let i = 0; i < B.loot.length; i++) { const L = B.loot[i]; if ((L.x - me.x) * (L.x - me.x) + (L.y - me.y) * (L.y - me.y) < R2) ctx.fillRect(mmX + L.x * ks - 1, mmY + L.y * ks - 1, 2, 2); }
+      ctx.fillStyle = '#7dff9a'; for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i], P = w.poke; if (w.alive && !w.raid && (P.x - me.x) * (P.x - me.x) + (P.y - me.y) * (P.y - me.y) < R2) ctx.fillRect(mmX + P.x * ks - 1.5, mmY + P.y * ks - 1.5, 3, 3); } } // what is worth walking to, near you
     for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (!o.alive || o.sky === 1) continue; ctx.fillStyle = o === B.spec ? '#9fe0ff' : '#ff7878'; ctx.beginPath(); ctx.arc(mmX + o.x * ks, mmY + o.y * ks, o === B.spec ? 3 : 2, 0, 6.2832); ctx.fill(); }
     if (B.ship && B.ship.t < B.ship.T) { const S = B.ship; ctx.strokeStyle = 'rgba(159,224,255,.85)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(mmX + S.x * ks, mmY + S.y * ks); ctx.lineTo(mmX + S.x1 * ks, mmY + S.y1 * ks); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(mmX + S.x * ks, mmY + S.y * ks, 3.5, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#e8453c'; ctx.beginPath(); ctx.arc(mmX + S.x * ks, mmY + S.y * ks, 3.5, 3.1416, 6.2832); ctx.fill(); }
     if (B.raid && B.raid.alive) { const R = B.raid.poke, a = 0.7 + Math.sin(B.t * 0.15) * 0.3; ctx.globalAlpha = a; ctx.fillStyle = '#ffd23f'; brStar(ctx, mmX + R.x * ks, mmY + R.y * ks, 5.5); ctx.globalAlpha = 1; }
     if (me.alive && me.sky !== 1) { const pp = 2.4 + Math.sin(B.t * 0.18) * 0.8; ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(mmX + me.x * ks, mmY + me.y * ks, pp, 0, 6.2832); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 1; ctx.stroke(); }
     ctx.restore();
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1; hudRound(ctx, mmX, mmY, mmW, mmW, 6); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)'; ctx.lineWidth = 1; hudRound(ctx, mmX, mmY, mmW, mmW, 6); ctx.stroke(); brUi(B, mmX - 4, mmY - 4, mmW + 8, mmW + 8, function () {});
   }
+  if (me.alive && !me.sky && B.ph === 'play' && !B.won) { const Z = B.zone, dx = Z.cx - me.x, dy = Z.cy - me.y, d = Math.hypot(dx, dy) || 1; // in the storm: say so, and point the way to the circle
+    if (Z.phase > 0 && d > Z.r) { const a = 0.75 + Math.sin(B.t * 0.2) * 0.25, ux = dx / d, uy = dy / d, ax = vw / 2 + ux * Math.min(vw, vh) * 0.3, ay = vh / 2 + uy * Math.min(vw, vh) * 0.3;
+      ctx.globalAlpha = a; ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(uy, ux)); ctx.fillStyle = '#ec96ff'; ctx.strokeStyle = '#16203a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(-10, -13); ctx.lineTo(-4, 0); ctx.lineTo(-10, 13); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore();
+      const msg = "YOU'RE IN THE STORM! GET TO THE CIRCLE"; ctx.font = '900 14px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; const tw = ctx.measureText(msg).width + 28, ty = touch ? vh * 0.3 : 112;
+      hudRound(ctx, vw / 2 - tw / 2, ty - 20, tw, 30, 10); ctx.fillStyle = 'rgba(62,18,80,.9)'; ctx.fill(); ctx.fillStyle = '#f3d0ff'; ctx.fillText(msg, vw / 2, ty); ctx.textAlign = 'left'; ctx.globalAlpha = 1; } }
   // Town name card as you walk in
   if (B.banner && B.t - B.banner.t < 170) {
     const k = (B.t - B.banner.t) / 170, a = k < 0.12 ? k / 0.12 : k > 0.72 ? (1 - k) / 0.28 : 1, nm = B.banner.name.toUpperCase();
     const bs = touch ? hs : 1, cw = vw / bs; ctx.setTransform(dpr * bs, 0, 0, dpr * bs, 0, 0); // phones: smaller, and below you instead of over you
     ctx.globalAlpha = Math.max(0, a); ctx.font = '900 26px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center';
-    const tw = ctx.measureText(nm).width, bw = tw + 90, bx = cw / 2 - bw / 2, by = (touch ? (vh < 500 ? vh - 60 * bs - 12 : vh * 0.6) / bs : 72) - (1 - Math.min(1, k / 0.12)) * 14;
+    const tw = ctx.measureText(nm).width, bw = tw + 90, bx = cw / 2 - bw / 2, by = (touch ? (vh < 500 ? vh - 60 * bs - 64 : vh * 0.6) / bs : 72) - (1 - Math.min(1, k / 0.12)) * 14;
     hudRound(ctx, bx, by, bw, 50, 12); ctx.fillStyle = 'rgba(14,20,40,.84)'; ctx.fill();
     ctx.fillStyle = '#ffd23f'; ctx.fillRect(bx + 18, by + 25, 22, 2); ctx.fillRect(bx + bw - 40, by + 25, 22, 2);
     ctx.lineWidth = 4; ctx.strokeStyle = '#16203a'; ctx.strokeText(nm, cw / 2, by + 35); ctx.fillStyle = '#f4f6ff'; ctx.fillText(nm, cw / 2, by + 35);
     ctx.textAlign = 'left'; ctx.globalAlpha = 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
+  if (B.tips && B.tips.length && me.alive && !me.sky && !B.won) { if (!B.tipT) B.tipT = B.t; const k = (B.t - B.tipT) / 330; // tips: one at a time, about five seconds each
+    if (k >= 1) { B.tips.shift(); B.tipT = 0; } else { const msg = B.tips[0], a = Math.min(1, k * 8, (1 - k) * 6); ctx.globalAlpha = a; ctx.textAlign = 'center';
+      const side = touch && !narrow, lefty = !!st.left, bw0 = vw >= 760 ? 282 : 232, lo = !side ? 12 : lefty ? bw0 : 160, hi = !side ? vw - 12 : lefty ? vw - 160 : vw - bw0, tcx = (lo + hi) / 2, room = hi - lo - 34; // landscape touch: between the stick and the buttons
+      let fs = 13, lines = [msg]; ctx.font = '800 13px "Trebuchet MS",system-ui,sans-serif'; while (fs > 10 && ctx.measureText(msg).width > room) { fs--; ctx.font = '800 ' + fs + 'px "Trebuchet MS",system-ui,sans-serif'; } // too long for a phone: smaller, then two lines
+      if (ctx.measureText(msg).width > room) { let cut = -1; for (let i = 0; i < msg.length; i++) if (msg[i] === ' ' && (cut < 0 || Math.abs(i - msg.length / 2) < Math.abs(cut - msg.length / 2))) cut = i; if (cut > 0) lines = [msg.slice(0, cut), msg.slice(cut + 1)]; }
+      let mw = 0; for (let i = 0; i < lines.length; i++) mw = Math.max(mw, ctx.measureText(lines[i]).width); const lh = fs + 4, th = 12 + lines.length * lh, tw = Math.min(hi - lo, mw + 34);
+      const ty = !touch ? vh - 140 : narrow ? vh - 14 - 132 - 10 - 2 * 40 - 14 - th : vh - 14 - 38 - 10 - th, tx = tcx - tw / 2; // (touch: just over the bag, clear of the card and the feed)
+      hudRound(ctx, tx, ty, tw, th, 10); ctx.fillStyle = 'rgba(14,20,40,.9)'; ctx.fill(); hudRound(ctx, tx, ty, 4, th, 2); ctx.fillStyle = '#9fe0ff'; ctx.fill(); ctx.fillStyle = '#e8f4ff';
+      for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], tcx, ty + 6 + fs + i * lh); ctx.textAlign = 'left'; ctx.globalAlpha = 1; } }
   if (B.ph === 'pick') brDrawPick(B);
   // results: when you are out (unless you are spectating) and when the match is decided
   if ((B.won && B.t - B.wonT > 45) || (!me.alive && !B.specOn && B.t - B.outT > 50)) brDrawRes(B);
@@ -4320,7 +4414,7 @@ function brRender(B) {
 function brFrame(now) {
   raf = requestAnimationFrame(brFrame); if (!BR) return;
   let dt = now - last; last = now; if (dt > 100) dt = 100;
-  if (!paused) { acc += dt; let n = 0; while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; brStep(BR, brInput()); } if (n === 4) acc = 0; }
+  if (!paused) { acc += dt; let n = 0; while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; brStep(BR, brInput()); if (!BR) return; tickParts(); } if (n === 4) acc = 0; }
   brRender(BR);
 }
 
