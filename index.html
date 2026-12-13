@@ -2162,11 +2162,15 @@ function bindInput() {
     e.preventDefault();
   });
   window.addEventListener('keyup', function (e) { const k = e.key.toLowerCase(); if (k === 'w' || k === 'arrowup') held.up = 0; else if (k === 's' || k === 'arrowdown') held.dn = 0; else if (k === 'a' || k === 'arrowleft') held.lf = 0; else if (k === 'd' || k === 'arrowright') held.rt = 0; else if (k === 'f' || k === 'h' || (BR && k === ' ')) held.basic = false; });
-  cv.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; } });
-  cv.addEventListener('pointerdown', function (e) {
-    if (BR && !paused && brUiHit(e.clientX, e.clientY)) { e.preventDefault(); audio(); if (e.pointerType === 'mouse') { useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; } return; } // Battle Royale buttons drawn on the canvas: party, bag, starters, results
-    if (e.pointerType === 'mouse') { e.preventDefault(); audio(); useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; if (BR) { if (BR.ph === 'play' && !BR.self.sky && !paused) { if (e.button === 1) held.brCmd = 'ball'; else press(e.button === 2 ? 1 : 0); } } else if (e.button === 2) press(0); else held.basic = true; } });
-  window.addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse' && e.button === 0) held.basic = false; });
+  const MBIT = [1, 4, 2]; // e.buttons bit for buttons 0 (left), 1 (middle), 2 (right)
+  cv.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; if (e.button >= 0 && e.button <= 2 && (e.buttons & MBIT[e.button])) cvDown(e); } // a second button pressed while one is held arrives as a move ("chorded"), never as a pointerdown
+    if (BR && BR.uiHold && BR.uiHold.pid === e.pointerId && Math.hypot(e.clientX - BR.uiHold.x, e.clientY - BR.uiHold.y) > 14) BR.uiHold = null; });
+  cv.addEventListener('pointerdown', cvDown);
+  function cvDown(e) {
+    if (BR && !paused && brUiHit(e.clientX, e.clientY, e.pointerId)) { e.preventDefault(); audio(); if (e.pointerType === 'mouse') { useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; } return; } // Battle Royale buttons drawn on the canvas: party, bag, starters, results
+    if (e.pointerType === 'mouse') { e.preventDefault(); audio(); useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; if (BR) { if (BR.ph === 'play' && !BR.self.sky && !paused) { if (e.button === 1) held.brCmd = 'ball'; else press(e.button === 2 ? 1 : 0); } } else if (e.button === 2) press(0); else held.basic = true; } }
+  window.addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse' && e.button === 0) held.basic = false; if (BR && BR.uiHold && BR.uiHold.pid === e.pointerId) BR.uiHold = null; });
+  window.addEventListener('pointercancel', function (e) { if (BR && BR.uiHold && BR.uiHold.pid === e.pointerId) BR.uiHold = null; });
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   window.addEventListener('resize', function () { if (S || BR) resize(); });
   $('pz').addEventListener('pointerdown', function (e) { e.preventDefault(); togglePause(); }); // pointerdown, not click: a click never fires while another finger is on the joystick
@@ -3369,7 +3373,7 @@ function brCycle(B, t, dir) { // Q / E: the previous or next Pokemon that can st
 function brRelease(B, t) { // V twice: let the Pokemon that is out go
   const P = t.poke; if (!P || t.party.length < 2) { if (t.self) brTxt(B, t.x, t.y - 62, "It's your only Pokémon!", '#c5cde4'); return; }
   if (P.evo || !t.party.some(function (p) { return p !== P && p.hp > 0; })) { if (t.self) brTxt(B, t.x, t.y - 62, P.evo ? 'Not while it is evolving!' : 'Keep a Pokémon that can fight!', '#c5cde4'); return; }
-  if (!(t.relT > B.t) || t.relP !== P) { t.relT = B.t + 100; t.relP = P; if (t.self) brTxt(B, t.x, t.y - 62, 'Press V again to release ' + P.m.name, '#ffe08a'); return; } // the second press must be for the same Pokemon
+  if (!(t.relT > B.t) || t.relP !== P) { t.relT = B.t + (B.touch ? 150 : 100); t.relP = P; if (t.self) brTxt(B, t.x, t.y - 62, (B.touch ? 'Hold again' : 'Press V again') + ' to release ' + P.m.name, '#ffe08a'); return; } // the second press must be for the same Pokemon
   t.relT = 0; t.relP = null; t.party.splice(t.party.indexOf(P), 1); t.poke = null; t.act = 0;
   if (brNear(B, P.x, P.y)) pfxPlay('spawn/poof', P.x, P.y + 2);
   if (t.self) B.feed.push({ msg: 'Bye-bye, ' + P.m.name + '!', col: '#c5cde4', life: 180, dex: t.dex });
@@ -3676,8 +3680,9 @@ function brSpecNext(B, dir) { // the next trainer still in, in roster order
   const L = B.others.filter(function (o) { return o.alive; }); if (!L.length) return; const i = L.indexOf(B.spec); B.spec = L[((i < 0 ? 0 : i + dir) % L.length + L.length) % L.length]; B.specOn = true;
 }
 function brTip(B, msg) { B.tips = B.tips || []; B.tips.push(msg); } // a hint for a new player, shown one at a time over the move bar
-function brUi(B, x, y, w, h, f) { B.ui.push({ x: x, y: y, w: w, h: h, f: f }); } // a tap or click target, in CSS pixels
-function brUiHit(x, y) { const B = BR; if (!B || !B.ui) return false; for (let i = B.ui.length - 1; i >= 0; i--) { const u = B.ui[i]; if (x >= u.x && y >= u.y && x <= u.x + u.w && y <= u.y + u.h) { u.f(); return true; } } return false; }
+function brUi(B, x, y, w, h, f, hold) { B.ui.push({ x: x, y: y, w: w, h: h, f: f, hold: hold }); } // a tap or click target, in CSS pixels; hold: what a press held for 0.65 s does
+function brUiHit(x, y, pid) { const B = BR; if (!B || !B.ui) return false; for (let i = B.ui.length - 1; i >= 0; i--) { const u = B.ui[i]; if (x >= u.x && y >= u.y && x <= u.x + u.w && y <= u.y + u.h) { if (u.hold) B.uiHold = { f: u.hold, t: performance.now(), pid: pid, x: x, y: y }; u.f(); return true; } } return false; }
+function brUiHoldTick(B) { const H = B.uiHold; if (H && performance.now() - H.t >= 650) { B.uiHold = null; H.f(); } } // fired once the press has been held long enough (lifting or sliding off cancels it)
 function brBtn(B, x, y, w, h, label, on, f, sc) { // a canvas button; sc: the scale the HUD is drawn at
   hudRound(ctx, x, y, w, h, 10); ctx.fillStyle = on ? '#ffd23f' : 'rgba(255,255,255,.12)'; ctx.fill(); ctx.strokeStyle = on ? '#ffe68a' : 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
   ctx.font = '900 14px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = on ? '#16203a' : '#f0f3ff'; ctx.fillText(label, x + w / 2, y + h / 2 + 5); ctx.textAlign = 'left';
@@ -4084,6 +4089,7 @@ function brPartyHud(B, X, Y, W, sc) { // your three Pokemon under the card: clic
     ctx.font = '900 9px system-ui,sans-serif'; ctx.fillStyle = !out ? '#ff8a8a' : P.evo ? '#ffe08a' : '#ffd23f'; ctx.fillText(!out ? 'FAINTED' : P.evo ? 'EVOLVING' : 'Lv ' + P.lv, x + 38, Y + 25);
     const f = P.hp / P.mhp; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x + 38, Y + 30, w - 44, 5); ctx.fillStyle = out ? hpCol(f) : '#5a6078'; ctx.fillRect(x + 38, Y + 30, (w - 44) * Math.max(0, f), 5);
     if (!act && out) brUi(B, x * sc, Y * sc, w * sc, h * sc, function () { const S0 = BR; if (S0 && S0.self.party[i]) brSwap(S0, S0.self, i, !(S0.self.poke && S0.self.poke.hp > 0)); });
+    else if (act) brUi(B, x * sc, Y * sc, w * sc, h * sc, function () { const S0 = BR; if (S0 && S0.self.party.length > 1 && !(S0.self.relT > S0.t)) brTxt(S0, S0.self.x, S0.self.y - 62, 'Hold to release ' + P.m.name, '#c5cde4'); }, function () { held.brCmd = 'rel'; }); // the one that is out: press and hold to release it (V twice on a keyboard)
   }
 }
 function brBagHud(B, X, Y, cols, rows, S) { // what you carry: click or tap an item to use it (a ball goes at the nearest wild Pokemon)
@@ -4415,7 +4421,7 @@ function brFrame(now) {
   raf = requestAnimationFrame(brFrame); if (!BR) return;
   let dt = now - last; last = now; if (dt > 100) dt = 100;
   if (!paused) { acc += dt; let n = 0; while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; brStep(BR, brInput()); if (!BR) return; tickParts(); } if (n === 4) acc = 0; }
-  brRender(BR);
+  brUiHoldTick(BR); brRender(BR);
 }
 
 function frame(now) {
