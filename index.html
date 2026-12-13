@@ -2155,8 +2155,8 @@ function bindInput() {
   window.addEventListener('keydown', function (e) {
     if ((!S && !BR) || e.target.tagName === 'INPUT') return; const k = e.key.toLowerCase();
     if (k === 'w' || k === 'arrowup') held.up = 1; else if (k === 's' || k === 'arrowdown') held.dn = 1; else if (k === 'a' || k === 'arrowleft') held.lf = 1; else if (k === 'd' || k === 'arrowright') held.rt = 1;
-    else if (BR) { const BK = { q: 'prev', e: 'next', g: 'ball', r: 'heal', x: 'use', v: 'rel' }; // Q/E switch Pokemon, G throws a ball, R heals, X uses an item, V (twice) releases
-      if (k === 'escape' || k === 'p') { if (BR.self.alive && !BR.won && BR.ph !== 'pick') togglePause(); else if (k === 'escape') brQuit(); } else if (paused) return; else if (k === 'enter') { if (!BR.self.alive || BR.won) brRestart(); } else if (k in BK) { if (!e.repeat) held.brCmd = BK[k]; } else if (k in KM) { if (!e.repeat) press(KM[k]); } else if (k === 'f' || k === 'h') { if (!e.repeat) press(0); } else if (k === ' ') held.dodgeT = 12; else return; }
+    else if (BR) { const BK = { q: 'prev', e: 'next', g: 'ball', r: 'heal', x: 'use', v: 'rel', t: 'teach', n: 'nolearn' }; // Q/E switch Pokemon, G throws a ball, R heals, X uses an item, V (twice) releases, T then 1-4 / N: a move on offer
+      if (k === 'escape' || k === 'p') { if (BR.self.alive && !BR.won && BR.ph !== 'pick') togglePause(); else if (k === 'escape') brQuit(); } else if (paused) return; else if (k === 'enter') { if (!BR.self.alive || BR.won) brRestart(); } else if (BR.learn && BR.learn.length && BR.learn[0].arm > BR.t && k in KM) { if (!e.repeat) held.brCmd = 'learn' + KM[k]; } else if (k in BK) { if (!e.repeat) held.brCmd = BK[k]; } else if (k in KM) { if (!e.repeat) press(KM[k]); } else if (k === 'f' || k === 'h') { if (!e.repeat) press(0); } else if (k === ' ') held.dodgeT = 12; else return; }
     else if (k in KM) { if (!e.repeat) press(KM[k]); } else if (k === ' ') { if (!paused) held.dodgeT = 12; } else if (k === 'r') { if (!paused) held.ultT = 16; } else if (k === 'f' || k === 'h') held.basic = true; else if (k === 'p' || k === 'escape') togglePause();
     else if ((k === 'q' || k === 'e') && !e.repeat) { const P = S.pl[0], n = P.team.length; for (let i = 1; i < n; i++) { const j = (P.act + (k === 'e' ? i : n - i)) % n; if (P.team[j].hp > 0) { held.swap = j; held.swapT = 26; break; } } } else return;
     e.preventDefault();
@@ -3056,12 +3056,13 @@ function brSt(b, L) { return Math.floor(2 * b * L / 100) + 5; }
 function brHpOf(b, L) { return Math.round((Math.floor(2 * b * L / 100) + L + 10) * BR_HPX); }
 function brMon(dex, L, x, y) {
   const m = BYDEX[dex] || BYDEX[25]; scGet(m.dex);
-  const P = { dex: m.dex, m: m, lv: L, xp: L * L * L, x: x, y: y, z: 0, fx: 0, fy: 1, row: 0, hit: 0, hurtT: 0, faintT: 0, moving: false, cds: [0, 0, 0, 0], cast: null, act: null, st: null, guard: 0, haste: 0, power: 0, aimT: 0, fireT: 0, fireK: '', an: 'Idle', at0: 0, hp: 0, mhp: 0, gcd: 0 };
+  const P = { dex: m.dex, m: m, mv: m.mv.slice(0, 4), own: [0, 0, 0, 0], lv: L, xp: L * L * L, x: x, y: y, z: 0, fx: 0, fy: 1, row: 0, hit: 0, hurtT: 0, faintT: 0, moving: false, cds: [0, 0, 0, 0], cast: null, act: null, st: null, guard: 0, haste: 0, power: 0, aimT: 0, fireT: 0, fireK: '', an: 'Idle', at0: 0, hp: 0, mhp: 0, gcd: 0 };
   brLevel(P, L); P.hp = P.mhp; return P;
 }
 function brLevel(P, L) { const s = P.m.st, old = P.mhp; P.lv = L; P.mhp = brHpOf(s[0], L); P.atk = brSt(s[1], L); P.def = brSt(s[2], L); P.spa = brSt(s[3], L); P.sdf = brSt(s[4], L); P.spe = brSt(s[5], L); if (old && P.hp > 0) P.hp = Math.min(P.mhp, P.hp + P.mhp - old); }
+function brMvN(P, i) { return P.mv[i] === P.m.mv[i] ? mvName(P.m, i) : MOVES[P.mv[i]].n; } // what move slot i is called on screen
 function brPref(P) { // the range a bot likes to fight at, from the moves it has
-  let close = 0, far = 0; for (let i = 0; i < 4; i++) { const id = P.m.mv[i]; if (id === undefined || !(MOVES[id].p > 0)) continue; const k = MOVES[id].k; if (k === 'melee' || k === 'flurry' || k === 'dash' || k === 'nova' || k === 'cone' || k === 'leap') close++; else far++; }
+  let close = 0, far = 0; for (let i = 0; i < 4; i++) { const id = P.mv[i]; if (id === undefined || !(MOVES[id].p > 0)) continue; const k = MOVES[id].k; if (k === 'melee' || k === 'flurry' || k === 'dash' || k === 'nova' || k === 'cone' || k === 'leap') close++; else far++; }
   return far > close ? 230 : far === close ? 150 : 80;
 }
 function brNear(B, x, y) { return Math.abs(x - B.camX) < vw / B.zoom * 0.6 + 80 && Math.abs(y - B.camY) < vh / B.zoom * 0.6 + 80; } // on screen or nearly: worth effects and sound
@@ -3160,7 +3161,7 @@ function brStrike(B, t, mv, frac) { // a close blow in an arc in front of the Po
 function brCast(B, t, mi, ax, ay) { // start a move: a short wind-up, then brFire
   const P = t.poke; if (!t.alive || !P || P.hp <= 0 || P.cast || P.act || P.evo || P.gcd > 0 || P.cds[mi] > 0) return false;
   if (P.st && (P.st.k === 2 || P.st.k === 3)) return false;
-  const id = P.m.mv[mi]; if (id === undefined) return false;
+  const id = P.mv[mi]; if (id === undefined) return false;
   const mv = MOVES[id], q = mv.q, dx = ax - P.x, dy = ay - (P.y - 12), d = Math.hypot(dx, dy) || 1, w = Math.max(3, Math.round(q.wind * 0.75));
   P.fx = dx / d; P.fy = dy / d; P.aimT = 40; P.cds[mi] = q.cd; P.gcd = w + 30; // a beat of recovery after every move, so a kit can't be dumped in one go
   const C = P.cast = { mi: mi, mv: mv, t: w, t0: w, ax: ax, ay: ay, lx: 0, ly: 0 };
@@ -3238,7 +3239,7 @@ function brBotFight(B, t, foe) { // pick the best move for the range and fire it
   const tp = brTgtPt(foe), D = foe.poke && foe.poke.hp > 0 ? foe.poke : null, dd = Math.hypot(tp.x - P.x, tp.y - (P.y - 12));
   let best = -1, bs = 0, los = -1;
   const seen = function () { if (los < 0) los = brLos(B.map, P.x, P.y - 12, tp.x, tp.y) ? 1 : 0; return los === 1; };
-  for (let i = 0; i < 4; i++) { if (P.cds[i] > 0) continue; const id = P.m.mv[i]; if (id === undefined) continue; const mv = MOVES[id], q = mv.q, k = mv.k; let ok = false, s = 0;
+  for (let i = 0; i < 4; i++) { if (P.cds[i] > 0) continue; const id = P.mv[i]; if (id === undefined) continue; const mv = MOVES[id], q = mv.q, k = mv.k; let ok = false, s = 0;
     if (k === 'shot' || k === 'multi') ok = dd < q.spd * q.life * 0.8 && seen();
     else if (k === 'hex') { const im = STIMM[mv.ail]; ok = D && !D.st && dd < q.spd * q.life * 0.7 && !(im && im.some(function (ty) { return D.m.ty.indexOf(ty) >= 0; })) && seen(); s = 55; }
     else if (k === 'beam') ok = dd < q.len * 0.9 && seen();
@@ -3255,7 +3256,7 @@ function brBotFight(B, t, foe) { // pick the best move for the range and fire it
     if (!s) s = mv.p * (D ? typeMul(mv.t, D.m) : 1) * (P.m.ty.indexOf(mv.t) >= 0 ? 1.3 : 1);
     s *= 0.8 + Math.random() * 0.4; if (s > bs) { bs = s; best = i; } }
   if (best < 0) return;
-  const mv = MOVES[P.m.mv[best]], q = mv.q; let ax = tp.x, ay = tp.y;
+  const mv = MOVES[P.mv[best]], q = mv.q; let ax = tp.x, ay = tp.y;
   if (mv.k === 'shot' || mv.k === 'multi' || mv.k === 'hex') { const tt = dd / q.spd * 0.7; ax += (foe.vx || 0) * tt; ay += (foe.vy || 0) * tt; }
   const err = 14 + dd * 0.07; ax += (Math.random() - 0.5) * err; ay += (Math.random() - 0.5) * err;
   brCast(B, t, best, ax, ay);
@@ -3289,6 +3290,11 @@ const BR_LOOT = [ // per tier: [item, weight, least, most]; 'stone' is any of th
   [['great', 30, 2, 3], ['super', 24, 1, 2], ['revive', 14, 1, 1], ['candy', 12, 1, 1], ['poke', 12, 3, 4], ['stone', 8, 1, 1]],
   [['ultra', 26, 1, 3], ['hyper', 16, 1, 1], ['maxrev', 12, 1, 1], ['candy', 20, 1, 2], ['stone', 16, 1, 1], ['cable', 8, 1, 1]]];
 // Kanto evolutions: [into, level] or [into, item]
+/* BR_MOVES:BEGIN */
+// FireRed/LeafGreen level-up moves and TMs (PokeAPI data, matched to this game's moves by name; built by tools/build_br_moves.py)
+const BR_LEARN = {"1":[10,0,15,3,15,6,20,5,32,240,39,237,46,4],"2":[10,0,15,3,15,6,22,5,38,240,47,237,56,4],"3":[10,0,15,3,15,6,22,5,41,240,53,237,65,4],"4":[7,11,13,243,31,12,37,68],"5":[7,11,13,243,34,12,41,68],"6":[7,11,13,243,34,12,36,92,44,68],"7":[7,242,10,334,13,22,18,24,23,253,28,238,40,105,47,27],"8":[7,242,10,334,13,22,19,24,25,253,31,238,45,105,53,27],"9":[7,242,10,334,13,22,19,24,25,253,31,238,55,105,68,27],"11":[7,33],"12":[10,200,13,6,14,99,15,3,28,274,34,106,47,196],"14":[7,33],"15":[10,311,15,39,30,241,35,220,40,103],"16":[9,274,13,91,25,92,39,103],"17":[9,274,13,91,27,92,43,103],"18":[9,274,13,91,27,92,48,103],"19":[7,91,13,48,20,39,27,241],"20":[7,91,13,48,30,241],"21":[13,311,19,241,25,218,37,52,43,103],"22":[13,311,26,241,40,52,47,103],"23":[13,24,20,58,32,94],"24":[13,24,20,58,38,94],"25":[8,63,11,91,15,259,20,194,26,60,33,103,41,64,50,322],"27":[6,192,23,68,30,137,37,195],"28":[6,192,24,68,33,137,42,195],"29":[12,62,20,24,30,195,47,49],"30":[12,62,22,24,34,195,53,49],"31":[22,51,43,73],"32":[8,39,12,62,20,75,30,311],"33":[8,39,12,62,22,75,34,311],"34":[22,140,43,143],"35":[9,79,25,192,33,254,37,339,41,322,45,263],"37":[13,91,17,17,29,12],"39":[4,192,9,144,19,298,29,135,34,51,44,87,49,50],"41":[6,209,16,24,21,92,31,184,41,71],"42":[6,209,16,24,21,92,35,184,49,71],"43":[14,6,16,99,18,3,23,94,32,339,39,95],"44":[14,6,16,99,18,3,24,94,35,339,44,95],"45":[44,95],"46":[7,99,13,6,19,100,25,102,31,68,37,240,43,93],"47":[7,99,13,6,19,100,27,102,35,68,43,240,51,93],"48":[17,200,20,6,25,100,28,99,33,106,36,3,41,80],"49":[17,200,20,6,25,100,28,99,31,274,36,106,42,3,52,80],"50":[17,67,21,195,33,68,41,28],"51":[17,67,21,195,38,68,51,28],"52":[10,24,25,82,36,195,40,68],"53":[10,24,25,82,42,195,49,68],"54":[16,200,40,195,50,27],"55":[16,200,44,195,58,27],"56":[16,195,21,39,31,112,46,140],"57":[16,195,21,39,35,112,62,140],"58":[7,11,25,2,31,130,43,103,49,12],"60":[7,85,13,22,31,51,43,27],"61":[7,85,13,22,35,51,51,27],"64":[16,200,21,106,23,347,25,171,30,119,36,80],"65":[16,200,21,106,23,347,25,171,30,119,33,179,36,80],"66":[7,39,31,120,40,112,49,123],"67":[7,39,33,120,46,112,59,123],"68":[7,39,33,120,46,112,59,123],"69":[6,240,15,3,17,6,19,99,23,94,37,5,45,194],"70":[6,240,15,3,17,6,19,99,24,94,42,5,54,194],"72":[19,94,25,78,49,27],"73":[19,94,25,78,55,27],"74":[26,298,31,227,36,28,46,50],"75":[29,298,37,227,45,28,62,50],"76":[29,298,37,227,45,28,62,50],"77":[14,11,19,153,31,2,38,103,45,131,53,83],"78":[14,11,19,153,31,2,38,103,40,311,50,131,63,83],"79":[13,22,17,200,29,133,40,80],"80":[13,22,17,200,29,133,37,334,44,80],"81":[6,155,21,63,26,198,38,137,50,117],"82":[6,155,21,63,26,198,44,181,62,117],"83":[16,311,21,167,31,69,36,103,41,68],"84":[9,241,13,311,21,181,33,45,37,52,45,103],"85":[9,241,13,311,21,181,38,45,47,52,60,103],"86":[17,150,29,135,37,2,41,142],"87":[17,150,29,135,42,2,51,142],"88":[4,33,13,146,34,127,43,8],"89":[4,33,13,146,34,127,47,8],"90":[8,149,29,238,43,260,50,142],"92":[36,81],"93":[25,257,45,81],"94":[25,257,45,81],"95":[19,33,30,324,41,194,45,151,56,50],"96":[11,200,17,133,21,145,27,161,31,80,47,119],"97":[11,200,17,133,21,145,29,161,35,80,57,119],"98":[16,33,23,293,27,153,38,238,45,152],"99":[16,33,23,293,27,153,42,238,57,152],"100":[21,198,32,298,37,322,42,137],"101":[21,198,34,298,41,322,48,137],"102":[7,347,19,200,25,99,31,6,37,3,43,4],"103":[19,153],"104":[13,133,21,39,25,159,37,140,41,158,45,50],"105":[13,133,21,39,25,159,46,140,53,158,61,50],"106":[6,161,16,139,20,109,21,39,26,160,46,278],"107":[7,103,13,241,26,174,26,175,26,305,32,219,44,255],"108":[12,192,18,167,23,153,40,194],"109":[9,229,21,146],"110":[9,229,21,146],"111":[10,153,15,311,29,227,43,2,52,28,57,143],"112":[10,153,15,311,29,227,46,2,58,28,66,143],"113":[29,79,41,192,49,322,57,50],"114":[4,3,13,240,19,6,22,0,31,239,37,99,40,194],"115":[7,24,43,277],"116":[22,22,29,42,36,103,43,27,50,168],"117":[22,22,29,42,40,103,51,27,62,168],"118":[15,75,29,311,38,169,52,103,57,143],"119":[15,75,29,311,41,169,61,103,69,143],"120":[6,22,10,253,15,171,24,137,28,78,37,322,42,254,46,27],"122":[5,200,12,161,19,322,19,347,22,124,29,106,43,80],"123":[6,39,11,241,21,103,26,92,31,68,36,69,41,259],"124":[9,173,13,231,25,305,51,51,67,108],"125":[9,174,17,322,25,137,47,60,58,64],"126":[13,229,19,175,41,12,57,83],"127":[19,33,31,109,49,69],"128":[8,75,19,241,34,135,43,140,53,2],"129":[15,32],"130":[20,24,35,42,40,27,50,168,55,47],"131":[13,51,31,142,49,27],"133":[23,91,30,24,42,2],"134":[16,22,23,91,30,24,47,127,52,27],"135":[16,155,23,91,30,62,36,220,42,63,47,103,52,64],"136":[16,11,23,91,30,24,42,229,52,12],"137":[9,103,12,106,20,171,24,306,36,181,48,117],"138":[13,24,19,22,25,293,37,238,49,182,55,27],"139":[13,24,19,22,25,293,37,238,55,182,65,27],"140":[25,293,49,239,55,182],"141":[25,293,40,68,55,239,65,182],"142":[8,103,15,24,29,182,43,2,50,47],"143":[9,192,17,133,25,135,33,51,45,165,49,298,53,47],"144":[25,103,49,142,61,347,73,108],"145":[13,63,25,103,37,255,49,52,61,154,73,322,85,64],"146":[25,103,49,12,73,46,85,54],"147":[8,63,15,42,29,194,36,103,50,9,57,47],"148":[8,63,15,42,29,194,38,103,56,9,65,47],"149":[8,63,15,42,29,194,38,103,55,92,61,9,75,47],"150":[33,137,44,171,66,80,88,119],"151":[40,80,50,182]};
+const BR_TMS = [["TM02",187,"50200000000000000000000000000000000038"],["TM03",170,"7cde2689fd08060660c180387800cff00001c0"],["TM04",179,"6000000a0100018000c001c060000c00000000"],["TM06",14,"7ffff6ffffffffffffffffffffffffffffc9ff"],["TM08",122,"600000400006000000000e2180000000000000"],["TM09",208,"400000000200600000007000007c0000000007"],["TM10",215,"7ffff6ffffffffffffffffffffffffffffc9ff"],["TM13",142,"7cdf2689fdc9860660c180386000cff00c01c0"],["TM14",108,"7cdf2689fdc9860660c180386000cff00c01c0"],["TM15",47,"7ff5e6ff57a9552552a949255552aa4aaa4924"],["TM16",322,"6100001b81007980000001c00000cc03000000"],["TM17",238,"7ffff6ffffffffffffffffffffffffffffc9ff"],["TM19",93,"40180000020060398001f00001ff0000c04807"],["TM22",4,"60410082070860000030700001fccc00004807"],["TM23",151,"7c21f4b005c9804004f001c7f8003fffcc01f8"],["TM24",60,"7d41469385f81839830000019800cff30c0000"],["TM25",64,"7d41469385f81821830000019800cff30c0000"],["TM26",28,"706002c005cf804000ce0e318600024cc00124"],["TM28",67,"4018f04004c9864180ce0e3ffe60ffffcc01f8"],["TM29",80,"6041043b810061b800c001f80180cc00000800"],["TM30",81,"6041f00a053801b800c001c01803ce400c0800"],["TM31",109,"7050007a058f81a1008e0e31e000ce4f0041f8"],["TM32",259,"7ffff6ffffffffffffffffffffffffffffc9ff"],["TM33",347,"6080000b80006180030001c00000cc00000000"],["TM35",12,"7e6082a005f9800180fe0e060000fe40000038"],["TM36",8,"40000000023060398001f00007ff03f0c04007"],["TM38",83,"7e6082a005f9800180fe0e060000fe40000038"],["TM39",279,"707e00c005cf8641800e0e218600024c000000"],["TM40",218,"73b90004040180001c000007ff63007c33c838"],["TM42",37,"7ffff6ffffffffffffffffffffffffffffc9ff"],["TM43",292,"7ffff6ffffffffffffffffffffffffffffc9ff"],["TM44",135,"7ffff6ffffffffffffffffffffffffffffc9ff"],["TM46",273,"403f007e06ffffb9fc01ffff9fe303feffc800"],["TM47",321,"53a00004000000001c00000000030000338020"],["TM50",86,"42008000000000000030000780003000000038"],["HM02",19,"53a00000000000001c00000000000000338020"],["HM03",66,"5c5e2681fc88060660c18038600002400001c0"],["HM04",276,"706006f005cfe66100fe0e37e000cfffc801ff"],["HM07",169,"5c1e2601f800000060018038600000000001c0"],["HM08",115,"50162601f800060660c18038600000000001c0"]];
+/* BR_MOVES:END */
 const BR_EVO = { 1: [[2, 16]], 2: [[3, 32]], 4: [[5, 16]], 5: [[6, 36]], 7: [[8, 16]], 8: [[9, 36]], 10: [[11, 7]], 11: [[12, 10]], 13: [[14, 7]], 14: [[15, 10]], 16: [[17, 18]], 17: [[18, 36]],
   19: [[20, 20]], 21: [[22, 20]], 23: [[24, 22]], 25: [[26, 'thunder']], 27: [[28, 22]], 29: [[30, 16]], 30: [[31, 'moon']], 32: [[33, 16]], 33: [[34, 'moon']], 35: [[36, 'moon']], 37: [[38, 'fire']],
   39: [[40, 'moon']], 41: [[42, 22]], 43: [[44, 21]], 44: [[45, 'leaf']], 46: [[47, 24]], 48: [[49, 31]], 50: [[51, 26]], 52: [[53, 28]], 54: [[55, 33]], 56: [[57, 28]], 58: [[59, 'fire']],
@@ -3321,15 +3327,44 @@ function brEvoItem(P, id) { const E = BR_EVO[P.dex]; if (!E || P.evo) return 0; 
 function brWildForm(dex, L) { for (let k = 0; k < 3; k++) { const E = BR_EVO[dex]; if (!E || typeof E[0][1] !== 'number' || L < E[0][1] || !BYDEX[E[0][0]]) break; dex = E[0][0]; } return dex; }
 // ---- experience, levels and evolution ----
 function brGain(B, t, P, n) { // n experience for one Pokemon; levels it up and starts an evolution it has earned
-  if (!P || P.hp <= 0 || P.lv >= BR_LVMAX || n <= 0) return; P.xp += n; let up = false;
+  if (!P || P.hp <= 0 || P.lv >= BR_LVMAX || n <= 0) return; P.xp += n; let up = false; const lv0 = P.lv;
   while (P.lv < BR_LVMAX && P.xp >= (P.lv + 1) * (P.lv + 1) * (P.lv + 1)) { brLevel(P, P.lv + 1); up = true; }
   if (!up) return;
+  const L = BR_LEARN[P.dex]; if (L) for (let i = 0; i < L.length; i += 2) if (L[i] > lv0 && L[i] <= P.lv) brOffer(B, t, P, L[i + 1]); // the moves its species learns on the way (FireRed/LeafGreen)
   const act = P === t.poke;
   if (act && t.self) { const near = brNear(B, P.x, P.y), lu = near && pfxPlay('ui/level-up', P.x, P.y, { opt: { actor: pfxBrActor(B, P) }, f: function () { return P.hp > 0 ? { x: P.x, y: P.y - P.z } : null; } });
     if (!lu) brTxt(B, P.x, P.y - 64, 'LEVEL UP!', '#7fe0ff', true);
     if (near && !lu) { emit('magic', P.x, P.y + 2, 4, 24, { spd: 0.8, up: 1.6, life: 30, s: 4, jx: 26, jy: 12, ty: 12 }); let k = 50; efkPlay('power', P.x, P.y, { c: [127, 224, 255], f: function () { return --k > 0 && P.hp > 0 ? { x: P.x, y: P.y, z: P.z || 0 } : null; } }); } }
   if (t.self) { if (act) sfx('pick'); B.feed.push({ msg: P.m.name + ' grew to Lv ' + P.lv + '!', col: '#7fe0ff', life: 200, dex: t.dex }); }
   const to = brEvoLv(P); if (to) brEvolve(B, t, P, to, !act);
+}
+// ---- learning moves: a level-up or a TM offers a move; you pick the one to forget (or skip), bots decide for themselves ----
+function brMvScore(P, id) { const m = MOVES[id]; if (!(m.p > 0)) return m.k === 'heal' ? 60 : m.k === 'hex' ? 50 : 44; return m.p * (P.m.ty.indexOf(m.t) >= 0 ? 1.3 : 1); }
+function brOffer(B, t, P, id, tm) { // tm: the bag key of the TM that teaches it (spent only if the move is learned)
+  if (P.mv.indexOf(id) >= 0) return false;
+  if (P.mv.length < 4) { brTeach(t, P, P.mv.length, id); if (tm) t.bag[tm]--; if (t.self) brLearned(B, t, P, null, id); return true; } // a free slot: no need to forget anything
+  if (!t.self) return brBotLearn(t, P, id, tm);
+  B.learn = B.learn || []; if (B.learn.some(function (o) { return o.P === P && o.id === id; })) return false;
+  B.learn.push({ P: P, id: id, tm: tm || null, t: 0, arm: 0 }); if (B.learn.length === 1) sfx('pick'); return true;
+}
+function brBotLearn(t, P, id, tm) { // swap out the weakest move if the new one is clearly better, keeping at least two that do damage
+  const nd = MOVES[id].p > 0; let dmg = 0, lo = -1, ls = 1e9; for (let i = 0; i < 4; i++) if (MOVES[P.mv[i]].p > 0) dmg++;
+  for (let i = 0; i < 4; i++) { const m = MOVES[P.mv[i]]; if (!nd && m.p > 0 && dmg <= 2) continue; const s = brMvScore(P, P.mv[i]); if (s < ls) { ls = s; lo = i; } }
+  if (lo < 0 || brMvScore(P, id) < ls * 1.1) return false;
+  brTeach(t, P, lo, id); if (tm) t.bag[tm]--; return true;
+}
+function brTeach(t, P, slot, id) { P.mv[slot] = id; P.own[slot] = 1; if (P.cds[slot] < 30) P.cds[slot] = 30; if (t.poke === P) t.pref = brPref(P); } // (a new move starts half a second from ready)
+function brLearned(B, t, P, old, id) { sfx('pick'); B.feed.push({ msg: P.m.name + (old ? ' forgot ' + old + ' and' : '') + ' learned ' + MOVES[id].n + '!', col: '#7fe0ff', life: 260, dex: t.dex }); if (t.poke === P && P.hp > 0) brTxt(B, P.x, P.y - 64, 'NEW MOVE!', '#7fe0ff', true); }
+function brLearnPick(B, t, slot) { // forget slot (0-3) for the move on offer; -1 skips it
+  const o = B.learn && B.learn[0]; if (!o) return; B.learn.shift(); const P = o.P;
+  if (slot < 0) { if (!o.tm) B.feed.push({ msg: P.m.name + ' did not learn ' + MOVES[o.id].n, col: '#c5cde4', life: 160, dex: t.dex }); return; }
+  if (t.party.indexOf(P) < 0 || P.mv.indexOf(o.id) >= 0 || (o.tm && !(t.bag[o.tm] > 0))) return;
+  if (P.mv[slot] === undefined) slot = P.mv.length; const old = slot < P.mv.length ? brMvN(P, slot) : null; brTeach(t, P, slot, o.id); if (o.tm) t.bag[o.tm]--; brLearned(B, t, P, old, o.id);
+}
+function brLearnTick(B, s) { // the offer on screen waits about 15 s (not while you are choosing), then lapses
+  if (!B.learn || !B.learn.length) return; if (!s.alive || B.won) { B.learn.length = 0; return; }
+  const o = B.learn[0]; if (s.party.indexOf(o.P) < 0 || o.P.mv.indexOf(o.id) >= 0) { B.learn.shift(); return; }
+  if (o.arm > B.t) return; if (++o.t > 900) brLearnPick(B, s, -1);
 }
 function brXp(B, t, n) { // the Pokemon out gets it all, the rest of the party half (Exp. Share)
   if (!t || t.wild || !t.party) return;
@@ -3348,7 +3383,9 @@ function brEvolve(B, t, P, to, now) { // now: no animation (a Pokemon resting in
   return true;
 }
 function brEvoDone(B, t, P, to) {
-  const from = P.m.name; P.evo = null; P.dex = to; P.m = BYDEX[to]; brLevel(P, P.lv); P.an = ''; if (t.poke === P) t.pref = brPref(P); // the cooldowns carry on: evolving is no free reset
+  const from = P.m.name; P.evo = null; P.dex = to; P.m = BYDEX[to]; brLevel(P, P.lv); P.an = ''; // the cooldowns carry on: evolving is no free reset
+  for (let i = 0; i < 4; i++) { const nw = P.m.mv[i]; if (!P.own[i] && nw !== undefined && P.mv.indexOf(nw) < 0) P.mv[i] = nw; } // the moves it was born with grow up with it; the ones it was taught stay
+  if (t.poke === P) t.pref = brPref(P);
   if (P === t.poke && brNear(B, P.x, P.y)) { pfxPlay('ui/confetti', P.x, P.y - 4, { opt: { seed: 7 } }); efkPlay('burst', P.x, P.y, { z: 20, life: 26 }); sfx('ult'); brTxt(B, P.x, P.y - 64, P.m.name.toUpperCase() + '!', '#ffe08a', true); if (t.self) B.shake = Math.min(14, B.shake + 6); }
   if (t.self) B.feed.push({ msg: from + ' evolved into ' + P.m.name + '!', col: '#ffe08a', life: 260, dex: t.dex });
   const nx = P.hp > 0 && brEvoLv(P); if (nx) brEvolve(B, t, P, nx, P !== t.poke); // a big jump in level can be worth two stages
@@ -3765,7 +3802,9 @@ function brStep(B, inp) {
   if (B.ph === 'pick') { if (inp.move >= 0 && inp.move < 3) brPickStarter(B, inp.move); held.moveT = 0; held.dodgeT = 0; return; } // the world waits until you choose
   const s = B.self, M = B.map, Z = B.zone, all = B.all;
   if (B.ship && B.ship.t < B.ship.T + 300) brSkyStep(B, inp);
-  if (inp.cmd && s.alive && !s.sky && !B.won) { const c = inp.cmd; if (c === 'prev' || c === 'next') brCycle(B, s, c === 'next' ? 1 : -1); else if (c === 'ball') brThrowSmart(B, s, null, true); else if (c === 'heal') brHealSmart(B, s); else if (c === 'use') brUseSmart(B, s); else if (c === 'rel') brRelease(B, s); }
+  if (inp.cmd && s.alive && !s.sky && !B.won) { const c = inp.cmd; if (c === 'prev' || c === 'next') brCycle(B, s, c === 'next' ? 1 : -1); else if (c === 'ball') brThrowSmart(B, s, null, true); else if (c === 'heal') brHealSmart(B, s); else if (c === 'use') brUseSmart(B, s); else if (c === 'rel') brRelease(B, s);
+    else if (c === 'teach') { const o = B.learn && B.learn[0]; if (o) o.arm = o.arm > B.t ? 0 : B.t + 300; } else if (c === 'nolearn') brLearnPick(B, s, -1); else if (c.slice(0, 5) === 'learn') brLearnPick(B, s, +c.slice(5)); }
+  brLearnTick(B, s);
   if (!s.alive && !B.won) { // out: watch someone else (A / D or the arrows to change)
     if (inp.roll && B.t - B.outT > 50 && !B.specOn) { B.specOn = true; if (!B.spec || !B.spec.alive) brSpecNext(B, 1); }
     const mx = Math.sign(inp.mx || 0); if (B.specOn && mx && mx !== B.specMx) brSpecNext(B, mx); B.specMx = mx;
@@ -3970,7 +4009,7 @@ function brMoveBar(B) { // PRR-style move bar along the bottom: name, type, cool
   const s = B.self, P = s.poke; if (!s.alive || !P) return;
   const rw = 74, gap = 8, sw = clamp((vw - 470 - rw) / 4 - gap, 96, 136), sh = 58, tot = 4 * (sw + gap) + rw, x0 = Math.round(vw / 2 - tot / 2), y0 = vh - sh - 14, off = P.hp <= 0 || (P.st && (P.st.k === 2 || P.st.k === 3));
   for (let i = 0; i < 4; i++) {
-    const x = x0 + i * (sw + gap), id = P.m.mv[i];
+    const x = x0 + i * (sw + gap), id = P.mv[i];
     hudRound(ctx, x, y0, sw, sh, 10); ctx.fillStyle = 'rgba(14,20,40,.86)'; ctx.fill(); if (id === undefined) continue;
     const mv = MOVES[id], cd = P.cds[i], k = cd / mv.q.cd, busy = cd > 0 || off;
     ctx.save(); hudRound(ctx, x, y0, sw, sh, 10); ctx.clip();
@@ -3982,7 +4021,7 @@ function brMoveBar(B) { // PRR-style move bar along the bottom: name, type, cool
     ctx.font = '800 11px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#e4e8ff'; ctx.fillText(String(i + 1), x + 15.5, y0 + 20);
     if (i < 2 && !B.touch) { const lb = i ? 'R-CLICK' : 'CLICK'; ctx.font = '800 9px system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,24,.75)'; ctx.strokeText(lb, x + sw - 8, y0 - 5); ctx.fillStyle = 'rgba(228,232,255,.9)'; ctx.fillText(lb, x + sw - 8, y0 - 5); } // mouse hint rides above the slot, clear of the move name
     ctx.textAlign = 'left'; ctx.font = '800 13px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = busy ? '#8f99b8' : '#ffffff';
-    let nm = mvName(P.m, i), fs = 13; while (fs > 10 && ctx.measureText(nm).width > sw - 36) ctx.font = '800 ' + (--fs) + 'px "Trebuchet MS",system-ui,sans-serif'; // a long name shrinks a little before it is cut
+    let nm = brMvN(P, i), fs = 13; while (fs > 10 && ctx.measureText(nm).width > sw - 36) ctx.font = '800 ' + (--fs) + 'px "Trebuchet MS",system-ui,sans-serif'; // a long name shrinks a little before it is cut
     while (nm.length > 4 && ctx.measureText(nm).width > sw - 36) nm = nm.slice(0, -2) + '…'; ctx.fillText(nm, x + 30, y0 + 21);
     ctx.font = '700 9px system-ui,sans-serif'; ctx.fillStyle = busy ? '#7c86a4' : TLT[mv.t]; ctx.fillText(TY[mv.t].toUpperCase() + ' · ' + KLABEL[mv.k].toUpperCase() + (mv.p ? '  ' + mv.p : ''), x + 9, y0 + 41);
     if (cd > 0) { ctx.font = '900 17px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(String(Math.ceil(cd / 60)), x + sw - 8, y0 + 43); ctx.fillStyle = '#ffffff'; ctx.fillText(String(Math.ceil(cd / 60)), x + sw - 8, y0 + 43); }
@@ -3995,10 +4034,37 @@ function brMoveBar(B) { // PRR-style move bar along the bottom: name, type, cool
   ctx.font = '700 9px system-ui,sans-serif'; ctx.fillStyle = 'rgba(228,232,255,.6)'; ctx.fillText('SPACE', x + rw / 2, y0 + 42); ctx.textAlign = 'left';
   brUi(B, x, y0, rw, sh, function () { held.dodgeT = 12; }); // clicking ROLL rolls
 }
+function brLearnCard(B, touch, narrow, lefty) { // "X wants to learn Y": pick the move to forget (click/tap it, or T then 1-4), or skip
+  const o = B.learn[0], P = o.P, mv = MOVES[o.id], armed = o.arm > B.t, side = touch && !narrow;
+  const bw0 = vw >= 760 ? 282 : 232, lo = !side ? 12 : lefty ? bw0 : 160, hi = !side ? vw - 12 : lefty ? vw - 160 : vw - bw0;
+  const cw = Math.min(hi - lo, 470), ch = 104, cx = Math.round((lo + hi) / 2 - cw / 2);
+  const bot = !touch ? vh - 112 : narrow ? vh - 14 - 132 - 10 - 2 * 36 - 4 - 14 : vh - 14 - 38 - 10, cy = Math.round(bot - ch); // where the tips go, grown upwards
+  const F = '"Trebuchet MS",system-ui,sans-serif', fit = function (s, w, wt, f0, f1) { let f = f0; ctx.font = wt + ' ' + f + 'px ' + F; while (f > f1 && ctx.measureText(s).width > w) ctx.font = wt + ' ' + (--f) + 'px ' + F; while (s.length > 4 && ctx.measureText(s).width > w) s = s.slice(0, -2) + '…'; return s; };
+  hudRound(ctx, cx, cy, cw, ch, 12); ctx.fillStyle = 'rgba(14,20,40,.94)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = TCOL[mv.t]; ctx.stroke();
+  brUi(B, cx, cy, cw, ch, function () {}); // a click on the card is not an attack
+  ctx.save(); hudRound(ctx, cx, cy, cw, ch, 12); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(cx, cy, cw, 4); ctx.fillStyle = TCOL[mv.t]; ctx.fillRect(cx, cy, cw * (armed ? 1 : Math.max(0, 1 - o.t / 900)), 4); ctx.restore(); // the time left to choose
+  ctx.beginPath(); ctx.arc(cx + 24, cy + 28, 17, 0, 6.2832); ctx.fillStyle = TCOL[P.m.ty[0]]; ctx.fill(); ctx.beginPath(); ctx.arc(cx + 24, cy + 28, 15, 0, 6.2832); ctx.fillStyle = '#12182b'; ctx.fill();
+  { const set = scGet(P.dex); if (set) { const k = clamp(26 / set.h, 0.5, 1.3); ctx.save(); ctx.beginPath(); ctx.arc(cx + 24, cy + 28, 14, 0, 6.2832); ctx.clip(); scDraw(ctx, set, 'Idle', B.t, 0, cx + 24, cy + 28 + set.h * k / 2, k); ctx.restore(); } } // the Pokemon that would learn it
+  const head = (o.tm ? BR_IT[o.tm][0] + ': ' : '') + P.m.name + ' wants to learn ', tx = cx + 46, room = cw - 56;
+  ctx.textAlign = 'left'; let hs = fit(head + mv.n + '!', room, '800', 14, 10); const hw = ctx.measureText(head).width;
+  if (hs.length === (head + mv.n + '!').length) { ctx.fillStyle = '#e8f4ff'; ctx.fillText(head, tx, cy + 25); ctx.fillStyle = TLT[mv.t]; ctx.fillText(mv.n + '!', tx + hw, cy + 25); } else { ctx.fillStyle = '#e8f4ff'; ctx.fillText(hs, tx, cy + 25); }
+  const cap = function (s) { return s.charAt(0).toUpperCase() + s.slice(1); }, info = cap(TY[mv.t]) + ' · ' + cap(KLABEL[mv.k]) + (mv.p ? ' · ' + mv.p + ' power' : '') + '   ' + (touch ? 'Tap a move to forget it' : armed ? 'Press 1-4: the move to forget (T cancels)' : 'Click a move to forget it, or T then 1-4 · N skips');
+  ctx.fillStyle = armed ? '#ffd23f' : '#aab4d4'; ctx.fillText(fit(info, room, '700', 11, 9), tx, cy + 42);
+  const gap = 6, n = 5, sw = (cw - 20 - gap * (n - 1)) / n, sy = cy + 54, sh = 42;
+  for (let i = 0; i < n; i++) { const x = cx + 10 + i * (sw + gap), id = P.mv[i], m = i < 4 && id !== undefined ? MOVES[id] : null; if (i < 4 && !m) continue;
+    hudRound(ctx, x, sy, sw, sh, 8); ctx.fillStyle = m ? 'rgba(34,44,74,.95)' : 'rgba(60,32,40,.95)'; ctx.fill();
+    if (m) { ctx.save(); hudRound(ctx, x, sy, sw, sh, 8); ctx.clip(); ctx.globalAlpha = 0.3; ctx.fillStyle = TCOL[m.t]; ctx.fillRect(x, sy, sw, sh); ctx.globalAlpha = 1; ctx.fillRect(x, sy + sh - 4, sw, 4); ctx.restore(); }
+    if (armed && m) { ctx.lineWidth = 2; ctx.strokeStyle = '#ffd23f'; hudRound(ctx, x, sy, sw, sh, 8); ctx.stroke(); }
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(fit(m ? brMvN(P, i) : 'SKIP', sw - 8, '800', 12, 9), x + sw / 2, sy + 18);
+    ctx.fillStyle = m ? TLT[m.t] : '#ffb3b3'; ctx.fillText(fit(m ? (m.p ? m.p + ' pow' : KLABEL[m.k]) + (touch ? '' : '  [' + (i + 1) + ']') : touch ? 'keep all' : '[N]', sw - 8, '700', 10, 8), x + sw / 2, sy + 33);
+    brUi(B, x, sy, sw, sh, (function (k) { return function () { held.brCmd = k < 4 ? 'learn' + k : 'nolearn'; }; })(i)); }
+  ctx.textAlign = 'left';
+  if (B.learn.length > 1) { ctx.font = '800 10px system-ui,sans-serif'; ctx.fillStyle = '#9fe0ff'; ctx.textAlign = 'right'; ctx.fillText('+' + (B.learn.length - 1) + ' more', cx + cw - 10, cy + 14); ctx.textAlign = 'left'; }
+}
 function brBtns(B) { // on touch screens the 1v1 move buttons come back, labelled with this Pokemon's moves
   const s = B.self, P = s.poke; if (!P) return;
-  if (hc.brMon !== P.dex) { hc.brMon = P.dex; for (let i = 0; i < 4; i++) { const b = $('m' + i), id = P.m.mv[i]; b.textContent = ''; if (id === undefined) { b.style.visibility = 'hidden'; continue; } const mv = MOVES[id]; b.style.visibility = 'visible'; b.style.setProperty('--c', TCOL[mv.t]); b.appendChild(el('b', '', mvName(P.m, i))); b.appendChild(el('span', '', KLABEL[mv.k])); const cd = el('div', 'cdw'); cd.id = 'mc' + i; b.appendChild(cd); const cn = el('i', 'cdn'); cn.id = 'mt' + i; b.appendChild(cn); delete hc['mc' + i + 'height']; delete hc['mt' + i + 'txt']; } }
-  for (let i = 0; i < 4; i++) { const id = P.m.mv[i]; if (id === undefined) continue; const off = P.hp <= 0 || (P.st && (P.st.k === 2 || P.st.k === 3)); setc('mc' + i, 'height', Math.round((off ? 1 : P.cds[i] / MOVES[id].q.cd) * 100) + '%'); setc('mt' + i, 'txt', P.cds[i] > 0 ? String(Math.ceil(P.cds[i] / 60)) : ''); const b = $('m' + i), v = P.cds[i] > 0 || off ? '1' : '0'; if (b.dataset.cd !== v) b.dataset.cd = v; }
+  const mk = P.dex + ':' + P.mv.join(','); if (hc.brMon !== mk) { hc.brMon = mk; for (let i = 0; i < 4; i++) { const b = $('m' + i), id = P.mv[i]; b.textContent = ''; if (id === undefined) { b.style.visibility = 'hidden'; continue; } const mv = MOVES[id]; b.style.visibility = 'visible'; b.style.setProperty('--c', TCOL[mv.t]); b.appendChild(el('b', '', brMvN(P, i))); b.appendChild(el('span', '', KLABEL[mv.k])); const cd = el('div', 'cdw'); cd.id = 'mc' + i; b.appendChild(cd); const cn = el('i', 'cdn'); cn.id = 'mt' + i; b.appendChild(cn); delete hc['mc' + i + 'height']; delete hc['mt' + i + 'txt']; } }
+  for (let i = 0; i < 4; i++) { const id = P.mv[i]; if (id === undefined) continue; const off = P.hp <= 0 || (P.st && (P.st.k === 2 || P.st.k === 3)); setc('mc' + i, 'height', Math.round((off ? 1 : P.cds[i] / MOVES[id].q.cd) * 100) + '%'); setc('mt' + i, 'txt', P.cds[i] > 0 ? String(Math.ceil(P.cds[i] / 60)) : ''); const b = $('m' + i), v = P.cds[i] > 0 || off ? '1' : '0'; if (b.dataset.cd !== v) b.dataset.cd = v; }
   setc('dcd', 'height', Math.round(s.rollCd / BR_ROLL_CD * 100) + '%');
 }
 // ---- drawing the new pieces ----
@@ -4403,7 +4469,8 @@ function brRender(B) {
     ctx.lineWidth = 4; ctx.strokeStyle = '#16203a'; ctx.strokeText(nm, cw / 2, by + 35); ctx.fillStyle = '#f4f6ff'; ctx.fillText(nm, cw / 2, by + 35);
     ctx.textAlign = 'left'; ctx.globalAlpha = 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  if (B.tips && B.tips.length && me.alive && !me.sky && !B.won) { if (!B.tipT) B.tipT = B.t; const k = (B.t - B.tipT) / 330; // tips: one at a time, about five seconds each
+  if (B.learn && B.learn.length && me.alive && !me.sky && !B.won) { brLearnCard(B, touch, narrow, !!st.left); B.tipT = 0; } // a move on offer takes the tip spot (the tip waits)
+  else if (B.tips && B.tips.length && me.alive && !me.sky && !B.won) { if (!B.tipT) B.tipT = B.t; const k = (B.t - B.tipT) / 330; // tips: one at a time, about five seconds each
     if (k >= 1) { B.tips.shift(); B.tipT = 0; } else { const msg = B.tips[0], a = Math.min(1, k * 8, (1 - k) * 6); ctx.globalAlpha = a; ctx.textAlign = 'center';
       const side = touch && !narrow, lefty = !!st.left, bw0 = vw >= 760 ? 282 : 232, lo = !side ? 12 : lefty ? bw0 : 160, hi = !side ? vw - 12 : lefty ? vw - 160 : vw - bw0, tcx = (lo + hi) / 2, room = hi - lo - 34; // landscape touch: between the stick and the buttons
       let fs = 13, lines = [msg]; ctx.font = '800 13px "Trebuchet MS",system-ui,sans-serif'; while (fs > 10 && ctx.measureText(msg).width > room) { fs--; ctx.font = '800 ' + fs + 'px "Trebuchet MS",system-ui,sans-serif'; } // too long for a phone: smaller, then two lines
