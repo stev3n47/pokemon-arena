@@ -28,6 +28,8 @@ NAMES = [
     'silk-scarf', 'black-belt', 'sharp-beak', 'poison-barb', 'soft-sand', 'hard-stone', 'silver-powder', 'spell-tag',
     'metal-coat', 'charcoal', 'mystic-water', 'miracle-seed', 'magnet', 'twisted-spoon', 'never-melt-ice', 'dragon-fang',
     'black-glasses', 'pixie-plate',
+    # more medicine and the vitamins (cells 44-51)
+    'full-restore', 'max-potion', 'hp-up', 'protein', 'iron', 'calcium', 'zinc', 'carbos',
 ]
 
 
