@@ -1,0 +1,30 @@
+{
+ "_about": "Which ripped sound plays for which game sound. Paths are relative to the folder the packs were unzipped into (incoming/sfx). Emerald: The Sounds Resource, 'Sound Effects', ripped by iteachvader; each file is named after its sound ID in pret/pokeemerald's include/constants/songs.h (emerald_000F.wav is SE_BALL_OPEN, 15). HGSS: 'Miscellaneous Sound Effects', ripped by spaceemotion. Run: python3 -I tools/sfx/import_sfx.py incoming/sfx tools/sfx/map.json",
+ "sounds": {
+  "pick":     ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_0005.wav"],
+  "lock":     ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_0005.wav"],
+  "unlock":   ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_0005.wav"],
+  "swap":     ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_000F.wav"],
+  "ball":     ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_000F.wav"],
+  "breakout": ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_000F.wav"],
+  "recall":   ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_003C.wav"],
+  "ballin":   ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_003C.wav"],
+  "throw":    ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_003D.wav"],
+  "bounce":   ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_0038.wav"],
+  "wobble":   ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_0017.wav"],
+  "caught":   ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_00FE.wav"],
+  "ko":       ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_0010.wav"],
+  "hit":      ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_000D.wav"],
+  "heavy":    ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_000E.wav"],
+  "door":     ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_0008.wav"],
+  "lvl":      ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_005B.wav"],
+  "use":      ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_0001.wav"],
+  "warp":     ["emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_00CB.wav"],
+  "item":     ["hgss/DS _ DSi - Pokemon HeartGold _ SoulSilver - Miscellaneous - Miscellaneous Sound Effects/menu_get.wav"]
+ },
+ "gain": {
+  "pick": 0.8, "lock": 0.6, "unlock": 0.6, "swap": 0.9, "ball": 0.9, "breakout": 0.9, "recall": 0.9, "ballin": 0.9,
+  "throw": 0.9, "bounce": 0.8, "ko": 0.9, "hit": 0.7, "heavy": 0.85, "door": 0.9, "lvl": 0.9, "use": 0.9, "warp": 0.8,
+  "item": 0.65
+ }
+}

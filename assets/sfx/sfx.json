@@ -1,0 +1,84 @@
+{
+ "sounds": {
+  "pick": [
+   "pick.wav"
+  ],
+  "swap": [
+   "swap.wav"
+  ],
+  "recall": [
+   "recall.wav"
+  ],
+  "ball": [
+   "swap.wav"
+  ],
+  "bounce": [
+   "bounce.wav"
+  ],
+  "ko": [
+   "ko.wav"
+  ],
+  "hit": [
+   "hit.wav"
+  ],
+  "heavy": [
+   "heavy.wav"
+  ],
+  "throw": [
+   "throw.wav"
+  ],
+  "ballin": [
+   "recall.wav"
+  ],
+  "wobble": [
+   "wobble.wav"
+  ],
+  "caught": [
+   "caught.wav"
+  ],
+  "breakout": [
+   "swap.wav"
+  ],
+  "lock": [
+   "pick.wav"
+  ],
+  "unlock": [
+   "pick.wav"
+  ],
+  "door": [
+   "door.wav"
+  ],
+  "lvl": [
+   "lvl.wav"
+  ],
+  "item": [
+   "item.wav"
+  ],
+  "use": [
+   "use.wav"
+  ],
+  "warp": [
+   "warp.wav"
+  ]
+ },
+ "gain": {
+  "pick": 0.8,
+  "swap": 0.9,
+  "recall": 0.9,
+  "ball": 0.9,
+  "bounce": 0.8,
+  "ko": 0.9,
+  "hit": 0.7,
+  "heavy": 0.85,
+  "throw": 0.9,
+  "ballin": 0.9,
+  "breakout": 0.9,
+  "lock": 0.6,
+  "unlock": 0.6,
+  "door": 0.9,
+  "lvl": 0.9,
+  "item": 0.65,
+  "use": 0.9,
+  "warp": 0.8
+ }
+}
