@@ -262,7 +262,8 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <p>Status, speed, pickup, level-up, heal, faint and confetti effects, and the crossover fighters' attacks: <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">pixelfx</a> by Patch (MIT), with parts adapted from Hugo Duprez's Sprite Fusion pixel art VFX (MIT).</p>
   <p>Music: original music by Marllon Silva (xDeviruchi), from <a href="https://xdeviruchi.itch.io/16-bit-fantasy-adventure-music-pack" target="_blank" rel="noopener">16-Bit Fantasy &amp; Adventure</a>. More of his music: <a href="https://www.youtube.com/xdeviruchi" target="_blank" rel="noopener">youtube.com/xdeviruchi</a>.</p>
   <p>Online battle: <a href="https://peerjs.com" target="_blank" rel="noopener">PeerJS</a> (MIT), with free public STUN and TURN servers.</p>
-  <p>Royale 3D view: <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> (MIT).</p>
+  <p>Royale 3D view: <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> (MIT). Its Pokémon Centers, Poké Marts, Gyms, houses, street lamps and Ho-Oh statues, and the S.S. Aqua that carries the trainers in, are map models from Pokémon HeartGold/SoulSilver and Pokémon Black/White, ripped by Cheesy Mac n Cheese for <a href="https://www.models-resource.com" target="_blank" rel="noopener">The Models Resource</a>.</p>
+  <p>Sound effects for Poké Balls, hits, fainting, menus, doors, level-ups and items: Pokémon Emerald, ripped by iteachvader, and Pokémon HeartGold/SoulSilver, ripped by spaceemotion, both for <a href="https://www.sounds-resource.com" target="_blank" rel="noopener">The Sounds Resource</a>. The models and sounds are official game assets and belong to Nintendo, Creatures and GAME FREAK.</p>
   <p>Pokémon and all related names © Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial, non-commercial fan project and is not affiliated with them.</p>
   <button class="pill on" id="credx" type="button">CLOSE</button>
 </div></div>
@@ -409,7 +410,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.20.0', VDATE = '14 December 2026';
+const VERSION = '1.21.0', VDATE = '14 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -1610,11 +1611,14 @@ function msndPlay(mn, n) {
 // arrived the synthesised sound plays. Each play takes one of the sound's files at random, up to 4% faster or slower and a
 // little softer or louder, so a sound heard over and over does not repeat exactly.
 const SFXR = { st: 0, b: {}, g: {} }; // st: 0 not asked, 1 asking, 2 asked
+// Sounds that only a ripped file gives a voice of its own; until it has one, each plays the older sound named here.
+const SFX_FB = { throw: 'ball', ballin: 'ball', wobble: 'tick', caught: 'pick', breakout: 'bounce', lock: 'swap', unlock: 'recall', door: 'swap', lvl: 'pick', item: 'pick', use: 'pick', warp: 'swap' };
 function sfxrLoad() {
   SFXR.st = 1; const at = function (f) { return ART_BASE + 'sfx/' + f + '?v=' + VERSION; };
   getAsset(at('sfx.json')).then(function (r) { return r.json(); }).then(function (j) { const L = (j && j.sounds) || {}; SFXR.g = (j && j.gain) || {}; SFXR.st = 2;
+    const dec = {}; // (a file several sounds share is fetched and decoded once)
     Object.keys(L).forEach(function (k) { const got = SFXR.b[k] = []; (Array.isArray(L[k]) ? L[k] : [L[k]]).forEach(function (f) {
-      getAsset(at(f)).then(function (r) { return r.arrayBuffer(); }).then(decodeBuf).then(function (buf) { got.push(buf); }, function () { }); }); });
+      (dec[f] || (dec[f] = getAsset(at(f)).then(function (r) { return r.arrayBuffer(); }).then(decodeBuf))).then(function (buf) { got.push(buf); }, function () { }); }); });
   }, function () { SFXR.st = 2; });
 }
 function sfxrPlay(n) {
@@ -1625,7 +1629,9 @@ function sfxrPlay(n) {
 }
 function sfx(n, ty) {
   if (!st.snd || !AC || AC.state !== 'running' || sfxN > 5) return; sfxN++;
-  if (!SFXR.st) sfxrLoad(); if (sfxrPlay(n)) return;
+  if (!SFXR.st) sfxrLoad();
+  if (sfxrPlay(n)) { if (ty !== undefined && ty >= 0 && (n === 'hit' || n === 'heavy')) try { tsfx(ty, 1, n === 'hit' ? 0.6 : 1.1); } catch (e) { } return; } // (a hit keeps its move type's tone over the ripped thud)
+  if (SFX_FB[n]) n = SFX_FB[n];
   try {
     if (ty !== undefined && ty >= 0) { if (n === 'shot') { tsfx(ty, 0, 1); return; } if (n === 'pew') { tsfx(ty, 0, 0.55); return; } if (n === 'beam') { tsfx(ty, 2, 1); return; } if (n === 'swing') { noise(0.07, 0.08, 4200); tsfx(ty, 0, 0.4); return; } if (n === 'dash') { noise(0.16, 0.1, 1500); tsfx(ty, 0, 0.6); return; }
       if (n === 'hit') { noise(0.06, 0.12, 2200); tsfx(ty, 1, 0.6); return; } if (n === 'heavy') { noise(0.2, 0.22, 800); tone(130, 40, 0.25, 'sine', 0.24); tsfx(ty, 1, 1.1); return; } if (n === 'boom') { noise(0.4, 0.26, 520); tone(95, 30, 0.4, 'sine', 0.3); tsfx(ty, 1, 1.4); return; } }
@@ -3267,8 +3273,8 @@ function brLock(B, t, at) { // Shift, or a tap on a target: keep your moves on o
   if (p) { let bd = at ? 60 * 60 : 110 * 110; for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || o.sky || (o.room || null) !== (t.room || null)) continue; const q = brTgtPt(o); let d2 = (q.x - p.x) * (q.x - p.x) + (q.y - p.y) * (q.y - p.y); if (!o.wild) d2 = Math.min(d2, (o.x - p.x) * (o.x - p.x) + (o.y - 14 - brLy(o) - p.y) * (o.y - 14 - brLy(o) - p.y)); if (d2 < bd) { bd = d2; best = o; } } }
   if (!best && !at && !t.lock) best = brFoe(B, t, 700); // nothing by the cursor: the nearest one
   if (!best && at) return; // a tap on open ground: the lock stays
-  if (!best || best === t.lock) { if (t.lock) { t.lock = null; sfx('recall'); } return; }
-  t.lock = best; sfx('swap'); if (!B.tipLock) { B.tipLock = true; brTip(B, 'Locked on: your moves follow this target. ' + (B.touch ? 'Tap it again to let go' : 'Shift again to let go'), true); }
+  if (!best || best === t.lock) { if (t.lock) { t.lock = null; sfx('unlock'); } return; }
+  t.lock = best; sfx('lock'); if (!B.tipLock) { B.tipLock = true; brTip(B, 'Locked on: your moves follow this target. ' + (B.touch ? 'Tap it again to let go' : 'Shift again to let go'), true); }
 }
 function brAimLen(mv, f) { // how far along a dragged aim the move goes
   const k = mv.k, q = mv.q; return k === 'leap' ? q.reach * f : k === 'air' || k === 'burrow' ? 280 * f : k === 'melee' || k === 'flurry' ? 130 : 220;
@@ -3601,7 +3607,7 @@ function brGain(B, t, P, n) { // n experience for one Pokemon; levels it up and 
   if (act && t.self) { const near = brNear(B, P.x, P.y), lu = near && pfxPlay('ui/level-up', P.x, P.y, { opt: { actor: pfxBrActor(B, P) }, f: function () { return P.hp > 0 ? { x: P.x, y: P.y - P.z } : null; } });
     if (!lu) brTxt(B, P.x, P.y - 64, 'LEVEL UP!', '#7fe0ff', true);
     if (near && !lu) { emit('magic', P.x, P.y + 2, 4, 24, { spd: 0.8, up: 1.6, life: 30, s: 4, jx: 26, jy: 12, ty: 12 }); let k = 50; efkPlay('power', P.x, P.y, { c: [127, 224, 255], f: function () { return --k > 0 && P.hp > 0 ? { x: P.x, y: P.y, z: P.z || 0 } : null; } }); } }
-  if (t.self) { if (act) sfx('pick'); B.feed.push({ msg: P.m.name + ' grew to Lv ' + P.lv + '!', col: '#7fe0ff', life: 200, dex: t.dex }); }
+  if (t.self) { if (act) sfx('lvl'); B.feed.push({ msg: P.m.name + ' grew to Lv ' + P.lv + '!', col: '#7fe0ff', life: 200, dex: t.dex }); }
   const to = brEvoLv(P); if (to) brEvolve(B, t, P, to, !act);
 }
 // ---- learning moves: a level-up or a TM offers a move; you pick the one to forget (or skip), bots decide for themselves ----
@@ -3745,7 +3751,7 @@ function brUse(B, t, id) { // one item from the bag, on whichever Pokemon it hel
   t.bag[id]--; t.itemCd = BR_ITEM_CD;
   const out = tgt === P && P.hp > 0, x = out ? P.x : t.x, y = out ? P.y : t.y;
   if (msg) brTxt(B, x, y - 46, msg, K === 'x' ? '#ff9a5a' : K === 'vit' ? '#ffd23f' : '#6ae08a', true);
-  if (brNear(B, x, y)) { sfx('pick'); if (K === 'heal' || K === 'rev' || K === 'cure') { if (!pfxPlay('holy/heal', x, y, { f: function () { return { x: out ? P.x : t.x, y: out ? P.y - P.z : t.y }; } })) emit('magic', x, y, 4, 22, { spd: 0.8, up: 1.6, life: 28, s: 4, jx: 24, jy: 12, ty: 17 }); } }
+  if (brNear(B, x, y)) { sfx('use'); if (K === 'heal' || K === 'rev' || K === 'cure') { if (!pfxPlay('holy/heal', x, y, { f: function () { return { x: out ? P.x : t.x, y: out ? P.y - P.z : t.y }; } })) emit('magic', x, y, 4, 22, { spd: 0.8, up: 1.6, life: 28, s: 4, jx: 24, jy: 12, ty: 17 }); } }
   if (t.self && K !== 'evo') B.feed.push({ msg: 'Used ' + BR_IT[id][0] + (tgt !== P ? ' on ' + tgt.m.name : ''), col: '#b8f0c8', life: 140, dex: t.dex });
   return true;
 }
@@ -3797,7 +3803,7 @@ function brThrow(B, t, id, ax, ay) { // a ball in an arc at (ax, ay), a body-hei
   const gx = ax, gy = ay + 12, dx = gx - t.x, dy = gy - t.y, d = Math.hypot(dx, dy) || 1, s = Math.min(d, BR_BALL_R);
   B.balls.push({ id: id, own: t, x0: t.x + dx / d * 8, y0: t.y, x1: t.x + dx / d * s, y1: t.y + dy / d * s, t: 0, T: Math.round(clamp(s / 9, 12, 36)), x: t.x, y: t.y, z: 22, spin: Math.random() * 6 });
   t.bag[id]--; t.ballCd = BR_BALL_CD; t.fx = dx / d; t.fy = dy / d; if (Math.abs(dx) > Math.abs(dy)) t.dir = dx > 0 ? 2 : 6; else t.dir = dy > 0 ? 0 : 4;
-  if (brNear(B, t.x, t.y)) sfx('ball'); return true;
+  if (brNear(B, t.x, t.y)) sfx('throw'); return true;
 }
 function brThrowSmart(B, t, id, useAim) { // G: at the wild Pokemon you are pointing at (or the nearest), with the right ball
   if (t.ride) { if (t.self) brTxt(B, t.x, t.y - 66, 'Get down to throw (' + (B.touch ? 'GET DOWN' : 'M') + ')', '#c5cde4'); return false; }
@@ -3829,19 +3835,19 @@ function brCapStart(B, w, b) { // the ball opens, the Pokemon goes in, and the s
   const P = w.poke, t = b.own; let ok = false, sh = 0; const a = brCatchA(t, w, b.id);
   if (a >= 255) { ok = true; sh = 3; } else { const bb = 1048560 / Math.sqrt(Math.sqrt(16711680 / Math.max(1, a))); let n = 0; while (n < 4 && Math.random() * 65536 < bb) n++; ok = n === 4; sh = Math.min(3, n); }
   w.cap = { by: t, id: b.id, t: 0, sh: sh, ok: ok }; P.cast = P.act = null; P.z = 0; w.vx = w.vy = 0;
-  if (brNear(B, P.x, P.y)) { sfx('ball'); emit('magic', P.x, P.y, 12, 10, { spd: 1.4, life: 14, s: 3, ty: 0 }); }
+  if (brNear(B, P.x, P.y)) { sfx('ballin'); emit('magic', P.x, P.y, 12, 10, { spd: 1.4, life: 14, s: 3, ty: 0 }); }
 }
 function brCapTick(B, w) {
   const C = w.cap, P = w.poke, t = C.by, end = 34 + C.sh * 32; C.t++;
-  if (C.t >= 34 && C.t < end && (C.t - 34) % 32 === 0 && brNear(B, P.x, P.y)) sfx('tick');
+  if (C.t >= 34 && C.t < end && (C.t - 34) % 32 === 0 && brNear(B, P.x, P.y)) sfx('wobble');
   if (C.ok) {
-    if (C.t === end + 6 && brNear(B, P.x, P.y)) { sfx('pick'); emit('spark', P.x, P.y - 10, 4, 8, { spd: 2.4, up: 1.2, life: 16 }); }
+    if (C.t === end + 6 && brNear(B, P.x, P.y)) { sfx('caught'); emit('spark', P.x, P.y - 10, 4, 8, { spd: 2.4, up: 1.2, life: 16 }); }
     if (C.t >= end + 46) brCaught(B, w, t);
     return;
   }
   if (C.t < end + 12) return;
   w.cap = null; P.nap = 0; P.hit = 8; w.awake = true; if (t && t.alive) brWildRile(B, w, t, 600); else w.foe = null; // broke free, and it is not happy (a shy one runs)
-  if (brNear(B, P.x, P.y)) { sfx('bounce'); if (!pfxPlay('spawn/poof', P.x, P.y + 2)) emit('magic', P.x, P.y, 12, 10, { spd: 1.6, life: 14, s: 3, ty: 0 }); }
+  if (brNear(B, P.x, P.y)) { sfx('breakout'); if (!pfxPlay('spawn/poof', P.x, P.y + 2)) emit('magic', P.x, P.y, 12, 10, { spd: 1.6, life: 14, s: 3, ty: 0 }); }
   brTxt(B, P.x, P.y - 48, ['Oh no! It broke free!', 'Aww! It appeared to be caught!', 'Aargh! Almost had it!', 'Gah! It was so close, too!'][C.sh], '#ffb060', true);
 }
 function brReplaced(t, lv) { // with a full party, the benched Pokemon a new catch of level lv would replace: the lowest level (a fainted one first on a tie), never one above the catch
@@ -3956,7 +3962,7 @@ function brWildFlee(B, w, t) { // a shy wild Pokemon runs from trainer t; Abra a
   if (!t || P.hp <= 0 || w.cap || (P.st && (P.st.k === 2 || P.st.k === 3))) return; // asleep or frozen: it can't
   if (w.tele && w.fleeCd <= 0 && !P.act && !P.cast) { const ax = P.x - t.x, ay = P.y - t.y, l = Math.hypot(ax, ay) || 1, Z = B.zone;
     let q = islLand(B.map, Math.random, P.x + ax / l * 210, P.y + ay / l * 210, 80, 40); if (q && (q.x - Z.cx) * (q.x - Z.cx) + (q.y - Z.cy) * (q.y - Z.cy) > (Z.r - 60) * (Z.r - 60)) q = null;
-    if (q) { if (brNear(B, P.x, P.y)) { if (!pfxPlay('spawn/poof', P.x, P.y + 2)) emit('magic', P.x, P.y, 12, 10, { spd: 1.6, life: 14, s: 3, ty: 0 }); brTxt(B, P.x, P.y - 44, 'TELEPORT', '#d8b0ff', true); sfx('swap'); }
+    if (q) { if (brNear(B, P.x, P.y)) { if (!pfxPlay('spawn/poof', P.x, P.y + 2)) emit('magic', P.x, P.y, 12, 10, { spd: 1.6, life: 14, s: 3, ty: 0 }); brTxt(B, P.x, P.y - 44, 'TELEPORT', '#d8b0ff', true); sfx('warp'); }
       P.x = w.x = q.x; P.y = w.y = q.y; w.hx = w.wx = q.x | 0; w.hy = w.wy = q.y | 0; w.fleeT = 0; w.fleeCd = 420; P.hit = 0; return; } }
   if (!(w.fleeT > 0) && brNear(B, P.x, P.y)) brTxt(B, P.x, P.y - 44, '!', '#8fd0ff', true);
   w.fleeT = Math.max(w.fleeT, 100 + Math.floor(Math.random() * 60)); w.fleeFrom = t; w.fleeCd = Math.max(w.fleeCd, 300);
@@ -4009,7 +4015,7 @@ function brPickup(B, t) { // walk over an item ball, or a fallen trainer's bag, 
     for (const id in L.items) { const n = (t.bag[id] || 0) - (had[id] || 0); if (n > 0) got.push([id, n]); }
     if (!got.length) { if (t.self && !(t.fullT > B.t)) { t.fullT = B.t + 120; brTxt(B, t.x, t.y - 62, 'Bag full', '#c5cde4'); } continue; }
     if (left) L.items = left; else B.loot.splice(i, 1);
-    if (brNear(B, t.x, t.y)) { sfx('pick'); if (!pfxPlay('pickups/collect-burst', L.x, L.y - 6)) emit('spark', L.x, L.y - 6, 4, 8, { spd: 2, up: 1, life: 14 }); for (let k = 0; k < got.length && k < 4; k++) brTxt(B, t.x, t.y - 64 - k * 13, '+' + got[k][1] + ' ' + BR_IT[got[k][0]][0], '#bff0ff'); }
+    if (brNear(B, t.x, t.y)) { sfx(t.self ? 'item' : 'pick'); if (!pfxPlay('pickups/collect-burst', L.x, L.y - 6)) emit('spark', L.x, L.y - 6, 4, 8, { spd: 2, up: 1, life: 14 }); for (let k = 0; k < got.length && k < 4; k++) brTxt(B, t.x, t.y - 64 - k * 13, '+' + got[k][1] + ' ' + BR_IT[got[k][0]][0], '#bff0ff'); }
     if (t.self) for (let k = 0; k < got.length; k++) if (BR_IT[got[k][0]][2] === 'held' && t.poke && !t.poke.held && !t.poke.evo) brHold(B, t, t.poke, got[k][0]); // free hands: it takes it at once
     if (t.self) for (let k = 0; k < got.length; k++) if (BR_IT[got[k][0]][2] === 'tm') { const P = brTmFor(t, got[k][0], t.poke); if (P) brOffer(B, t, P, BR_TMS[BR_IT[got[k][0]][3]][1], got[k][0], true); } // a TM someone can use: the learn card comes up (skip it to keep the TM)
     if (t.self) B.feed.push({ msg: 'Found ' + got.map(function (g) { const n = BR_IT[g[0]][0]; return g[1] > 1 ? g[1] + ' ' + (BR_IT[g[0]][2] === 'vit' || /s$/.test(n) ? n : /[^aeiou]y$/.test(n) ? n.slice(0, -1) + 'ies' : n + 's') : n; }).join(', '), col: '#bff0ff', life: 170 });
@@ -4122,7 +4128,7 @@ function brZoom(zk) { // about 1150 x 680 world px on screen, snapped so a baked
 function brWarp(B, t, R, inside) { // through a door: into room R, or back out of it
   const x = inside ? R.inX : R.outX, y = inside ? R.inY : R.outY; t.room = inside ? R : null; t.x = x; t.y = y; t.vx = t.vy = 0; t.warpT = 30; t.dir = inside ? 4 : 0; t.fx = 0; t.fy = inside ? -1 : 1; t.inT = 0; t.blk = 0; t.detT = 0; t.holdT = 0; t.destX = x; t.destY = y;
   const P = t.poke; if (P) { P.x = x + 18; P.y = y + 4; P.z = 0; P.cast = null; P.act = null; } // a move in progress (Dig too) ends at the door
-  if (t.self || (B.spec === t && !B.self.alive)) { B.camX = x; B.camY = y; B.fadeT = 12; if (t.self) sfx('swap'); if (inside) B.banner = { name: R.b.name || ISL_RNAME[R.kind] || 'House', t: B.t }; }
+  if (t.self || (B.spec === t && !B.self.alive)) { B.camX = x; B.camY = y; B.fadeT = 12; if (t.self) sfx('door'); if (inside) B.banner = { name: R.b.name || ISL_RNAME[R.kind] || 'House', t: B.t }; }
   if (!inside) t.noRoom = { R: R, until: B.t + 2400 }; // a bot does not walk straight back in
 }
 function brDoors(B, inp) { // walk up into a door to go in; walk down through the doorway to come out (bots: when they want to)

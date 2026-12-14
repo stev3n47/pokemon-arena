@@ -15,7 +15,11 @@ The map (JSON) lists the models to use, each with:
   yaw     degrees to turn it so its front faces the camera (south, +Z)
   w       its width in world pixels (default: the width of what it replaces), scale: a factor on that
   y       a lift above the ground, in world pixels
+  x       a shift to the right, in world pixels: brings a door that is off the model's middle onto the doorway the
+          game walks you in through (the middle of the building's front)
   anchor  "front" to stand its front edge on the prop's foot (buildings), else its middle
+  drop    parts to leave out, by material name (default ["kage", "shadow"]: the shadow quads DS map objects carry,
+          which the game's real shadows replace)
 Run with --check to convert nothing and only say what the map would do.
 
 The game fits each model to the prop's width, so the ripped file's units do not matter. Textures are kept (embedded in
@@ -42,9 +46,54 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 OUT = os.path.join(ROOT, 'assets', 'models')
 
 
+def safe_obj(path):
+    """A copy of an .obj, its .mtl and textures under plain names in a temporary folder: trimesh cannot follow an
+    mtllib or map_Kd line whose file name has spaces or brackets, and then falls back to a blank texture."""
+    d = os.path.dirname(path)
+    tmp = tempfile.mkdtemp()
+    n = [0]
+
+    def copy(name, ext):
+        src = os.path.join(d, name)
+        if not os.path.isfile(src):
+            return None
+        n[0] += 1
+        dst = 'f%d%s' % (n[0], ext)
+        shutil.copyfile(src, os.path.join(tmp, dst))
+        return dst
+    out = []
+    for line in open(path, encoding='utf-8', errors='replace').read().splitlines():
+        if line.startswith('mtllib '):
+            mtl = line[7:].strip()
+            if not os.path.isfile(os.path.join(d, mtl)):  # (renamed after export: the one named like the .obj, or the only one)
+                stem = os.path.splitext(os.path.basename(path))[0] + '.mtl'
+                mtls = [f for f in os.listdir(d) if f.lower().endswith('.mtl')]
+                mtl = stem if stem in mtls else mtls[0] if len(mtls) == 1 else mtl
+            new = copy(mtl, '.mtl')
+            if new:
+                body = []
+                for ml in open(os.path.join(tmp, new), encoding='utf-8', errors='replace').read().splitlines():
+                    k = ml.strip().split(' ', 1)
+                    if k[0].startswith('map_') and len(k) == 2:
+                        tex = copy(k[1].strip(), os.path.splitext(k[1].strip())[1].lower())
+                        if tex:
+                            ml = k[0] + ' ' + tex
+                    body.append(ml)
+                open(os.path.join(tmp, new), 'w', encoding='utf-8').write('\n'.join(body) + '\n')
+                line = 'mtllib ' + new
+            else:
+                print('   (its material file is missing: %s)' % mtl)
+        out.append(line)
+    obj = os.path.join(tmp, 'model.obj')
+    open(obj, 'w', encoding='utf-8').write('\n'.join(out) + '\n')
+    return obj
+
+
 def load(path):
     """The file as a trimesh Scene, through assimp for the formats trimesh cannot read."""
     ext = os.path.splitext(path)[1].lower()
+    if ext == '.obj':
+        path = safe_obj(path)
     if ext not in NATIVE:
         tool = shutil.which('assimp')
         if not tool:
@@ -84,8 +133,15 @@ def files(src):
                 yield os.path.relpath(os.path.join(d, f), src)
 
 
-def to_glb(s, up):
-    """Y-up, every part placed where its node puts it, as .glb bytes (the game turns it with yaw and merges the parts)."""
+def mat_name(g):
+    m = getattr(getattr(g, 'visual', None), 'material', None)
+    return (getattr(m, 'name', None) or '').lower()
+
+
+def to_glb(s, up, drop):
+    """Y-up, every part placed where its node puts it, as .glb bytes (the game turns it with yaw and merges the parts).
+    Parts whose material is named like one in drop are left out. A textured part's colour is set to white: rips from
+    .obj files carry a grey diffuse (0.78) that would darken every texture, where the game drew them at full brightness."""
     M = np.eye(4)
     if up == 'z':
         M = trimesh.transformations.rotation_matrix(-math.pi / 2, [1, 0, 0])
@@ -95,7 +151,13 @@ def to_glb(s, up):
         g = s.geometry[gname]
         if not isinstance(g, trimesh.Trimesh) or not len(g.faces):
             continue
+        name = mat_name(g) + ' ' + str(gname).lower()
+        if any(d.lower() in name for d in drop):
+            continue
         g = g.copy()
+        m = getattr(getattr(g, 'visual', None), 'material', None)
+        if m is not None and getattr(m, 'image', None) is not None and hasattr(m, 'diffuse'):
+            m.diffuse = [255, 255, 255, 255]
         g.apply_transform(M @ T)
         parts.append(g)
     if not parts:
@@ -141,12 +203,12 @@ def main():
             print('   (no textures found: are the image files next to it, under the names the file asks for?)')
         if a.check:
             continue
-        data = to_glb(s, m.get('up', 'y'))
+        data = to_glb(s, m.get('up', 'y'), m.get('drop', ['kage', 'shadow']))
         with open(os.path.join(a.out, name), 'wb') as f:
             f.write(data)
         total += len(data)
         e = {'keys': keys, 'file': name}
-        for k in ('yaw', 'w', 'scale', 'y', 'anchor'):
+        for k in ('yaw', 'w', 'scale', 'x', 'y', 'anchor'):
             if m.get(k) not in (None, 0, ''):
                 e[k] = m[k]
         entries.append(e)

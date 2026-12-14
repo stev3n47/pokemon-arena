@@ -1,3 +1,122 @@
 {
- "models": []
+ "models": [
+  {
+   "keys": [
+    "bld:center"
+   ],
+   "file": "center.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:center"
+   ],
+   "file": "center_ecruteak.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:mart"
+   ],
+   "file": "mart.glb",
+   "w": 120,
+   "x": 22,
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:gym"
+   ],
+   "file": "gym_azalea.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:gym"
+   ],
+   "file": "gym_blackthorn.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:gym"
+   ],
+   "file": "gym_cianwood.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:gym"
+   ],
+   "file": "gym_ecruteak.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:gym"
+   ],
+   "file": "gym_goldenrod.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:gym"
+   ],
+   "file": "gym_mahogany.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:gym"
+   ],
+   "file": "gym_olivine.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:gym"
+   ],
+   "file": "gym_violet.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:house"
+   ],
+   "file": "house_mr_pokemon.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:house"
+   ],
+   "file": "house_kurt.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "bld:house"
+   ],
+   "file": "house_accumula.glb",
+   "anchor": "front"
+  },
+  {
+   "keys": [
+    "cp_lantern"
+   ],
+   "file": "lamp_violet.glb"
+  },
+  {
+   "keys": [
+    "cp_statue"
+   ],
+   "file": "statue_ho_oh.glb"
+  },
+  {
+   "keys": [
+    "ship"
+   ],
+   "file": "ss_aqua.glb"
+  }
+ ]
 }

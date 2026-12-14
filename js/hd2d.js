@@ -221,7 +221,7 @@ export function create(G) {
   const _m = new Matrix4(), _s = new Matrix4(), _r = new Matrix4(), _t = new Matrix4();
   function modelMatrix(e, x, y, wantW, out) { const sp = e.spec, bb = e.bb, mw = Math.max(1e-3, bb.max.x - bb.min.x), k = (sp.w || wantW) * (sp.scale || 1) / mw;
     const ax = (bb.min.x + bb.max.x) / 2, az = sp.anchor === 'front' ? bb.max.z : (bb.min.z + bb.max.z) / 2;
-    out.makeTranslation(x, (sp.y || 0) * S, y * S); _s.makeScale(1, S, S); out.multiply(_s); _r.makeRotationY((sp.yaw || 0) * Math.PI / 180); out.multiply(_r);
+    out.makeTranslation(x + (sp.x || 0), (sp.y || 0) * S, y * S); _s.makeScale(1, S, S); out.multiply(_s); _r.makeRotationY((sp.yaw || 0) * Math.PI / 180); out.multiply(_r);
     _s.makeScale(k, k, k); out.multiply(_s); _t.makeTranslation(-ax, -bb.min.y, -az); out.multiply(_t); return out; }
   function placeModel(e, p) { const g = new Group(), mm = modelMatrix(e, p.x, p.y, p.k === 'bld' ? p.w : G.propW(p), new Matrix4());
     e.parts.forEach(function (q) { const m = new Mesh(q.g, q.m); m.matrixAutoUpdate = false; m.matrix.copy(mm); m.castShadow = m.receiveShadow = true; g.add(m); }); return g; }

@@ -12,10 +12,14 @@ Each key is one of the game's sound names (below); its files, relative to the so
 (a little faster or slower each time, so a sound heard often does not repeat exactly). gain scales one sound (default 1).
 A sound with no file keeps the synthesised one, and so does every sound until its file has loaded.
 
-The game's sounds: pick (menus, picking things up), swap (sending a Pokemon out), recall (calling it back), ball (a throw),
-bounce (a ball landing and shaking), tick (a ball's shake, timers), ko (fainting), hit, heavy (a big hit), block (Protect),
-status (a status move), dash, dig, swing, charge, shot, pew, beam, boom, ult (an ultimate).
-A move with its own Mystery Dungeon sound still plays that one.
+The game's sounds: pick (menus, a held item, a move learned), swap (sending a Pokemon out), recall (calling it back),
+ball (a ball opening in a 1v1 switch), bounce (a ball landing), tick (storm damage), ko (fainting), hit, heavy (a big hit),
+block (Protect), status (a status move), dash, dig, swing, charge, shot, pew, beam, boom, ult (an ultimate);
+and in the Royale: throw (a Poke Ball thrown), ballin (a wild Pokemon drawn into the ball), wobble (each shake), caught,
+breakout (it breaks free), lock and unlock (target lock), door (going in or out of a building), lvl (a level up),
+item (an item ball picked up), use (an item used), warp (a wild Pokemon teleporting away).
+Each of those falls back on an older sound until it has a file of its own. A hit or heavy hit with a file still layers its
+move type's synthesised tone over it. A move with its own Mystery Dungeon sound still plays that one.
 
 Each file becomes mono 16-bit WAV at 22,050 Hz (or 32,000 Hz with --hq), with the silence at either end cut off, the
 loudest peak at -1 dBFS, and at most 3 seconds. WAV decodes in every browser with no delay at the start, which matters
@@ -30,7 +34,8 @@ import subprocess
 import sys
 
 NAMES = ('pick', 'swap', 'recall', 'ball', 'bounce', 'tick', 'ko', 'hit', 'heavy', 'block', 'status', 'dash', 'dig',
-         'swing', 'charge', 'shot', 'pew', 'beam', 'boom', 'ult')
+         'swing', 'charge', 'shot', 'pew', 'beam', 'boom', 'ult',
+         'throw', 'ballin', 'wobble', 'caught', 'breakout', 'lock', 'unlock', 'door', 'lvl', 'item', 'use', 'warp')
 EXTS = ('.wav', '.ogg', '.mp3', '.flac', '.aif', '.aiff', '.m4a', '.opus')
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'assets', 'sfx')
@@ -97,19 +102,24 @@ def main():
     for f in os.listdir(a.out):  # files from an earlier run that the map no longer lists would linger
         if f.endswith('.wav') and f.split('.')[0].split('-')[0] in NAMES:
             os.remove(os.path.join(a.out, f))
-    man, total = {'sounds': {}, 'gain': {}}, 0
+    man, total, done = {'sounds': {}, 'gain': {}}, 0, {}
     for k in NAMES:
         lst = sounds.get(k) or []
         if isinstance(lst, str):
             lst = [lst]
         outs = []
         for i, rel in enumerate(lst):
+            if rel in done:  # a file another sound already uses is written once and listed for both
+                outs.append(done[rel])
+                print('%-8s %-22s  (the same file)' % (k, done[rel]))
+                continue
             name = k + ('-%d' % (i + 1) if len(lst) > 1 else '') + '.wav'
             dst = os.path.join(a.out, name)
             convert(os.path.join(src, rel), dst, 32000 if a.hq else 22050)
             n = os.path.getsize(dst)
             total += n
             outs.append(name)
+            done[rel] = name
             print('%-8s %-22s %6.1f KB  <- %s' % (k, name, n / 1024, rel))
         if outs:
             man['sounds'][k] = outs
@@ -118,7 +128,7 @@ def main():
     with open(os.path.join(a.out, 'sfx.json'), 'w', encoding='utf-8') as f:
         json.dump(man, f, indent=1)
         f.write('\n')
-    print('%d sounds, %d files, %.1f KB, written to %s' % (len(man['sounds']), sum(len(v) for v in man['sounds'].values()), total / 1024, os.path.relpath(a.out, ROOT)))
+    print('%d sounds, %d files, %.1f KB, written to %s' % (len(man['sounds']), len(done), total / 1024, os.path.relpath(a.out, ROOT)))
 
 
 if __name__ == '__main__':
