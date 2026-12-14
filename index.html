@@ -256,6 +256,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <p>Move animations: the Pokémon Essentials Gen 9 animation pack (<a href="https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack" target="_blank" rel="noopener">HazyCrazy/Essen-V22-Gen9-Animation-Pack</a>) and the effect sprites of the Pokémon Showdown client (<a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">smogon/pokemon-showdown-client</a>), both loaded live. Fire and water slashes from Blazing Arsenal and Tidal Arsenal by <a href="https://tiny-world-king-master.itch.io/" target="_blank" rel="noopener">King Master</a>.</p>
   <p>Arena art: Serene Village by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a> (CC BY 4.0) and Pixel Art Top Down Basic by <a href="https://cainos.itch.io/" target="_blank" rel="noopener">Cainos</a>.</p>
   <p>Royale trainers: Gen 5 (Black/White) overworld sprites from The Spriters Resource's Overworld Entities sheet, and their portraits from the <a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">Pokémon Showdown client</a>, both belonging to Nintendo, Creatures and GAME FREAK.</p>
+  <p>Royale Pokémon on the island: the walking sprites from Pokémon HeartGold/SoulSilver, from the sprite downloads of <a href="https://veekun.com/dex/downloads" target="_blank" rel="noopener">veekun</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Royale item icons (Poké Balls, potions, stones, Rare Candy and the rest): the official item sprites from <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokéAPI/sprites</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Wild critters: <a href="https://arslaneren-dev.itch.io/free-pixel-monster-pack" target="_blank" rel="noopener">Pixemith Free Monster Pack</a> (CC0). Item icons: <a href="https://limezu.itch.io/rpg-arsenal" target="_blank" rel="noopener">RPG Arsenal</a> by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a>.</p>
   <p>Ultimate, Protect, heal and KO effects: sample effects from the <a href="https://effekseer.github.io" target="_blank" rel="noopener">Effekseer</a> editor (CC0) by NextSoft, tktk, AndrewFM, Pierre and the Effekseer project, played by EffekseerForWebGL (MIT).</p>
@@ -410,7 +411,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.21.0', VDATE = '14 December 2026';
+const VERSION = '1.22.0', VDATE = '14 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -776,7 +777,8 @@ function scCell(set, name, time, row) { // which frame (column) and facing (row)
 }
 const scC = { a: null, col: 0, r: 0 };
 function scDraw(g, set, name, time, row, x, y, sc, wash, wv) {
-  const C = scCell(set, name, time, row), a = C.a, r = C.r, sx = C.col * a.fw, sy = r * a.fh, w = a.fw * sc, h = a.fh * sc, dx = x - w / 2, dy = y - set.foot * sc - h / 2;
+  let kx = 1, ky = 1; if (set.ow) { owPose(name, time, row); x += OWP.x * sc; y += OWP.y * sc; kx = OWP.sx; ky = OWP.sy; } // (an HGSS walker: the pose made up)
+  const C = scCell(set, name, time, row), a = C.a, r = C.r, sx = C.col * a.fw, sy = r * a.fh, w = a.fw * sc * kx, h = a.fh * sc * ky, dx = x - w / 2, dy = y - set.foot * sc * ky - h / 2;
   if (HDREC) { HDREC.spr(a.img, sx, sy, a.fw, a.fh, dx, dy, w, h, wash, g.globalAlpha); return; } // the 3D view stands this frame up as a lit card
   if (!wash && !wv) { g.drawImage(a.img, sx, sy, a.fw, a.fh, dx, dy, w, h); return; }
   if (scTmp.width !== a.fw || scTmp.height !== a.fh) { scTmp.width = a.fw; scTmp.height = a.fh; }
@@ -786,6 +788,45 @@ function scDraw(g, set, name, time, row, x, y, sc, wash, wv) {
   // the body is drawn in thin strips, each pushed sideways along a travelling wave
   const side = r === 2 || r === 6, n = side ? a.fw : a.fh;
   for (let i = 0; i < n; i += 2) { const o = Math.sin(wv.ph + i * wv.f) * wv.amp * sc; if (side) g.drawImage(scTmp, i, 0, 2, a.fh, dx + i * sc, dy + o, 2 * sc + 0.5, h); else g.drawImage(scTmp, 0, i, a.fw, 2, dx + o, dy + i * sc, w, 2 * sc + 0.5); }
+}
+// ===== HGSS WALKERS: the Royale's Pokemon walk the island as HeartGold/SoulSilver drew them following you =====
+// One sheet each in assets/ow/pokemon (tools/ow/import_hgss_overworld.py, from veekun's overworld pack): the two steps of
+// a walk, in the same eight facings as the sheets above. The poses the games never drew are made up (owPose): a lunge
+// for an attack, a knock-back and a shake when hurt, a step in place when it stands, a squat when it sleeps. 1v1 battles
+// and every menu keep the Mystery Dungeon sprites, and so does any Pokemon with no sheet.
+const OW_V = '?v=1', OW = { st: 0, has: null, sets: {}, want: [] };
+function owIndex() {
+  if (OW.st) return; OW.st = 1;
+  getAsset(ART_BASE + 'ow/pokemon/index.json' + OW_V).then(function (r) { return r.json(); }).then(function (j) { const h = {}; (j.dex || []).forEach(function (d) { h[d] = 1; }); OW.has = h; OW.st = 2; const w = OW.want; OW.want = []; w.forEach(owGet); },
+    function (e) { OW.st = 3; OW.want = []; if (!(e && e.missing)) setTimeout(function () { OW.st = 0; }, 20000); }); // (until it is there, Mystery Dungeon sprites)
+}
+function owGet(dex) { // its sheet once it has loaded; null while it is on its way; undefined when there is none to wait for
+  if (OW.st !== 2) { if (OW.st === 3) return undefined; if (OW.want.indexOf(dex) < 0) OW.want.push(dex); owIndex(); return null; }
+  if (!OW.has[dex]) return undefined;
+  let set = OW.sets[dex];
+  if (!set) {
+    set = OW.sets[dex] = { st: 0, an: {}, h: 24, foot: 8, s: 1.3, ow: 1 };
+    getAsset(ART_BASE + 'ow/pokemon/' + dex + '.png' + OW_V).then(function (r) { return r.blob(); }).then(function (b) {
+      return new Promise(function (res, rej) { const im = new Image(), u = URL.createObjectURL(b); im.onload = function () { URL.revokeObjectURL(u); res(im); }; im.onerror = function () { URL.revokeObjectURL(u); rej(new Error('bad sheet')); }; im.src = u; });
+    }).then(function (im) {
+      const fw = im.width / 2, fh = im.height / 8, A = function (d) { let t = 0; for (let i = 0; i < d.length; i++) t += d[i]; return { img: im, fw: fw, fh: fh, dur: d, tot: t }; };
+      set.an = { Walk: A([7, 7]), Idle: A([24, 24]), Attack: A([3, 60]), Shoot: A([3, 60]), Charge: A([4, 4]), Hurt: A([60]), Sleep: A([60]), Hop: A([5, 5]) }; // (an attack or a shot holds the second step)
+      scMeasure(set, dex); set.st = 1;
+    }).catch(function (e) { set.st = -1; if (!(e && e.missing)) setTimeout(function () { if (OW.sets[dex] === set) delete OW.sets[dex]; }, 20000); });
+  }
+  return set.st === 1 ? set : set.st === -1 ? undefined : null;
+}
+function brSet(dex, urgent) { const o = owGet(dex); return o === undefined ? scGet(dex, urgent) : o; } // a Pokemon on the island: its HGSS walker, or else its Mystery Dungeon sprite
+const OWP = { x: 0, y: 0, sx: 1, sy: 1 }, OW_DIR = [[0, 1], [0.7, 0.7], [1, 0], [0.7, -0.7], [0, -1], [-0.7, -0.7], [-1, 0], [-0.7, 0.7]]; // each facing as a step on the ground
+function owPose(name, time, row) { // how far a walker moves (in its own pixels) and squashes to stand in for a pose
+  const f = OW_DIR[row] || OW_DIR[0], t = time < 0 ? 0 : time; let l = 0, x = 0, y = 0, sx = 1, sy = 1;
+  if (name === 'Attack') l = Math.sin(Math.min(1, t / 20) * Math.PI) * 7; // a lunge at the target and back
+  else if (name === 'Shoot') l = -Math.sin(Math.min(1, t / 14) * Math.PI) * 2.5; // the kick of a shot
+  else if (name === 'Charge') { x = (t >> 1) % 2 ? 0.5 : -0.5; sy = 1 + Math.sin(t * 0.4) * 0.04; sx = 2 - sy; } // a shiver as it gathers itself
+  else if (name === 'Hurt') { const k = Math.max(0, 1 - t / 18); x = Math.sin(t * 2.1) * 2.2 * k; l = -1.5 * k; } // knocked back, shaking
+  else if (name === 'Hop') { const k = Math.sin(Math.min(1, t / 16) * Math.PI); y = -k * 3; sy = 1 + k * 0.06; sx = 1 - k * 0.04; }
+  else if (name === 'Sleep') { sy = 0.93 + Math.sin(t * 0.045) * 0.025; sx = 1.05; } // curled down, breathing
+  OWP.x = x + f[0] * l; OWP.y = y + f[1] * l * 0.75; OWP.sx = sx; OWP.sy = sy;
 }
 let credNames = null;
 function scCredit(dex) {
@@ -2319,7 +2360,7 @@ const PFX_SUP = { // collect-burst colours for each supply, dark to bright
   heal: ['#08200e', '#11401c', '#1d6a2c', '#2f9a44', '#5fd46a', '#9cf09a', '#d8ffd2', '#ffffff'], energy: ['#2a1405', '#5c3008', '#9a5a0e', '#d48e18', '#f5b92c', '#ffde5e', '#fff4bc', '#ffffff'],
   speed: ['#08122e', '#10265a', '#1d4a9a', '#2f6ad0', '#5fa8f4', '#a0d8ff', '#dcf4ff', '#ffffff'], power: ['#2a0808', '#5a1010', '#9a1c18', '#d8402a', '#ff7a4a', '#ffb08a', '#ffe2d2', '#ffffff'] };
 // a Battle Royale Pokémon's body as an effect actor
-function pfxBrActor(B, P) { const set = scGet(P.dex); return set && PFX ? pfxActor(set, P.an || 'Idle', brMonAnim(B, P), P.row, 1.3) : null; }
+function pfxBrActor(B, P) { const set = brSet(P.dex); return set && PFX ? pfxActor(set, P.an || 'Idle', brMonAnim(B, P), P.row, 1.3) : null; }
 let PFX = null, pfxLibP = null, pfxSeq = 0;
 const pfxCv = document.createElement('canvas'), pfxCg = pfxCv.getContext('2d', { willReadFrequently: true });
 function pfxOn() { return !!(PFX && st.pfx !== false); }
@@ -3234,7 +3275,7 @@ const BR_CONF = { 'Supersonic': 55, 'Confuse Ray': 100, 'Dynamic Punch': 50, 'Co
 for (const n in BR_CONF) if (MBYN[n]) MBYN[n].cf = BR_CONF[n];
 const BR_CONF_T = 240, BR_CONF_NO = 240, STAT_CNF = { n: 'CNF', c: '#e8a0ff' };
 function brMon(dex, L, x, y) {
-  const m = BYDEX[dex] || BYDEX[25]; scGet(m.dex); // (its cry loads once it is on screen)
+  const m = BYDEX[dex] || BYDEX[25]; scGet(m.dex); owGet(m.dex); // (its cry loads once it is on screen)
   const P = { dex: m.dex, m: m, mv: brMovesAt(m, L), own: [0, 0, 0, 0], lv: L, xp: L * L * L, x: x, y: y, z: 0, fx: 0, fy: 1, row: 0, hit: 0, hurtT: 0, faintT: 0, moving: false, cds: [0, 0, 0, 0], cast: null, act: null, st: null, guard: 0, haste: 0, power: 0, aimT: 0, fireT: 0, fireK: '', an: 'Idle', at0: 0, hp: 0, mhp: 0, gcd: 0 };
   brLevel(P, L); P.hp = P.mhp; return P;
 }
@@ -3648,7 +3689,7 @@ function brFoeNear(B, t, R) { // a rival trainer (or a wild Pokemon after this o
   return false;
 }
 function brEvolve(B, t, P, to, now) { // now: no animation (a Pokemon resting in its ball)
-  if (P.evo || !BYDEX[to]) return false; scGet(to, !!t.self);
+  if (P.evo || !BYDEX[to]) return false; scGet(to, !!t.self); owGet(to);
   if (now || P !== t.poke || P.hp <= 0 || brFoeNear(B, t, 360)) { brEvoDone(B, t, P, to); return true; } // in a fight it evolves on the spot: the scene would be a free two seconds of safety
   P.evo = { t: 0, T: 130, to: to }; cryLoad(to); P.cast = null; P.act = null; P.z = 0;
   if (t.self) B.feed.push({ msg: 'What? ' + P.m.name + ' is evolving!', col: '#ffe08a', life: 160, dex: t.dex });
@@ -3871,7 +3912,7 @@ function brCaught(B, w, t) {
   if (brNear(B, t.x, t.y)) cry(N.dex, 1, 0.28);
   if (t.self) { B.feed.push({ msg: 'Gotcha! ' + N.m.name + ' was caught!', col: '#ffd23f', life: 240, dex: t.dex }); brTxt(B, w.poke.x, w.poke.y - 50, 'GOTCHA!', '#ffd23f', true); }
   if (w.raid) B.feed.push({ msg: brName(t) + ' caught ' + N.m.name + '!', col: '#ffd23f', life: 300, dex: t.dex });
-  scGet(N.dex, !!t.self);
+  scGet(N.dex, !!t.self); owGet(N.dex);
   if (!t.poke || t.poke.hp <= 0) brSwap(B, t, t.party.indexOf(N), true); else t.act = t.party.indexOf(t.poke);
   brXp(B, t, brXpFor(P.lv, t.poke ? t.poke.lv : P.lv));
 }
@@ -4093,7 +4134,7 @@ function brStart() {
   if (BR) return; // guard against double-enter from a stuck click
   brAimReset(); BR_STARTERS.concat([144, 145, 146]).forEach(function (d) { cryLoad(d); }); // the first cries a match needs: the pick card and the raid birds
   if (S) { cancelAnimationFrame(raf); S = null; } // bail from any current 1v1
-  efkLoad(); efkStop(); pfxLoad(); pfxStop(); artImg(BR_IT_URL); for (let i = 0; i < BR_STARTERS.length; i++) scGet(BR_STARTERS[i], true);
+  efkLoad(); efkStop(); pfxLoad(); pfxStop(); artImg(BR_IT_URL); for (let i = 0; i < BR_STARTERS.length; i++) { scGet(BR_STARTERS[i], true); owGet(BR_STARTERS[i]); }
   const arena = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena;
   const pool = TRAINER_IDS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   const selfDex = pool[0]; scGet(selfDex, true);
@@ -4108,7 +4149,7 @@ function brStart() {
   const zone = { cx: zc.x, cy: zc.y, r: 3000, targetR: 3000, tcx: zc.x, tcy: zc.y, sr: 3000, scx: zc.x, scy: zc.y, phase: 0, maxPhase: BR_STORM.length, state: 'calm', left: BR_STORM_CALM * 60, len: BR_STORM_CALM * 60, closing: false, flow: null };
   // Pokemon Centers heal: stand on the mat at the door for two seconds
   const centers = []; for (let i = 0; i < M.props.length; i++) { const p = M.props[i]; if (p.k !== 'bld' || p.kind !== 'center') continue; let y = p.y + 14; while (y < p.y + 40 && !islFree(M, p.x, y)) y += 4; centers.push({ x: p.x, y: y, town: p.town }); }
-  scGet(113, true); // Nurse Chansey, ready for the first Pokemon Center
+  scGet(113, true); owGet(113); // Nurse Chansey, ready for the first Pokemon Center
   const ccIn = (M.rooms || []).filter(function (R) { return R.heal; }).map(function (R) { return { x: R.heal.x, y: R.heal.y, room: R }; }); // and the mat by the counter inside
   BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
     raid: null, place: 0, outT: 0, spec: null, specOn: false, specMx: 0, touch: !matchMedia('(pointer:fine)').matches };
@@ -4400,7 +4441,7 @@ function brMonAnim(B, P) { // which SpriteCollab animation a Battle Royale Pokem
   return an === 'Attack' || an === 'Shoot' ? (B.t - P.at0) * 1.4 : an === 'Hurt' || an === 'Hop' ? B.t - P.at0 : B.t;
 }
 function brDrawMon(B, t) {
-  const P = t.poke, set = scGet(P.dex, true); if (cries[P.dex] === undefined) cryLoad(P.dex); if (!set) return; // on screen: fetch its sprite (and cry) ahead of the rest
+  const P = t.poke, set = brSet(P.dex, true); if (cries[P.dex] === undefined) cryLoad(P.dex); if (!set) return; // on screen: fetch its sprite (and cry) ahead of the rest
   const faintF = P.hp > 0 ? 1 : P.faintT / 30; if (faintF <= 0) return;
   const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y); if (HDREC) HDREC.foot(P.y, t.self);
   if (!HDREC) { ctx.globalAlpha = 0.26 * faintF * Math.max(0.3, 1 - P.z / 110); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9 * Math.max(0.5, 1 - P.z / 160), 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } // (in 3D the sun casts its shadow)
@@ -4408,7 +4449,7 @@ function brDrawMon(B, t) {
   const tm = brMonAnim(B, P), ph = P.dex * 0.7 + t.dex * 0.3, still = P.hp > 0 && !P.cast && !P.act && !P.fireT;
   const hop = still && !P.nap ? (P.moving ? -Math.abs(Math.sin(B.t * 0.3 + ph)) * 1.6 : Math.sin(B.t * 0.07 + ph) * 0.5) : 0, sc = (1.3 + (still && !P.moving ? Math.sin(B.t * 0.055 + ph) * 0.018 : 0)) * (P.big || 1);
   if (P.evo) { // evolving: a white shape flickering between the old form and the new, faster and faster, then a flash
-    const E = P.evo, k = E.t / E.T, s2 = scGet(E.to), nw = !!s2 && Math.sin(k * k * 80) > 0, a = 0.3 + Math.sin(B.t * 0.3) * 0.15;
+    const E = P.evo, k = E.t / E.T, s2 = brSet(E.to), nw = !!s2 && Math.sin(k * k * 80) > 0, a = 0.3 + Math.sin(B.t * 0.3) * 0.15;
     ctx.globalAlpha = a; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 14, 26 + k * 10, 30 + k * 10, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
     scDraw(ctx, nw ? s2 : set, 'Idle', B.t, P.row, P.x, P.y, sc * (nw ? 1.08 : 1), 'rgba(255,255,255,' + Math.min(1, 0.45 + k).toFixed(2) + ')');
     if (k > 0.9) { ctx.globalAlpha = (k - 0.9) * 10; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(P.x, P.y - 14, 40 + (k - 0.9) * 300, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
@@ -4513,7 +4554,7 @@ function brDrawLoot(B, x0, y0, x1, y1) { // item balls (Poke, Great or Ultra Bal
 function brDrawCap(B, w) { // pulled into the ball, the ball drops, wobbles, and clicks shut (or bursts open)
   const C = w.cap, P = w.poke, t = C.t, end = 34 + C.sh * 32;
   if (HDREC) HDREC.foot(P.y, false);
-  if (t < 16) { const set = scGet(P.dex), k = 1 - t / 16; if (set) { ctx.globalAlpha = k; scDraw(ctx, set, 'Hurt', 0, P.row, P.x, P.y - (1 - k) * 12, 1.3 * (P.big || 1) * Math.max(0.12, k), 'rgba(255,96,96,.9)'); ctx.globalAlpha = 1; } }
+  if (t < 16) { const set = brSet(P.dex), k = 1 - t / 16; if (set) { ctx.globalAlpha = k; scDraw(ctx, set, 'Hurt', 0, P.row, P.x, P.y - (1 - k) * 12, 1.3 * (P.big || 1) * Math.max(0.12, k), 'rgba(255,96,96,.9)'); ctx.globalAlpha = 1; } }
   const z = t < 16 ? 26 : t < 28 ? 26 * (1 - (t - 16) / 12) : t < 34 ? Math.sin((t - 28) / 6 * Math.PI) * 5 : 0; let rot = 0;
   for (let j = 0; j < C.sh; j++) { const s = t - (34 + 32 * j); if (s >= 0 && s < 22) rot = Math.sin(s / 22 * Math.PI * 2) * 0.5; }
   ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 1, 6, 2.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
@@ -4728,7 +4769,7 @@ function brRender(B) {
   if (H3) { islGround(null, M, x0, y0, x1, y1 + 300); HD3.begin(); } else islGround(ctx, M, x0, y0, x1, y1); if (B.ph !== 'play' || B.self.sky) islPrebake(M);
   if (!H3) islWaves(ctx, M, B.t, x0, y0, x1, y1); // (in 3D the sea's own shader moves the surf)
   if (VR) { ctx.fillStyle = '#07090f'; ctx.fillRect(x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16); const cv = islRoomCv(VR), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, VR.x, VR.y, VR.w, VR.h);
-    if (VR.kind === 'center') { const f = VR.furn[0], set = scGet(113); if (set) { scDraw(ctx, set, 'Idle', B.t, 0, f.x + f.w / 2 + 8, f.y - 1, 1.5); ctx.drawImage(cv, f.cx - 1, f.cy - 4, f.cw + 2, f.ch + 5, f.x - 2, f.y - 8, f.w + 4, f.h + 10); } } // Nurse Chansey, behind her counter
+    if (VR.kind === 'center') { const f = VR.furn[0], set = brSet(113); if (set) { scDraw(ctx, set, 'Idle', B.t, 0, f.x + f.w / 2 + 8, f.y - 1, 1.5); ctx.drawImage(cv, f.cx - 1, f.cy - 4, f.cw + 2, f.ch + 5, f.x - 2, f.y - 8, f.w + 4, f.h + 10); } } // Nurse Chansey, behind her counter
     ctx.imageSmoothingEnabled = sm; }
   fxFrame(cx, cy, z, 0.5); drawLights(); // (the particles step with the game, in brFrame, not once per drawn frame)
   // Pokemon Center mats, and your aim along the ground

@@ -1,6 +1,6 @@
 # What this project is, and where everything in it comes from
 
-Written 14 December 2026 for version 1.20.0. Every count below was checked against the files and `index.html` on that date. [HOSTING.md](HOSTING.md) has the licence and bandwidth detail; this page is the map.
+Written 14 December 2026 for version 1.22.0. Every count below was checked against the files and `index.html` on that date. [HOSTING.md](HOSTING.md) has the licence and bandwidth detail; this page is the map.
 
 ## The project
 
@@ -26,6 +26,7 @@ index.html ──loads live──► PMD SpriteCollab (sprites, portraits)      
            ├─loads from this repo──► assets/  trainers/  cross/
            │                          js/hd2d.js + assets/vendor/three/ (the Royale's 3D view)
            │                          assets/models/ + assets/sfx/ (ripped HGSS/BW models, Emerald/HGSS sounds)
+           │                          assets/ow/ (HGSS walking Pokémon for the Royale's island)
            └─runs on the page─────► code-drawn terrain, buildings, HUD, sound effects, pixel effects
 ```
 
@@ -37,7 +38,7 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 
 | What | Used for | Source | Licence / status |
 |---|---|---|---|
-| Pokémon sprite sheets, portraits and credit lines (963 Pokémon) | Every Pokémon in every mode. PMD-style 8-direction chibi art, Gen 1–9 species | [PMD Sprite Collab](https://github.com/PMDCollab/SpriteCollab) (`sprite/NNNN/*-Anim.png`, `portrait/NNNN/Normal.png`) | CC BY-NC 4.0 for the fan art; entries credited CHUNSOFT are official Mystery Dungeon sprites |
+| Pokémon sprite sheets, portraits and credit lines (963 Pokémon) | Every Pokémon in every mode, except the Royale's Pokémon on the island, which walk as HGSS sprites (below). PMD-style 8-direction chibi art, Gen 1–9 species | [PMD Sprite Collab](https://github.com/PMDCollab/SpriteCollab) (`sprite/NNNN/*-Anim.png`, `portrait/NNNN/Normal.png`) | CC BY-NC 4.0 for the fan art; entries credited CHUNSOFT are official Mystery Dungeon sprites |
 | Pokémon cries | Cries in battle and in the Royale (come out, caught, evolve, faint, raid lands) | [PokéAPI cries](https://github.com/PokeAPI/cries) (`cries/pokemon/latest/N.ogg`) | Official game audio, Nintendo / Creatures / GAME FREAK |
 | Move sounds | The hit and cast sound of 310 of the 388 moves; the rest are synthesized | [PMD Origins asset archive](https://github.com/audinowho/DumpAsset) (`Content/Sound/Battle/`); which sound each move plays is PMD Origins' own data, built into `index.html` as `MSND` | Official game audio |
 | Move animations | 378 of 388 moves: 75 have their own animation, 303 borrow a close match, often recoloured | [Pokémon Essentials Gen 9 animation pack](https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack) | Many graphics come from the official games |
@@ -63,6 +64,7 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 | `assets/vendor/three/` | Three.js, the 3D library it runs on (only the parts it uses) | [Three.js](https://threejs.org) 0.187.0 from npm, bundled by `tools/three_bundle.mjs` | MIT; LICENSE sits beside it |
 | `assets/models/` | 17 ripped 3D models (278 KB of `.glb`) that replace the code-built buildings, the halls' lanterns, the ruins' statue and the airship in the 3D view: the HGSS Pokémon Center (two roofs), Poké Mart, the eight Johto Gyms, Mr. Pokémon's and Kurt's houses, BW's Accumula Town house, the Violet City street lamp, the Ho-Oh statue and the S.S. Aqua. `models.json` says what each stands in for | Map objects from [The Models Resource](https://www.models-resource.com), all ripped by Cheesy Mac n Cheese: HGSS [Pokémon Center](https://models.spriters-resource.com/ds_dsi/pokemonheartgoldsoulsilver/asset/293549/), [Poké Mart](https://models.spriters-resource.com/ds_dsi/pokemonheartgoldsoulsilver/asset/293554/), [Johto Gyms](https://models.spriters-resource.com/ds_dsi/pokemonheartgoldsoulsilver/asset/294743/), [Mr. Pokémon's House](https://models.spriters-resource.com/ds_dsi/pokemonheartgoldsoulsilver/asset/293866/), [Kurt's House](https://models.spriters-resource.com/ds_dsi/pokemonheartgoldsoulsilver/asset/293868/), [Violet City Street Lamp](https://models.spriters-resource.com/ds_dsi/pokemonheartgoldsoulsilver/asset/293867/), [Ho-Oh Statue](https://models.spriters-resource.com/ds_dsi/pokemonheartgoldsoulsilver/asset/294745/), [S.S. Aqua](https://models.spriters-resource.com/ds_dsi/pokemonheartgoldsoulsilver/asset/294755/); BW [Accumula Town House](https://models.spriters-resource.com/ds_dsi/pokemonblackwhite/asset/294804/). Converted by `tools/models/import_models.py` from `tools/models/map.json` | Official game models, no licence (like `trainers/`) |
 | `assets/sfx/` | 15 ripped sound effects (376 KB of WAV) for 20 of the game's sounds: Poké Ball throw, draw-in, shake, catch click, break-out, bounce, send-out and recall; hits and super-effective hits; fainting; menus and target lock; doors; level-ups; using an item; Teleport; picking up an item ball. `sfx.json` says which file plays for which sound | [Pokémon Emerald Sound Effects](https://sounds.spriters-resource.com/game_boy_advance/pokemonemerald/asset/397734/) ripped by iteachvader (files named by their ID in pret/pokeemerald's `songs.h`, which `tools/sfx/map.json` follows: `SE_BALL_THROW`, `SE_BALL_TRADE`, `SE_BALL`, `SE_RG_BALL_CLICK`, `SE_BALL_OPEN`, `SE_BALL_BOUNCE_1`, `SE_EFFECTIVE`, `SE_SUPER_EFFECTIVE`, `SE_FAINT`, `SE_SELECT`, `SE_DOOR`, `SE_EXP_MAX`, `SE_USE_ITEM`, `SE_M_TELEPORT`), and HGSS's item jingle (`menu_get`) from [HeartGold/SoulSilver Miscellaneous Sound Effects](https://sounds.spriters-resource.com/ds_dsi/pokemonheartgoldsoulsilver/asset/393812/) ripped by spaceemotion. Converted by `tools/sfx/import_sfx.py` | Official game audio, no licence |
+| `assets/ow/pokemon/` | 151 sheets (345 KB of PNG), one for each Pokémon from #1 to #151: the two steps of its walk in eight facings (the diagonals repeat the side views), plus `index.json`. The Royale draws its Pokémon on the island from these; the poses the games never drew (attack, hurt, sleep, hop) are made up in code | Pokémon HeartGold/SoulSilver's overworld sprites, from [veekun](https://veekun.com/dex/downloads)'s `overworld.tar.gz`, cut by `tools/ow/import_hgss_overworld.py` | Official game sprites, Nintendo / Creatures / GAME FREAK. Credited in game and in the README |
 | `assets/vendor/peerjs.min.js` | WebRTC room codes and connections for online battle | [PeerJS](https://peerjs.com) 1.5.5 | MIT |
 | `assets/roster/` | Source sheets for the crossover fighters, plus art, sound effects and League of Legends icons the game does **not** load. Shared with the sibling project PokeRift | The Spriters Resource, Sprites INC, CommunityDragon. [assets/roster/README.md](../assets/roster/README.md) | Fan rips; the League icons are Riot's art, free for non-commercial fan projects under its Legal Jibber Jabber policy |
 
@@ -97,6 +99,7 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 | `tools/three_bundle.mjs` | `assets/vendor/three/three.hd2d.min.js`, with only the Three.js parts `js/hd2d.js` imports (run it from a folder with `three@0.187.0` and `esbuild` installed, after changing that import list) |
 | `tools/models/import_models.py` (+ `tools/models/map.json`) | `assets/models/*.glb` and `models.json` from ripped .dae, .obj, .gltf or .glb files (needs `pip install trimesh pycollada`) |
 | `tools/sfx/import_sfx.py` (+ `tools/sfx/map.json`) | `assets/sfx/*.wav` and `sfx.json` from ripped .wav, .ogg, .mp3 or .flac files (needs ffmpeg) |
+| `tools/ow/import_hgss_overworld.py` | `assets/ow/pokemon/` from veekun's overworld pack (`python3 -I tools/ow/import_hgss_overworld.py <pack>/pokemon/overworld`, optionally with a first and last number; needs Pillow) |
 | `tools/import_trainers.py`, `tools/polish_trainers.py` | Superseded: they built the earlier Gen 3 (pokeemerald) trainer set. Kept for reference |
 
 ## Adding the ripped models and sounds
@@ -115,6 +118,7 @@ The in-game Credits sheet (Settings → Credits) and the README credit every sou
 ## Known gaps
 
 - Eight moves the Royale added (Supersonic, Confuse Ray, Rock Throw, Low Kick, Poison Sting, Mud-Slap, Lick, Absorb) have no Essentials animation and no PMD Origins sound, so they use the game's drawn effect and a synthesized sound. Hyper Beam and Solar Beam have the same drawn effect by design.
+- Only #1 to #151 have HGSS walking sheets, because the Royale only has those. veekun's pack goes up to #493 if that changes. The HGSS walk has no attack, hurt or sleep frames, so those poses are made up by moving and squashing the walk.
 - The crossover fighters have no cries.
 - The Gen 5 trainer sheet cannot be downloaded by script, so rebuilding `trainers/` needs it fetched by hand.
 - Trees, rocks, crates and the other scenery have no ripped models yet: they stay the drawn sprites, standing up as cards in the 3D view. Dashes, beams, shots, Protect, ultimates and storm damage keep synthesized sounds.
