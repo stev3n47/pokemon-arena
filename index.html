@@ -411,7 +411,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.33.0', VDATE = '14 December 2026';
+const VERSION = '1.34.0', VDATE = '14 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -2453,11 +2453,11 @@ function efkDraw(t) {
   for (let i = E.live.length - 1; i >= 0; i--) { const L = E.live[i]; if (!L.h.exists) { E.live.splice(i, 1); continue; } if (L.life && (L.age += n) >= L.life) { L.h.stopRoot(); L.life = 0; L.f = null; } if (L.f) { const p = L.f(); if (p) L.h.setLocation(p.x / EFK_U, (p.z === undefined ? L.z : p.z) / EFK_U / EFK_COS, p.y / EFK_U / EFK_SIN); else { L.h.stopRoot(); L.f = null; } } }
   if (!E.live.length || st.efk === false) return false;
   if (n) E.c.update(n);
-  const W = fW * PXS, H = fH * PXS; if (E.cv.width !== W || E.cv.height !== H) { E.cv.width = W; E.cv.height = H; }
-  const gx = (vL + W / 2) / EFK_U, gz = (vT + H / 2) / EFK_U / EFK_SIN, gl = E.gl;
-  E.c.setProjectionOrthographic(W / EFK_U, H / EFK_U, 1, 400); E.c.setCameraLookAt(gx, EFK_SIN * 100, gz + EFK_COS * 100, gx, 0, gz, 0, 1, 0);
+  const W = fW, H = fH, WW = fW * PXS, HW = fH * PXS; if (E.cv.width !== W || E.cv.height !== H) { E.cv.width = W; E.cv.height = H; } // (at the effects layers' 2 px grain since 1.34.0: a quarter of the pixels to draw and copy over)
+  const gx = (vL + WW / 2) / EFK_U, gz = (vT + HW / 2) / EFK_U / EFK_SIN, gl = E.gl;
+  E.c.setProjectionOrthographic(WW / EFK_U, HW / EFK_U, 1, 400); E.c.setCameraLookAt(gx, EFK_SIN * 100, gz + EFK_COS * 100, gx, 0, gz, 0, 1, 0);
   gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); E.c.draw();
-  ctx.drawImage(E.cv, vL, vT, W, H); return true;
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(E.cv, vL, vT, WW, HW); ctx.imageSmoothingEnabled = sm; return true;
 }
 function efkStop() { if (EFK) { EFK.c.stopAll(); EFK.live.length = 0; EFK.t = -1; EFK.ut = {}; } }
 
@@ -5425,11 +5425,40 @@ function brRender(B) {
   if ((B.won && B.t - B.wonT > 45) || (!me.alive && !B.specOn && B.t - B.outT > 50)) brDrawRes(B);
   else if (!me.alive && B.specOn) brSpecChip(B);
 }
+// ===== SMOOTH MOTION (since 1.34.0): the Royale steps 60 times a second, whatever the screen does =====
+// Two things made it stutter. A frame's timestamp wobbles a little around 16.7 ms, so now and then one frame ran no
+// step and the next ran two: a held frame, then a jump. Each frame's time is now snapped to the screen's own beat when
+// it is within a millisecond of it (60, 75, 90, 120 or 144 Hz). And a screen faster than 60 Hz drew each step twice
+// or more: now whatever moves (trainers, Pokemon, shots, thrown balls, the airship, the camera) is drawn part of the
+// way from where it stood at the step before to where it stands now, by how far the clock has got into the next step.
+// That shows the world at most one step (17 ms) behind. The game itself still runs on whole steps.
+const BR_DT = 1000 / 60, BR_HZ = [1000 / 60, 1000 / 120, 1000 / 90, 1000 / 144, 1000 / 75, 1000 / 30, 1000 / 20];
+function brSnapDt(dt) { for (let i = 0; i < BR_HZ.length; i++) if (Math.abs(dt - BR_HZ[i]) < 1) return BR_HZ[i]; return dt; }
+function brMark(B) { // before a step: where everything that moves stands
+  B._pcx = B.camX; B._pcy = B.camY; const A = B.all, P = B.proj, L = B.balls;
+  for (let i = 0; i < A.length; i++) { const o = A[i], q = o.poke; o._px = o.x; o._py = o.y; if (q) { q._px = q.x; q._py = q.y; } }
+  for (let i = 0; i < P.length; i++) { P[i]._px = P[i].x; P[i]._py = P[i].y; }
+  for (let i = 0; i < L.length; i++) { L[i]._px = L[i].x; L[i]._py = L[i].y; }
+  if (B.ship) { B.ship._px = B.ship.x; B.ship._py = B.ship.y; }
+}
+const brLL = []; // (what brLerp moved, and where it really is: object, x, y)
+function brLerp1(o, a) { if (!o || o._px === undefined) return; const dx = o.x - o._px, dy = o.y - o._py; if ((dx === 0 && dy === 0) || dx * dx + dy * dy > 4096) return; brLL.push(o, o.x, o.y); o.x = o._px + dx * a; o.y = o._py + dy * a; } // (a jump of over 64 px, a door or a respawn, is drawn where it lands)
+function brLerp(B, a) { // draw everything that moves a part a (0 to 1) of the way through the last step; brUnlerp puts it all back
+  brLL.length = 0; B._cx = B.camX; B._cy = B.camY; if (a >= 1) return;
+  if (B._pcx !== undefined && Math.abs(B.camX - B._pcx) + Math.abs(B.camY - B._pcy) < 200) { B.camX = B._pcx + (B.camX - B._pcx) * a; B.camY = B._pcy + (B.camY - B._pcy) * a; }
+  const A = B.all, P = B.proj, L = B.balls;
+  for (let i = 0; i < A.length; i++) { brLerp1(A[i], a); brLerp1(A[i].poke, a); }
+  for (let i = 0; i < P.length; i++) brLerp1(P[i], a);
+  for (let i = 0; i < L.length; i++) brLerp1(L[i], a);
+  brLerp1(B.ship, a);
+}
+function brUnlerp(B) { for (let i = 0; i < brLL.length; i += 3) { brLL[i].x = brLL[i + 1]; brLL[i].y = brLL[i + 2]; } brLL.length = 0; B.camX = B._cx; B.camY = B._cy; }
 function brFrame(now) {
   raf = requestAnimationFrame(brFrame); if (!BR) return; sfxN = 0; // (the sound cap counts per frame)
-  let dt = now - last; last = now; if (dt > 100) dt = 100;
-  if (!paused) { acc += dt; let n = 0; while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; brStep(BR, brInput()); if (!BR) return; tickParts(); gsStep(brDusty); } if (n === 4) acc = 0; }
-  if (paused) BR.uiHold = null; else brUiHoldTick(BR); brRender(BR);
+  let dt = brSnapDt(now - last); last = now; if (dt > 100) dt = 100;
+  if (!paused) { acc += dt; let n = 0; while (acc >= BR_DT && n < 4) { acc -= BR_DT; n++; brMark(BR); brStep(BR, brInput()); if (!BR) return; tickParts(); gsStep(brDusty); } if (n === 4) acc = 0; }
+  if (paused) BR.uiHold = null; else brUiHoldTick(BR);
+  const B = BR; brLerp(B, paused ? 1 : acc / BR_DT); try { brRender(B); } finally { brUnlerp(B); }
 }
 
 function frame(now) {
