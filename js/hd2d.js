@@ -231,15 +231,15 @@ export function create(G) {
   // ----- trainers and Pokemon: cards drawn from the same sheets and frames as the 2D view (index.html's scDraw hands them over) -----
   const SB = new Map(), washC = new Map(), tmpC = new Color(); let foot = 0, footSet = false, self = false, layer = 0, frameNo = 0, wvVer = -1;
   const texOf = function (img) { let t = img.hdTex; if (!t) { t = img.hdTex = pix(new Texture(img)); } return t; };
-  function mkBatch(img, x) {
-    const tex = texOf(img), mat = new MeshLambertMaterial({ map: tex, alphaHash: true, shadowSide: DoubleSide }); mat.onBeforeCompile = spriteShader;
-    const b = { img: img, tex: tex, x: x, n: 0, cap: 0, geo: null, mesh: new Mesh(new BufferGeometry(), mat), xm: null, seen: frameNo };
-    b.mesh.customDepthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map: tex, alphaTest: 0.5 }); b.mesh.castShadow = true; b.mesh.receiveShadow = true; b.mesh.frustumCulled = false;
+  function mkBatch(img, x, flat) { // (flat: quads lying on the ground or the sea, facing up, casting no shadow)
+    const tex = texOf(img), mat = new MeshLambertMaterial(flat ? { map: tex, alphaTest: 0.5 } : { map: tex, alphaHash: true, shadowSide: DoubleSide }); mat.onBeforeCompile = spriteShader; // (flat: a hard cut; a hashed fade speckles finer than the art's pixels)
+    const b = { img: img, tex: tex, x: x, flat: !!flat, n: 0, cap: 0, geo: null, mesh: new Mesh(new BufferGeometry(), mat), xm: null, seen: frameNo };
+    b.mesh.customDepthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map: tex, alphaTest: 0.5 }); b.mesh.castShadow = !flat; b.mesh.receiveShadow = true; b.mesh.frustumCulled = false;
     if (x) { b.xm = new Mesh(b.mesh.geometry, new MeshBasicMaterial({ map: tex, color: 0xffe08a, transparent: true, opacity: 0.42, depthFunc: GreaterDepth, depthWrite: false, alphaTest: 0.5 })); b.xm.renderOrder = 10; b.xm.frustumCulled = false; scene.add(b.xm); }
     grow(b, 8); scene.add(b.mesh); return b;
   }
   function grow(b, cap) { const g = new BufferGeometry(), idx = new Uint32Array(cap * 6), nor = new Float32Array(cap * 12);
-    for (let i = 0; i < cap; i++) { idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); for (let v = 0; v < 4; v++) { nor[i * 12 + v * 3 + 1] = 0.7071; nor[i * 12 + v * 3 + 2] = 0.7071; } }
+    for (let i = 0; i < cap; i++) { idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); for (let v = 0; v < 4; v++) { nor[i * 12 + v * 3 + 1] = b.flat ? 1 : 0.7071; nor[i * 12 + v * 3 + 2] = b.flat ? 0 : 0.7071; } }
     const old = b.geo; g.setAttribute('position', new BufferAttribute(new Float32Array(cap * 12), 3)); g.setAttribute('normal', new BufferAttribute(nor, 3));
     g.setAttribute('uv', new BufferAttribute(new Float32Array(cap * 8), 2)); g.setAttribute('wash', new BufferAttribute(new Float32Array(cap * 16), 4)); g.setAttribute('fade', new BufferAttribute(new Float32Array(cap * 4), 1));
     g.setIndex(new BufferAttribute(idx, 1)); ['position', 'uv', 'wash', 'fade'].forEach(function (a) { g.attributes[a].setUsage(35048); }); // DYNAMIC_DRAW
@@ -258,6 +258,16 @@ export function create(G) {
     uv[q] = u0; uv[q + 1] = vb; uv[q + 2] = u1; uv[q + 3] = vb; uv[q + 4] = u1; uv[q + 5] = vt; uv[q + 6] = u0; uv[q + 7] = vt;
     const w = wash ? washOf(wash) : NOW, wa = b.geo.attributes.wash.array, fa = b.geo.attributes.fade.array;
     for (let v = 0; v < 4; v++) { wa.set(w, i * 16 + v * 4); fa[i * 4 + v] = alpha === undefined ? 1 : alpha; }
+    b.seen = frameNo;
+  }
+  function flat(img, sx, sy, sw, sh, dx, dy, dw, dh, lift) { // one frame lying flat on the sea (lift px above it), (dx, dy) its top-left on the 2D view: things floating on the water
+    if (!img.width) return; const k = 'f' + (img.src || img.hdId || (img.hdId = Math.random().toString(36))); let b = SB.get(k);
+    if (!b) { b = mkBatch(img, false, true); SB.set(k, b); } if (b.n >= b.cap) grow(b, b.cap * 2);
+    const Y = (lift - WD) * S, z0 = dy * S, z1 = (dy + dh) * S, i = b.n++, P = b.geo.attributes.position.array, o = i * 12;
+    P[o] = dx; P[o + 1] = Y; P[o + 2] = z1; P[o + 3] = dx + dw; P[o + 4] = Y; P[o + 5] = z1; P[o + 6] = dx + dw; P[o + 7] = Y; P[o + 8] = z0; P[o + 9] = dx; P[o + 10] = Y; P[o + 11] = z0; // (wound to face up)
+    const iw = img.width, ih = img.height, fl = b.tex.flipY, u0 = sx / iw, u1 = (sx + sw) / iw, vt = fl ? 1 - sy / ih : sy / ih, vb = fl ? 1 - (sy + sh) / ih : (sy + sh) / ih, uv = b.geo.attributes.uv.array, q = i * 8;
+    uv[q] = u0; uv[q + 1] = vb; uv[q + 2] = u1; uv[q + 3] = vb; uv[q + 4] = u1; uv[q + 5] = vt; uv[q + 6] = u0; uv[q + 7] = vt;
+    const wa = b.geo.attributes.wash.array, fa = b.geo.attributes.fade.array; for (let v = 0; v < 4; v++) { wa.set(NOW, i * 16 + v * 4); fa[i * 4 + v] = 1; }
     b.seen = frameNo;
   }
 
@@ -357,7 +367,7 @@ export function create(G) {
     return { css: 'matrix3d(' + [h[0], h[3], 0, h[6], h[1], h[4], 0, h[7], 0, 0, 1, 0, h[2], h[5], 0, h[8]].map(f).join(',') + ')', inv: inv };
   }
   return {
-    canvas: canvas, begin: begin, render: render, spr: spr, tiltK: TILT_K,
+    canvas: canvas, begin: begin, render: render, spr: spr, flat: flat, tiltK: TILT_K,
     sea: WD, // (how far below the land the sea lies: a body in the water stands this much lower)
     water: function (o) { // the reactive water's pixels (o.px, o.W x o.H, a cell o.C world px, the grid's corner o.x0, o.y0; o.ver changes when they do), or null for none
       if (!o || !o.on) { U.wvR.value.z = 0; return; }
