@@ -255,7 +255,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <p>Names, types, stats and moves come from PokéAPI data (pokeapi.co). Pokémon cries are loaded live from the PokéAPI cries archive (<a href="https://github.com/PokeAPI/cries" target="_blank" rel="noopener">github.com/PokeAPI/cries</a>); they are official game audio and belong to Nintendo, Creatures and GAME FREAK.</p>
   <p>Move animations: the Pokémon Essentials Gen 9 animation pack (<a href="https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack" target="_blank" rel="noopener">HazyCrazy/Essen-V22-Gen9-Animation-Pack</a>) and the effect sprites of the Pokémon Showdown client (<a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">smogon/pokemon-showdown-client</a>), both loaded live. Fire and water slashes from Blazing Arsenal and Tidal Arsenal by <a href="https://tiny-world-king-master.itch.io/" target="_blank" rel="noopener">King Master</a>.</p>
   <p>Arena art: Serene Village by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a> (CC BY 4.0) and Pixel Art Top Down Basic by <a href="https://cainos.itch.io/" target="_blank" rel="noopener">Cainos</a>.</p>
-  <p>Royale trainers: Gen 5 (Black/White) overworld sprites from The Spriters Resource's Overworld Entities sheet, and their portraits from the <a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">Pokémon Showdown client</a>, both belonging to Nintendo, Creatures and GAME FREAK.</p>
+  <p>Royale trainers: Gen 4 overworld sprites from Pokémon HeartGold/SoulSilver (ripped by Dragoon) and Pokémon Platinum (ripped by spaceemotion), from The Spriters Resource, and their portraits from the <a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">Pokémon Showdown client</a>, both belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Royale Pokémon on the island: the walking sprites from Pokémon HeartGold/SoulSilver, from the sprite downloads of <a href="https://veekun.com/dex/downloads" target="_blank" rel="noopener">veekun</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Royale island ground, trees, rocks, flowers and grass: textures from Pokémon HeartGold/SoulSilver's Route 29, New Bark Town and Olivine City maps, ripped by Kuramapika1 for <a href="https://www.models-resource.com" target="_blank" rel="noopener">The Models Resource</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Royale item icons (Poké Balls, potions, stones, Rare Candy and the rest): the official item sprites from <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokéAPI/sprites</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
@@ -412,7 +412,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.23.0', VDATE = '14 December 2026';
+const VERSION = '1.24.0', VDATE = '14 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -725,6 +725,7 @@ const scTmp = document.createElement('canvas'), scTG = scTmp.getContext('2d', { 
 // Crossover fighters' sheets and portraits sit beside this page in cross/ (tools/cross/build.py), in the same layout. Their
 // addresses carry a hash of the files (CROSS_V), so rebuilt ones are fetched again instead of the copy kept for 30 days.
 const XV = '?v=' + CROSS_V;
+const TR_V = '?v=2'; // the trainers' sheets (trainers/sprite/): bump when they're cut again, so the 30-day cache lets go
 function portrait(dex) { return CROSS[dex] ? 'cross/portrait/' + dex + '/Normal.png' + XV : SC_BASE + 'portrait/' + pad4(dex) + '/Normal.png'; }
 function scGet(dex, urgent) {
   let set = SC[dex];
@@ -734,7 +735,7 @@ function scGet(dex, urgent) {
 }
 function scPump() { while (scBusy < 4 && scQ.length) { scBusy++; scFetch(scQ.shift()); } }
 function scFetch(dex) {
-  const set = SC[dex], dir = TRAINER[dex] ? 'trainers/sprite/' + dex + '/' : CROSS[dex] ? 'cross/sprite/' + dex + '/' : SC_BASE + 'sprite/' + pad4(dex) + '/', v = CROSS[dex] ? XV : '';
+  const set = SC[dex], dir = TRAINER[dex] ? 'trainers/sprite/' + dex + '/' : CROSS[dex] ? 'cross/sprite/' + dex + '/' : SC_BASE + 'sprite/' + pad4(dex) + '/', v = CROSS[dex] ? XV : TRAINER[dex] ? TR_V : '';
   const done = function (ok, e) { set.st = ok ? 1 : -1; scBusy--; scPump(); if (!ok && !(e && e.missing)) setTimeout(function () { if (SC[dex] === set) delete SC[dex]; }, 20000); }; // only a real 404 is final; anything else is asked for again
   getAsset(dir + 'AnimData.xml' + v).then(function (r) { return r.text(); }).then(function (xml) {
     const doc = new DOMParser().parseFromString(xml, 'text/xml'), meta = {}, list = doc.getElementsByTagName('Anim');

@@ -4,181 +4,181 @@
     "slug": "youngster",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(0,0)"
+    "src": "hgss@(669,0)"
   },
   "30002": {
     "name": "Lass",
     "slug": "lass",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(256,160)"
+    "src": "pt@(433,97)"
   },
   "30003": {
     "name": "Bug Catcher",
     "slug": "bugcatcher",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(352,160)"
+    "src": "hgss@(765,0)"
   },
   "30004": {
     "name": "Hiker",
     "slug": "hiker",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(448,160)"
+    "src": "pt@(209,673)"
   },
   "30005": {
     "name": "Fisherman",
     "slug": "fisherman",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(544,160)"
+    "src": "pt@(465,673)"
   },
   "30006": {
     "name": "Camper",
     "slug": "camper",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(736,0)"
+    "src": "pt@(145,97)"
   },
   "30007": {
     "name": "Picnicker",
     "slug": "picnicker",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(256,352)"
+    "src": "pt@(465,97)"
   },
   "30008": {
     "name": "Black Belt",
     "slug": "blackbelt",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(576,480)"
+    "src": "pt@(177,97)"
   },
   "30009": {
     "name": "Swimmer",
     "slug": "swimmerm",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(672,480)"
+    "src": "hgss@(765,255)"
   },
   "30010": {
     "name": "Swimmer",
     "slug": "swimmerf",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(128,608)"
+    "src": "pt@(209,961)"
   },
   "30011": {
     "name": "Beauty",
     "slug": "beauty",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(352,608)"
+    "src": "hgss@(575,128)"
   },
   "30012": {
     "name": "Gentleman",
     "slug": "gentleman",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(448,608)"
+    "src": "pt@(337,961)"
   },
   "30013": {
     "name": "Hex Maniac",
     "slug": "hexmaniac",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(544,608)"
+    "src": "hgss@(0,896)"
   },
   "30014": {
     "name": "Expert",
     "slug": "acetrainer",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(768,608)"
+    "src": "hgss@(383,128)"
   },
   "30015": {
     "name": "Expert",
     "slug": "acetrainerf",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(0,736)"
+    "src": "hgss@(671,128)"
   },
   "30016": {
     "name": "Psychic",
     "slug": "psychic",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(96,736)"
+    "src": "pt@(241,97)"
   },
   "30017": {
     "name": "Sailor",
     "slug": "sailor",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(320,736)"
+    "src": "pt@(177,673)"
   },
   "30018": {
     "name": "Rich Boy",
     "slug": "richboy",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(512,864)"
+    "src": "pt@(241,385)"
   },
   "30019": {
     "name": "Pok\u00e9fan",
     "slug": "pokefanm",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(0,992)"
+    "src": "pt@(401,673)"
   },
   "30020": {
     "name": "Pok\u00e9fan",
     "slug": "pokefanf",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(128,1120)"
+    "src": "pt@(433,961)"
   },
   "30021": {
     "name": "Ruin Maniac",
     "slug": "ruinmaniac",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(352,1120)"
+    "src": "pt@(337,673)"
   },
   "30022": {
     "name": "School Kid",
     "slug": "schoolkid",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(448,1120)"
+    "src": "pt@(81,385)"
   },
   "30023": {
     "name": "Ninja Boy",
     "slug": "ninjaboy",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(544,1120)"
+    "src": "pt@(49,1249)"
   },
   "30024": {
     "name": "Tuber",
     "slug": "tuberm",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(640,1120)"
+    "src": "pt@(17,961)"
   },
   "30025": {
     "name": "Artist",
     "slug": "artist",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(736,1120)"
+    "src": "pt@(273,1249)"
   },
   "30026": {
     "name": "Cameraman",
     "slug": "cameraman",
     "fw": 32,
     "fh": 32,
-    "src": "gen5@(832,1120)"
+    "src": "pt@(369,385)"
   }
 }

@@ -1,6 +1,6 @@
 # What this project is, and where everything in it comes from
 
-Written 14 December 2026 for version 1.23.0. Every count below was checked against the files and `index.html` on that date. [HOSTING.md](HOSTING.md) has the licence and bandwidth detail; this page is the map.
+Written 14 December 2026 for version 1.24.0. Every count below was checked against the files and `index.html` on that date. [HOSTING.md](HOSTING.md) has the licence and bandwidth detail; this page is the map.
 
 ## The project
 
@@ -49,7 +49,7 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 
 | Where | What | Source | Licence / status |
 |---|---|---|---|
-| `trainers/` | 26 Royale trainer overworld sprites (Youngster, Lass, Bug Catcher, Hiker, Fisherman, Camper, Picnicker, Black Belt, two Swimmers, Beauty, Gentleman, Hex Maniac, two Experts, Psychic, Sailor, Rich Boy, two Pokéfans, Ruin Maniac, School Kid, Ninja Boy, Tuber, Artist, Cameraman) | **Gen 5 (Black/White, Black 2/White 2)** overworld sheet, The Spriters Resource sheet #48049, sliced into SpriteCollab-shaped folders by `tools/import_gen5_trainers.py` from `tools/gen5_manifest.json`. See [trainers/README.md](../trainers/README.md) | Official game sprites, no licence |
+| `trainers/` | 26 Royale trainer overworld sprites (Youngster, Lass, Bug Catcher, Hiker, Fisherman, Camper, Picnicker, Black Belt, two Swimmers, Beauty, Gentleman, Hex Maniac, two Experts, Psychic, Sailor, Rich Boy, two Pokéfans, Ruin Maniac, School Kid, Ninja Boy, Tuber, Artist, Cameraman) | **Gen 4** overworld sheets from The Spriters Resource: 7 classes from Pokémon HeartGold/SoulSilver's Trainers (Overworld) sheet (ripped by Dragoon) and 19 from Pokémon Platinum's NPCs sheet (ripped by spaceemotion), cut into SpriteCollab-shaped folders by `tools/import_gen4_trainers.py` from `tools/gen4_manifest.json`. Each walks step, stand, step, stand in four directions. The two Swimmers are stand-ins (see Known gaps). See [trainers/README.md](../trainers/README.md) | Official game sprites, no licence |
 | `cross/` | 115 crossover fighters, 1,035 files (about 4.5 MB): 71 from Jump Ultimate Stars (Goku, Naruto, Luffy, Ichigo...), 28 from Street Fighter Alpha 3, 11 from Sonic Battle, Mega Man, Proto Man, Bass and Duo from Mega Man: The Power Fighters, Zero from Mega Man Zero | Fan rips from The Spriters Resource and Sprites INC, cut by `tools/cross/build.py` from `assets/roster/`. Move names: [CROSSOVER_MOVES.md](CROSSOVER_MOVES.md) | Fan rips of commercial games, no licence |
 | `assets/arena.png` | Rows 0 to 248: trees, rocks, flowers, bushes, ruins, crates, chests and the animated sea for the 1v1 arenas, and the barrels and crates in the island's towns. Under them (the `hg_` keys of `ATL`): the island's ground tiles (grass, light grass, tall grass, sand path, beach, rocky ground, town cobbles, sea) and its trees, boulders, grass tufts and flowers | The top: cropped from [Serene Village](https://limezu.itch.io/serenevillagerevamped) by LimeZu and [Pixel Art Top Down Basic](https://cainos.itch.io/pixel-art-top-down-basic) by Cainos. The strip: Pokémon HeartGold/SoulSilver's Route 29, New Bark Town and Olivine City map textures, ripped by Kuramapika1 for [The Models Resource](https://www.models-resource.com), packed by `tools/hgss/build_hgss_strip.py` | CC BY 4.0 (LimeZu); free use, no redistribution of the packs (Cainos); official game textures, Nintendo / Creatures / GAME FREAK (the strip) |
 | `assets/vfx.png` | Fire and water slashes, fireball, water bolt, fire pillar, geyser | [Blazing Arsenal](https://tiny-world-king-master.itch.io/blazing-arsenal-fire-vfx-icon-pack) and [Tidal Arsenal](https://tiny-world-king-master.itch.io/tidal-arsenal-water-vfx-icon-pack) by King Master | Free use, no redistribution of the packs |
@@ -90,7 +90,7 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 
 | Script | Produces |
 |---|---|
-| `tools/import_gen5_trainers.py` (+ `tools/gen5_manifest.json`) | `trainers/` from the Gen 5 sheet, which has to be downloaded by hand: The Spriters Resource blocks scripted downloads |
+| `tools/import_gen4_trainers.py` (+ `tools/gen4_manifest.json`) | `trainers/` from the HGSS Trainers (Overworld) and Platinum NPCs sheets, which have to be downloaded by hand: The Spriters Resource blocks scripted downloads (`python3 -I tools/import_gen4_trainers.py --hgss <sheet> --pt <sheet>`; needs Pillow). It checks the sheets' sizes, since the manifest's positions only fit those two |
 | `tools/cross/build.py` (+ `cross.json`, `contact.py`, `cutframes.py`) | `cross/` and the crossover roster rows in `index.html` |
 | `tools/build_br_moves.py` | The Royale learnsets and TM tables in `index.html` |
 | `tools/build_br_items.py` | `assets/br_items.png` |
@@ -101,7 +101,7 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 | `tools/sfx/import_sfx.py` (+ `tools/sfx/map.json`) | `assets/sfx/*.wav` and `sfx.json` from ripped .wav, .ogg, .mp3 or .flac files (needs ffmpeg) |
 | `tools/hgss/build_hgss_strip.py` | The HGSS strip under `assets/arena.png` and the `hg_` entries of the `ATL` table in `index.html`, from the HGSS map rips' texture files (`python3 -I tools/hgss/build_hgss_strip.py <folder>`; needs Pillow). The LimeZu and Cainos rows above it are kept as they are |
 | `tools/ow/import_hgss_overworld.py` | `assets/ow/pokemon/` from veekun's overworld pack (`python3 -I tools/ow/import_hgss_overworld.py <pack>/pokemon/overworld`, optionally with a first and last number; needs Pillow) |
-| `tools/import_trainers.py`, `tools/polish_trainers.py` | Superseded: they built the earlier Gen 3 (pokeemerald) trainer set. Kept for reference |
+| `tools/import_gen5_trainers.py` (+ `tools/gen5_manifest.json`), `tools/import_trainers.py`, `tools/polish_trainers.py` | Superseded: they built the earlier Gen 5 (Black/White) and Gen 3 (pokeemerald) trainer sets. Kept for reference |
 
 ## Adding the ripped models and sounds
 
@@ -121,6 +121,7 @@ The in-game Credits sheet (Settings → Credits) and the README credit every sou
 - Eight moves the Royale added (Supersonic, Confuse Ray, Rock Throw, Low Kick, Poison Sting, Mud-Slap, Lick, Absorb) have no Essentials animation and no PMD Origins sound, so they use the game's drawn effect and a synthesized sound. Hyper Beam and Solar Beam have the same drawn effect by design.
 - Only #1 to #151 have HGSS walking sheets, because the Royale only has those. veekun's pack goes up to #493 if that changes. The HGSS walk has no attack, hurt or sleep frames, so those poses are made up by moving and squashing the walk.
 - The crossover fighters have no cries.
-- The Gen 5 trainer sheet cannot be downloaded by script, so rebuilding `trainers/` needs it fetched by hand.
+- The two trainer sheets cannot be downloaded by script, so rebuilding `trainers/` needs them fetched by hand.
+- Gen 4 draws swimmers only in the water (a head and a splash), so the Royale's two Swimmers are stand-ins: HGSS's teal-haired boy in blue and Platinum's girl in a white top and pink shorts. Gen 4 has no Hex Maniac either; she is a hooded HGSS character with long dark hair. Some classes were matched by look, since neither sheet names its characters.
 - The island's trees, rocks, tufts and flowers are HGSS's; its barrels and crates are still LimeZu and Cainos art. The HGSS sea, sea rocks and waves are animated in the games (six frames), but the island's ground is baked once, so its sea uses the first frame and the 3D view's own moving water. Dashes, beams, shots, Protect, ultimates and storm damage keep synthesized sounds.
 - The Cainos, King Master and xDeviruchi files are cropped or re-encoded for the game, but anyone can still copy them from this public repo; [HOSTING.md](HOSTING.md) lists the options.
