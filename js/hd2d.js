@@ -42,7 +42,7 @@ export function create(G) {
   const R = new WebGLRenderer({ canvas: canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
   R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.shadowMap.enabled = true;
   const scene = new Scene(), cam = new OrthographicCamera(-1, 1, 1, -1, 1, 9000), pcam = new PerspectiveCamera(FOV, 1, 10, 20000);
-  const U = { time: { value: 0 }, cut: { value: new Vector4() }, cutZ: { value: 1 } }; // shared: the clock, and where you are on screen (for the see-through cutout)
+  const U = { time: { value: 0 }, cut: { value: new Vector4() }, cutZ: { value: 1 }, wv: { value: null }, wvR: { value: new Vector4() }, gs: { value: [new Vector4(), new Vector4(), new Vector4(), new Vector4()] } }; // shared: the clock, where you are on screen (for the see-through cutout), and the ripples (index.html's reactive water: its pixels, and where they lie)
   let W = 0, H = 0, hi = !G.lowEnd, comp = null, passes = null, lost = false;
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; if (G.onLost) G.onLost(false); });
   canvas.addEventListener('webglcontextrestored', function () { lost = false; if (comp) { comp.dispose(); comp = null; } reset(); if (G.onLost) G.onLost(true); }); // (three re-uploads what it had; the chunks are built again)
@@ -58,16 +58,24 @@ export function create(G) {
   // ----- shader pieces -----
   const CLOUD = 'float hdN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5),b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5),c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5),d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5);return mix(mix(a,b,f.x),mix(c,d,f.x),f.y);}\n' +
     'float hdCloud(vec2 w,float t){vec2 p=w*0.0016+vec2(t*0.006,t*0.0035);return smoothstep(0.52,0.78,hdN(p)*0.65+hdN(p*2.3)*0.35);}\n';
+  // ground shocks (index.html's big hits): up to four rings (x, y, radius, strength px) running out through the ground, an ellipse 0.7 as tall as wide
+  const GSF = 'uniform vec4 uGs[4];\n' +
+    'vec3 hdGs(vec2 w){vec3 o=vec3(0.0);for(int i=0;i<4;i++){vec4 s=uGs[i];if(s.w<1.0)continue;float a=floor(s.w+0.5),f=min(1.0,s.w/3.0);' +
+    'float e=length(vec2(w.x-s.x,(w.y-s.y)/0.7))-s.z,e2=length(vec2(w.x-s.x,(w.y+a-s.y)/0.7))-s.z;' +
+    'if(abs(e2)<8.0){o.y+=a;o.z+=0.05*f;}else if(abs(e)<8.0)o.z-=0.4*f;}return o;}\n'; // (the ground lifted in a band, as the 2D view draws it: where to sample from, and the face of the ridge in shadow)
+  const GSV = 'uniform vec4 uGs[4];\n' +
+    'float hdGsLift(vec2 w){float h=0.0;for(int i=0;i<4;i++){vec4 s=uGs[i];if(s.w<=0.0)continue;vec2 q=vec2(w.x-s.x,(w.y-s.y)/0.7);h+=s.w*clamp((11.0-abs(length(q)-s.z))/3.0,0.0,1.0);}return h;}\n'; // (scenery hops as a ring passes its foot)
   const withWorld = function (sh) { // a world-position varying for the ground shaders
     sh.vertexShader = 'varying vec3 vHdW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvHdW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = 'uniform float uTime;\nvarying vec3 vHdW;\n' + CLOUD + sh.fragmentShader; sh.uniforms.uTime = U.time;
   };
-  const landShader = function (sh) { withWorld(sh); // cloud shade drifting over the land
-    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - 0.2 * hdCloud(vHdW.xz, uTime);'); };
-  const seaShader = function (sh) { withWorld(sh); sh.uniforms.uTx = { value: 1 / CB };
+  const landShader = function (sh) { withWorld(sh); sh.uniforms.uGs = U.gs; sh.uniforms.uChI = { value: 1 / CH }; // cloud shade drifting over the land, and the ground shocks
+    sh.fragmentShader = 'uniform float uChI;\n' + GSF + sh.fragmentShader.replace('#include <map_fragment>', 'vec3 gso = hdGs(vec2(vHdW.x, vHdW.z * 0.70710678));\nvec4 sampledDiffuseColor = texture2D(map, vMapUv + gso.xy * uChI);\ndiffuseColor *= sampledDiffuseColor;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= (1.0 - 0.2 * hdCloud(vHdW.xz, uTime)) * (1.0 + gso.z);'); };
+  const seaShader = function (sh) { withWorld(sh); sh.uniforms.uTx = { value: 1 / CB }; sh.uniforms.uWv = U.wv; sh.uniforms.uWvR = U.wvR;
     // the sea plane lies WD below the land, under the whole chunk; where the land is above it (alpha), it shows as the
     // earth bank under the land's south edge (the rest of it is hidden by the land), elsewhere as moving water
-    sh.fragmentShader = 'uniform float uTx;\n' + sh.fragmentShader.replace('#include <map_fragment>', [
+    sh.fragmentShader = 'uniform float uTx;\nuniform sampler2D uWv;\nuniform vec4 uWvR;\n' + sh.fragmentShader.replace('#include <map_fragment>', [
       'vec4 tc = texture2D(map, vMapUv); vec3 col;',
       'if (tc.a > 0.5) {',
       '  float d = 3.0; if (texture2D(map, vMapUv + vec2(0.0, uTx)).a < 0.5) d = 1.0; else if (texture2D(map, vMapUv + vec2(0.0, 2.0 * uTx)).a < 0.5) d = 2.0;',
@@ -79,14 +87,16 @@ export function create(G) {
       '  float fo = step(0.82, tc.g) * step(0.82, tc.b); col = mix(col, tc.rgb * (0.75 + 0.35 * sin(t * 2.2 + w.x * 0.05 + w.y * 0.04)), fo);',
       '  vec2 c = floor(w / 3.0); float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5);',
       '  if (h > 0.9965 && fract(t * 0.45 + h * 31.0) < 0.12) col += vec3(0.9);',
+      '  if (uWvR.z > 0.0) { vec2 q = (vec2(w.x, w.y * 0.70710678) - uWvR.xy) * uWvR.zw;', // the ripples and wakes, pixel for pixel as the 2D view draws them
+      '    if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) { vec4 k = texture2D(uWv, q); col = mix(col, k.rgb * 1.15, min(1.0, k.a * 1.35)); } }', // (a little stronger than in 2D: the sun and the grade darken the sea)
       '}',
       'diffuseColor.rgb *= col;'].join('\n'));
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - 0.16 * hdCloud(vHdW.xz, uTime);');
   };
-  const swayV = function (sh) { // scenery leans in the wind, more at the top
-    sh.vertexShader = 'attribute float sway;\nuniform float uTime;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\ntransformed.x += sway * sin(uTime * 1.25 + position.x * 0.031 + position.z * 0.017) + sway * 0.4 * sin(uTime * 2.7 + position.z * 0.05);');
-    sh.uniforms.uTime = U.time;
+  const swayV = function (sh) { // scenery leans in the wind, more at the top, and hops as a ground shock passes
+    sh.vertexShader = 'attribute float sway;\nuniform float uTime;\n' + GSV + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\ntransformed.x += sway * sin(uTime * 1.25 + position.x * 0.031 + position.z * 0.017) + sway * 0.4 * sin(uTime * 2.7 + position.z * 0.05);\ntransformed.y += hdGsLift(vec2(position.x, position.z * 0.70710678)) * 1.41421356;');
+    sh.uniforms.uTime = U.time; sh.uniforms.uGs = U.gs;
   };
   const spriteShader = function (sh) { // per-card wash (hit flash, freeze, paralysis) and fade, from vertex attributes
     sh.vertexShader = 'attribute vec4 wash;\nattribute float fade;\nvarying vec4 vWash;\nvarying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWash = wash; vFade = fade;');
@@ -227,17 +237,17 @@ export function create(G) {
     e.parts.forEach(function (q) { const m = new Mesh(q.g, q.m); m.matrixAutoUpdate = false; m.matrix.copy(mm); m.castShadow = m.receiveShadow = true; g.add(m); }); return g; }
 
   // ----- trainers and Pokemon: cards drawn from the same sheets and frames as the 2D view (index.html's scDraw hands them over) -----
-  const SB = new Map(), washC = new Map(), tmpC = new Color(); let foot = 0, footSet = false, self = false, layer = 0, frameNo = 0;
+  const SB = new Map(), washC = new Map(), tmpC = new Color(); let foot = 0, footSet = false, self = false, layer = 0, frameNo = 0, wvVer = -1;
   const texOf = function (img) { let t = img.hdTex; if (!t) { t = img.hdTex = pix(new Texture(img)); } return t; };
-  function mkBatch(img, x) {
-    const tex = texOf(img), mat = new MeshLambertMaterial({ map: tex, alphaHash: true, shadowSide: DoubleSide }); mat.onBeforeCompile = spriteShader;
-    const b = { img: img, tex: tex, x: x, n: 0, cap: 0, geo: null, mesh: new Mesh(new BufferGeometry(), mat), xm: null, seen: frameNo };
-    b.mesh.customDepthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map: tex, alphaTest: 0.5 }); b.mesh.castShadow = true; b.mesh.receiveShadow = true; b.mesh.frustumCulled = false;
+  function mkBatch(img, x, flat) { // (flat: quads lying on the ground or the sea, facing up, casting no shadow)
+    const tex = texOf(img), mat = new MeshLambertMaterial(flat ? { map: tex, alphaTest: 0.5 } : { map: tex, alphaHash: true, shadowSide: DoubleSide }); mat.onBeforeCompile = spriteShader; // (flat: a hard cut; a hashed fade speckles finer than the art's pixels)
+    const b = { img: img, tex: tex, x: x, flat: !!flat, n: 0, cap: 0, geo: null, mesh: new Mesh(new BufferGeometry(), mat), xm: null, seen: frameNo };
+    b.mesh.customDepthMaterial = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, map: tex, alphaTest: 0.5 }); b.mesh.castShadow = !flat; b.mesh.receiveShadow = true; b.mesh.frustumCulled = false;
     if (x) { b.xm = new Mesh(b.mesh.geometry, new MeshBasicMaterial({ map: tex, color: 0xffe08a, transparent: true, opacity: 0.42, depthFunc: GreaterDepth, depthWrite: false, alphaTest: 0.5 })); b.xm.renderOrder = 10; b.xm.frustumCulled = false; scene.add(b.xm); }
     grow(b, 8); scene.add(b.mesh); return b;
   }
   function grow(b, cap) { const g = new BufferGeometry(), idx = new Uint32Array(cap * 6), nor = new Float32Array(cap * 12);
-    for (let i = 0; i < cap; i++) { idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); for (let v = 0; v < 4; v++) { nor[i * 12 + v * 3 + 1] = 0.7071; nor[i * 12 + v * 3 + 2] = 0.7071; } }
+    for (let i = 0; i < cap; i++) { idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6); for (let v = 0; v < 4; v++) { nor[i * 12 + v * 3 + 1] = b.flat ? 1 : 0.7071; nor[i * 12 + v * 3 + 2] = b.flat ? 0 : 0.7071; } }
     const old = b.geo; g.setAttribute('position', new BufferAttribute(new Float32Array(cap * 12), 3)); g.setAttribute('normal', new BufferAttribute(nor, 3));
     g.setAttribute('uv', new BufferAttribute(new Float32Array(cap * 8), 2)); g.setAttribute('wash', new BufferAttribute(new Float32Array(cap * 16), 4)); g.setAttribute('fade', new BufferAttribute(new Float32Array(cap * 4), 1));
     g.setIndex(new BufferAttribute(idx, 1)); ['position', 'uv', 'wash', 'fade'].forEach(function (a) { g.attributes[a].setUsage(35048); }); // DYNAMIC_DRAW
@@ -256,6 +266,16 @@ export function create(G) {
     uv[q] = u0; uv[q + 1] = vb; uv[q + 2] = u1; uv[q + 3] = vb; uv[q + 4] = u1; uv[q + 5] = vt; uv[q + 6] = u0; uv[q + 7] = vt;
     const w = wash ? washOf(wash) : NOW, wa = b.geo.attributes.wash.array, fa = b.geo.attributes.fade.array;
     for (let v = 0; v < 4; v++) { wa.set(w, i * 16 + v * 4); fa[i * 4 + v] = alpha === undefined ? 1 : alpha; }
+    b.seen = frameNo;
+  }
+  function flat(img, sx, sy, sw, sh, dx, dy, dw, dh, lift) { // one frame lying flat on the sea (lift px above it), (dx, dy) its top-left on the 2D view: things floating on the water
+    if (!img.width) return; const k = 'f' + (img.src || img.hdId || (img.hdId = Math.random().toString(36))); let b = SB.get(k);
+    if (!b) { b = mkBatch(img, false, true); SB.set(k, b); } if (b.n >= b.cap) grow(b, b.cap * 2);
+    const Y = (lift - WD) * S, z0 = dy * S, z1 = (dy + dh) * S, i = b.n++, P = b.geo.attributes.position.array, o = i * 12;
+    P[o] = dx; P[o + 1] = Y; P[o + 2] = z1; P[o + 3] = dx + dw; P[o + 4] = Y; P[o + 5] = z1; P[o + 6] = dx + dw; P[o + 7] = Y; P[o + 8] = z0; P[o + 9] = dx; P[o + 10] = Y; P[o + 11] = z0; // (wound to face up)
+    const iw = img.width, ih = img.height, fl = b.tex.flipY, u0 = sx / iw, u1 = (sx + sw) / iw, vt = fl ? 1 - sy / ih : sy / ih, vb = fl ? 1 - (sy + sh) / ih : (sy + sh) / ih, uv = b.geo.attributes.uv.array, q = i * 8;
+    uv[q] = u0; uv[q + 1] = vb; uv[q + 2] = u1; uv[q + 3] = vb; uv[q + 4] = u1; uv[q + 5] = vt; uv[q + 6] = u0; uv[q + 7] = vt;
+    const wa = b.geo.attributes.wash.array, fa = b.geo.attributes.fade.array; for (let v = 0; v < 4; v++) { wa.set(NOW, i * 16 + v * 4); fa[i * 4 + v] = 1; }
     b.seen = frameNo;
   }
 
@@ -355,7 +375,14 @@ export function create(G) {
     return { css: 'matrix3d(' + [h[0], h[3], 0, h[6], h[1], h[4], 0, h[7], 0, 0, 1, 0, h[2], h[5], 0, h[8]].map(f).join(',') + ')', inv: inv };
   }
   return {
-    canvas: canvas, begin: begin, render: render, spr: spr, tiltK: TILT_K,
+    canvas: canvas, begin: begin, render: render, spr: spr, flat: flat, tiltK: TILT_K,
+    sea: WD, // (how far below the land the sea lies: a body in the water stands this much lower)
+    water: function (o) { // the reactive water's pixels (o.px, o.W x o.H, a cell o.C world px, the grid's corner o.x0, o.y0; o.ver changes when they do), or null for none
+      if (!o || !o.on) { U.wvR.value.z = 0; return; }
+      let t = U.wv.value; if (!t || t.image.data !== o.px) { if (t) t.dispose(); t = U.wv.value = pix(new DataTexture(o.px, o.W, o.H, RGBAFormat, UnsignedByteType)); wvVer = -1; }
+      if (o.ver !== wvVer) { wvVer = o.ver; t.needsUpdate = true; }
+      U.wvR.value.set(o.x0, o.y0, 1 / (o.W * o.C), 1 / (o.H * o.C)); },
+    shock: function (L) { for (let i = 0; i < 4; i++) { const s = L[i], v = U.gs.value[i]; if (s) v.set(s.x, s.y, s.r, s.a); else v.w = 0; } }, // the ground shocks: [{x, y, r, a}] (world px)
     foot: function (y, me) { if (!(footSet && Math.abs(y - foot) < 0.5)) layer = 0; foot = y; footSet = y !== null; self = !!me; },
     ring: function (x, y, rx, ry, a) { ring.visible = true; ring.position.set(x, 0.6, y * S); ring.scale.set(rx, ry * S, 1); ring.material.opacity = a; },
     quality: function (h) { if (h === hi) return; hi = h; setShadow(); },
