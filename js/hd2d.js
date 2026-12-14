@@ -42,7 +42,7 @@ export function create(G) {
   const R = new WebGLRenderer({ canvas: canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
   R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.shadowMap.enabled = true;
   const scene = new Scene(), cam = new OrthographicCamera(-1, 1, 1, -1, 1, 9000), pcam = new PerspectiveCamera(FOV, 1, 10, 20000);
-  const U = { time: { value: 0 }, cut: { value: new Vector4() }, cutZ: { value: 1 } }; // shared: the clock, and where you are on screen (for the see-through cutout)
+  const U = { time: { value: 0 }, cut: { value: new Vector4() }, cutZ: { value: 1 }, wv: { value: null }, wvR: { value: new Vector4() } }; // shared: the clock, where you are on screen (for the see-through cutout), and the ripples (index.html's reactive water: its pixels, and where they lie)
   let W = 0, H = 0, hi = !G.lowEnd, comp = null, passes = null, lost = false;
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; if (G.onLost) G.onLost(false); });
   canvas.addEventListener('webglcontextrestored', function () { lost = false; if (comp) { comp.dispose(); comp = null; } reset(); if (G.onLost) G.onLost(true); }); // (three re-uploads what it had; the chunks are built again)
@@ -64,10 +64,10 @@ export function create(G) {
   };
   const landShader = function (sh) { withWorld(sh); // cloud shade drifting over the land
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - 0.2 * hdCloud(vHdW.xz, uTime);'); };
-  const seaShader = function (sh) { withWorld(sh); sh.uniforms.uTx = { value: 1 / CB };
+  const seaShader = function (sh) { withWorld(sh); sh.uniforms.uTx = { value: 1 / CB }; sh.uniforms.uWv = U.wv; sh.uniforms.uWvR = U.wvR;
     // the sea plane lies WD below the land, under the whole chunk; where the land is above it (alpha), it shows as the
     // earth bank under the land's south edge (the rest of it is hidden by the land), elsewhere as moving water
-    sh.fragmentShader = 'uniform float uTx;\n' + sh.fragmentShader.replace('#include <map_fragment>', [
+    sh.fragmentShader = 'uniform float uTx;\nuniform sampler2D uWv;\nuniform vec4 uWvR;\n' + sh.fragmentShader.replace('#include <map_fragment>', [
       'vec4 tc = texture2D(map, vMapUv); vec3 col;',
       'if (tc.a > 0.5) {',
       '  float d = 3.0; if (texture2D(map, vMapUv + vec2(0.0, uTx)).a < 0.5) d = 1.0; else if (texture2D(map, vMapUv + vec2(0.0, 2.0 * uTx)).a < 0.5) d = 2.0;',
@@ -79,6 +79,8 @@ export function create(G) {
       '  float fo = step(0.82, tc.g) * step(0.82, tc.b); col = mix(col, tc.rgb * (0.75 + 0.35 * sin(t * 2.2 + w.x * 0.05 + w.y * 0.04)), fo);',
       '  vec2 c = floor(w / 3.0); float h = fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5);',
       '  if (h > 0.9965 && fract(t * 0.45 + h * 31.0) < 0.12) col += vec3(0.9);',
+      '  if (uWvR.z > 0.0) { vec2 q = (vec2(w.x, w.y * 0.70710678) - uWvR.xy) * uWvR.zw;', // the ripples and wakes, pixel for pixel as the 2D view draws them
+      '    if (q.x > 0.0 && q.y > 0.0 && q.x < 1.0 && q.y < 1.0) { vec4 k = texture2D(uWv, q); col = mix(col, k.rgb * 1.15, min(1.0, k.a * 1.35)); } }', // (a little stronger than in 2D: the sun and the grade darken the sea)
       '}',
       'diffuseColor.rgb *= col;'].join('\n'));
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - 0.16 * hdCloud(vHdW.xz, uTime);');
@@ -227,7 +229,7 @@ export function create(G) {
     e.parts.forEach(function (q) { const m = new Mesh(q.g, q.m); m.matrixAutoUpdate = false; m.matrix.copy(mm); m.castShadow = m.receiveShadow = true; g.add(m); }); return g; }
 
   // ----- trainers and Pokemon: cards drawn from the same sheets and frames as the 2D view (index.html's scDraw hands them over) -----
-  const SB = new Map(), washC = new Map(), tmpC = new Color(); let foot = 0, footSet = false, self = false, layer = 0, frameNo = 0;
+  const SB = new Map(), washC = new Map(), tmpC = new Color(); let foot = 0, footSet = false, self = false, layer = 0, frameNo = 0, wvVer = -1;
   const texOf = function (img) { let t = img.hdTex; if (!t) { t = img.hdTex = pix(new Texture(img)); } return t; };
   function mkBatch(img, x) {
     const tex = texOf(img), mat = new MeshLambertMaterial({ map: tex, alphaHash: true, shadowSide: DoubleSide }); mat.onBeforeCompile = spriteShader;
@@ -356,6 +358,12 @@ export function create(G) {
   }
   return {
     canvas: canvas, begin: begin, render: render, spr: spr, tiltK: TILT_K,
+    sea: WD, // (how far below the land the sea lies: a body in the water stands this much lower)
+    water: function (o) { // the reactive water's pixels (o.px, o.W x o.H, a cell o.C world px, the grid's corner o.x0, o.y0; o.ver changes when they do), or null for none
+      if (!o || !o.on) { U.wvR.value.z = 0; return; }
+      let t = U.wv.value; if (!t || t.image.data !== o.px) { if (t) t.dispose(); t = U.wv.value = pix(new DataTexture(o.px, o.W, o.H, RGBAFormat, UnsignedByteType)); wvVer = -1; }
+      if (o.ver !== wvVer) { wvVer = o.ver; t.needsUpdate = true; }
+      U.wvR.value.set(o.x0, o.y0, 1 / (o.W * o.C), 1 / (o.H * o.C)); },
     foot: function (y, me) { if (!(footSet && Math.abs(y - foot) < 0.5)) layer = 0; foot = y; footSet = y !== null; self = !!me; },
     ring: function (x, y, rx, ry, a) { ring.visible = true; ring.position.set(x, 0.6, y * S); ring.scale.set(rx, ry * S, 1); ring.material.opacity = a; },
     quality: function (h) { if (h === hi) return; hi = h; setShadow(); },

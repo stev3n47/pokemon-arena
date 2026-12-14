@@ -276,7 +276,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <p><b>Status:</b> burn and poison drain health, paralysis slows, sleep and freeze stop you briefly. <b>The arena reacts:</b> big hits leave craters and crack rocks until they break, fire leaves burning ground, water leaves puddles that boost electric hits, ice leaves slick patches. <b>Supplies</b> drop during the fight: green heals, gold charges your ultimate, blue speeds you up.</p>
   <p><b>Wild critters</b> wander in now and then. Hit one with anything and it drops a pick-up for whoever grabs it first: a heal, ultimate energy, a power boost or a speed boost. <b>Held items:</b> open a Pokémon on the team screen to give it one: a sword or wand for harder hits, a ring for speed, an amulet against status, a potion for one emergency heal, or a fan to charge the ultimate faster. The computer's Pokémon carry items too.</p>
   <p><b>Online battle:</b> tap Online battle, then Create a room and send your friend the code or the link. They open the link, or tap Join with the code. You each bring your own team. The room maker's device runs the match, so the friend's moves reach it after the connection's delay (shown beside the clock). The battle cannot be paused online, and a rematch starts when both of you press it.</p>
-  <p><b>Royale:</b> 24 trainers on one island, last one standing wins. Pick Bulbasaur, Charmander, Squirtle, Geodude, Abra or Dratini, then jump off the airship and steer where you land. Wild Pokémon live in the grass, woods, rocks and shore, stronger as the storm closes in; some are asleep. A red level attacks your Pokémon on sight, a green one only fights back and a blue one runs off. Weaken one, then throw a Poké Ball to catch it: up to 3 in your party. Item balls lie outdoors and in every building: balls, potions, Revives, Rare Candy, vitamins, TMs, held items and evolution stones. Pokémon learn moves as they level up; when a fifth move comes along (or you pick up a TM), a card asks which move to forget. Charizard, Pidgeot, Fearow, Aerodactyl and Dragonite carry you over anything, Lapras and Gyarados across water, but a hit knocks you off and you cannot attack while riding. Supersonic, Confuse Ray and a few others confuse: the Pokémon's aim wanders and it sometimes hurts itself. While your Pokémon stands, a hit on you only staggers you. A Pokémon resting in its ball heals slowly once you are out of a fight, and the mat in a Pokémon Center keeps you safe while you heal. With no Pokémon left you can still catch one. Beaten trainers drop their bag, and the storm hurts. A legendary bird lands mid-match: beat it for a Master Ball. Difficulty also sets how sharp the rival trainers are.</p>
+  <p><b>Royale:</b> 24 trainers on one island, last one standing wins. Pick Bulbasaur, Charmander, Squirtle, Geodude, Abra or Dratini, then jump off the airship and steer where you land. Wild Pokémon live in the grass, woods, rocks and shore, stronger as the storm closes in; some are asleep. A red level attacks your Pokémon on sight, a green one only fights back and a blue one runs off. Weaken one, then throw a Poké Ball to catch it: up to 3 in your party. Item balls lie outdoors and in every building: balls, potions, Revives, Rare Candy, vitamins, TMs, held items and evolution stones. Pokémon learn moves as they level up; when a fifth move comes along (or you pick up a TM), a card asks which move to forget. You can wade through shallow water (the lighter blue, up to the pale rim where it drops off), slowly. Charizard, Pidgeot, Fearow, Aerodactyl and Dragonite carry you over anything, Lapras and Gyarados across deep water, but a hit knocks you off and you cannot attack while riding. Supersonic, Confuse Ray and a few others confuse: the Pokémon's aim wanders and it sometimes hurts itself. While your Pokémon stands, a hit on you only staggers you. A Pokémon resting in its ball heals slowly once you are out of a fight, and the mat in a Pokémon Center keeps you safe while you heal. With no Pokémon left you can still catch one. Beaten trainers drop their bag, and the storm hurts. A legendary bird lands mid-match: beat it for a Master Ball. Difficulty also sets how sharp the rival trainers are.</p>
   <p><b>Royale controls.</b> Computer: WASD moves and the mouse aims; left and right click (or 1 to 4) use moves, Space rolls, C sneaks, Q and E switch, G or middle click throws a ball, R heals, X uses the best item, V twice releases the Pokémon out, M rides, Shift locks onto a target, T then 1 to 4 picks the move to forget (N skips), Esc pauses. Phone: the stick moves (a light push sneaks); tap a move to fire it at the nearest target, or drag it to aim; DODGE rolls, HEAL heals, RIDE mounts; tap a rival or a wild Pokémon to lock on; tap your party to switch, and hold the Pokémon out to release it; tap the bag to use an item.</p>
   <p><b>Trainer ladder:</b> eight trainers, each with a favourite type, a home arena and a set team. Beat them in order with your own team to collect their badges; progress and best times are saved in this browser. Nothing else is locked: every Pokémon, arena and item is open from the start. <b>Draft:</b> ten random Pokémon appear and you take turns with the computer picking them (you 1, computer 2, you 2, computer 1). The computer goes for Pokémon that beat yours. Then the two drafted teams fight.</p>
   <button class="pill on" id="howx" type="button">CLOSE</button>
@@ -411,7 +411,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.28.0', VDATE = '14 December 2026';
+const VERSION = '1.29.0', VDATE = '14 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -3040,7 +3040,7 @@ function islMake(seed) {
   towns.forEach(function (T) { // plaza
     for (let oy = -T.ry - 2; oy <= T.ry + 2; oy++) for (let ox = -T.rx - 2; ox <= T.rx + 2; ox++) { const e = (ox * ox) / (T.rx * T.rx) + (oy * oy) / (T.ry * T.ry), x = T.cx + ox, y = T.cy + oy; if (e <= 1 + (islHash(x, y, seed) - 0.5) * 0.12) ter[y * N + x] = T.lm === 'dock' || T.lm === 'camp' ? TT.PATH : TT.TOWN; else if (e < 1.5 && ter[y * N + x] !== TT.PATH && dry(ter[y * N + x])) ter[y * N + x] = TT.GRASS; }
   });
-  for (let i = 0; i < N * N; i++) if (ter[i] <= TT.SHAL) sol[i] = 1;
+  for (let i = 0; i < N * N; i++) if (ter[i] === TT.DEEP) sol[i] = 1; // (shallow water is wadeable: only deep water needs a Pokemon to carry you)
   // ---- buildings around each plaza ----
   const props = [], loot = [];
   const free = function (x0, y0, x1, y1, allowPath) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (x < 0 || y < 0 || x >= N || y >= N) return false; const t = ter[y * N + x]; if (sol[y * N + x] || !dry(t) || (!allowPath && (t === TT.PATH || t === TT.BRIDGE || t === TT.TOWN))) return false; } return true; };
@@ -3103,7 +3103,7 @@ const ISL_PAL = [ // each terrain's colours (base, dark, light): HGSS's, for the
   [[172, 122, 72], [104, 70, 38], [204, 154, 98]]];
 const ISL_TALLP = ['20002000', '22022202', '12121212', '11111111', '00200020', '02220222', '21212121', '11111111'];
 function islBuild(seed) {
-  const M = islMake(seed), N = M.N; islRooms(M);
+  const M = islMake(seed), N = M.N; islRooms(M); M.wet = islWetDepth(M);
   M.chunks = {}; M.bins = []; for (let i = 0; i < ISL_NCH * ISL_NCH; i++) M.bins.push([]);
   M.props.forEach(function (p) { const ci = clamp(Math.floor(p.x / ISL_CH), 0, ISL_NCH - 1), cj = clamp(Math.floor(p.y / ISL_CH), 0, ISL_NCH - 1); M.bins[cj * ISL_NCH + ci].push(p); p.ph = islHash(p.x | 0, p.y | 0, 3) * 6.28; });
   M.mot = islNoise(seed + 99);
@@ -3116,6 +3116,15 @@ function islBuild(seed) {
   M.props.forEach(function (p) { if (p.k === 'bld') { mg.fillStyle = p.roof; mg.fillRect(Math.round((p.x - p.w / 2) / 16), Math.round((p.y - p.d) / 16), Math.max(2, Math.round(p.w / 16)), Math.max(2, Math.round(p.d / 16))); } });
   M.mini = mc;
   return M;
+}
+function islWetDepth(M) { // how many cells out from the beach each shallow cell is (1 to 4, and 4 for the deep): how deep you wade there
+  const N = ISL_N, T = M.ter, D = new Uint8Array(N * N), Q = new Int32Array(N * N); let h = 0, n = 0;
+  for (let i = 0; i < N * N; i++) { if (T[i] > TT.SHAL) continue; D[i] = 4; if (T[i] !== TT.SHAL) continue; const x = i % N;
+    if ((x > 0 && T[i - 1] > TT.SHAL) || (x < N - 1 && T[i + 1] > TT.SHAL) || (i >= N && T[i - N] > TT.SHAL) || (i < N * (N - 1) && T[i + N] > TT.SHAL)) { D[i] = 1; Q[n++] = i; } }
+  while (h < n) { const c = Q[h++], d = D[c] + 1; if (d >= 4) continue; const x = c % N;
+    const go = function (j) { if (T[j] === TT.SHAL && D[j] > d) { D[j] = d; Q[n++] = j; } };
+    if (x > 0) go(c - 1); if (x < N - 1) go(c + 1); if (c >= N) go(c - N); if (c < N * (N - 1)) go(c + N); }
+  return D;
 }
 function islSol(M, x, y) { const cx = Math.floor(x / ISL_C), cy = Math.floor(y / ISL_C); if (cx >= ISL_N && M.rsol) { const rx = cx - ISL_RX; return rx >= 0 && rx < ISL_RN && cy >= 0 && cy < ISL_RH ? M.rsol[cy * ISL_RN + rx] : 1; } return cx < 0 || cy < 0 || cx >= ISL_N || cy >= ISL_N ? 1 : M.sol[cy * ISL_N + cx]; } // (past the east edge: the rooms)
 // ---- building interiors: every door leads to a room in "room space", a strip east of the island, out of sight of it ----
@@ -3188,7 +3197,7 @@ function islMove(M, e, dx, dy) { // slide along walls one axis at a time; return
 function islLand(M, rnd, x0, y0, r, tries) { // a random spot a trainer can stand on, near (x0, y0) when given
   for (let k = 0; k < (tries || 200); k++) {
     const a = rnd() * 6.2832, d = r === undefined ? 0 : Math.sqrt(rnd()) * r, x = r === undefined ? 64 + rnd() * (ISL_W - 128) : x0 + Math.cos(a) * d, y = r === undefined ? 64 + rnd() * (ISL_W - 128) : y0 + Math.sin(a) * d;
-    if (islFree(M, x, y) && islFree(M, x + 10, y) && islFree(M, x - 10, y) && islFree(M, x, y - 8) && islFree(M, x, y + 8) && islTerAt(M, x, y) !== TT.BRIDGE && islReach(M, x, y)) return { x: x, y: y };
+    if (islFree(M, x, y) && islFree(M, x + 10, y) && islFree(M, x - 10, y) && islFree(M, x, y - 8) && islFree(M, x, y + 8) && islTerAt(M, x, y) > TT.SHAL && islTerAt(M, x, y) !== TT.BRIDGE && islReach(M, x, y)) return { x: x, y: y }; // (dry ground: never in the water)
   }
   return null;
 }
@@ -3213,7 +3222,7 @@ function islFlowDir(D, x, y) { // the centre of the next cell downhill on a flow
 // ---- pathfinding for the bots: A* over a 16 px grid of the island, then string-pulled down to the corners that matter (Recast/Detour's path corridor, done on our tile grid) ----
 const NAV_S = 16, NAV_N = ISL_W / NAV_S, NAV_DX = [1, -1, 0, 0, 1, 1, -1, -1], NAV_DY = [0, 0, 1, -1, 1, -1, 1, -1];
 let navG = null, navF = null, navP = null, navSeen = null, navHeap = null, navId = 0;
-function islNavBuild(M) { const n = NAV_N, A = new Uint8Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * NAV_S + 8, y = j * NAV_S + 8; A[j * n + i] = islFree(M, x, y) && islReach(M, x, y) ? 1 : 0; } M.nav = A; }
+function islNavBuild(M) { const n = NAV_N, A = new Uint8Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * NAV_S + 8, y = j * NAV_S + 8; A[j * n + i] = islFree(M, x, y) && islReach(M, x, y) ? (islTerAt(M, x, y) === TT.SHAL ? 2 : 1) : 0; } M.nav = A; } // (2: shallow water, walkable but slow)
 function islClear(M, x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6); for (let i = 1; i <= n; i++) { const k = i / n; if (!islFree(M, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k)) return false; } return true; } // a straight walk with no wall, tree or water on it
 function islNavSnap(A, x, y) { // the grid node for a spot, or the nearest open one
   const n = NAV_N, i = clamp(Math.floor(x / NAV_S), 0, n - 1), j = clamp(Math.floor(y / NAV_S), 0, n - 1); if (A[j * n + i]) return j * n + i;
@@ -3232,7 +3241,7 @@ function islPath(M, x0, y0, x1, y1, cap) { // the corners to walk through from (
     const cx = c % n, cy = (c / n) | 0;
     for (let k = 0; k < 8; k++) { const ox = NAV_DX[k], oy = NAV_DY[k], x = cx + ox, y = cy + oy; if (x < 0 || y < 0 || x >= n || y >= n) continue; const q = y * n + x; if (!A[q] || navSeen[q] === cl) continue;
       if (ox && oy && (!A[cy * n + x] || !A[y * n + cx])) continue; // never cut a corner
-      const ng = navG[c] + (ox && oy ? 1.4142 : 1); if (navSeen[q] === op && ng >= navG[q]) continue;
+      const ng = navG[c] + (ox && oy ? 1.4142 : 1) * (A[q] === 2 ? 1.6 : 1); if (navSeen[q] === op && ng >= navG[q]) continue; // (wading is slow: round the shallows when that is about as short)
       navSeen[q] = op; navG[q] = ng; navF[q] = ng + hOf(q) * 1.05; navP[q] = c; push(q); } }
   if (!found) return null;
   const pts = []; if (s !== g) for (let c = g; c >= 0 && c !== s; c = navP[c]) pts.push({ x: (c % n) * NAV_S + 8, y: ((c / n) | 0) * NAV_S + 8 }); pts.reverse(); pts.push({ x: x1, y: y1 }); // (ending on the spot itself)
@@ -3285,7 +3294,8 @@ function islBakeChunk(M, ci, cj) {
       if (t === TT.GRASS) T = mot(x, y) > 0.64 ? HG.grass2 : HG.grass; else if (t === TT.TALL) T = HG.tall; else if (t === TT.FOREST) { T = HG.grass; f = 0.8; }
       else if (t === TT.SAND) T = HG.beach; else if (t === TT.ROCK) T = HG.rock; else if (t === TT.TOWN) T = HG.town;
       else if (t === TT.PATH) { T = HG.path; if (!road(up) || !road(dn) || !road(lf) || !road(rt)) f = 0.84; }
-      else { T = HG.sea; const cy = Math.floor(wy / 8), cx = Math.floor(wx / 8), hv = cx >= 0 && cy >= 0 && cx < N && cy < N ? M.hg[cy * N + cx] : 0; f = 0.6 + 0.4 * clamp(hv / 112, 0, 1); } // deeper water darker
+      else { T = HG.sea; const cy = Math.floor(wy / 8), cx = Math.floor(wx / 8), hv = cx >= 0 && cy >= 0 && cx < N && cy < N ? M.hg[cy * N + cx] : 0; f = t === TT.SHAL ? 0.9 + 0.1 * clamp((hv - 56) / 41, 0, 1) : 0.56 + 0.2 * clamp(hv / 56, 0, 1); // deeper water darker, and a step down where you can no longer wade
+        if (t === TT.SHAL && (up === TT.DEEP || dn === TT.DEEP || lf === TT.DEEP || rt === TT.DEEP)) f = 1.1; } // (a pale rim along the drop-off)
       const i = ((y % T.h) * T.w + (x % T.w)) * 4; hc[0] = T.d[i] * f; hc[1] = T.d[i + 1] * f; hc[2] = T.d[i + 2] * f; c = hc; tx = 1; }
     if (!wet(t) && t !== TT.BRIDGE && (wet(up) || wet(dn) || wet(lf) || wet(rt))) sh = -0.22; // wet shore line
     else if (wet(t) && (!wet(up) || !wet(dn) || !wet(lf) || !wet(rt)) && !(up === TT.BRIDGE || dn === TT.BRIDGE || lf === TT.BRIDGE || rt === TT.BRIDGE)) c = [226, 242, 250]; // surf foam
@@ -3328,6 +3338,101 @@ function islWaves(g, M, t, x0, y0, x1, y1) { // surf that rolls up the beach
   for (let i = 0; i < M.waves.length; i++) { const w = M.waves[i]; if (w.x < x0 || w.x > x1 || w.y < y0 || w.y > y1) continue;
     const k = (t * 0.02 + w.ph) % 6.2832, a = Math.max(0, Math.sin(k)); if (a < 0.05) continue;
     g.globalAlpha = a * 0.8; g.beginPath(); g.moveTo(w.x - 6 - a * 3, w.y + a * 2); g.quadraticCurveTo(w.x, w.y - 3 - a * 2, w.x + 6 + a * 3, w.y + a * 2); g.stroke(); }
+  g.globalAlpha = 1;
+}
+// ===== REACTIVE WATER (since 1.29.0): ripples and wakes on the water in view, in crisp pixels. Looks only: nothing in a match reads it =====
+// A heightfield on a coarse grid (a cell is WV_C world px: 2x2 ground texels) over the view and a margin round it. Each cell is
+// land (0: waves bounce off the bank), deep (1) or shallow (2: waves die sooner there, and break into foam lower). Bodies in the
+// water push a crest ahead of them and a trough behind (a wake), still ones a slow ring now and then, hits on the water a splash
+// ring. It steps once a game tick on Float32Arrays, in WV_T x WV_T-cell tiles: only tiles the waves have reached are stepped, and a
+// tile that has gone calm for a while sleeps (zeroed) until a wave or a body wakes it. The grid is anchored to the world in whole
+// tiles and slides along under the camera, keeping what it holds. Each cell is drawn in one of four tones, from its slope against
+// the sun (in the top left) and its height: dithered foam on a crest, a sunlit edge, a sunlit band, a trough in shadow; or not at
+// all (the water as baked). The 3D view lays the same pixels on its sea. (After a suggestion: a shallow-water heightfield, a
+// bow crest and stern trough per body, slope lighting quantised to a few tones, sleeping regions, no allocation per frame.)
+const WV_C = 4, WV_T = 16, WV_K = 0.3, WV_D1 = 0.96, WV_D2 = 0.942, WV_EPS = 0.006, WV_LIFE = 40, WV_TMAX = 40;
+const WV = { src: null, mask: null, TW: 0, TH: 0, W: 0, H: 0, ox: 0, oy: 0, h: null, v: null, h2: null, v2: null, m: null, tl: null, tl2: null, id: null, px: null, px8: null, cv: null, g: null, lt: -1, ver: 0, awake: 0, cx0: 1e9, cy0: 1e9, cx1: -1, cy1: -1 };
+const wvCol = function (r, g, b, a) { return ((Math.round(a * 255) << 24) | (b << 16) | (g << 8) | r) >>> 0; }; // (ImageData read as 32-bit words: ABGR on little-endian machines)
+const WV_FOAM = wvCol(244, 251, 255, 0.92), WV_EDGE = wvCol(214, 240, 255, 0.62), WV_BAND = wvCol(150, 208, 255, 0.32), WV_SHADE = wvCol(6, 26, 84, 0.34), WV_BAYER = [0, 0.5, 0.75, 0.25];
+function wvFit(src, mask, x0, y0, x1, y1) { // the grid under this view (world px); a new map (src) starts it afresh
+  const C = WV_C, T = WV_T, P = C * T, tw = Math.min(WV_TMAX, Math.ceil((x1 - x0) / P) + 3), th = Math.min(WV_TMAX, Math.ceil((y1 - y0) / P) + 3), mx = Math.floor((x0 + x1) / 2 / P), my = Math.floor((y0 + y1) / 2 / P);
+  if (src !== WV.src || tw > WV.TW || th > WV.TH) {
+    const W = tw * T, H = th * T; WV.src = src; WV.mask = mask; WV.TW = tw; WV.TH = th; WV.W = W; WV.H = H; WV.ox = (mx - (tw >> 1)) * T; WV.oy = (my - (th >> 1)) * T;
+    WV.m2 = WV.kp = null; WV.h = new Float32Array(W * H); WV.v = new Float32Array(W * H); WV.h2 = new Float32Array(W * H); WV.v2 = new Float32Array(W * H); WV.m = new Uint8Array(W * H); WV.tl = new Uint8Array(tw * th); WV.tl2 = new Uint8Array(tw * th);
+    if (!WV.cv) { WV.cv = document.createElement('canvas'); WV.g = WV.cv.getContext('2d'); } WV.cv.width = W; WV.cv.height = H; WV.id = WV.g.createImageData(W, H); WV.px = new Uint32Array(WV.id.data.buffer); WV.px8 = new Uint8Array(WV.id.data.buffer);
+    WV.awake = 0; WV.ver++; wvMask(); return; }
+  const gx = WV.ox / T, gy = WV.oy / T; // keep the view inside the grid: slide it, whole tiles at a time
+  if (Math.floor(x0 / P) < gx || Math.floor(y0 / P) < gy || Math.floor(x1 / P) >= gx + WV.TW || Math.floor(y1 / P) >= gy + WV.TH) wvSlide(mx - (WV.TW >> 1) - gx, my - (WV.TH >> 1) - gy);
+}
+function wvMask(keep) { // land, deep or shallow under every cell (keep: tiles whose mask is already there); the grid's border is land, so the step never reads past it
+  const W = WV.W, H = WV.H, C = WV_C, T = WV_T, m = WV.m, f = WV.mask, src = WV.src;
+  for (let ty = 0; ty < WV.TH; ty++) for (let tx = 0; tx < WV.TW; tx++) { if (keep && keep[ty * WV.TW + tx]) continue;
+    for (let y = ty * T; y < ty * T + T; y++) for (let x = tx * T; x < tx * T + T; x++) m[y * W + x] = f(src, (WV.ox + x) * C + C / 2, (WV.oy + y) * C + C / 2); }
+  for (let x = 0; x < W; x++) { m[x] = 0; m[(H - 1) * W + x] = 0; } for (let y = 0; y < H; y++) { m[y * W] = 0; m[y * W + W - 1] = 0; }
+}
+function wvSlide(dx, dy) { // move the grid dx, dy tiles; the waves under both stay put in the world
+  const T = WV_T, W = WV.W, TW = WV.TW, TH = WV.TH, h = WV.h, v = WV.v, h2 = WV.h2, v2 = WV.v2, tl = WV.tl, tl2 = WV.tl2;
+  h2.fill(0); v2.fill(0); tl2.fill(0); const m = WV.m, m2 = WV.m2 || (WV.m2 = new Uint8Array(m.length)), kp = WV.kp || (WV.kp = new Uint8Array(TW * TH)); if (m2.length !== m.length || kp.length !== TW * TH) { WV.m2 = WV.kp = null; return wvSlide(dx, dy); } kp.fill(0);
+  for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) { const sx = tx + dx, sy = ty + dy; if (sx < 0 || sy < 0 || sx >= TW || sy >= TH) continue;
+    const wake = tl[sy * TW + sx]; tl2[ty * TW + tx] = wake; kp[ty * TW + tx] = sx > 0 && sy > 0 && sx < TW - 1 && sy < TH - 1 ? 1 : 0; // (the land and water under a tile still in the grid is copied, not looked up again; not an old edge tile, whose rim was made land)
+    for (let r = 0; r < T; r++) { const a = (sy * T + r) * W + sx * T, b = (ty * T + r) * W + tx * T; for (let k = 0; k < T; k++) { m2[b + k] = m[a + k]; if (wake) { h2[b + k] = h[a + k]; v2[b + k] = v[a + k]; } } } }
+  WV.h = h2; WV.h2 = h; WV.v = v2; WV.v2 = v; WV.tl = tl2; WV.tl2 = tl; WV.m = m2; WV.m2 = m; WV.ox += dx * T; WV.oy += dy * T;
+  wvMask(kp); WV.px.fill(0); WV.cx0 = 0; WV.cy0 = 0; WV.cx1 = W - 1; WV.cy1 = WV.H - 1; // (every pixel is drawn again)
+}
+function wvAt(x, y) { // what is under a world point: 0 land (or off the grid), 1 deep, 2 shallow
+  if (!WV.m) return 0; const cx = Math.floor(x / WV_C) - WV.ox, cy = Math.floor(y / WV_C) - WV.oy; return cx < 0 || cy < 0 || cx >= WV.W || cy >= WV.H ? 0 : WV.m[cy * WV.W + cx]; }
+function wvPush(x, y, r, a) { // raise (a > 0) or dip the water within r world px of (x, y), most at the middle, and wake its tiles
+  if (!WV.m) return; const C = WV_C, W = WV.W, cx = x / C - WV.ox, cy = y / C - WV.oy, rc = Math.max(1, r / C), r2 = rc * rc;
+  const xa = Math.max(1, Math.floor(cx - rc)), xb = Math.min(W - 2, Math.ceil(cx + rc)), ya = Math.max(1, Math.floor(cy - rc)), yb = Math.min(WV.H - 2, Math.ceil(cy + rc)); if (xa > xb || ya > yb) return;
+  const h = WV.h, m = WV.m; let hit = false;
+  for (let y = ya; y <= yb; y++) for (let x = xa; x <= xb; x++) { const ex = x + 0.5 - cx, ey = y + 0.5 - cy, d2 = ex * ex + ey * ey, i = y * W + x; if (d2 >= r2 || !m[i]) continue; const f = 1 - d2 / r2; h[i] += a * f * f; hit = true; } // (a smooth bump: no sharp rim to break up into speckles)
+  if (hit) for (let ty = (ya / WV_T) | 0; ty <= ((yb / WV_T) | 0); ty++) for (let tx = (xa / WV_T) | 0; tx <= ((xb / WV_T) | 0); tx++) WV.tl[ty * WV.TW + tx] = WV_LIFE;
+}
+function wvStep() { // one tick: velocities from the neighbours' pull (banks reflect), then heights; calm tiles count down to sleep
+  const W = WV.W, H = WV.H, T = WV_T, TW = WV.TW, NT = TW * WV.TH, h = WV.h, v = WV.v, m = WV.m, tl = WV.tl, K = WV_K; let awake = 0;
+  for (let ti = 0; ti < NT; ti++) { if (!tl[ti]) continue; const x0 = (ti % TW) * T, y0 = ((ti / TW) | 0) * T, xa = Math.max(1, x0), xb = Math.min(W - 1, x0 + T), yb = Math.min(H - 1, y0 + T);
+    for (let y = Math.max(1, y0); y < yb; y++) for (let i = y * W + xa, e = y * W + xb; i < e; i++) { const q = m[i]; if (!q) continue; const c = h[i];
+      v[i] = (v[i] + ((m[i - 1] ? h[i - 1] : c) + (m[i + 1] ? h[i + 1] : c) + (m[i - W] ? h[i - W] : c) + (m[i + W] ? h[i + W] : c) - 4 * c) * K) * (q === 2 ? WV_D2 : WV_D1); } }
+  for (let ti = 0; ti < NT; ti++) { if (!tl[ti]) continue; const tx = ti % TW, ty = (ti / TW) | 0, x0 = tx * T, y0 = ty * T; let pk = 0, el = 0, er = 0, et = 0, eb = 0;
+    for (let y = y0; y < y0 + T; y++) for (let x = x0, i = y * W + x0; x < x0 + T; x++, i++) { if (!m[i]) continue; const nh = h[i] += v[i], a = nh < 0 ? -nh : nh; if (a > pk) pk = a;
+      if (x === x0 && a > el) el = a; if (x === x0 + T - 1 && a > er) er = a; if (y === y0 && a > et) et = a; if (y === y0 + T - 1 && a > eb) eb = a; }
+    const E = WV_EPS * 2; // a wave at an edge wakes the tile beyond it
+    if (el > E && tx > 0 && !tl[ti - 1]) tl[ti - 1] = WV_LIFE; if (er > E && tx < TW - 1 && !tl[ti + 1]) tl[ti + 1] = WV_LIFE; if (et > E && ty > 0 && !tl[ti - TW]) tl[ti - TW] = WV_LIFE; if (eb > E && ty < WV.TH - 1 && !tl[ti + TW]) tl[ti + TW] = WV_LIFE;
+    if (pk >= WV_EPS) { tl[ti] = WV_LIFE; awake++; continue; }
+    if (--tl[ti] > 0) { awake++; continue; }
+    for (let y = y0; y < y0 + T; y++) for (let i = y * W + x0, e = i + T; i < e; i++) { h[i] = 0; v[i] = 0; WV.px[i] = 0; } // asleep: still water, and nothing drawn
+    if (x0 < WV.cx0) WV.cx0 = x0; if (y0 < WV.cy0) WV.cy0 = y0; if (x0 + T - 1 > WV.cx1) WV.cx1 = x0 + T - 1; if (y0 + T - 1 > WV.cy1) WV.cy1 = y0 + T - 1; }
+  WV.awake = awake;
+}
+function wvTone() { // each awake tile's cells into one of the tones; returns whether any pixel changed (and the changed box in WV.cx0..cy1)
+  const W = WV.W, T = WV_T, TW = WV.TW, NT = TW * WV.TH, h = WV.h, m = WV.m, tl = WV.tl, px = WV.px;
+  for (let ti = 0; ti < NT; ti++) { if (!tl[ti]) continue; const x0 = (ti % TW) * T, y0 = ((ti / TW) | 0) * T;
+    if (x0 < WV.cx0) WV.cx0 = x0; if (y0 < WV.cy0) WV.cy0 = y0; if (x0 + T - 1 > WV.cx1) WV.cx1 = x0 + T - 1; if (y0 + T - 1 > WV.cy1) WV.cy1 = y0 + T - 1;
+    for (let y = y0; y < y0 + T; y++) for (let x = x0, i = y * W + x0; x < x0 + T; x++, i++) { const q = m[i]; if (!q) { px[i] = 0; continue; }
+      const c = h[i], lit = (h[i + 1] - h[i - 1]) + (h[i + W] - h[i - W]), fo = q === 2 ? 0.26 : 0.42; // (lit > 0: the slope faces the sun in the top left)
+      px[i] = c > fo && (c - fo) / fo > WV_BAYER[(x & 1) | ((y & 1) << 1)] * 0.9 ? WV_FOAM : lit > 0.14 ? WV_EDGE : lit > 0.055 ? WV_BAND : lit < -0.075 ? WV_SHADE : 0; } }
+  if (WV.cx1 < 0) return false; WV.ver++; return true;
+}
+function wvDraw(g) { // (2D) the changed pixels up to the grid's canvas, and the grid over the ground
+  if (wvTone()) { WV.g.putImageData(WV.id, 0, 0, WV.cx0, WV.cy0, WV.cx1 - WV.cx0 + 1, WV.cy1 - WV.cy0 + 1); }
+  WV.cx0 = WV.cy0 = 1e9; WV.cx1 = WV.cy1 = -1;
+  if (WV.awake) g.drawImage(WV.cv, WV.ox * WV_C, WV.oy * WV_C, WV.W * WV_C, WV.H * WV_C);
+}
+function wv3D() { // (3D) the pixels for the sea's shader: tones, then the grid's place in the world for HD3.water
+  wvTone(); WV.cx0 = WV.cy0 = 1e9; WV.cx1 = WV.cy1 = -1;
+  return { px: WV.px8, W: WV.W, H: WV.H, x0: WV.ox * WV_C, y0: WV.oy * WV_C, C: WV_C, ver: WV.ver, on: WV.awake > 0 };
+}
+function islWaterAt(M, wx, wy) { // (the reactive water's mask on the island) 0 land, 1 deep, 2 shallow, on the baked ground's wobbly coast (islBakeChunk's warp)
+  const ox = 3.5 * Math.sin(wy * 0.11 + 1.7 * Math.sin(wx * 0.043)), oy = 3.5 * Math.sin(wx * 0.13 + 1.3 * Math.sin(wy * 0.051)), t = islTerAt(M, wx + ox, wy + oy);
+  return t === TT.DEEP ? 1 : t === TT.SHAL ? 2 : 0;
+}
+function islSinkPx(M, x, y, max) { // how far a body standing here sinks into the water (px): deeper the further out from the beach, max at the drop-off
+  const cx = Math.floor(x / ISL_C), cy = Math.floor(y / ISL_C); if (!M.wet || cx < 0 || cy < 0 || cx >= ISL_N || cy >= ISL_N) return 0; const i = cy * ISL_N + cx;
+  return M.ter[i] > TT.SHAL ? 0 : Math.round(M.wet[i] / 4 * max);
+}
+function islWaterline(g, x, y, rx) { // where a wading body meets the water: a ring of light pixels, brighter on the near side
+  const n = Math.max(3, Math.round(rx)), ry = Math.max(2, n * 0.3), x0 = Math.round(x), y0 = Math.round(y); g.fillStyle = '#e8f7ff';
+  for (let dx = -n; dx <= n; dx++) { const dy = Math.round(ry * Math.sqrt(Math.max(0, 1 - (dx * dx) / (n * n)))); g.globalAlpha = 0.85; g.fillRect(x0 + dx, y0 + dy, 1, 1); if (dy) { g.globalAlpha = 0.4; g.fillRect(x0 + dx, y0 - dy, 1, 1); } }
   g.globalAlpha = 1;
 }
 const islBldC = {};
@@ -3382,6 +3487,11 @@ const BR_DIFF = { easy: [1.8, 0.04, 1.6], normal: [1, 0.1, 1], hard: [0.6, 0.18,
 function brDf(i) { return (BR_DIFF[st.diff] || BR_DIFF.normal)[i]; }
 let BR_DMIN = 3; // a kit has at least this many attacks: the level-up moves, topped up with basic ones (two left the first minutes nearly fightless)
 const BR_REST_T = 300; // a benched Pokemon heals once its trainer has been out of a fight this long
+const BR_WADE_SP = 0.72; // a trainer on foot in shallow water walks at 72% (deep water still needs a Pokemon to carry you)
+// Pokemon that fly or float stay above the water and are not slowed; Water types swim it at full speed; the rest wade at 75%
+const BR_HOVER = new Set([41, 42, 81, 82, 92, 93, 109, 110, 144, 145, 146, 150, 151]);
+function brHovers(P) { return P.m.ty.indexOf(2) >= 0 || BR_HOVER.has(P.dex); }
+function brSwims(P) { return P.m.ty.indexOf(10) >= 0 || brHovers(P); }
 const BR_LV0 = 5, BR_LVMAX = 50, BR_ROLL_T = 11, BR_ROLL_SP = 5.6, BR_ROLL_CD = 90, BR_EXPOSE = 1, BR_PC_T = 120, BR_PC_CD = 2400, BR_SEEK = 520;
 const BR_HPX = 2.2, BR_DMGX = 0.8; // real-time fights need more health than the turn-based formula gives: about 4 strong hits or 9 weak ones between equals
 const BR_STT = { 1: 600, 2: 240, 3: 120, 4: 600, 5: 960 }; // how long each status lasts, in ticks
@@ -3548,7 +3658,7 @@ function brArea(B, t, mv, frac, x, y, r, a, half) { // every rival Pokemon and t
   return n;
 }
 // a blow landing in the Battle Royale: a crossover fighter's own (pixelfx), or the Pokémon kind
-function brImp(e) { if (xImpact(e)) impSnd(e); else impactFx(e); }
+function brImp(e) { if (xImpact(e)) impSnd(e); else impactFx(e); const y = (e.y || 0) + 14; if (WV.src && wvAt(e.x, y)) { wvPush(e.x, y, e.big ? 14 : 9, e.big ? -1 : -0.55); emit('water', e.x, y, 2, e.big ? 8 : 4, { spd: 1.4, up: 3.2, life: 22, s: 3, c: '#e6f6ff' }); } } // (on the water: a splash, and a ring that runs out from it)
 function brStrike(B, t, mv, frac) { // a close blow in an arc in front of the Pokemon
   const P = t.poke, a = Math.atan2(P.fy, P.fx), r = mv.q.range || 58;
   brArea(B, t, mv, frac, P.x + P.fx * 8, P.y + P.fy * 8, r, a, 1.15);
@@ -4061,6 +4171,7 @@ function brHabitats(M) { // the cells each kind of wild Pokemon spawns on, gathe
     for (let k = 0; k < M.towns.length && !town; k++) { const T = M.towns[k]; town = (T.x - x) * (T.x - x) + (T.y - y) * (T.y - y) < T.r * T.r; } if (town) continue;
     const t = M.ter[i];
     if (t === TT.TALL) H.tall.push(i); else if (t === TT.FOREST) H.forest.push(i); else if (t === TT.ROCK) H.rock.push(i); else if (t === TT.GRASS) H.grass.push(i);
+    else if (t === TT.SHAL) { if (M.wet && M.wet[i] <= 2) H.shore.push(i); } // (the water Pokemon wade in the shallows off the beach too)
     else if (t === TT.SAND) { let wet = false; for (let o = -4; o <= 4 && !wet; o += 4) for (let p = -4; p <= 4 && !wet; p += 4) if (M.ter[(cy + o) * N + cx + p] <= TT.SHAL) wet = true; if (wet) H.shore.push(i); }
   }
   return H;
@@ -4131,7 +4242,7 @@ function brWildTick(B, w) { // a wild Pokemon: dozes, ambles round its patch, an
   else if (--w.wT <= 0) { w.wT = 120 + Math.floor(Math.random() * 300); const a = Math.random() * 6.2832, r = 12 + Math.random() * 46; w.wx = w.hx + Math.cos(a) * r; w.wy = w.hy + Math.sin(a) * r; }
   else { const dx = w.wx - P.x, dy = w.wy - P.y, d = Math.hypot(dx, dy); if (d > 3) { ux = dx / d; uy = dy / d; sp = 0.5; } }
   const ox = P.x, oy = P.y;
-  if (sp && !P.cast && !P.act && !P.evo && !(P.st && (P.st.k === 2 || P.st.k === 3))) { sp *= clamp(0.8 + P.m.st[5] / 260, 0.8, 1.3) * (P.st && P.st.k === 1 ? 0.75 : 1) * (P.haste > 0 ? 1.3 : 1); const blk = islMove(M, P, ux * sp, uy * sp); if (w.fleeT > 0) w.fa = blk ? (w.fa + (w.dex & 1 ? 0.45 : -0.45)) % 6.2832 : w.fa * 0.97; if (blk && !F) w.wT = 0; if (blk && !F && hd2 > 3600) { if (++w.hb > 90) { w.hx = P.x | 0; w.hy = P.y | 0; w.hb = 0; } } else w.hb = 0; } // boxed in on the way home: this is home now
+  if (sp && !P.cast && !P.act && !P.evo && !(P.st && (P.st.k === 2 || P.st.k === 3))) { sp *= clamp(0.8 + P.m.st[5] / 260, 0.8, 1.3) * (P.st && P.st.k === 1 ? 0.75 : 1) * (P.haste > 0 ? 1.3 : 1) * (!brSwims(P) && islTerAt(M, P.x, P.y) === TT.SHAL ? 0.75 : 1); const blk = islMove(M, P, ux * sp, uy * sp); if (w.fleeT > 0) w.fa = blk ? (w.fa + (w.dex & 1 ? 0.45 : -0.45)) % 6.2832 : w.fa * 0.97; if (blk && !F) w.wT = 0; if (blk && !F && hd2 > 3600) { if (++w.hb > 90) { w.hx = P.x | 0; w.hy = P.y | 0; w.hb = 0; } } else w.hb = 0; } // boxed in on the way home: this is home now
   w.vx = P.x - ox; w.vy = P.y - oy; P.moving = Math.abs(w.vx) + Math.abs(w.vy) > 0.15;
   if (P.aimT <= 0 && !P.cast && P.moving) { const l = Math.hypot(w.vx, w.vy) || 1; P.fx = w.vx / l; P.fy = w.vy / l; } else if (P.act) P.moving = true;
   P.row = ((2 - Math.round(Math.atan2(P.fy, P.fx) / 0.7854)) % 8 + 8) % 8; w.x = P.x; w.y = P.y;
@@ -4371,7 +4482,7 @@ function brQuit() {
   $('basic').innerHTML = '<b>ATTACK</b><span>hold</span><i class="key">F</i>';
   music('town'); drawTeam();
 }
-function brSpd(t) { const P = t.poke; if (t.ride) return BR_RIDE_SP[t.ride.k] * (t.stagT > 0 ? 0.45 : 1); return (t.stagT > 0 ? 0.45 : 1) * (P && P.haste > 0 ? 1.3 : 1) * (P && P.hp > 0 && P.st && P.st.k === 1 ? 0.75 : 1); } // stagger, Agility, paralysis
+function brSpd(t) { const P = t.poke; if (t.ride) return BR_RIDE_SP[t.ride.k] * (t.stagT > 0 ? 0.45 : 1); return (t.stagT > 0 ? 0.45 : 1) * (BR && islTerAt(BR.map, t.x, t.y) === TT.SHAL ? BR_WADE_SP : 1) * (P && P.haste > 0 ? 1.3 : 1) * (P && P.hp > 0 && P.st && P.st.k === 1 ? 0.75 : 1); } // stagger, Agility, paralysis
 function brCenterFor(B, t, zx, zy, zr) { // the nearest Pokemon Center inside the circle the bot keeps to, if one is close enough to walk to
   let best = null, bd = 1100 * 1100;
   for (let i = 0; i < B.centers.length; i++) { const C = B.centers[i], d2 = (C.x - t.x) * (C.x - t.x) + (C.y - t.y) * (C.y - t.y); if (d2 < bd && (C.x - zx) * (C.x - zx) + (C.y - zy) * (C.y - zy) < (zr - 20) * (zr - 20)) { bd = d2; best = C; } }
@@ -4394,7 +4505,7 @@ function brStep(B, inp) {
     if (B.spec && !B.spec.alive) brSpecNext(B, 1); }
   if (s.alive && !s.sky && !B.won) { // (once you have won, the results are up and you stand still)
     if (inp.roll && s.rollT <= 0 && s.rollCd <= 0 && !s.ride) { const mx = inp.mx || 0, my = inp.my || 0; if (mx || my) brRoll(s, mx, my); else brRoll(s, s.fx, s.fy); held.dodgeT = 0; sfx('dash'); }
-    if (s.rollT > 0) { s.rollT--; s.sneak = false; const ox = s.x, oy = s.y; islMove(M, s, s.rx * BR_ROLL_SP, s.ry * BR_ROLL_SP); s.vx = s.x - ox; s.vy = s.y - oy; s.step++; }
+    if (s.rollT > 0) { s.rollT--; s.sneak = false; const ox = s.x, oy = s.y, rs = BR_ROLL_SP * (islTerAt(M, s.x, s.y) === TT.SHAL ? 0.8 : 1); islMove(M, s, s.rx * rs, s.ry * rs); s.vx = s.x - ox; s.vy = s.y - oy; s.step++; }
     else {
       const mx = inp.mx || 0, my = inp.my || 0, lt = Math.hypot(mx, my), mag = Math.max(1, lt), SP = 1.9 * brSpd(s) * (inp.sneak ? 0.5 : 1);
       s.sneak = !s.ride && (!!inp.sneak || (B.touch && lt > 0 && lt < 0.55)); // sneaking: C held, or the stick only lightly pushed (which is slow already)
@@ -4426,7 +4537,7 @@ function brStep(B, inp) {
     const zx = Z.closing ? Z.tcx : Z.cx, zy = Z.closing ? Z.tcy : Z.cy, zr = (Z.closing ? Z.targetR : Z.r) * 0.85, dzx = zx - t.x, dzy = zy - t.y, dz = Math.hypot(dzx, dzy) || 1; // the circle a bot keeps to: the next one once it is marked
     if ((B.t + i) % 40 === 0) { t.loot = null; if (!near || nd2 > 260 * 260) { let bd = 340 * 340; for (let k = 0; k < B.loot.length; k++) { const L = B.loot[k], lx = L.room ? L.room.dx : L.x, ly = L.room ? L.room.dy : L.y, d2 = (lx - t.x) * (lx - t.x) + (ly - t.y) * (ly - t.y); if (d2 < bd && !(L.room && t.noRoom && t.noRoom.R === L.room && t.noRoom.until > B.t) && (lx - zx) * (lx - zx) + (ly - zy) * (ly - zy) < zr * zr && brFits(t, L)) { bd = d2; t.loot = L; } } } } // item balls close by, inside the circle, with something it has room for
     if (t.rollT <= 0 && t.rollCd <= 0 && B.proj.length && !t.ride) brBotRoll(B, t);
-    if (t.rollT > 0) { t.rollT--; const ox = t.x, oy = t.y; islMove(M, t, t.rx * BR_ROLL_SP, t.ry * BR_ROLL_SP); t.vx = t.x - ox; t.vy = t.y - oy; t.step++; continue; }
+    if (t.rollT > 0) { t.rollT--; const ox = t.x, oy = t.y, rs = BR_ROLL_SP * (islTerAt(M, t.x, t.y) === TT.SHAL ? 0.8 : 1); islMove(M, t, t.rx * rs, t.ry * rs); t.vx = t.x - ox; t.vy = t.y - oy; t.step++; continue; }
     if (t.zinT > 0) t.zinT--;
     t.goIn = false; if (t.room) brBotRoom(B, t); else { // indoors: its own errand
     const pc = (lowPoke || (P && P.st) || t.hp < t.mhp * 0.5) && t.pcCd <= 0 && !(near && hasPoke && nd2 < 200 * 200) ? brCenterFor(B, t, zx, zy, zr) : null; // (with no Pokemon left it always goes: a Pokemon-less trainer can do nothing else)
@@ -4557,6 +4668,7 @@ function brStep(B, inp) {
   if (B.t % 30 === 20 && s.alive && !s.sky && !B.tipNone && !s.party.some(function (p) { return p.hp > 0; })) { B.tipNone = true; brTip(B, 'No Pokémon left? Throw a ball at a wild one (a sleeping one is easiest), or heal at a Pokémon Center', true); }
   if (B.t % 30 === 15 && s.alive && !s.sky && !B.tipRide) { const R = s.party.find(function (p) { return BR_RIDE[p.dex] && p.hp > 0; }); if (R) { B.tipRide = true; brTip(B, R.m.name + ' can carry you: ' + (B.touch ? 'tap RIDE' : 'press M') + (BR_RIDE[R.dex] === 'fly' ? ' to fly over anything' : ' to surf across water') + '. A hit knocks you off'); } }
   if (B.t % 20 === 10 && s.alive && !s.sky && !B.tipNap) for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (w.alive && w.poke.nap > 0 && Math.abs(w.x - s.x) < 220 && Math.abs(w.y - s.y) < 170) { B.tipNap = true; brTip(B, (B.touch ? 'Asleep! Push the stick lightly to sneak up' : 'Asleep! Hold C to sneak up') + ': running past wakes it, and sleepers are easier to catch'); break; } }
+  if (B.t % 20 === 5 && !B.tipWade && s.alive && !s.sky && !s.ride && islTerAt(B.map, s.x, s.y) === TT.SHAL) { B.tipWade = true; brTip(B, 'Shallow water: wade through it, slowly. Deep water needs a Pokémon that can carry you (' + (B.touch ? 'RIDE' : 'M') + ')'); }
   if (B.t % 20 === 15 && s.alive && !s.sky && !s.room && !(B.tipAgg && B.tipShy)) for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (!w.alive || w.raid || w.cap || Math.abs(w.x - s.x) > 240 || Math.abs(w.y - s.y) > 180) continue; // what a red or a blue level means, the first time you meet one
     if (w.agg && !B.tipAgg) { B.tipAgg = true; brTip(B, 'Red level: attacks your Pokémon on sight. Back off when it shows a red ! and it lets you go. Green ones only fight back'); break; }
     if (w.shy && !B.tipShy) { B.tipShy = true; brTip(B, 'Blue level: this one runs off. ' + (B.touch ? 'Push the stick lightly to sneak up' : 'Hold C to sneak up') + ', or throw from further away'); break; } }
@@ -4584,11 +4696,37 @@ function brMonAnim(B, P) { // which SpriteCollab animation a Battle Royale Pokem
   if (an !== P.an) { P.an = an; P.at0 = B.t; }
   return an === 'Attack' || an === 'Shoot' ? (B.t - P.at0) * 1.4 : an === 'Hurt' || an === 'Hop' ? B.t - P.at0 : B.t;
 }
+const brWvLast = new WeakMap(); // (each Pokemon's last spot, for its speed through the water)
+function brWater(B, VR, x0, y0, x1, y1) { // the reactive water under the view: fit the grid, then push wakes and step once for each game tick since the last frame
+  if (VR || !B.map || !B.map.wet) return false;
+  wvFit(B.map, islWaterAt, x0, y0, x1, y1 + 40);
+  let n = B.t - WV.lt; WV.lt = B.t; if (n < 0 || n > 30) n = 1; else if (n > 3) n = 3; // (a slow frame catches up a little; paused, the water holds still)
+  for (let k = 0; k < n; k++) { brWaterPush(B); wvStep(); }
+  return true;
+}
+function brWaterPush(B) { // trainers, their Pokemon, wild ones and surfers in the water push wakes; shots skimming over it leave a trail
+  for (let i = 0; i < B.all.length; i++) { const o = B.all[i];
+    if (!o.wild && o.alive && !o.sky && !o.room && !(o.ride && o.ride.k === 'fly')) brWake(B, o.x, o.y, o.vx, o.vy, o.ride ? 1.7 : 1, o.rollT > 0);
+    const P = o.poke; if (!P || (o.ride && o.alive)) continue;
+    let L = brWvLast.get(P); if (!L) { L = [P.x, P.y]; brWvLast.set(P, L); } const vx = P.x - L[0], vy = P.y - L[1]; L[0] = P.x; L[1] = P.y;
+    if (P.hp <= 0 || o.cap || P.z > 6 || P.evo || (!o.wild && (!o.alive || o.room || o.sky)) || (P.act && P.act.k === 'burrow')) continue;
+    brWake(B, P.x, P.y, vx, vy, (P.big || 1) * (brHovers(P) ? 0.55 : 1), !!(P.act && P.act.k === 'dash')); }
+  for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (!p.small && (B.t + i) % 2 === 0 && wvAt(p.x, p.y + 12)) wvPush(p.x, p.y + 12, 5, -0.14); }
+}
+function brWake(B, x, y, vx, vy, k, dash) { // a body in the water: a crest pushed up ahead of it and a trough behind (the two trail off into a V); still, a slow ring now and then
+  if (!wvAt(x, y)) return; const sp = Math.hypot(vx, vy);
+  if (sp > 0.25) { const ux = vx / sp, uy = vy / sp, a = Math.min(sp, 3) * 0.2 * k * (dash ? 1.5 : 1);
+    wvPush(x + ux * 6 * k, y + uy * 4 * k, 9 * k, a); wvPush(x - ux * 7 * k, y - uy * 5 * k, 10 * k, -a);
+    if ((B.t + (k * 7 | 0)) % (dash ? 3 : 9) === 0 && brNear(B, x, y)) emit('water', x, y, 2, dash ? 3 : 1, { spd: 0.9, up: 1.5, life: 14, s: 2.5, jx: 8 * k, c: '#e6f6ff' }); } // (and a splash at its feet)
+  else if ((B.t + (x | 0) + (y | 0)) % 50 === 0) wvPush(x, y, 5 * k, -0.2 * k);
+}
 function brDrawMon(B, t) {
   const P = t.poke, set = brSet(P.dex, true); if (cries[P.dex] === undefined) cryLoad(P.dex); if (!set) return; // on screen: fetch its sprite (and cry) ahead of the rest
   const faintF = P.hp > 0 ? 1 : P.faintT / 30; if (faintF <= 0) return;
   const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y); if (HDREC) HDREC.foot(P.y, t.self);
-  if (!HDREC) { ctx.globalAlpha = 0.26 * faintF * Math.max(0.3, 1 - P.z / 110); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9 * Math.max(0.5, 1 - P.z / 160), 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } // (in 3D the sun casts its shadow)
+  const rd = t.ride && t.alive && t.ride.P === P, sink = !bur && !P.evo && P.z < 3 ? (rd ? (t.ride.k === 'surf' && islTerAt(B.map, P.x, P.y) <= TT.SHAL ? 7 : 0) : brHovers(P) ? 0 : islSinkPx(B.map, P.x, P.y, Math.min(10, (set.h || 30) * 1.3 * (P.big || 1) * 0.28))) : 0;
+  const sy = sink + (sink && HDREC ? HDREC.sea : 0); // in the water: sunk to the waterline (in 3D the sea also lies a little below the land, and hides what is under it)
+  if (!HDREC && !sink) { ctx.globalAlpha = 0.26 * faintF * Math.max(0.3, 1 - P.z / 110); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9 * Math.max(0.5, 1 - P.z / 160), 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } // (in 3D the sun casts its shadow)
   if (bur) { ctx.fillStyle = '#6a4a2a'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 13, 6, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#8a6a40'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 2, 10, 4, 0, 0, 6.2832); ctx.fill(); return; } // a mound tunnelling along
   const tm = brMonAnim(B, P), ph = P.dex * 0.7 + t.dex * 0.3, still = P.hp > 0 && !P.cast && !P.act && !P.fireT;
   const hop = still && !P.nap ? (P.moving ? -Math.abs(Math.sin(B.t * 0.3 + ph)) * 1.6 : Math.sin(B.t * 0.07 + ph) * 0.5) : 0, sc = (1.3 + (still && !P.moving ? Math.sin(B.t * 0.055 + ph) * 0.018 : 0)) * (P.big || 1);
@@ -4601,10 +4739,11 @@ function brDrawMon(B, t) {
   const fr = P.st && P.st.k === 3, par = P.st && P.st.k === 1 && (B.t >> 2) % 4 === 0;
   const wash = P.hit > 4 ? 'rgba(255,255,255,1)' : P.hit > 0 ? 'rgba(255,255,255,.45)' : fr ? 'rgba(150,220,255,.55)' : par ? 'rgba(255,230,80,.45)' : P.power > 0 && (B.t >> 3) % 2 ? 'rgba(255,120,60,.22)' : null;
   const pk = t.pfxK || (t.pfxK = 'b' + (++pfxSeq)), pstk = P.hp > 0 && near ? (P.st ? P.st.k : 0) : 0, pfast = P.hp > 0 && near && P.haste > 0 && P.moving && Math.abs(P.fx) > 0.35 ? Math.sign(P.fx) : 0;
-  const pv = pfxMon(pk, pstk, pfast, set, P.an, tm, P.row, sc, P.x, P.y - P.z + hop, 'back');
-  ctx.globalAlpha = faintF; if (pv > 0.5) scDraw(ctx, set, P.an, tm, P.row, P.x, P.y - P.z + hop, sc, wash);
+  const pv = pfxMon(pk, pstk, pfast, set, P.an, tm, P.row, sc, P.x, P.y - P.z + hop + sy, 'back');
+  ctx.globalAlpha = faintF; if (pv > 0.5) { if (sink && !HDREC) { ctx.save(); ctx.beginPath(); ctx.rect(P.x - 160, P.y - 400, 320, 400); ctx.clip(); } scDraw(ctx, set, P.an, tm, P.row, P.x, P.y - P.z + hop + sy, sc, wash); if (sink && !HDREC) ctx.restore(); }
+  if (sink) { ctx.globalAlpha = faintF; islWaterline(ctx, P.x, P.y + sy - sink, rd ? 17 : clamp((set.h || 30) * sc * 0.3, 6, 18)); }
   if (P.z < 4 && islTerAt(B.map, P.x, P.y) === TT.TALL) islSkirt(ctx, P.x, P.y, 26);
-  pfxMon(pk, pstk, pfast, set, P.an, tm, P.row, sc, P.x, P.y - P.z + hop, 'front'); const pfx = pfxOn();
+  pfxMon(pk, pstk, pfast, set, P.an, tm, P.row, sc, P.x, P.y - P.z + hop + sy, 'front'); const pfx = pfxOn();
   if (P.guard > 0 && !xGuard('xg' + pk, P.dex, P.x, P.y - P.z)) { const a = 0.35 + Math.sin(B.t * 0.4) * 0.12; ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#bfe6fa'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 14 - P.z, 22, 24, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = a + 0.3; ctx.strokeStyle = '#e8f8ff'; ctx.lineWidth = 2; ctx.stroke(); }
   ctx.globalAlpha = 1;
   if (near && P.hp > 0 && P.st && B.t % 9 === 0 && !pfx) { const k = P.st.k; if (k === 4) emit('fire', P.x, P.y, 14, 1, { spd: 0.4, up: 1, life: 18, s: 4, jx: 14, ty: 9 }); else if (k === 5) emit('magic', P.x, P.y, 12, 1, { spd: 0.4, up: 0.8, life: 22, s: 4, jx: 14, ty: 3 }); else if (k === 1) emit('elec', P.x, P.y, 14, 1, { spd: 0.5, life: 7, jx: 18, jz: 14, s: 3 }); }
@@ -4915,6 +5054,7 @@ function brRender(B) {
   ctx.setTransform(z * dpr, 0, 0, z * dpr, ox, oy); ctx.imageSmoothingEnabled = false;
   if (H3) { islGround(null, M, x0, y0, x1, y1 + 300); HD3.begin(); } else islGround(ctx, M, x0, y0, x1, y1); if (B.ph !== 'play' || B.self.sky) islPrebake(M);
   if (!H3) islWaves(ctx, M, B.t, x0, y0, x1, y1); // (in 3D the sea's own shader moves the surf)
+  const wvOn = brWater(B, VR, x0, y0, x1, y1); if (wvOn && !H3) wvDraw(ctx); // ripples and wakes (in 3D, on the sea: HD3.water below)
   if (VR) { ctx.fillStyle = '#07090f'; ctx.fillRect(x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16); const cv = islRoomCv(VR), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, VR.x, VR.y, VR.w, VR.h);
     if (VR.kind === 'center') { const f = VR.furn[0], set = brSet(113); if (set) { scDraw(ctx, set, 'Idle', B.t, 0, f.x + f.w / 2 + 8, f.y - 1, 1.5); ctx.drawImage(cv, f.cx - 1, f.cy - 4, f.cw + 2, f.ch + 5, f.x - 2, f.y - 8, f.w + 4, f.h + 10); } } // Nurse Chansey, behind her counter
     ctx.imageSmoothingEnabled = sm; }
@@ -4951,18 +5091,21 @@ function brRender(B) {
     }
     if (e.e === 2) { if (e.t.cap) brDrawCap(B, e.t); else { brDrawMon(B, e.t); const P = e.t.poke; if (P && P.conf > 0 && P.hp > 0) brConfFx(P, B.t); } continue; }
     const t = e.t, set = scGet(t.dex); if (!set) continue;
-    const elimF = !t.alive && t.elimT > 0 ? t.elimT / 45 : 1;
-    if (!H3) { ctx.globalAlpha = 0.34 * elimF; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10, 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
+    const elimF = !t.alive && t.elimT > 0 ? t.elimT / 45 : 1, lift = brRideLift(t);
+    const sink = !t.alive ? 0 : lift ? (t.ride.k === 'surf' && islTerAt(M, t.x, t.y) <= TT.SHAL ? 7 : 0) : islSinkPx(M, t.x, t.y, 8), sy = sink + (sink && H3 ? HD3.sea : 0); // wading (or surfing): down to the waterline
+    if (!H3 && !sink) { ctx.globalAlpha = 0.34 * elimF; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10, 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
     if (e.self && t.alive) { const pulse = 2.5 + Math.sin(B.t * 0.14) * 1.2; if (H3) HD3.ring(t.x, t.y + 1, 17 + pulse / 2, 6 + pulse / 2, 0.75 + pulse * 0.06); else { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = pulse; ctx.beginPath(); ctx.ellipse(t.x, t.y + 1, 17, 6, 0, 0, 6.2832); ctx.stroke(); } }
-    const lift = brRideLift(t); if (lift) { const RP = t.ride.P, z0 = RP.z; RP.z = t.ride.k === 'fly' ? 24 + Math.sin(B.t * 0.09) * 2.5 : 0; brDrawMon(B, t); if (RP.conf > 0 && RP.hp > 0) brConfFx(RP, B.t); RP.z = z0; } // the mount, then you on its back
+    if (lift) { const RP = t.ride.P, z0 = RP.z; RP.z = t.ride.k === 'fly' ? 24 + Math.sin(B.t * 0.09) * 2.5 : 0; brDrawMon(B, t); if (RP.conf > 0 && RP.hp > 0) brConfFx(RP, B.t); RP.z = z0; } // the mount, then you on its back
     const moving = !lift && Math.abs(t.vx) + Math.abs(t.vy) > 0.02, roll = t.rollT > 0;
     ctx.globalAlpha = elimF * (t.sneak && t.alive ? 0.6 : 1);
     const wash = !t.alive ? 'rgba(255,60,60,.8)' : t.hit > 6 ? 'rgba(255,255,255,1)' : t.hit > 0 ? 'rgba(255,90,90,.6)' : t.stagT > 0 && (B.t >> 1) % 2 ? 'rgba(255,240,180,.55)' : roll ? 'rgba(200,235,255,.35)' : null;
     const trAnim = set.an.Idle || set.an.Walk, trSc = trAnim && trAnim.fw >= 32 ? 1.25 : 2, trPhase = t.dex * 0.6;
     const hopY = !t.alive ? 0 : roll ? -Math.sin((1 - t.rollT / BR_ROLL_T) * Math.PI) * 8 : moving ? -Math.abs(Math.sin(B.t * 0.35 + trPhase)) * 2.2 : Math.sin(B.t * 0.08 + trPhase) * 0.6;
-    const tyD = t.y + hopY - (lift ? lift + (t.ride.k === 'fly' ? Math.sin(B.t * 0.09) * 2.5 : 0) : 0); // (riding: up on its back)
+    const tyD = t.y + hopY - (lift ? lift + (t.ride.k === 'fly' ? Math.sin(B.t * 0.09) * 2.5 : 0) : 0) + sy; // (riding: up on its back)
+    const clip = sink && !lift && !H3; if (clip) { ctx.save(); ctx.beginPath(); ctx.rect(t.x - 120, t.y - 400, 240, 400); ctx.clip(); }
     if (H3) HD3.foot(t.y, e.self); scDraw(ctx, set, moving ? 'Walk' : 'Idle', roll ? B.t * 3 : B.t, t.dir, t.x, tyD, trSc, wash);
-    if (roll && B.t % 2 === 0 && brNear(B, t.x, t.y)) emit('dust', t.x, t.y, 2, 1, { spd: 0.7, life: 16, s: 4 });
+    if (clip) ctx.restore(); if (sink && !lift) { ctx.globalAlpha = elimF; islWaterline(ctx, t.x, t.y + sy - sink, 9); ctx.globalAlpha = elimF * (t.sneak && t.alive ? 0.6 : 1); }
+    if (roll && !sink && B.t % 2 === 0 && brNear(B, t.x, t.y)) emit('dust', t.x, t.y, 2, 1, { spd: 0.7, life: 16, s: 4 });
     if (!lift && islTerAt(M, t.x, t.y) === TT.TALL) islSkirt(ctx, t.x, t.y, 30);
     if (t.alive && t.shieldT > B.t) { const a = t.pcT > 0 ? 1 : Math.min(1, (t.shieldT - B.t) / 30); ctx.globalAlpha = elimF * 0.5 * a; ctx.fillStyle = 'rgba(255,138,176,.35)'; ctx.strokeStyle = '#ff8ab0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(t.x, t.y - 16, 20, 24, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); } // the Center's protection
     ctx.globalAlpha = 1;
@@ -4977,7 +5120,7 @@ function brRender(B) {
       else if (len > 0) { ctx.beginPath(); ctx.moveTo(x0 + ux * 16, y0 + uy * 16); ctx.lineTo(x1 - ux * 10, y1 - uy * 10); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - ux * 16 - uy * 9, y1 - uy * 16 + ux * 9); ctx.lineTo(x1 - ux * 16 + uy * 9, y1 - uy * 16 - ux * 9); ctx.fill();
         if (k === 'leap' || k === 'air' || k === 'burrow') { ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x1, y1 + 12, q.r, q.r * 0.5, 0, 0, 6.2832); ctx.stroke(); } }
       ctx.lineCap = 'butt'; ctx.globalAlpha = 1; } }
-  HDREC = null; if (H3) { const S = B.ship; const wp = HD3.render({ W: cv.width, H: cv.height, z: z, zt: zt, tilt: !!TL, cx: cx, cy: cy, dpr: dpr, ox: ox, oy: oy, x0: x0, y0: y0, x1: x1, y1: y1, M: M, now: performance.now(), me: me.alive && !me.sky ? { x: me.x, y: me.y } : null, ship: S && S.t <= S.T + 280 ? { x: S.x, y: S.y, h: BR_SHIP_Z, a: S.a, t: B.t } : null });
+  HDREC = null; if (H3) { const S = B.ship; if (HD3.water) HD3.water(wvOn ? wv3D() : null); const wp = HD3.render({ W: cv.width, H: cv.height, z: z, zt: zt, tilt: !!TL, cx: cx, cy: cy, dpr: dpr, ox: ox, oy: oy, x0: x0, y0: y0, x1: x1, y1: y1, M: M, now: performance.now(), me: me.alive && !me.sky ? { x: me.x, y: me.y } : null, ship: S && S.t <= S.T + 280 ? { x: S.x, y: S.y, h: BR_SHIP_Z, a: S.a, t: B.t } : null });
     if (wp) { if (wp.css !== hdWcss) { hdW.style.transform = hdWcss = wp.css; } B.tw = { inv: wp.inv, cx: cx, cy: cy, z: z }; } hdWatch(); }
   if (meHid && meDr && me.alive && !H3) { ctx.globalAlpha = 0.8; scDraw(ctx, meDr[0], meDr[1], B.t, meDr[2], me.x, meDr[3], meDr[4], 'rgba(255,236,150,.35)'); ctx.globalAlpha = 1; } // x-ray of you through the canopy
   // moves: shots, beams and the shared effect layers
