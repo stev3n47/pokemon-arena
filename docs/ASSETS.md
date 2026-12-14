@@ -1,10 +1,10 @@
 # What this project is, and where everything in it comes from
 
-Written 14 December 2026 for version 1.19.1. Every count below was checked against the files and `index.html` on that date. [HOSTING.md](HOSTING.md) has the licence and bandwidth detail; this page is the map.
+Written 14 December 2026 for version 1.20.0. Every count below was checked against the files and `index.html` on that date. [HOSTING.md](HOSTING.md) has the licence and bandwidth detail; this page is the map.
 
 ## The project
 
-Pokémon Arena is an unofficial, non-commercial fan game that runs in the browser from one file, `index.html` (about 800 KB, 5,100 lines, no build step, no framework). It is served by GitHub Pages straight from `main` at `https://stev3n47.github.io/pokemon-arena/`. Everything else is either a file the page loads (art, music, effects) or a script that rebuilds one of those files.
+Pokémon Arena is an unofficial, non-commercial fan game that runs in the browser from one file, `index.html` (about 820 KB, 5,100 lines, no build step, no framework), plus one module for the Royale's 3D view (`js/hd2d.js`, on a bundled Three.js). It is served by GitHub Pages straight from `main` at `https://stev3n47.github.io/pokemon-arena/`. Everything else is either a file the page loads (art, music, effects) or a script that rebuilds one of those files.
 
 It has three modes:
 
@@ -24,6 +24,8 @@ index.html ──loads live──► PMD SpriteCollab (sprites, portraits)      
            │              Pokémon Showdown client (effect sprites)
            │              play.pokemonshowdown.com (Royale trainer portraits)
            ├─loads from this repo──► assets/  trainers/  cross/
+           │                          js/hd2d.js + assets/vendor/three/ (the Royale's 3D view)
+           │                          assets/models/ + assets/sfx/ (ripped models and sounds, once supplied)
            └─runs on the page─────► code-drawn terrain, buildings, HUD, sound effects, pixel effects
 ```
 
@@ -57,6 +59,10 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 | `assets/efk/` | GPU effects for ultimates, Protect, heals and KOs | CC0 sample effects from the [Effekseer](https://effekseer.github.io) editor by NextSoft, tktk, AndrewFM, Pierre and the Effekseer project. [assets/efk/README.md](../assets/efk/README.md) | CC0, credit asked |
 | `assets/vendor/effekseer/` | The runtime that plays them (EffekseerForWebGL 1.80.8) | Effekseer | MIT |
 | `assets/vendor/pixelfx/` | 32 code-drawn pixel effects: statuses, speed, pickups, level-ups, heals, faints, confetti, and the crossover fighters' attacks | [pixelfx](https://github.com/patch-gg/pixelfx) by Patch, parts adapted from Hugo Duprez's Sprite Fusion VFX, bundled by `tools/pixelfx_bundle.mjs` | MIT. NOTICE.md sits beside it |
+| `js/hd2d.js` | The Royale's 3D view: ground, sea, banks, buildings, scenery, light and shadow, the sprites as lit cards, the tilted camera and its blur and bloom | Written for this game | Part of the game |
+| `assets/vendor/three/` | Three.js, the 3D library it runs on (only the parts it uses) | [Three.js](https://threejs.org) 0.187.0 from npm, bundled by `tools/three_bundle.mjs` | MIT; LICENSE sits beside it |
+| `assets/models/` | Ripped 3D models that replace the drawn buildings, trees, rocks and airship in the 3D view. **Empty for now** (`models.json` lists none) | To come: HeartGold/SoulSilver map objects and Black/White buildings (and the HGSS S.S. Aqua for the airship) from [The Models Resource](https://www.models-resource.com), converted by `tools/models/import_models.py` | Official game models, no licence (like `trainers/`) |
+| `assets/sfx/` | Ripped sound effects that replace the synthesized ones (menus, balls, hits, fainting...). **Empty for now** (`sfx.json` lists none) | To come: Emerald, HeartGold/SoulSilver and Black/White sound effects from [The Sounds Resource](https://www.sounds-resource.com), converted by `tools/sfx/import_sfx.py` | Official game audio, no licence |
 | `assets/vendor/peerjs.min.js` | WebRTC room codes and connections for online battle | [PeerJS](https://peerjs.com) 1.5.5 | MIT |
 | `assets/roster/` | Source sheets for the crossover fighters, plus art, sound effects and League of Legends icons the game does **not** load. Shared with the sibling project PokeRift | The Spriters Resource, Sprites INC, CommunityDragon. [assets/roster/README.md](../assets/roster/README.md) | Fan rips; the League icons are Riot's art, free for non-commercial fan projects under its Legal Jibber Jabber policy |
 
@@ -73,6 +79,7 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 ### Made by code on the page (no files)
 
 - **The Royale island:** terrain, paths, shore, towns, landmarks and the minimap are generated at the start of each match and baked into chunks. Every house, Pokémon Center, Poké Mart, Gym and hall is drawn by code (`islBld`), and each building's interior (walls, floor, furniture) is generated too. Only the trees, rocks and flowers come from `arena.png`.
+- **The 3D view (`js/hd2d.js`):** builds its ground from the same baked chunks, raises each building from its 2D wall art with a pitched roof and a shingle texture drawn by code, stands the `arena.png` scenery up as cards, and flies a code-built airship, until ripped models in `assets/models/` replace them.
 - **The airship, storm ring, loot balls, HUD, menus and results card:** drawn on the canvas with code.
 - **Sound effects:** synthesized with the Web Audio API (`tone`, `tn`, `zap`). They are the fallback for any move without a PMD Origins sound, and the voice of the UI.
 - **Fonts:** none are downloaded; the page uses the system UI font.
@@ -87,7 +94,18 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 | `tools/build_br_items.py` | `assets/br_items.png` |
 | `tools/efk_export.py` | `assets/efk/` |
 | `tools/pixelfx_bundle.mjs` | `assets/vendor/pixelfx/pixelfx.min.js` |
+| `tools/three_bundle.mjs` | `assets/vendor/three/three.hd2d.min.js`, with only the Three.js parts `js/hd2d.js` imports (run it from a folder with `three@0.187.0` and `esbuild` installed, after changing that import list) |
+| `tools/models/import_models.py` (+ a map you write) | `assets/models/*.glb` and `models.json` from ripped .dae, .obj, .gltf or .glb files (needs `pip install trimesh pycollada`) |
+| `tools/sfx/import_sfx.py` (+ a map you write) | `assets/sfx/*.wav` and `sfx.json` from ripped .wav, .ogg, .mp3 or .flac files (needs ffmpeg) |
 | `tools/import_trainers.py`, `tools/polish_trainers.py` | Superseded: they built the earlier Gen 3 (pokeemerald) trainer set. Kept for reference |
+
+## Adding the ripped models and sounds
+
+The Models Resource and The Sounds Resource refuse scripted downloads, so the rips are fetched by hand and uploaded to an `incoming/` folder on the working branch (`incoming/models/`, `incoming/sfx/`, unzipped or not).
+
+- **Models:** `python3 -I tools/models/import_models.py --list incoming/models` lists each file with its size, triangle count and whether its textures were found. Then a map (`tools/models/map.json`) says which file stands in for what: a scenery key from `ATL` in `index.html` (`sv_tree1`…`sv_tree4`, `cp_tree1`…`cp_tree3`, `cp_lantern`, `cp_statue`, rocks and the rest), `bld:<kind>` for a building (`bld:center`, `bld:mart`, `bld:gym`, `bld:house`…) or `ship` for the airship, with its up axis, its turn (yaw) and, for a building, `"anchor": "front"`. Running the script with the map writes the `.glb` files and `models.json`. The game fits each model to the width of what it replaces, so the rip's units do not matter, and several files under one key are picked from per spot.
+- **Sounds:** `python3 -I tools/sfx/import_sfx.py --list incoming/sfx` lists each file and its length. A map (`tools/sfx/map.json`) gives the files for each of the game's sound names (`pick`, `swap`, `recall`, `ball`, `bounce`, `tick`, `ko`, `hit`, `heavy`, `block`, `status`, `dash`, `dig`, `swing`, `charge`, `shot`, `pew`, `beam`, `boom`, `ult`); the script trims, levels and converts them to short mono WAVs (WAV, because it decodes in every browser with no delay before the sound) and writes `sfx.json`. A move with a PMD Origins sound keeps that sound.
+- The rips are data from unknown hands: the scripts only parse them, and are run with `python3 -I`. `incoming/` is deleted once its files are converted.
 
 ## Where credits are shown
 
@@ -98,4 +116,5 @@ The in-game Credits sheet (Settings → Credits) and the README credit every sou
 - Eight moves the Royale added (Supersonic, Confuse Ray, Rock Throw, Low Kick, Poison Sting, Mud-Slap, Lick, Absorb) have no Essentials animation and no PMD Origins sound, so they use the game's drawn effect and a synthesized sound. Hyper Beam and Solar Beam have the same drawn effect by design.
 - The crossover fighters have no cries.
 - The Gen 5 trainer sheet cannot be downloaded by script, so rebuilding `trainers/` needs it fetched by hand.
+- `assets/models/` and `assets/sfx/` are empty until the rips are supplied by hand (see above). Until then the 3D view uses its code-built buildings and the drawn scenery, and the sound effects stay synthesized.
 - The Cainos, King Master and xDeviruchi files are cropped or re-encoded for the game, but anyone can still copy them from this public repo; [HOSTING.md](HOSTING.md) lists the options.

@@ -262,6 +262,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <p>Status, speed, pickup, level-up, heal, faint and confetti effects, and the crossover fighters' attacks: <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">pixelfx</a> by Patch (MIT), with parts adapted from Hugo Duprez's Sprite Fusion pixel art VFX (MIT).</p>
   <p>Music: original music by Marllon Silva (xDeviruchi), from <a href="https://xdeviruchi.itch.io/16-bit-fantasy-adventure-music-pack" target="_blank" rel="noopener">16-Bit Fantasy &amp; Adventure</a>. More of his music: <a href="https://www.youtube.com/xdeviruchi" target="_blank" rel="noopener">youtube.com/xdeviruchi</a>.</p>
   <p>Online battle: <a href="https://peerjs.com" target="_blank" rel="noopener">PeerJS</a> (MIT), with free public STUN and TURN servers.</p>
+  <p>Royale 3D view: <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> (MIT).</p>
   <p>Pokémon and all related names © Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial, non-commercial fan project and is not affiliated with them.</p>
   <button class="pill on" id="credx" type="button">CLOSE</button>
 </div></div>
@@ -408,7 +409,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.19.1', VDATE = '14 December 2026';
+const VERSION = '1.20.0', VDATE = '14 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -775,6 +776,7 @@ function scCell(set, name, time, row) { // which frame (column) and facing (row)
 const scC = { a: null, col: 0, r: 0 };
 function scDraw(g, set, name, time, row, x, y, sc, wash, wv) {
   const C = scCell(set, name, time, row), a = C.a, r = C.r, sx = C.col * a.fw, sy = r * a.fh, w = a.fw * sc, h = a.fh * sc, dx = x - w / 2, dy = y - set.foot * sc - h / 2;
+  if (HDREC) { HDREC.spr(a.img, sx, sy, a.fw, a.fh, dx, dy, w, h, wash, g.globalAlpha); return; } // the 3D view stands this frame up as a lit card
   if (!wash && !wv) { g.drawImage(a.img, sx, sy, a.fw, a.fh, dx, dy, w, h); return; }
   if (scTmp.width !== a.fw || scTmp.height !== a.fh) { scTmp.width = a.fw; scTmp.height = a.fh; }
   scTG.globalCompositeOperation = 'source-over'; scTG.clearRect(0, 0, a.fw, a.fh); scTG.drawImage(a.img, sx, sy, a.fw, a.fh, 0, 0, a.fw, a.fh);
@@ -1291,11 +1293,11 @@ function simBatch(n, diff) {
 
 // ===== MENU =====
 const SAVE = 'pokemon-arena-v1';
-let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, efk: true, pfx: true, left: false, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 } };
+let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, efk: true, pfx: true, hd: true, tilt: true, left: false, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 } };
 try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && Array.isArray(s.teams)) {
   st.teams = [0, 1, 2].map(function (i) { return (Array.isArray(s.teams[i]) ? s.teams[i] : []).filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 3); }); st.cur = clamp(s.cur | 0, 0, 2);
   if (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard') st.diff = s.diff; if (s.arena >= -1 && s.arena < ARENAS.length) st.arena = s.arena | 0;
-  ['snd', 'mus', 'shake', 'efk', 'pfx', 'left', 'seen'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
+  ['snd', 'mus', 'shake', 'efk', 'pfx', 'hd', 'tilt', 'left', 'seen'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
   if (s.rec && typeof s.rec === 'object') ['easy', 'normal', 'hard'].forEach(function (k) { const q = s.rec[k]; if (q && typeof q === 'object') st.rec[k] = { w: q.w | 0, l: q.l | 0, streak: q.streak | 0, best: q.best | 0 }; });
   if (s.held && typeof s.held === 'object') for (const k in s.held) if (BYDEX[+k] && ICON[s.held[k]] !== undefined && ICON[s.held[k]] < 6) st.held[+k] = s.held[k];
   if (s.br && typeof s.br === 'object') ['n', 'w', 'best', 'k', 'c'].forEach(function (k) { st.br[k] = Math.max(0, s.br[k] | 0); }); // your Royale record
@@ -1603,8 +1605,27 @@ function msndPlay(mn, n) {
   const b = msnd[f]; if (b === undefined) { msndQ.push(f); msndPump(); } if (!b) return false;
   sfxN++; try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = n === 'hit' ? 0.32 : 0.42; s.connect(g); g.connect(AC.destination); s.start(); } catch (e) { } return true;
 }
+// Ripped sound effects (assets/sfx/sfx.json, made by tools/sfx/import_sfx.py): a sound listed there plays its file instead of the
+// synthesised one. The list is fetched at the first sound (after the first tap), the files in the background; until one has
+// arrived the synthesised sound plays. Each play takes one of the sound's files at random, up to 4% faster or slower and a
+// little softer or louder, so a sound heard over and over does not repeat exactly.
+const SFXR = { st: 0, b: {}, g: {} }; // st: 0 not asked, 1 asking, 2 asked
+function sfxrLoad() {
+  SFXR.st = 1; const at = function (f) { return ART_BASE + 'sfx/' + f + '?v=' + VERSION; };
+  getAsset(at('sfx.json')).then(function (r) { return r.json(); }).then(function (j) { const L = (j && j.sounds) || {}; SFXR.g = (j && j.gain) || {}; SFXR.st = 2;
+    Object.keys(L).forEach(function (k) { const got = SFXR.b[k] = []; (Array.isArray(L[k]) ? L[k] : [L[k]]).forEach(function (f) {
+      getAsset(at(f)).then(function (r) { return r.arrayBuffer(); }).then(decodeBuf).then(function (buf) { got.push(buf); }, function () { }); }); });
+  }, function () { SFXR.st = 2; });
+}
+function sfxrPlay(n) {
+  const l = SFXR.b[n]; if (!l || !l.length) return false;
+  try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = l[Math.floor(Math.random() * l.length)]; s.playbackRate.value = 0.96 + Math.random() * 0.08;
+    g.gain.value = 0.36 * (SFXR.g[n] || 1) * (0.9 + Math.random() * 0.15); s.connect(g); g.connect(AC.destination); s.start(); } catch (e) { }
+  return true;
+}
 function sfx(n, ty) {
   if (!st.snd || !AC || AC.state !== 'running' || sfxN > 5) return; sfxN++;
+  if (!SFXR.st) sfxrLoad(); if (sfxrPlay(n)) return;
   try {
     if (ty !== undefined && ty >= 0) { if (n === 'shot') { tsfx(ty, 0, 1); return; } if (n === 'pew') { tsfx(ty, 0, 0.55); return; } if (n === 'beam') { tsfx(ty, 2, 1); return; } if (n === 'swing') { noise(0.07, 0.08, 4200); tsfx(ty, 0, 0.4); return; } if (n === 'dash') { noise(0.16, 0.1, 1500); tsfx(ty, 0, 0.6); return; }
       if (n === 'hit') { noise(0.06, 0.12, 2200); tsfx(ty, 1, 0.6); return; } if (n === 'heavy') { noise(0.2, 0.22, 800); tone(130, 40, 0.25, 'sine', 0.24); tsfx(ty, 1, 1.1); return; } if (n === 'boom') { noise(0.4, 0.26, 520); tone(95, 30, 0.4, 'sine', 0.3); tsfx(ty, 1, 1.4); return; } }
@@ -2189,7 +2210,7 @@ function bindInput() {
   cv.addEventListener('pointerdown', cvDown);
   function cvDown(e) {
     if (BR && !paused && brUiHit(e.clientX, e.clientY, e.pointerId, e.pointerType === 'mouse')) { e.preventDefault(); audio(); if (e.pointerType === 'mouse') { useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; } return; } // Battle Royale buttons drawn on the canvas: party, bag, starters, results
-    if (e.pointerType !== 'mouse' && BR && BR.ph === 'play' && !paused && BR.self.alive && !BR.self.sky) { held.lockAt = { x: BR.camX + (e.clientX - vw / 2) / BR.zoom, y: BR.camY + (e.clientY - vh / 2) / BR.zoom }; held.brCmd = 'lock'; return; } // touch: tap a rival or a wild Pokemon to lock on, tap it again to let go
+    if (e.pointerType !== 'mouse' && BR && BR.ph === 'play' && !paused && BR.self.alive && !BR.self.sky) { held.lockAt = brS2W(BR, e.clientX, e.clientY); held.brCmd = 'lock'; return; } // touch: tap a rival or a wild Pokemon to lock on, tap it again to let go
     if (e.pointerType === 'mouse') { e.preventDefault(); audio(); useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; if (BR) { if (BR.ph === 'play' && !BR.self.sky && !paused) { if (e.button === 1) held.brCmd = 'ball'; else press(e.button === 2 ? 1 : 0); } } else if (e.button === 2) press(0); else held.basic = true; } }
   window.addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse' && (e.button === 0 || !(e.buttons & 1))) held.basic = false; if (BR && BR.uiHold && BR.uiHold.pid === e.pointerId) BR.uiHold = null; });
   window.addEventListener('pointercancel', function (e) { if (BR && BR.uiHold && BR.uiHold.pid === e.pointerId) BR.uiHold = null; });
@@ -2200,8 +2221,8 @@ function bindInput() {
   $('again').addEventListener('click', function () { if (netGame) netAgain(); else startBattle(true); }); $('back').addEventListener('click', endBattle);
   document.addEventListener('visibilitychange', function () { if (document.hidden && S && !S.over && !paused && !netGame) togglePause(); if (document.hidden && BR && BR.ph !== 'pick' && BR.self.alive && !BR.won && !paused) togglePause(); if (document.hidden && NET && NET.role === 'guest' && NET.live) { NET.inS = ''; netTx('{"k":"i","i":' + JSON.stringify(IDLE) + '}'); } musBusSet(); }) // online: tabbing away lets go of the controls, it cannot stop the match;
   // settings
-  const sr = $('setrow'), mk = function (key, on, off) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; b.onclick = function () { st[key] = !st[key]; save(); draw(); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); sr.appendChild(b); };
-  mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED');
+  const sr = $('setrow'), mk = function (key, on, off) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; b.onclick = function () { st[key] = !st[key]; save(); draw(); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'hd' && st.hd) { hdSlow = false; hdLoad(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); sr.appendChild(b); };
+  mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('hd', '3D VIEW ON', '3D VIEW OFF'); mk('tilt', '3D CAMERA TILTED', '3D CAMERA TOP-DOWN'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED');
   $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); $('coach').classList.add('hid'); st.seen = true; save(); paused = false; last = performance.now(); musBusSet(); });
 }
 function togglePause() { if ((!S && !BR) || (S && S.over)) return; held.up = held.dn = held.lf = held.rt = 0; held.basic = false; held.brCmd = null; held.moveT = 0; held.dodgeT = 0; held.basicT = 0; brAimReset(); paused = !paused; $('paused').classList.toggle('hid', !paused); $('paused').firstElementChild.textContent = netGame ? 'The battle goes on!' : 'Paused'; $('resume').textContent = netGame ? 'BACK' : 'RESUME'; $('quit').textContent = netGame ? 'LEAVE' : 'QUIT'; last = performance.now(); musBusSet(); }
@@ -3104,7 +3125,7 @@ function islBakeChunk(M, ci, cj) {
     else if ((t === TT.PATH || t === TT.SAND || t === TT.ROCK) && h < 0.016) atl(g, h < 0.008 ? 'sv_pb1' : 'sv_pb2', bx, by, 1);
     else if (t === TT.FOREST && h < 0.02) atl(g, 'sv_bush', bx, by, 1);
   }
-  return { c: c, art: art };
+  return { c: c, art: art, tb: tb }; // (tb: the terrain under each baked pixel, for the 3D view's shoreline)
 }
 function islGround(g, M, x0, y0, x1, y1) { // draw the baked chunks under the view; once the first screen is up, bake at most one a frame
   let budget = M.warm ? 1 : 99; const art = !!artImg(ATL_URL), need = function (ch) { return !ch || (art && !ch.art); }, b0 = budget;
@@ -3113,7 +3134,7 @@ function islGround(g, M, x0, y0, x1, y1) { // draw the baked chunks under the vi
     for (let ci = Math.max(0, i0); ci <= Math.min(ISL_NCH - 1, i1); ci++) {
       const key = cj * ISL_NCH + ci; let ch = M.chunks[key];
       if (need(ch) && budget > 0) { budget--; ch = M.chunks[key] = islBakeChunk(M, ci, cj); }
-      if (ch) g.drawImage(ch.c, ci * ISL_CH, cj * ISL_CH, ISL_CH, ISL_CH);
+      if (ch && g) g.drawImage(ch.c, ci * ISL_CH, cj * ISL_CH, ISL_CH, ISL_CH); // (no g: only bake, for the 3D view)
     }
   if (budget > 0 && M.warm) for (let cj = Math.max(0, j0 - 1); cj <= Math.min(ISL_NCH - 1, j1 + 1) && budget > 0; cj++)
     for (let ci = Math.max(0, i0 - 1); ci <= Math.min(ISL_NCH - 1, i1 + 1) && budget > 0; ci++) { const key = cj * ISL_NCH + ci; if (need(M.chunks[key])) { budget--; M.chunks[key] = islBakeChunk(M, ci, cj); } }
@@ -3156,7 +3177,7 @@ function islBld(p) { // a Pokemon Center, Mart, Gym or house in the top-down 3/4
   if (p.kind === 'gym') { g.fillStyle = '#e0b040'; g.fillRect(L + 3, Wt, 4, wh - 2); g.fillRect(R - 7, Wt, 4, wh - 2); g.fillStyle = roofL; for (let x = L + 10; x < R - 10; x += 16) g.fillRect(x, Rt + 6, 8, 4); }
   if (p.kind === 'house') { const cx = L + w * 0.72; g.fillStyle = ol; g.fillRect(cx - 1, Rt - 6, 10, 14); g.fillStyle = '#a8584a'; g.fillRect(cx + 1, Rt - 4, 6, 10); g.fillStyle = '#7a3a30'; g.fillRect(cx + 1, Rt - 4, 6, 2); }
   g.textBaseline = 'alphabetic';
-  return (islBldC[key] = { c: c, P: P, H: H });
+  return (islBldC[key] = { c: c, P: P, H: H, wh: wh, rd: rd, wall: wall });
 }
 function islPropH(p) { if (p.k === 'bld') return islBld(p).H; const q = ATL[p.k]; return q ? q[3] * (p.s || (p.k.charAt(0) === 's' ? 2 : 1)) : 30; }
 function islPropW(p) { if (p.k === 'bld') return p.w; const q = ATL[p.k]; return q ? q[2] * (p.s || (p.k.charAt(0) === 's' ? 2 : 1)) : 30; }
@@ -3231,7 +3252,10 @@ function brFoe(B, t, R) { // the nearest rival within R, by whichever of trainer
   return best;
 }
 function brLos(M, x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 16); for (let i = 1; i < n; i++) { const k = i / n; if (islSol(M, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + 12) === 2) return false; } return true; }
-function brMousePt(B) { return { x: B.camX + (mouseAim.x - vw / 2) / B.zoom, y: B.camY + (mouseAim.y - vh / 2) / B.zoom }; }
+function brMousePt(B) { return brS2W(B, mouseAim.x, mouseAim.y); }
+function brS2W(B, sx, sy) { // a point on the screen to the island; through the tilted camera's warp when it is on
+  const T = B.tw; if (T && hdTilted) { const h = T.inv, w = h[6] * sx + h[7] * sy + h[8], u = (h[0] * sx + h[1] * sy + h[2]) / w, v = (h[3] * sx + h[4] * sy + h[5]) / w; return { x: T.cx + (u - vw / 2) / T.z, y: T.cy + (v - vh / 2) / T.z }; }
+  return { x: B.camX + (sx - vw / 2) / B.zoom, y: B.camY + (sy - vh / 2) / B.zoom }; }
 function brLockOk(B, t) { // the target you locked onto, while it is still there to hit
   const L = t.lock; if (!L) return null; const P = t.poke, ox = P && P.hp > 0 ? P.x : t.x, oy = P && P.hp > 0 ? P.y : t.y;
   if (!L.alive || L.sky || (L.room || null) !== (t.room || null)) { t.lock = null; return null; }
@@ -4372,8 +4396,8 @@ function brMonAnim(B, P) { // which SpriteCollab animation a Battle Royale Pokem
 function brDrawMon(B, t) {
   const P = t.poke, set = scGet(P.dex, true); if (cries[P.dex] === undefined) cryLoad(P.dex); if (!set) return; // on screen: fetch its sprite (and cry) ahead of the rest
   const faintF = P.hp > 0 ? 1 : P.faintT / 30; if (faintF <= 0) return;
-  const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y);
-  ctx.globalAlpha = 0.26 * faintF * Math.max(0.3, 1 - P.z / 110); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9 * Math.max(0.5, 1 - P.z / 160), 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
+  const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y); if (HDREC) HDREC.foot(P.y, t.self);
+  if (!HDREC) { ctx.globalAlpha = 0.26 * faintF * Math.max(0.3, 1 - P.z / 110); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9 * Math.max(0.5, 1 - P.z / 160), 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } // (in 3D the sun casts its shadow)
   if (bur) { ctx.fillStyle = '#6a4a2a'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 13, 6, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#8a6a40'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 2, 10, 4, 0, 0, 6.2832); ctx.fill(); return; } // a mound tunnelling along
   const tm = brMonAnim(B, P), ph = P.dex * 0.7 + t.dex * 0.3, still = P.hp > 0 && !P.cast && !P.act && !P.fireT;
   const hop = still && !P.nap ? (P.moving ? -Math.abs(Math.sin(B.t * 0.3 + ph)) * 1.6 : Math.sin(B.t * 0.07 + ph) * 0.5) : 0, sc = (1.3 + (still && !P.moving ? Math.sin(B.t * 0.055 + ph) * 0.018 : 0)) * (P.big || 1);
@@ -4482,6 +4506,7 @@ function brDrawLoot(B, x0, y0, x1, y1) { // item balls (Poke, Great or Ultra Bal
 }
 function brDrawCap(B, w) { // pulled into the ball, the ball drops, wobbles, and clicks shut (or bursts open)
   const C = w.cap, P = w.poke, t = C.t, end = 34 + C.sh * 32;
+  if (HDREC) HDREC.foot(P.y, false);
   if (t < 16) { const set = scGet(P.dex), k = 1 - t / 16; if (set) { ctx.globalAlpha = k; scDraw(ctx, set, 'Hurt', 0, P.row, P.x, P.y - (1 - k) * 12, 1.3 * (P.big || 1) * Math.max(0.12, k), 'rgba(255,96,96,.9)'); ctx.globalAlpha = 1; } }
   const z = t < 16 ? 26 : t < 28 ? 26 * (1 - (t - 16) / 12) : t < 34 ? Math.sin((t - 28) / 6 * Math.PI) * 5 : 0; let rot = 0;
   for (let j = 0; j < C.sh; j++) { const s = t - (34 + 32 * j); if (s >= 0 && s < 22) rot = Math.sin(s / 22 * Math.PI * 2) * 0.5; }
@@ -4510,7 +4535,7 @@ function brWildTag(B, w) { // a wild Pokemon's level under its feet; its health 
   ctx.textAlign = 'left';
 }
 function brDrawShip(B) { // a Poke Ball airship, seen from above, its shadow on the ground far below
-  const S = B.ship; if (!S || S.t > S.T + 280) return; const x = S.x, y = S.y - BR_SHIP_Z;
+  const S = B.ship; if (!S || S.t > S.T + 280 || hdNow) return; const x = S.x, y = S.y - BR_SHIP_Z; // (the 3D view flies its own)
   ctx.save(); ctx.translate(S.x + 40, S.y + 14); ctx.rotate(S.a); ctx.globalAlpha = 0.2; ctx.fillStyle = '#0a1020'; ctx.beginPath(); ctx.ellipse(0, 0, 118, 40, 0, 0, 6.2832); ctx.fill(); ctx.restore();
   ctx.save(); ctx.translate(x, y); ctx.rotate(S.a);
   ctx.fillStyle = '#2a2230'; for (let s = -1; s <= 1; s += 2) { ctx.beginPath(); ctx.moveTo(-78, s * 14); ctx.lineTo(-132, s * 46); ctx.lineTo(-122, s * 10); ctx.closePath(); ctx.fill(); }
@@ -4658,17 +4683,44 @@ function brBotItems(B, t) { // a bot evolves what it can, eats its candy, and pa
     for (const id in t.bag) { if (!(t.bag[id] > 0) || BR_IT[id][2] !== 'tm') continue; const i = BR_IT[id][3], mv = BR_TMS[i][1];
     for (let k = 0; k < t.party.length; k++) { const p = t.party[k]; if (!p.evo && brTmOk(p.dex, i) && p.mv.indexOf(mv) < 0 && brOffer(B, t, p, mv, id)) { t.itemCd = 30; return; } } } }
 }
+// ===== 3D VIEW: the Battle Royale's island as a lit diorama (js/hd2d.js, on Three.js) =====
+// With 3D VIEW on (Settings), the ground, sea, buildings and scenery are drawn in 3D under this canvas, and scDraw hands
+// every trainer and Pokemon frame to it as a card that the sun lights and casts a shadow from. Effects, telegraphs,
+// nameplates and the HUD still draw here, on top, in the same place. Indoors, or if WebGL is missing or too slow, the 2D view.
+let HD3 = null, HD3L = 0, HDREC = null, hdNow = false, hdShown = false, hdSlow = false, hdW = null, hdWg = null, hdWcss = '', hdTilted = false; // the 3D view; 0 not asked, 1 loading, 2 ready, -1 failed; the 3D view while it takes sprites
+const HD3_DBG = /[?&]hd3=(hi|lo)/.exec(location.search); // (testing: force the high or low setting, no slowness check)
+function hdLowEnd() { return HD3_DBG ? HD3_DBG[1] === 'lo' : matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 2; }
+function hdLoad() {
+  if (HD3L) return; HD3L = 1;
+  import('./js/hd2d.js?v=' + VERSION).then(function (mod) {
+    HD3 = mod.create({ TT: TT, CH: ISL_CH, CB: ISL_CB, NCH: ISL_NCH, ATL: ATL, atlas: function () { return artImg(ATL_URL); }, bld: islBld, propW: islPropW, mix: mix, lowEnd: hdLowEnd(),
+      onLost: function (back) { if (BR) BR.feed.push({ msg: back ? '3D view is back' : '3D view lost the graphics card; 2D until it returns', col: '#ffe08a', life: 300 }); } });
+    hdW = document.createElement('canvas'); hdW.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;pointer-events:none;display:none'; hdWg = hdW.getContext('2d');
+    $('battle').insertBefore(HD3.canvas, cv); $('battle').insertBefore(hdW, cv); HD3L = 2; // under this canvas: the 3D view, then the warped 2D layer (tilted camera)
+  }).catch(function (e) { HD3L = -1; console.warn('3D view unavailable:', e); });
+}
+function hdReady() { if (!st.hd || hdSlow) return false; if (!HD3L) hdLoad(); return HD3L === 2 && !HD3.lost(); }
+let hdLast = 0, hdAcc = 0, hdCnt = 0, hdBad = 0;
+function hdWatch() { // too slow on the high setting: drop to the low one (no bloom or blur, smaller shadows); still too slow: back to 2D
+  const t = performance.now(), d = t - hdLast; hdLast = t; if (HD3_DBG || paused || d > 250) return; hdAcc += d; hdCnt++;
+  if (hdAcc < 3000) return; const avg = hdAcc / hdCnt; hdAcc = hdCnt = 0;
+  if (avg < 26) { hdBad = 0; return; } if (HD3.high()) { HD3.quality(false); return; }
+  if (avg > 34 && ++hdBad >= 2) { hdSlow = true; if (BR) BR.feed.push({ msg: '3D view off: too slow on this device (Settings turns it back on)', col: '#ffe08a', life: 300 }); }
+}
 function brRender(B) {
   const outNow = !B.self.alive || !!B.won; if (outNow !== !!B.outCls) { B.outCls = outNow; $('battle').classList.toggle('brout', outNow); } // touch controls step aside for the results
   const noStk = B.ph === 'pick' || B.self.sky === 1; if (noStk !== !!B.stkCls) { B.stkCls = noStk; $('battle').classList.toggle('brnostk', noStk); } // and for the starter card and the airship (a tap anywhere jumps)
   const M = B.map; B.zoom = brZoom(B.zk); fxAr = 1; pfxTick(B.t); B.ui.length = 0; // the shared effects take the forest's light and dust
-  const z = B.zoom, shk = st.shake && !paused ? B.shake : 0, shkX = shakeX(shk), shkY = shakeY(shk); // SHAKE OFF holds the camera still here too
-  const cx = B.camX + shkX, cy = B.camY + shkY, halfW = vw / (2 * z) + 40, halfH = vh / (2 * z) + 40, x0 = cx - halfW, x1 = cx + halfW, y0 = cy - halfH, y1 = cy + halfH;
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#285ca8'; ctx.fillRect(0, 0, cv.width, cv.height);
-  ctx.setTransform(z * dpr, 0, 0, z * dpr, Math.round((vw / 2 - cx * z) * dpr), Math.round((vh * 0.5 - cy * z) * dpr)); ctx.imageSmoothingEnabled = false;
-  islGround(ctx, M, x0, y0, x1, y1); if (B.ph !== 'play' || B.self.sky) islPrebake(M);
-  islWaves(ctx, M, B.t, x0, y0, x1, y1);
+  const zt = B.zoom, shk = st.shake && !paused ? B.shake : 0, shkX = shakeX(shk), shkY = shakeY(shk); // SHAKE OFF holds the camera still here too
   const VR = B.vr = (!B.self.alive && B.spec ? B.spec : B.self).room || null; // the room on screen, if any
+  const H3 = hdNow = !VR && hdReady(); if (H3 !== hdShown) { hdShown = H3; if (HD3) HD3.canvas.style.display = H3 ? '' : 'none'; } // the 3D view (not indoors)
+  const TL = H3 && st.tilt ? HD3.tiltK : 0, z = TL ? zt * TL : zt; if (!!TL !== hdTilted) { hdTilted = !!TL; hdW.style.display = TL ? '' : 'none'; if (!TL) B.tw = null; } // tilted: this 2D layer is drawn zoomed out (it then covers the far ground) and warped onto the ground
+  const cx = B.camX + shkX, cy = B.camY + shkY, halfW = vw / (2 * z) + 40, halfH = vh / (2 * z) + 40, x0 = cx - halfW, x1 = cx + halfW, y0 = cy - halfH, y1 = cy + halfH;
+  const ox = Math.round((vw / 2 - cx * z) * dpr), oy = Math.round((vh * 0.5 - cy * z) * dpr);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); if (H3) ctx.clearRect(0, 0, cv.width, cv.height); else { ctx.fillStyle = '#285ca8'; ctx.fillRect(0, 0, cv.width, cv.height); }
+  ctx.setTransform(z * dpr, 0, 0, z * dpr, ox, oy); ctx.imageSmoothingEnabled = false;
+  if (H3) { islGround(null, M, x0, y0, x1, y1 + 300); HD3.begin(); } else islGround(ctx, M, x0, y0, x1, y1); if (B.ph !== 'play' || B.self.sky) islPrebake(M);
+  if (!H3) islWaves(ctx, M, B.t, x0, y0, x1, y1); // (in 3D the sea's own shader moves the surf)
   if (VR) { ctx.fillStyle = '#07090f'; ctx.fillRect(x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16); const cv = islRoomCv(VR), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, VR.x, VR.y, VR.w, VR.h);
     if (VR.kind === 'center') { const f = VR.furn[0], set = scGet(113); if (set) { scDraw(ctx, set, 'Idle', B.t, 0, f.x + f.w / 2 + 8, f.y - 1, 1.5); ctx.drawImage(cv, f.cx - 1, f.cy - 4, f.cw + 2, f.ch + 5, f.x - 2, f.y - 8, f.w + 4, f.h + 10); } } // Nurse Chansey, behind her counter
     ctx.imageSmoothingEnabled = sm; }
@@ -4694,9 +4746,10 @@ function brRender(B) {
     if (Math.abs(o.x - cx) < halfW && Math.abs(o.y - cy) < halfH) ents.push({ e: 1, y: o.ride && o.alive && o.ride.k === 'fly' ? o.y + 1e5 : o.y, t: o, self: !!o.self }); // (a flier is drawn over everything)
     const P = o.poke; if (P && !(o.ride && o.alive) && (P.hp > 0 || P.faintT > 0) && Math.abs(P.x - cx) < halfW && Math.abs(P.y - cy) < halfH) ents.push({ e: 2, y: P.y, t: o }); }
   ents.sort(function (a, b) { return a.y - b.y; });
-  let meHid = false, meDr = null;
+  let meHid = false, meDr = null; HDREC = H3 ? HD3 : null;
   for (let i = 0; i < ents.length; i++) {
     const e = ents[i];
+    if (!e.e && H3) continue; // (the 3D view has the scenery)
     if (!e.e) { // scenery: tall pieces go see-through while you stand behind them
       let fade = false; if (me.alive && !(me.ride && me.ride.k === 'fly') && (e.tall || e.k === 'bld') && me.y < e.y - 2) { const w = islPropW(e), h = islPropH(e); fade = me.y > e.y - h + 12 && Math.abs(me.x - e.x) < w * 0.45; }
       if (fade) meHid = true;
@@ -4705,8 +4758,8 @@ function brRender(B) {
     if (e.e === 2) { if (e.t.cap) brDrawCap(B, e.t); else { brDrawMon(B, e.t); const P = e.t.poke; if (P && P.conf > 0 && P.hp > 0) brConfFx(P, B.t); } continue; }
     const t = e.t, set = scGet(t.dex); if (!set) continue;
     const elimF = !t.alive && t.elimT > 0 ? t.elimT / 45 : 1;
-    ctx.globalAlpha = 0.34 * elimF; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10, 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
-    if (e.self && t.alive) { const pulse = 2.5 + Math.sin(B.t * 0.14) * 1.2; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = pulse; ctx.beginPath(); ctx.ellipse(t.x, t.y + 1, 17, 6, 0, 0, 6.2832); ctx.stroke(); }
+    if (!H3) { ctx.globalAlpha = 0.34 * elimF; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10, 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
+    if (e.self && t.alive) { const pulse = 2.5 + Math.sin(B.t * 0.14) * 1.2; if (H3) HD3.ring(t.x, t.y + 1, 17 + pulse / 2, 6 + pulse / 2, 0.75 + pulse * 0.06); else { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = pulse; ctx.beginPath(); ctx.ellipse(t.x, t.y + 1, 17, 6, 0, 0, 6.2832); ctx.stroke(); } }
     const lift = brRideLift(t); if (lift) { const RP = t.ride.P, z0 = RP.z; RP.z = t.ride.k === 'fly' ? 24 + Math.sin(B.t * 0.09) * 2.5 : 0; brDrawMon(B, t); if (RP.conf > 0 && RP.hp > 0) brConfFx(RP, B.t); RP.z = z0; } // the mount, then you on its back
     const moving = !lift && Math.abs(t.vx) + Math.abs(t.vy) > 0.02, roll = t.rollT > 0;
     ctx.globalAlpha = elimF * (t.sneak && t.alive ? 0.6 : 1);
@@ -4714,7 +4767,7 @@ function brRender(B) {
     const trAnim = set.an.Idle || set.an.Walk, trSc = trAnim && trAnim.fw >= 32 ? 1.25 : 2, trPhase = t.dex * 0.6;
     const hopY = !t.alive ? 0 : roll ? -Math.sin((1 - t.rollT / BR_ROLL_T) * Math.PI) * 8 : moving ? -Math.abs(Math.sin(B.t * 0.35 + trPhase)) * 2.2 : Math.sin(B.t * 0.08 + trPhase) * 0.6;
     const tyD = t.y + hopY - (lift ? lift + (t.ride.k === 'fly' ? Math.sin(B.t * 0.09) * 2.5 : 0) : 0); // (riding: up on its back)
-    scDraw(ctx, set, moving ? 'Walk' : 'Idle', roll ? B.t * 3 : B.t, t.dir, t.x, tyD, trSc, wash);
+    if (H3) HD3.foot(t.y, e.self); scDraw(ctx, set, moving ? 'Walk' : 'Idle', roll ? B.t * 3 : B.t, t.dir, t.x, tyD, trSc, wash);
     if (roll && B.t % 2 === 0 && brNear(B, t.x, t.y)) emit('dust', t.x, t.y, 2, 1, { spd: 0.7, life: 16, s: 4 });
     if (!lift && islTerAt(M, t.x, t.y) === TT.TALL) islSkirt(ctx, t.x, t.y, 30);
     if (t.alive && t.shieldT > B.t) { const a = t.pcT > 0 ? 1 : Math.min(1, (t.shieldT - B.t) / 30); ctx.globalAlpha = elimF * 0.5 * a; ctx.fillStyle = 'rgba(255,138,176,.35)'; ctx.strokeStyle = '#ff8ab0'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(t.x, t.y - 16, 20, 24, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); } // the Center's protection
@@ -4730,7 +4783,9 @@ function brRender(B) {
       else if (len > 0) { ctx.beginPath(); ctx.moveTo(x0 + ux * 16, y0 + uy * 16); ctx.lineTo(x1 - ux * 10, y1 - uy * 10); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - ux * 16 - uy * 9, y1 - uy * 16 + ux * 9); ctx.lineTo(x1 - ux * 16 + uy * 9, y1 - uy * 16 - ux * 9); ctx.fill();
         if (k === 'leap' || k === 'air' || k === 'burrow') { ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x1, y1 + 12, q.r, q.r * 0.5, 0, 0, 6.2832); ctx.stroke(); } }
       ctx.lineCap = 'butt'; ctx.globalAlpha = 1; } }
-  if (meHid && meDr && me.alive) { ctx.globalAlpha = 0.8; scDraw(ctx, meDr[0], meDr[1], B.t, meDr[2], me.x, meDr[3], meDr[4], 'rgba(255,236,150,.35)'); ctx.globalAlpha = 1; } // x-ray of you through the canopy
+  HDREC = null; if (H3) { const S = B.ship; const wp = HD3.render({ W: cv.width, H: cv.height, z: z, zt: zt, tilt: !!TL, cx: cx, cy: cy, dpr: dpr, ox: ox, oy: oy, x0: x0, y0: y0, x1: x1, y1: y1, M: M, now: performance.now(), me: me.alive && !me.sky ? { x: me.x, y: me.y } : null, ship: S && S.t <= S.T + 280 ? { x: S.x, y: S.y, h: BR_SHIP_Z, a: S.a, t: B.t } : null });
+    if (wp) { if (wp.css !== hdWcss) { hdW.style.transform = hdWcss = wp.css; } B.tw = { inv: wp.inv, cx: cx, cy: cy, z: z }; } hdWatch(); }
+  if (meHid && meDr && me.alive && !H3) { ctx.globalAlpha = 0.8; scDraw(ctx, meDr[0], meDr[1], B.t, meDr[2], me.x, meDr[3], meDr[4], 'rgba(255,236,150,.35)'); ctx.globalAlpha = 1; } // x-ray of you through the canopy
   // moves: shots, beams and the shared effect layers
   brDrawBalls(B);
   for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (Math.abs(p.x - cx) < halfW && Math.abs(p.y - cy) < halfH) drawShot(p, B.t); }
@@ -4781,6 +4836,7 @@ function brRender(B) {
   ctx.globalAlpha = 1; ctx.textAlign = 'left';
   if (VR) { ctx.fillStyle = '#07090f'; ctx.beginPath(); ctx.rect(x0 - 100, y0 - 100, x1 - x0 + 200, y1 - y0 + 200); ctx.rect(VR.x - 28, VR.y - 40, VR.w + 56, VR.h + 56); ctx.fill('evenodd'); }
   // ===== HUD, screen space =====
+  if (TL) { if (hdW.width !== cv.width || hdW.height !== cv.height) { hdW.width = cv.width; hdW.height = cv.height; } hdWg.setTransform(1, 0, 0, 1, 0, 0); hdWg.clearRect(0, 0, hdW.width, hdW.height); hdWg.drawImage(cv, 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); } // (tilted: the world so far goes onto the warped layer)
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
   if (me.alive && !me.sky && B.ph === 'play' && (!mp || mp.hp <= 0 || me.hp < me.mhp * 0.3)) { const a = (mp && mp.hp > 0 ? 0.34 : 0.5) + Math.sin(B.t * 0.1) * 0.1, g = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.3, vw / 2, vh / 2, Math.hypot(vw, vh) * 0.52); g.addColorStop(0, 'rgba(210,24,24,0)'); g.addColorStop(1, 'rgba(210,24,24,' + a.toFixed(3) + ')'); ctx.fillStyle = g; ctx.fillRect(0, 0, vw, vh); } // exposed or nearly out: the edges glow red
   let aliveN = 0; for (let i = 0; i < B.tr.length; i++) if (B.tr[i].alive) aliveN++;
