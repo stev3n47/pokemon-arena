@@ -411,7 +411,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.25.0', VDATE = '14 December 2026';
+const VERSION = '1.26.0', VDATE = '14 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -984,7 +984,7 @@ function hurt(S, ti, mv, frac, kx, ky, cls, src) {
   else if (mv.p <= 50) { hs = 3; tr = 0.1; kb = 12; } else if (mv.p <= 85) { hs = 5; tr = 0.2; kb = 28; } else if (mv.p <= 110) { hs = 7; tr = 0.35; kb = 48; } else { hs = 9; tr = 0.5; kb = 72; }
   if (e > 1 && !mv.basic && cls !== 'b') { hs += 2; tr += 0.1; } if (cls === 'p') hs = Math.max(0, hs - 2); if (t === T_ELEC && hs > 0) hs += 2;
   S.hitstop = Math.max(S.hitstop, hs); ev(S, { t: 'shake', v: tr }); ev(S, { t: 'snd', n: cls === 'b' ? 'tick' : hs >= 7 ? 'heavy' : 'hit', ty: t, mn: mv.n });
-  const kl = Math.hypot(kx || 0, ky || 0); if (kl > 0.01) { P.kx += kx / kl * kb / 4.5; P.ky += ky / kl * kb / 4.5; }
+  const kl = Math.hypot(kx || 0, ky || 0); if (kl > 0.01) { P.kx += kx / kl * kb / 4.5; P.ky += ky / kl * kb / 4.5; if (kb >= 48 && !P.air) ev(S, { t: 'scar', k: 'skid', x: P.x, y: P.y, x2: clamp(P.x + kx / kl * kb * 0.85, 30, AW - 30), y2: clamp(P.y + ky / kl * kb * 0.85, 30, AH - 30), r: 8 }); } /* (a hard hit drags it across the ground) */
   const gain = Math.max(cls === 'b' ? 0.3 : 1, 0.3 * v / F.mhp * 100); AF.ult = Math.min(ULT_MAX, AF.ult + gain * (AF.it === 'fan' ? 1.2 : 1)); if (!mv.ult) F.ult = Math.min(ULT_MAX, F.ult + gain * (F.it === 'fan' ? 1.2 : 1));
   if (F.it === 'potion' && !F.itUsed && F.hp > 0 && F.hp < F.mhp / 3) { F.itUsed = true; const hv = Math.round(F.mhp * 0.3); F.hp = Math.min(F.mhp, F.hp + hv); fxText(S, P.x, P.y - 78, 'POTION +' + hv, '#6ae08a', true); ev(S, { t: 'snd', n: 'pick' }); }
   if (mv.drain && AF.hp > 0) AF.hp = Math.min(AF.mhp, AF.hp + Math.round(v * 0.5));
@@ -1067,10 +1067,11 @@ function critStep(S) {
   for (let i = S.loot.length - 1; i >= 0; i--) { const L = S.loot[i]; if (--L.life <= 0) { S.loot.splice(i, 1); continue; } if (L.t0 > 0) { L.t0--; continue; }
     for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (!alive(P) || P.air || Math.hypot(P.x - L.x, P.y - L.y) > 28) continue; giveItem(S, P, L.k); S.loot.splice(i, 1); break; } }
 }
+function dashTrail(S, P, mv) { const D = P.dash; if (D && D.x0 !== undefined && Math.hypot(P.x - D.x0, P.y - D.y0) > 50) ev(S, { t: 'scar', k: 'trail', x: D.x0, y: D.y0, x2: P.x, y2: P.y, r: mv.ult ? 12 : 9, ty: mv.t }); } // a dash leaves its track on the floor
 function blast(S, pi, x, y, r, mv, col, frac, src) {
   const E = S.pl[1 - pi], t = mv.t === undefined ? act(S.pl[pi]).m.ty[0] : mv.t, d = Math.hypot(E.x - x, E.y - y);
   ev(S, { t: 'nova', ty: t, x: x, y: y, r: r, ult: !!mv.ult, mn: mv.n, d: (src || act(S.pl[pi])).m.dex, k: mv.k });
-  ev(S, { t: 'scar', k: scarKind(t), x: x, y: y, r: r * 0.62 }); ev(S, { t: 'debris', x: x, y: y, n: 8 }); ev(S, { t: 'snd', n: 'boom', ty: t, mn: mv.n }); ev(S, { t: 'shake', v: mv.ult ? 0.5 : 0.18 });
+  ev(S, { t: 'scar', k: mv.k === 'burrow' ? (t === T_GHOST ? 'burn2' : t === T_WATER ? 'puddle' : 'hole') : t === T_GROUND && (mv.k === 'nova' || mv.ult) ? 'quake' : scarKind(t), x: x, y: y, r: r * 0.62 }); ev(S, { t: 'debris', x: x, y: y, n: 8 }); /* Dig comes up through a dug hole, Earthquake splits the ground */ ev(S, { t: 'snd', n: 'boom', ty: t, mn: mv.n }); ev(S, { t: 'shake', v: mv.ult ? 0.5 : 0.18 });
   if (alive(E) && d < r + PR) hurt(S, 1 - pi, mv, frac || 1, d > 1 ? E.x - x : 1, d > 1 ? E.y - y : 0, undefined, src); critsAt(S, x, y, r, critDmg(mv) * (frac || 1) + 10);
   for (let i = S.ob.length - 1; i >= 0; i--) if (Math.hypot(S.ob[i].x - x, S.ob[i].y - y) < r + S.ob[i].r * 0.5) hitRock(S, i, t === T_GROUND || t === T_ROCK || t === T_FIGHT || t === T_STEEL || mv.ult ? 2 : 1);
   elemental(S, t, x, y, Math.min(70, r * 0.55));
@@ -1088,7 +1089,7 @@ function fire(S, pi, mi, ax, ay, isUlt) {
     critsArc(S, P, ax, ay, q.range + PR, 0.3, critDmg(mv));
     if (alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < q.range + PR && (mv.hm || d < PR * 2 || ex * ax + ey * ay > 0.3)) { if (hurt(S, 1 - pi, mv, 1, ax, ay) && mv.p >= 80) ev(S, { t: 'scar', k: 'crack', x: E.x, y: E.y, r: 26 }); }
   } else if (mv.k === 'flurry') { if (mv.ult && alive(E) && !untarget(E) && d > q.range && d < 240) { ev(S, { t: 'turn', ty: mv.t, x: P.x, y: P.y }); moveP(S, P, (E.x - P.x) / d * (d - PR * 2 - 6), (E.y - P.y) / d * (d - PR * 2 - 6)); } P.flurry = { n: q.hits, t: 1, mi: mi }; }
-  else if (mv.k === 'dash') { P.dash = { t: q.t, dx: ax, dy: ay, mi: mi, hit: false, pass: 0 }; ev(S, { t: 'snd', n: 'dash', ty: mv.t, mn: mv.n }); }
+  else if (mv.k === 'dash') { P.dash = { t: q.t, dx: ax, dy: ay, mi: mi, hit: false, pass: 0, x0: P.x, y0: P.y }; ev(S, { t: 'snd', n: 'dash', ty: mv.t, mn: mv.n }); }
   else if (mv.k === 'shot' || mv.k === 'multi' || mv.k === 'hex') {
     const n = q.count || 1, base = Math.atan2(ay, ax); ev(S, { t: 'snd', n: 'shot', ty: mv.t, mn: mv.n });
     for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.2; S.proj.push({ x: P.x + Math.cos(a) * 18, y: P.y - 12 + Math.sin(a) * 18, vx: Math.cos(a) * q.spd, vy: Math.sin(a) * q.spd, r: q.r, own: pi, mv: mv, frac: 1 / n, life: q.life, c: mv.k === 'hex' ? STAT[mv.ail].c : col, hex: mv.k === 'hex', multi: n > 1, src: F, boom: mv.ult ? 96 : 0, hm: !!mv.hm && !mv.ult && !P.tgC, d: M.dex }); if (mv.hm && !mv.ult) S.proj[S.proj.length - 1].life = Math.round(q.life * 1.5); }
@@ -1172,7 +1173,7 @@ function stepSide(S, pi, inp) {
     B.len = len;
     if (B.t % q.every === 0 && !B.hold) { const rx = E.x - P.x, ry = E.y - P.y, al = rx * B.ax + ry * B.ay, pe = Math.abs(rx * B.ay - ry * B.ax); if (alive(E) && al > 0 && al < len + PR && pe < q.w + PR) hurt(S, 1 - pi, mv, (mv.ult ? 0.85 : 1.1) / (q.dur / q.every), B.ax, B.ay, 'b'); if (rock >= 0) hitRock(S, rock, 0.3);
       for (let i = 0; i < S.crit.length; i++) { const c = S.crit[i], cx = c.x - P.x, cy = c.y - P.y, ca = cx * B.ax + cy * B.ay; if (ca > 0 && ca < len && Math.abs(cx * B.ay - cy * B.ax) < q.w + 10) critHit(S, c, 14, B.ax, B.ay); } }
-    if (!B.hold && --B.t <= 0) { if (mv.ult) for (let i = 1; i <= 4; i++) S.tele.push({ x: clamp(P.x + B.ax * len * i / 4, 40, AW - 40), y: clamp(P.y + B.ay * len * i / 4, 40, AH - 40), r: 58, t: 3 + i * 5, t0: 3 + i * 5, own: pi, mv: mv, frac: 0.12, src: act(P) }); ev(S, { t: 'scar', k: scarKind(mv.t), x: P.x + B.ax * len, y: P.y + B.ay * len, r: 30 }); elemental(S, mv.t, P.x + B.ax * len, P.y + B.ay * len, 36); P.beam = null; P.rec = 12; } return;
+    if (!B.hold && --B.t <= 0) { if (mv.ult) for (let i = 1; i <= 4; i++) S.tele.push({ x: clamp(P.x + B.ax * len * i / 4, 40, AW - 40), y: clamp(P.y + B.ay * len * i / 4, 40, AH - 40), r: 58, t: 3 + i * 5, t0: 3 + i * 5, own: pi, mv: mv, frac: 0.12, src: act(P) }); ev(S, { t: 'scar', k: scarKind(mv.t), x: P.x + B.ax * len, y: P.y + B.ay * len, r: 30 }); if (mv.ult || mv.p >= 90) { const b0 = Math.max(34, len - 240); ev(S, { t: 'scar', k: 'trail', x: P.x + B.ax * b0, y: P.y + B.ay * b0, x2: P.x + B.ax * len, y2: P.y + B.ay * len, r: mv.ult ? 14 : 9, ty: mv.t }); } /* a strong beam scores the ground where it bites in */ elemental(S, mv.t, P.x + B.ax * len, P.y + B.ay * len, 36); P.beam = null; P.rec = 12; } return;
   }
   if (P.flurry) {
     const mv = MV(M, P.flurry.mi), q = mv.q, Fl = P.flurry;
@@ -1186,10 +1187,10 @@ function stepSide(S, pi, inp) {
     const mv = MV(M, P.dash.mi), q = mv.q; if (mv.hm && !P.tgC && alive(E) && !untarget(E)) { const cur = Math.atan2(P.dash.dy, P.dash.dx); let da = Math.atan2(E.y - P.y, E.x - P.x) - cur; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; const na = cur + clamp(da, -0.09, 0.09); P.dash.dx = Math.cos(na); P.dash.dy = Math.sin(na); }
     const hitOb = moveP(S, P, P.dash.dx * q.spd, P.dash.dy * q.spd); P.moving = true; critsAt(S, P.x, P.y, PR + 6, critDmg(mv), P.dash.dx, P.dash.dy);
     if (!P.dash.hit && alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < PR * 2 + (mv.ult ? 22 : 8)) { P.dash.hit = true; const last = !mv.ult || P.dash.pass >= 2; hurt(S, 1 - pi, mv, mv.ult ? (last ? 0.4 : 0.25) : 1, P.dash.dx, P.dash.dy, last ? undefined : 'm'); if (mv.ult) { ev(S, { t: 'nova', ty: mv.t, x: E.x, y: E.y, r: last ? 120 : 54, ult: last }); if (last) ev(S, { t: 'scar', k: scarKind(mv.t), x: E.x, y: E.y, r: 44 }); else ev(S, { t: 'shake', v: 0.2 }); } }
-    if (P.dash && hitOb >= 0) { hitRock(S, hitOb, mv.p >= 100 ? 2 : 1); ev(S, { t: 'shake', v: 0.15 }); if (mv.ult && P.dash.pass < 2) P.dash.t = 1; else { P.dash = null; P.rec = 16; P.kx = -ax * 2; P.ky = -ay * 2; return; } }
+    if (P.dash && hitOb >= 0) { hitRock(S, hitOb, mv.p >= 100 ? 2 : 1); ev(S, { t: 'shake', v: 0.15 }); if (mv.ult && P.dash.pass < 2) P.dash.t = 1; else { dashTrail(S, P, mv); P.dash = null; P.rec = 16; P.kx = -ax * 2; P.ky = -ay * 2; return; } }
     if (P.dash && --P.dash.t <= 0) { // an ultimate charge wheels round and comes back through twice more
-      if (mv.ult && P.dash.pass < 2 && alive(E)) { const rx = E.x - P.x, ry = E.y - P.y, rd = Math.hypot(rx, ry) || 1; P.dash = { t: 16, dx: rx / rd, dy: ry / rd, mi: P.dash.mi, hit: false, pass: P.dash.pass + 1 }; P.fx = rx / rd; P.fy = ry / rd; P.inv = Math.max(P.inv, 16); ev(S, { t: 'snd', n: 'dash' }); ev(S, { t: 'turn', ty: mv.t, x: P.x, y: P.y }); }
-      else { P.dash = null; P.rec = 14; } } return;
+      if (mv.ult && P.dash.pass < 2 && alive(E)) { dashTrail(S, P, mv); const rx = E.x - P.x, ry = E.y - P.y, rd = Math.hypot(rx, ry) || 1; P.dash = { t: 16, dx: rx / rd, dy: ry / rd, mi: P.dash.mi, hit: false, pass: P.dash.pass + 1, x0: P.x, y0: P.y }; P.fx = rx / rd; P.fy = ry / rd; P.inv = Math.max(P.inv, 16); ev(S, { t: 'snd', n: 'dash' }); ev(S, { t: 'turn', ty: mv.t, x: P.x, y: P.y }); }
+      else { dashTrail(S, P, mv); P.dash = null; P.rec = 14; } } return;
   }
   if (inp.dodge && P.dodgeCd === 0 && P.dodgeT === 0) { let dx = ix, dy = iy; if (il < 0.2) { dx = -ax; dy = -ay; } else { const n = Math.hypot(dx, dy); dx /= n; dy /= n; } P.cast = null; P.rec = 0; P.ddx = dx; P.ddy = dy; P.dodgeT = 11; P.inv = Math.max(P.inv, 18); P.dodgeCd = 150; ev(S, { t: 'snd', n: 'dash' }); }
   if (P.dodgeT > 0) { P.dodgeT--; moveP(S, P, P.ddx * 7.4, P.ddy * 7.4); P.moving = true; return; }
@@ -1886,7 +1887,7 @@ function bake(ai) {
   // shrink to the sprites' pixel grain, then add film-grain texture and a light falling from the top-left
   const hw = c.width >> 1, hh = c.height >> 1, lo = document.createElement('canvas'); lo.width = hw; lo.height = hh; const lg = lo.getContext('2d'); lg.imageSmoothingQuality = 'high'; lg.drawImage(c, 0, 0, hw, hh);
   try { const im = lg.getImageData(0, 0, hw, hh), d = im.data; for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) { const i = (y * hw + x) * 4, n = (r() - 0.5) * 6 + (1 - (x / hw + y / hh)) * 24 + BAY[(y & 3) * 4 + (x & 3)]; for (let q = 0; q < 3; q++) d[i + q] = Math.round((d[i + q] + n) / 14) * 14; } lg.putImageData(im, 0, 0); } catch (e) { }
-  bg = lo; scar = document.createElement('canvas'); scar.width = AW >> 1; scar.height = AH >> 1; scarG = scar.getContext('2d'); scarN = 0; scarPts = [];
+  bg = lo; scar = document.createElement('canvas'); scar.width = AW >> 1; scar.height = AH >> 1; scarG = scar.getContext('2d', { willReadFrequently: true }); scarN = 0; scarPts = []; scBgD = null;
 }
 // Obstacles suit their arena: boulders, stumps, crates and barrels, obsidian, ice crystals, pillars. All can be broken.
 const OBC = [['#a8adb6', '#6a6e78', '#d4d8e0'], ['#8a6a44', '#5a4026', '#b89868'], ['#c89858', '#8a6030', '#e8c890'], ['#3a2e34', '#1a1218', '#ff8a3a'], ['#bfe6fa', '#6aa8d8', '#ffffff'], ['#d0c4a8', '#8a7e66', '#eee4cc']];
@@ -2122,36 +2123,128 @@ const AMB = [{ k: 'flash', n: 0.25 }, { k: 'leaf', c: ['#c8882a', '#7fd27a', '#e
 function ambient() { const A = AMB[S.arena]; if (!A || Math.random() > A.n || parts.length > 500) return;
   if (A.k === 'flash') { const top = Math.random() < 0.5, x = camX + (Math.random() - 0.5) * vw / zoom, y = top ? -30 - Math.random() * (MG - 40) : AH + 30 + Math.random() * (MG - 40); P2({ k: 'elec', x: x, y: y, z: 0, vx: 0, vy: 0, vz: 0, life: 4, max: 4, s: 4, ty: 0, d: 0 }); return; } // camera flashes in the stands
   const life = A.k === 'fire' ? 50 : 160; P2({ k: A.k, x: camX + (Math.random() - 0.5) * vw / zoom * 1.2, y: camY + (Math.random() - 0.3) * vh / zoom, z: A.z * (0.5 + Math.random() * 0.5), vx: A.vx + (Math.random() - 0.5) * 0.4, vy: 0, vz: A.vz, life: life, max: A.k === 'fire' ? 110 : life, c: A.c ? A.c[Math.floor(Math.random() * A.c.length)] : undefined, s: 2 + Math.random() * 2, ty: 9, d: 0 }); }
-// Arena damage: each mark is painted once onto a layer that sits on the floor, so it stays for the whole fight at no cost.
+// Each arena's dark, mid and light ground colours (the mound over a burrowing fighter uses them).
 const SCARP = [['#2c2416', '#4a3a24', '#7a6644'], ['#221c12', '#3e3020', '#6a5a3c'], ['#3a2410', '#5a3c1e', '#e8c890'], ['#120c0c', '#2a1c1c', '#ff7a1a'], ['#4a7aa8', '#7fb0d4', '#ffffff'], ['#2e2a20', '#4e4636', '#d8ccb0']];
 let scarPts = [];
-// Arena damage is painted once onto a floor layer in hard-edged pixel shapes, in colours taken from the floor itself.
-function stampScar(k, x, y, r) {
-  r = Math.min(r, k === 'rubble' ? 60 : 44); let near = 0; for (let i = 0; i < scarPts.length; i += 3) if (Math.hypot(scarPts[i] - x, scarPts[i + 1] - y) < Math.max(r, scarPts[i + 2]) * 0.8) near++; if (near >= 3) return; scarPts.push(x, y, r); if (scarPts.length > 180) scarPts.splice(0, 30);
-  if (S.arena === 4 && (k === 'scorch' || k === 'burn2')) k = 'frost'; if (S.arena === 2 && k === 'crater') k = 'splinter';
-  const g = scarG, R = Math.random, C = SCARP[S.arena]; g.save(); g.scale(0.5, 0.5); g.translate(x, y); g.scale(1, 0.62);
-  const rough = function (rr, col, al, jag) { g.globalAlpha = al; g.fillStyle = col; g.beginPath(); const n = 11; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, q = rr * (1 - jag + R() * jag * 2); if (i) g.lineTo(Math.cos(a) * q, Math.sin(a) * q); else g.moveTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.fill(); };
-  const cracks = function (col, n, r0, r1, w) { g.globalAlpha = 0.85; g.strokeStyle = col; g.lineWidth = w; for (let i = 0; i < n; i++) { let a = i / n * 6.2832 + R() * 0.7, px = Math.cos(a) * r0, py = Math.sin(a) * r0; g.beginPath(); g.moveTo(px, py); for (let j = 0; j < 2; j++) { a += (R() - 0.5) * 1.1; const st2 = (r1 - r0) / 2 * (0.6 + R() * 0.7); px += Math.cos(a) * st2; py += Math.sin(a) * st2; g.lineTo(px, py); } g.stroke(); } };
-  const grit = function (n, rr, cols) { for (let i = 0; i < n; i++) { const a = R() * 6.2832, q = Math.sqrt(R()) * rr; g.globalAlpha = 0.9; g.fillStyle = cols[i % cols.length]; g.fillRect(Math.cos(a) * q, Math.sin(a) * q, 2 + (i % 2) * 2, 2); } };
-  if (k === 'crater') { rough(r, C[1], 0.9, 0.16); rough(r * 0.72, C[0], 0.95, 0.14); rough(r * 0.36, '#000000', 0.45, 0.2); g.globalAlpha = 0.7; g.strokeStyle = C[2]; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, r * 0.98, 2.7, 5.2); g.stroke(); cracks(C[0], 6, r * 0.9, r * 1.35, 2); grit(14, r * 1.3, [C[1], C[2], C[0]]); }
-  else if (k === 'splinter') { rough(r * 0.8, C[0], 0.8, 0.3); g.globalAlpha = 0.9; g.strokeStyle = C[2]; g.lineWidth = 2; for (let i = 0; i < 7; i++) { const yy = (R() - 0.5) * r * 1.4, x0 = (R() - 0.5) * r; g.beginPath(); g.moveTo(x0, yy); g.lineTo(x0 + (R() - 0.5) * r * 1.2, yy + (R() - 0.5) * 6); g.stroke(); } cracks(C[0], 4, r * 0.5, r * 1.2, 2); }
-  else if (k === 'crack') cracks(C[0], 5, 2, r * 0.9, 2);
-  else if (k === 'hole') { rough(r, C[1], 0.9, 0.14); rough(r * 0.7, '#000000', 0.85, 0.12); grit(10, r * 1.3, [C[1], C[2]]); }
-  else if (k === 'scorch') { rough(r, '#1a100a', 0.55, 0.3); rough(r * 0.6, '#0a0604', 0.75, 0.3); grit(10, r, ['#ff7a2a', '#3a2010', '#000000']); }
-  else if (k === 'frost') { rough(r, '#ffffff', 0.6, 0.25); cracks(S.arena === 4 ? C[0] : '#d8f0ff', 7, r * 0.2, r * 1.1, 2); grit(8, r, ['#ffffff', '#bfe6fa']); }
-  else if (k === 'puddle') { rough(r * 0.8, '#2a6ab8', 0.4, 0.2); rough(r * 0.5, '#7fc0f0', 0.35, 0.2); }
-  else if (k === 'zap') { rough(r * 0.6, '#16161a', 0.5, 0.3); cracks('#16161a', 6, 2, r * 1.1, 2); grit(6, r, ['#ffe860']); }
-  else if (k === 'leaf') grit(16, r * 1.4, ['#2f7a34', '#7fd46a', '#4a9a40']);
-  else if (k === 'ooze') { rough(r, '#5a2470', 0.7, 0.25); rough(r * 0.5, '#8a3ab0', 0.7, 0.3); grit(6, r, ['#c070e0']); }
-  else if (k === 'burn2') { rough(r, '#241838', 0.6, 0.25); cracks('#3a2a58', 5, r * 0.3, r * 1.0, 2); }
-  else if (k === 'rubble') { rough(r * 1.2, C[0], 0.5, 0.25); grit(22, r * 1.6, OBC[S.arena]); for (let i = 0; i < 7; i++) { g.globalAlpha = 1; g.fillStyle = OBC[S.arena][i % 3]; const rr = 4 + R() * 5, a = R() * 6.28, q = R() * r * 1.2; g.fillRect(Math.cos(a) * q - rr / 2, Math.sin(a) * q - rr / 2, rr, rr * 0.8); } }
-  g.restore(); g.globalAlpha = 1;
-  if (++scarN > 30 && scarN % 5 === 0) { g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.07; g.fillRect(0, 0, AW, AH); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+// Arena damage is painted once onto a layer over the floor, so it stays for the whole fight at no cost. It is painted texel by texel on the floor's own grid (a texel is two world pixels,
+// the grain the floor is baked at). A mark darkens or recolours the ground under it, so it always sits in the arena's own
+// colours: hard pixel edges, ordered-dither falloff, a dirt rim that catches the light round a dark pit, pixel cracks,
+// and drag streaks behind dashes, beams and big knockbacks.
+const SCB4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]; // 4x4 ordered dither, in sixteenths
+const scRGB = function (h) { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+const SCDIRT = [['#2e1d10', '#4d3320', '#dcb67e', '#9c7448'], ['#28190c', '#45301c', '#cfa86c', '#8a6a40'], ['#24160c', '#3e2814', '#e8c890', '#a07a4a'], // each arena's pit, pit wall, lit rim and loose dirt
+  ['#140b09', '#2c1913', '#ff8c3c', '#5a3a2a'], ['#2c5a88', '#4a7eab', '#ffffff', '#a8d4ec'], ['#2c261c', '#4a4232', '#e8dcc0', '#8a7e66']].map(function (a) { return a.map(scRGB); });
+const SCCHAR = ['#120a06', '#26150c', '#7a4020', '#3a2416'].map(scRGB); // a scorched pit
+let scBgD = null; // the baked floor's texels, read once per bake
+function stampScar(k, x, y, r, e) {
+  const streak = k === 'skid' || k === 'trail';
+  if (!streak) { r = Math.min(r, k === 'rubble' ? 60 : k === 'quake' ? 64 : 44); let near = 0; for (let i = 0; i < scarPts.length; i += 3) if (Math.hypot(scarPts[i] - x, scarPts[i + 1] - y) < Math.max(r, scarPts[i + 2]) * 0.7) near++; if (near >= 4) return; scarPts.push(x, y, r); if (scarPts.length > 240) scarPts.splice(0, 30); }
+  const ar = S.arena, ty = e ? e.ty : undefined;
+  if (ar === 4 && k === 'scorch') k = 'puddle'; // fire on the ice melts it
+  if (ar === 2 && (k === 'crater' || k === 'hole')) k = 'splinter'; // the pier's boards break instead
+  const W = scar.width, H = scar.height, cx = x / 2, cy = y / 2, R = Math.max(2.5, r / 2), SQ = 0.62, rnd = Math.random;
+  const ax = streak ? e.x2 / 2 : cx, ay = streak ? e.y2 / 2 : cy, ext = streak ? R * 2.2 + 3 : R * (k === 'quake' ? 2.5 : k === 'crack' || k === 'zap' || k === 'frost' ? 1.9 : 1.7) + 3, ey = streak ? ext : ext * 0.8;
+  const x0 = Math.max(0, Math.floor(Math.min(cx, ax) - ext)), x1 = Math.min(W, Math.ceil(Math.max(cx, ax) + ext)), y0 = Math.max(0, Math.floor(Math.min(cy, ay) - ey)), y1 = Math.min(H, Math.ceil(Math.max(cy, ay) + ey)), bw = x1 - x0, bh = y1 - y0;
+  if (bw <= 0 || bh <= 0) return;
+  if (scBgD === null) try { scBgD = bg.getContext('2d').getImageData(0, 0, bg.width, bg.height); } catch (err) { scBgD = false; }
+  // each texel as the floor shows it now (the ground, with any earlier marks over it); what this mark makes of it goes in out
+  const im = scarG.getImageData(x0, y0, bw, bh), d = im.data, n = bw * bh, base = new Float32Array(n * 3), out = new Float32Array(n * 3), set = new Uint8Array(n), BW = bg.width, o = MG >> 1;
+  for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) { const p = j * bw + i, q = p * 4, a = d[q + 3] / 255, s = scBgD ? ((y0 + j + o) * BW + x0 + i + o) * 4 : -1; for (let c = 0; c < 3; c++) { const g0 = s >= 0 ? scBgD.data[s + c] : 110; base[p * 3 + c] = out[p * 3 + c] = g0 + (d[q + c] - g0) * a; } }
+  const at = function (X, Y) { X = Math.floor(X) - x0; Y = Math.floor(Y) - y0; return X < 0 || Y < 0 || X >= bw || Y >= bh ? -1 : Y * bw + X; };
+  const dk = function (p, f) { if (p < 0) return; const b0 = base[p * 3] * f, b1 = base[p * 3 + 1] * f, b2 = base[p * 3 + 2] * f, l = (b0 + b1 + b2) / 3, v = [l + (b0 - l) * 1.4, l + (b1 - l) * 1.4, l + (b2 - l) * 1.4]; if (v[0] + v[1] + v[2] < out[p * 3] + out[p * 3 + 1] + out[p * 3 + 2]) for (let c = 0; c < 3; c++) out[p * 3 + c] = Math.max(0, v[c]); set[p] = 1; }; // darken, keeping the ground's own hue (a shade, not grey; where marks overlap the darkest wins)
+  const tn = function (p, col, t, f) { if (p < 0) return; for (let c = 0; c < 3; c++) out[p * 3 + c] = base[p * 3 + c] * (f || 1) * (1 - t) + col[c] * t; set[p] = 1; }; // tint the ground toward a colour
+  const pt = function (p, col) { if (p < 0) return; out[p * 3] = col[0]; out[p * 3 + 1] = col[1]; out[p * 3 + 2] = col[2]; set[p] = 1; };
+  const th = function (i, j) { return (SCB4[((y0 + j) & 3) * 4 + ((x0 + i) & 3)] + 0.5) / 16; }; // a texel's dither threshold (on the canvas grid, so overlapping marks agree)
+  const w1 = rnd() * 6.28, w2 = rnd() * 6.28, w3 = rnd() * 6.28, wob = function (a) { return 1 + 0.1 * Math.sin(3 * a + w1) + 0.07 * Math.sin(5 * a + w2) + 0.05 * Math.sin(7 * a + w3); }; // the outline's wobble
+  // every texel in turn: its distance from the centre in mark radii (squashed to lie on the ground), and how far up (ny < 0) or left (nx < 0) it sits
+  let EA = null; // each texel's distance in mark radii, worked out once for all the passes
+  const each = function (fn) { if (EA === null) { EA = new Float32Array(n); for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) { const lx = x0 + i + 0.5 - cx, ly = (y0 + j + 0.5 - cy) / SQ; const h = Math.hypot(lx, ly); EA[j * bw + i] = h > R * 1.9 ? 9 : h / (R * wob(Math.atan2(ly, lx))); } } // (the wobble is at most 1.22, so past 1.9 radii a texel is outside every pass)
+    for (let j = 0; j < bh; j++) { const ny = (y0 + j + 0.5 - cy) / SQ / R; for (let i = 0; i < bw; i++) { const p = j * bw + i; if (EA[p] < 1.5) fn(p, EA[p], ny, th(i, j), (x0 + i + 0.5 - cx) / R); } } };
+  const crack = function (sx, sy, ang, len, f, side, fork) { let X = sx, Y = sy; for (let s = 0; s < len; s++) { if (s % 3 === 0) ang += (rnd() - 0.5) * 0.8; X += Math.cos(ang); Y += Math.sin(ang) * SQ; dk(at(X, Y), f); if (side) { dk(at(X + 1, Y), 0.5 + f * 0.5); dk(at(X, Y + 1), 0.5 + f * 0.5); } if (fork && s === Math.floor(len * 0.45)) crack(X, Y, ang + (rnd() < 0.5 ? 0.7 : -0.7), len * 0.45, f, false, false); } }; // a wandering pixel line
+  const cracks = function (nc, r0, r1, f, side) { for (let c = 0; c < nc; c++) { const a = c / nc * 6.2832 + (rnd() - 0.5) * 0.8; crack(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * SQ, a, r1 * (0.6 + rnd() * 0.5), f, side, r1 > 8); } };
+  const halo = function (from, to, f) { each(function (p, dn, ny, t) { if (dn < from) dk(p, f); else if (dn < to) { const u = (dn - from) / (to - from); if (u < 0.35 || (1 - u) / 0.65 > t) dk(p, f); } }); }; // the ground scorched round it, dithered out
+  const specks = function (nn, r0, r1, cols) { for (let s = 0; s < nn; s++) { const a = rnd() * 6.2832, q = R * (r0 + rnd() * (r1 - r0)), X = cx + Math.cos(a) * q, Y = cy + Math.sin(a) * q * SQ; pt(at(X, Y), cols[s % cols.length]); if (s % 3 === 0) pt(at(X + 1, Y), cols[s % cols.length]); } };
+  const pit = function (C, deep) { each(function (p, dn, ny, t) { // a dark pit inside a lit rim
+    if (dn >= 0.8 || (dn >= 0.72 && t > 0.6)) return;
+    if (dn >= 0.6) pt(p, ny < -0.45 && t > 0.5 ? C[1] : C[2]); // the rim, brightest at the front
+    else if (deep && dn < 0.3) pt(p, [C[0][0] * 0.45, C[0][1] * 0.45, C[0][2] * 0.45]);
+    else pt(p, ny > 0.15 && dn > 0.36 ? C[1] : ny < -0.1 && dn > 0.3 ? [C[0][0] * 0.8, C[0][1] * 0.8, C[0][2] * 0.8] : C[0]); // the back wall in shadow, the front wall lit
+  }); };
+  const D = SCDIRT[ar] || SCDIRT[0];
+  if (streak) { // a drag streak along the ground: fuller in the middle, ragged along its length
+    const vx = ax - cx, vy = ay - cy, L2 = vx * vx + vy * vy || 1, L = Math.sqrt(L2), ph = rnd() * 6.28, tc = ty === T_FIRE || ty === T_DRAGON ? 0.42 : ty === T_ELEC ? 0.5 : 0.62;
+    const tint = ty === T_WATER ? [40, 80, 150] : ty === T_ICE ? [240, 250, 255] : ty === T_POISON ? [90, 36, 112] : ty === T_GHOST || ty === T_DARK ? [42, 24, 64] : null;
+    for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
+      const px = x0 + i + 0.5 - cx, py = y0 + j + 0.5 - cy, u = (px * vx + py * vy) / L2; if (u < 0 || u > 1) continue;
+      const dist = Math.hypot(px - vx * u, py - vy * u); if (dist > R * 1.65) continue; // past the widest a streak gets
+      const m = 0.62 + 0.28 * Math.sin(u * L * 0.16 + ph) + 0.18 * Math.sin(u * L * 0.43 + ph * 2) + 0.08 * Math.sin(u * L * 1.1 + ph * 3); if (m < 0.3 && u > 0.1) continue; // a gap between blotches
+      const wd = R * 1.45 * (0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, u * 1.4 + 0.05))) * m; if (dist > wd) continue;
+      const p = j * bw + i, e2 = dist / wd; if (e2 >= 0.55 && (1 - e2) / 0.45 <= th(i, j)) continue;
+      const f = e2 < 0.5 ? tc * 0.86 : tc; if (ty === T_ICE) tn(p, tint, e2 < 0.5 ? 0.3 : 0.2); else if (tint) tn(p, tint, 0.22, f); else dk(p, f);
+    }
+    if (ty === T_FIRE) for (let s = 0; s < L / 8; s++) { const u = rnd(); pt(at(cx + vx * u + (rnd() - 0.5) * R, cy + vy * u + (rnd() - 0.5) * R * 0.6), rnd() < 0.5 ? [255, 138, 42] : [200, 70, 20]); } // embers along a fire trail
+  } else if (k === 'crater' || k === 'hole') { // a pit with a lit dirt rim; a dug hole is deeper, with the dirt heaped round it
+    halo(0.8, k === 'hole' ? 1.2 : 1.36, k === 'hole' ? 0.72 : 0.55); each(function (p, dn, ny, t) { if (dn >= 0.78 && dn < 0.9 && t < 0.8) dk(p, 0.38); });
+    if (k === 'crater') cracks(3 + (R > 11 ? 2 : 0), R * 0.7, R * 0.7, 0.4, false);
+    pit(D, k === 'hole');
+    if (k === 'hole') each(function (p, dn, ny, t, nx) { if (dn >= 0.8 && dn < 1.05 && t < 0.75) pt(p, nx + ny < 0 ? D[2] : D[3]); });
+    specks(Math.round(k === 'hole' ? 10 + R : 3 + R / 2), 1.0, 1.6, [D[3], D[2]]);
+  } else if (k === 'scorch') { // burnt ground with embers in it; a big hit burns a pit
+    halo(0.6, R > 11 ? 1.5 : 1.3, 0.42);
+    each(function (p, dn, ny, t) { if (dn < 0.45 || (dn < 0.6 && t < 0.7)) tn(p, SCCHAR[0], 0.55, 0.35); });
+    if (R > 11) { cracks(5, R * 0.6, R * 0.8, 0.3, false); pit(SCCHAR, true); }
+    specks(Math.round(3 + R / 3), 0.3, R > 11 ? 0.8 : 0.6, [[255, 138, 42], [255, 204, 85], [200, 70, 20]]);
+  } else if (k === 'quake') { // the ground split open: long forked cracks from a sunken centre, the earth turned up round them
+    each(function (p, dn, ny, t) { if (dn < 0.32) dk(p, 0.45); else if (dn < 0.5 && t < (0.5 - dn) / 0.18) dk(p, 0.6); });
+    for (let c = 0; c < 9; c++) { const a = c / 9 * 6.2832 + (rnd() - 0.5) * 0.6; crack(cx + Math.cos(a) * R * 0.25, cy + Math.sin(a) * R * 0.25 * SQ, a, R * (1.2 + rnd() * 1.1), 0.3, true, true); }
+    specks(Math.round(10 + R / 2), 0.4, 1.8, [D[3], D[2]]);
+  } else if (k === 'crack') { each(function (p, dn, ny, t) { if (dn < 0.22) dk(p, 0.4); else if (dn < 0.34 && t < 0.5) dk(p, 0.55); }); cracks(6, R * 0.15, R * 0.9, 0.32, true); }
+  else if (k === 'puddle') { // soaked ground (dark wet rock on the volcano), with a glint of light
+    const WC = ar === 4 ? [60, 120, 190] : [36, 84, 160];
+    halo(0.85, 1.15, 0.62); // the wet ground round it
+    each(function (p, dn, ny, t, nx) { if (dn >= 0.85) return; if (ar === 3) { dk(p, dn > 0.65 ? 0.42 : 0.55); return; }
+      if (dn > 0.68) tn(p, WC, 0.3, 0.55); /* the water's dark edge */ else tn(p, WC, 0.42, 0.78);
+      if (dn > 0.5 && dn < 0.68 && ny > 0.25 && t > 0.4) tn(p, [200, 230, 255], 0.5); }); // light on the far side of the water
+    for (let g = 0; g < 2; g++) { const X = Math.round(cx - R * (0.35 - g * 0.2)), Y = Math.round(cy - R * SQ * (0.3 - g * 0.18)), w = Math.max(2, Math.round(R * (0.45 - g * 0.2))); for (let u = 0; u < w; u++) pt(at(X + u, Y), ar === 3 ? [120, 110, 110] : [235, 248, 255]); } // a glint
+  } else if (k === 'frost') { // whitened ground with ice crystals spreading out
+    const ice = ar === 4, wc = [240, 250, 255];
+    const IC = [170, 214, 240], LN = ice ? D[1] : [120, 176, 214];
+    each(function (p, dn, ny, t) { if (dn < 0.6) tn(p, IC, ice ? 0.3 : 0.5); else if (dn < 0.8) tn(p, IC, ice ? 0.2 : 0.36); else if (dn < 1.1 && (1.1 - dn) / 0.3 > t) tn(p, IC, ice ? 0.12 : 0.22); });
+    for (let c = 0; c < 6; c++) { const a = c / 6 * 6.2832 + rnd() * 0.4, len = R * (0.8 + rnd() * 0.35); let X = cx, Y = cy; for (let s = 1; s <= len; s++) { X += Math.cos(a); Y += Math.sin(a) * SQ; pt(at(X, Y), s > len * 0.7 ? wc : LN); if (s === Math.round(len * 0.5)) for (const b of [-0.9, 0.9]) { let bx = X, by = Y; for (let u = 0; u < len * 0.3; u++) { bx += Math.cos(a + b); by += Math.sin(a + b) * SQ; pt(at(bx, by), LN); } } } } // six arms, each with a pair of side branches
+    specks(4, 0.9, 1.3, [wc]);
+  } else if (k === 'zap') { // a burn mark with jagged scorch lines, sparks still glowing at their tips
+    halo(0.25, 0.7, 0.5); each(function (p, dn, ny, t) { if (dn < 0.22) dk(p, 0.3); });
+    for (let c = 0; c < 5; c++) { const a = c / 5 * 6.2832 + rnd(); let X = cx, Y = cy, an = a; const len = R * (1.0 + rnd() * 0.5); for (let s = 0; s < len; s++) { if (s % 2 === 0) an = a + (rnd() < 0.5 ? -0.9 : 0.9); X += Math.cos(an); Y += Math.sin(an) * SQ; dk(at(X, Y), 0.25); if (s < len * 0.5) dk(at(X + 1, Y), 0.45); } pt(at(X, Y), [255, 232, 96]); pt(at(X + 1, Y), [255, 255, 200]); } // a jagged scorch line, its tip still glowing
+  } else if (k === 'leaf') { // torn-up turf and leaves
+    halo(0.35, 0.9, 0.58); each(function (p, dn, ny, t) { if (dn < 0.3) pt(p, ny < -0.1 ? D[0] : D[1]); else if (dn < 0.4 && t < 0.6) pt(p, D[3]); }); // the turf torn up, soil showing
+    for (let c = 0; c < 5; c++) { const a = c / 5 * 6.2832 + rnd() * 0.6; crack(cx + Math.cos(a) * R * 0.35, cy + Math.sin(a) * R * 0.35 * SQ, a, R * 0.5, 0.45, false, false); } // grass scored outward
+    const G = [[196, 232, 96], [120, 192, 64], [80, 150, 44]], OL = [30, 62, 22];
+    for (let c = 0; c < 7 + R / 3; c++) { const a = rnd() * 6.2832, q = R * (0.4 + Math.sqrt(rnd()) * 0.95), X = Math.round(cx + Math.cos(a) * q), Y = Math.round(cy + Math.sin(a) * q * SQ), col = G[c % 3], v = c % 2; // a leaf: three or four texels, dark edged, with a shadow under it
+      pt(at(X - 1, Y), OL); pt(at(X + 2, Y + v), OL); dk(at(X, Y + 1), 0.45); dk(at(X + 1, Y + 1 + v), 0.45); pt(at(X, Y), col); pt(at(X + 1, Y + v), col); if (v) pt(at(X + 1, Y), G[(c + 1) % 3]); pt(at(X, Y - 1), [Math.min(255, col[0] + 40), Math.min(255, col[1] + 20), col[2]]); }
+  } else if (k === 'ooze') { // a poison stain, bubbling
+    each(function (p, dn, ny, t) { if (dn < 0.8 || (dn < 1.05 && (1.05 - dn) / 0.25 > t)) tn(p, dn < 0.45 ? [138, 58, 176] : [90, 36, 112], dn < 0.45 ? 0.55 : 0.4, 0.6); });
+    specks(Math.round(3 + R / 4), 0.1, 0.7, [[224, 160, 255], [176, 96, 220]]);
+  } else if (k === 'burn2') { // a shadow burnt into the ground
+    halo(0.75, 1.15, 0.5); each(function (p, dn, ny, t) { if (dn < 0.75) tn(p, [42, 24, 64], dn < 0.45 ? 0.5 : 0.38, 0.5); });
+    cracks(4, R * 0.4, R * 0.8, 0.35, false); specks(3, 0.2, 0.9, [[176, 112, 224]]);
+  } else if (k === 'splinter') { // broken boards: dark gaps between the planks, splinters standing up round the hole
+    halo(0.75, 1.2, 0.62);
+    each(function (p, dn, ny, t) { if (dn < 0.6) pt(p, (y0 + Math.floor(p / bw)) % 4 === 0 ? [20, 12, 6] : [44, 28, 14]); else if (dn < 0.78 && t < 0.65) pt(p, ny < 0 ? [232, 200, 144] : [160, 120, 72]); });
+    for (let c = 0; c < 3; c++) crack(cx + (rnd() - 0.5) * R * 0.6, cy + (rnd() - 0.5) * R * 0.3, rnd() < 0.5 ? 0 : Math.PI, R * (0.8 + rnd() * 0.6), 0.35, false, false);
+    specks(6, 0.8, 1.4, [[232, 200, 144], [190, 150, 96]]);
+  } else if (k === 'rubble') { // a broken rock: chunks lit from the top-left, each with a shadow
+    halo(0.6, 1.25, 0.7); const OC = OBC[ar].map(scRGB);
+    for (let c = 0; c < 8 + R / 4; c++) { const a = rnd() * 6.2832, q = R * Math.sqrt(rnd()) * 1.2, X = Math.round(cx + Math.cos(a) * q), Y = Math.round(cy + Math.sin(a) * q * SQ), w = 2 + (c % 2), h = c % 3 === 0 ? 3 : 2;
+      for (let u = 0; u < w; u++) { dk(at(X + u, Y + h), 0.5); for (let v = 0; v < h; v++) pt(at(X + u, Y + v), u + v === 0 ? OC[2] : u === w - 1 || v === h - 1 ? OC[1] : OC[0]); } }
+  }
+  for (let p = 0; p < n; p++) if (set[p]) { const q = p * 4; d[q] = out[p * 3]; d[q + 1] = out[p * 3 + 1]; d[q + 2] = out[p * 3 + 2]; d[q + 3] = 255; }
+  scarG.putImageData(im, x0, y0);
+  if (++scarN > 40 && scarN % 6 === 0) { const g = scarG; g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.07; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } // a long fight's oldest marks fade
 }
 function drainEvents() {
   sfxN = 0;
   for (let i = 0; i < S.ev.length; i++) { const e = S.ev[i];
-    if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r); else if (e.t === 'shake') trauma = Math.min(1, trauma + e.v); else if (e.t === 'snd') { if (!msndPlay(e.mn, e.n)) { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
+    if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r, e); else if (e.t === 'shake') trauma = Math.min(1, trauma + e.v); else if (e.t === 'snd') { if (!msndPlay(e.mn, e.n)) { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
     else if (e.t === 'debris' || e.t === 'chip') { const n = e.t === 'chip' ? 6 : e.n; for (let j = 0; j < n; j++) emit('debris', e.x, e.y, 8, 1, { spd: 2.8, up: 4, life: 34, s: 4, c: pcol('debris', 0, j) }); emit('dust', e.x, e.y, 4, Math.ceil(n / 2), { spd: 2.4, up: 0.5, life: 28, s: 7 }); if (e.t === 'chip') sfx('hit'); }
     else if (e.t === 'burst') { if (!xBurst(e)) { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); popsOnHit(e); essOnEvent(e); } } else if (e.t === 'nova') { if (!xNova(e)) { novaFx(e); mvfxPlay('nova', e); popsOnNova(e); if (e.ult) efkUlt(e.ty, e.x, e.y, e.r); } } else if (e.t === 'impact') { if (xImpact(e)) impSnd(e); else { impactFx(e); mvfxPlay('impact', e); popsOnImpact(e); } } else if (e.t === 'cast' || e.t === 'land') { if (!xCast(e)) { essOnEvent(e); if (e.t === 'cast') efkCast(e); } } else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { if (!xSpray(e)) { sprayFx(e); mvfxPlay('spray', e); } }
     else if (e.t === 'ball') { const P = S.pl[e.pi]; swapA[e.pi] = { t0: S.t, out: e.out, x: P.x, y: P.y, row: P.row }; }
