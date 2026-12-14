@@ -411,7 +411,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.30.0', VDATE = '14 December 2026';
+const VERSION = '1.31.0', VDATE = '14 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -1918,7 +1918,8 @@ function drawOb(o) {
   let behind = false; for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (alive(P) && P.y < o.y && P.y > o.y - o.r * (S.arena === 5 ? 3.4 : 2.3) && Math.abs(P.x - o.x) < o.r * 1.15) behind = true; }
   if (S.arena === 3 && artImg(ATL_URL)) { const gr = ctx.createRadialGradient(o.x, o.y + o.r * 0.4, 2, o.x, o.y + o.r * 0.4, o.r * 1.3); gr.addColorStop(0, 'rgba(255,110,30,.5)'); gr.addColorStop(1, 'rgba(255,110,30,0)'); ctx.fillStyle = gr; ctx.save(); ctx.translate(o.x, o.y + o.r * 0.4); ctx.scale(1, 0.55); ctx.translate(-o.x, -o.y - o.r * 0.4); ctx.fillRect(o.x - o.r * 1.3, o.y + o.r * 0.4 - o.r * 1.3, o.r * 2.6, o.r * 2.6); ctx.restore(); } // lava glows round the foot of volcano rocks
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(o.x + 6, o.y + o.r * 0.5, o.r * 1.08, o.r * 0.55, 0, 0, 6.2832); ctx.fill();
-  ctx.globalAlpha = behind ? 0.5 : 1; ctx.drawImage(c, o.x - c.width * PXS / 2, o.y - c.height * PXS * 0.8, c.width * PXS, c.height * PXS); ctx.globalAlpha = 1;
+  const hop = GS.length ? Math.round(gsLift(o.x, o.y)) : 0; // (a ground shock passing under it)
+  ctx.globalAlpha = behind ? 0.5 : 1; ctx.drawImage(c, o.x - c.width * PXS / 2, o.y - c.height * PXS * 0.8 - hop, c.width * PXS, c.height * PXS); ctx.globalAlpha = 1;
 }
 // boulders from Serene Village on the open-air arenas, crates and barrels on the pier, Cainos pillars and statues in the ruins
 function obSprite(g, o, x, y, v, th) {
@@ -2263,8 +2264,8 @@ function drainEvents() {
   sfxN = 0; let shk = 0, kk = 0, kx = 0, ky = 0; // the frame's strongest shake and camera kick land once (FEEL)
   for (let i = 0; i < S.ev.length; i++) { const e = S.ev[i];
     if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r, e); else if (e.t === 'shake') { if (e.v > shk) shk = e.v; const m = Math.hypot(e.kx || 0, e.ky || 0); if (m > kk) { kk = m; kx = e.kx; ky = e.ky; } } else if (e.t === 'zoom') zoomPunch(e); else if (e.t === 'snd') { if (!msndPlay(e.mn, e.n)) { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
-    else if (e.t === 'debris' || e.t === 'chip') { const n = e.t === 'chip' ? 6 : e.n; for (let j = 0; j < n; j++) emit('debris', e.x, e.y, 8, 1, { spd: 2.8, up: 4, life: 34, s: 4, c: pcol('debris', 0, j) }); emit('dust', e.x, e.y, 4, Math.ceil(n / 2), { spd: 2.4, up: 0.5, life: 28, s: 7 }); if (e.t === 'chip') sfx('hit'); }
-    else if (e.t === 'burst') { if (!xBurst(e)) { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); popsOnHit(e); essOnEvent(e); } } else if (e.t === 'nova') { if (!xNova(e)) { novaFx(e); mvfxPlay('nova', e); popsOnNova(e); if (e.ult) efkUlt(e.ty, e.x, e.y, e.r); } } else if (e.t === 'impact') { if (xImpact(e)) impSnd(e); else { impactFx(e); mvfxPlay('impact', e); popsOnImpact(e); } } else if (e.t === 'cast' || e.t === 'land') { if (!xCast(e)) { essOnEvent(e); if (e.t === 'cast') efkCast(e); } } else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { if (!xSpray(e)) { sprayFx(e); mvfxPlay('spray', e); } }
+    else if (e.t === 'debris' || e.t === 'chip') { const n = e.t === 'chip' ? 6 : e.n; if (n >= 14) gsAdd(e.x, e.y, 60, 2.5); /* (a boulder or crate breaking) */ for (let j = 0; j < n; j++) emit('debris', e.x, e.y, 8, 1, { spd: 2.8, up: 4, life: 34, s: 4, c: pcol('debris', 0, j) }); emit('dust', e.x, e.y, 4, Math.ceil(n / 2), { spd: 2.4, up: 0.5, life: 28, s: 7 }); if (e.t === 'chip') sfx('hit'); }
+    else if (e.t === 'burst') { if (!xBurst(e)) { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); popsOnHit(e); essOnEvent(e); } } else if (e.t === 'nova') { gsAdd(e.x, e.y, e.r * 1.25 + 24, e.ult ? 5 : e.ty === T_GROUND || e.ty === T_ROCK ? 4 : 3); if (!xNova(e)) { novaFx(e); mvfxPlay('nova', e); popsOnNova(e); if (e.ult) efkUlt(e.ty, e.x, e.y, e.r); } } else if (e.t === 'impact') { if (e.big && e.hit && e.pw >= 90) gsAdd(e.x, e.y + 12, 64, 2.5); if (xImpact(e)) impSnd(e); else { impactFx(e); mvfxPlay('impact', e); popsOnImpact(e); } } else if (e.t === 'cast' || e.t === 'land') { if (!xCast(e)) { essOnEvent(e); if (e.t === 'cast') efkCast(e); } } else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { if (!xSpray(e)) { sprayFx(e); mvfxPlay('spray', e); } }
     else if (e.t === 'ball') { const P = S.pl[e.pi]; swapA[e.pi] = { t0: S.t, out: e.out, x: P.x, y: P.y, row: P.row }; }
     else if (e.t === 'pick') pfxPlay('pickups/collect-burst', e.x, e.y, { opt: { palette: PFX_SUP[e.k] } });
     else if (e.t === 'ultc') { efkCharge(S.pl[e.pi], e.ty, function (P) { return P.cast && P.cast.ult; }); cutIn(e.pi); }
@@ -2289,7 +2290,7 @@ function battleSetup(dexes, vsTxt) { // everything a match needs on screen, offl
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('over').classList.add('hid'); $('paused').classList.add('hid'); $('battle').classList.toggle('lefty', !!st.left); $('battle').classList.toggle('online', netGame); paused = false;
   resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; aimTgt = null; aimMx = aimMy = 0; swapA = [{ t0: 40, out: 0 }, { t0: 52, out: 0 }]; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
   if (!st.seen && !netGame) { paused = true; $('coach').classList.remove('hid'); }
-  last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+  last = performance.now(); acc = 0; GS.length = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 function endBattle() { netLeave(); netGame = false; cancelAnimationFrame(raf); S = null; efkStop(); pfxStop(); $('battle').classList.add('hid'); $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); drawTeam(); music('town'); }
 function buildHud() {
@@ -3520,9 +3521,9 @@ function islPropW(p) { if (p.k === 'bld') return p.w; const q = ATL[p.k]; return
 function islDrawProp(g, p, t, fade) {
   g.globalAlpha = fade ? 0.42 : 1;
   if (p.k === 'bld') { const b = islBld(p); g.drawImage(b.c, Math.round(p.x - p.w / 2 - b.P), Math.round(p.y - b.H - b.P)); g.globalAlpha = 1; return; }
-  const big = p.tall, w = islPropW(p);
+  const big = p.tall, w = islPropW(p), hop = GS.length ? Math.round(gsLift(p.x, p.y)) : 0; // (hop: a ground shock passing under it)
   g.fillStyle = 'rgba(0,0,0,.24)'; g.beginPath(); g.ellipse(p.x + 3, p.y - 2, Math.max(8, w * (big ? 0.34 : 0.4)), big ? 7 : 4, 0, 0, 6.2832); g.fill();
-  atl(g, p.k, p.x, p.y, p.s || undefined);
+  atl(g, p.k, p.x, p.y - hop, p.s || undefined);
   g.globalAlpha = 1;
 }
 let islSkirtC = null;
@@ -3711,7 +3712,7 @@ function brArea(B, t, mv, frac, x, y, r, a, half) { // every rival Pokemon and t
   return n;
 }
 // a blow landing in the Battle Royale: a crossover fighter's own (pixelfx), or the Pokémon kind
-function brImp(e) { if (xImpact(e)) impSnd(e); else impactFx(e); const y = (e.y || 0) + 14; if (WV.src && wvAt(e.x, y)) { wvPush(e.x, y, e.big ? 14 : 9, e.big ? -1 : -0.55); emit('water', e.x, y, 2, e.big ? 8 : 4, { spd: 1.4, up: 3.2, life: 22, s: 3, c: '#e6f6ff' }); } } // (on the water: a splash, and a ring that runs out from it)
+function brImp(e) { if (e.big && e.pw >= 90 && e.hit !== false) gsAdd(e.x, (e.y || 0) + 14, 64, 2.5); if (xImpact(e)) impSnd(e); else impactFx(e); const y = (e.y || 0) + 14; if (WV.src && wvAt(e.x, y)) { wvPush(e.x, y, e.big ? 14 : 9, e.big ? -1 : -0.55); emit('water', e.x, y, 2, e.big ? 8 : 4, { spd: 1.4, up: 3.2, life: 22, s: 3, c: '#e6f6ff' }); } } // (on the water: a splash, and a ring that runs out from it)
 function brStrike(B, t, mv, frac) { // a close blow in an arc in front of the Pokemon
   const P = t.poke, a = Math.atan2(P.fy, P.fx), r = mv.q.range || 58;
   brArea(B, t, mv, frac, P.x + P.fx * 8, P.y + P.fy * 8, r, a, 1.15);
@@ -3746,7 +3747,7 @@ function brFire(B, t, C) {
   else if (k === 'dash') { P.act = { k: 'dash', mv: mv, t: q.t, ux: ux, uy: uy, sp: q.spd, hit: [], hitT: [] }; if (near) sfx('dash', mv.t); }
   else if (k === 'beam') { P.act = { k: 'beam', mv: mv, t: q.dur, dur: q.dur, every: q.every, ux: ux, uy: uy, len: q.len, w: q.w, ex: P.x, ey: P.y - 12 }; if (near) sfx('beam', mv.t); }
   else if (k === 'cone') { brArea(B, t, mv, 1, P.x, P.y, q.range, a, q.half); if (near) { const o = { ty: mv.t, x: P.x, y: P.y - 4, a: a, r: q.range, h: q.half, d: P.dex }; if (!xSpray(o)) sprayFx(o); sfx('swing', mv.t); } }
-  else if (k === 'nova') { brArea(B, t, mv, 1, P.x, P.y, q.r, 0, 0); if (near) { const o = { ty: mv.t, x: P.x, y: P.y, r: q.r, d: P.dex, k: k }; if (!xNova(o)) novaFx(o); sfx('boom', mv.t); } if (t.self) B.shake = Math.min(14, B.shake + 5); }
+  else if (k === 'nova') { brArea(B, t, mv, 1, P.x, P.y, q.r, 0, 0); if (near) { const o = { ty: mv.t, x: P.x, y: P.y, r: q.r, d: P.dex, k: k }; if (!xNova(o)) novaFx(o); sfx('boom', mv.t); gsAdd(P.x, P.y, q.r * 1.25 + 24, mv.t === T_GROUND || mv.t === T_ROCK ? 4 : 3); } if (t.self) B.shake = Math.min(14, B.shake + 5); }
   else if (k === 'air' || k === 'leap' || k === 'burrow') { // jump, fly or tunnel to the spot you pointed at, then come down in a blast
     const reach = k === 'leap' ? q.reach : 280, gx = C.ax - P.x, gy = C.ay + 12 - P.y, gd = Math.hypot(gx, gy) || 1, s = Math.min(gd, reach);
     let x1 = P.x + gx / gd * s, y1 = P.y + gy / gd * s; const Rm = t.room; if (Rm) { x1 = clamp(x1, Rm.fx0 + 10, Rm.fx1 - 10); y1 = clamp(y1, Rm.fy0 + 10, Rm.fy1 - 8); } // indoors: within these walls, never in the room next door
@@ -3780,7 +3781,7 @@ function brAct(B, t) { // a move that plays out over several ticks
     A.t++; const k = Math.min(1, A.t / A.T), e = k * k * (3 - 2 * k);
     P.x = A.x0 + (A.x1 - A.x0) * e; P.y = A.y0 + (A.y1 - A.y0) * e; P.z = A.k === 'burrow' ? 0 : Math.sin(k * Math.PI) * (A.k === 'air' ? 90 : 38);
     if (A.k === 'burrow' && near && B.t % 3 === 0) emit('dust', P.x, P.y, 2, 2, { spd: 1, life: 18, s: 5 });
-    if (A.t >= A.T) { P.z = 0; P.act = null; brArea(B, t, A.mv, 1, P.x, P.y, A.r, 0, 0); if (near) { const o = { ty: A.mv.t, x: P.x, y: P.y, r: A.r, d: P.dex, k: A.k }; if (!xNova(o)) novaFx(o); sfx('heavy', A.mv.t); } if (t.self) B.shake = Math.min(16, B.shake + 6); }
+    if (A.t >= A.T) { P.z = 0; P.act = null; brArea(B, t, A.mv, 1, P.x, P.y, A.r, 0, 0); if (near) { const o = { ty: A.mv.t, x: P.x, y: P.y, r: A.r, d: P.dex, k: A.k }; if (!xNova(o)) novaFx(o); sfx('heavy', A.mv.t); gsAdd(P.x, P.y, A.r * 1.3 + 30, 4.5); } if (t.self) B.shake = Math.min(16, B.shake + 6); }
   }
 }
 function brMonTick(B, t) { // timers, status, wind-up and moves for one trainer's Pokemon
@@ -4403,7 +4404,7 @@ function brLand(B, t) { // touch down on dry land (nudged off water and walls), 
   const M = B.map; if (!islFree(M, t.x, t.y) || !islReach(M, t.x, t.y) || islTerAt(M, t.x, t.y) === TT.BRIDGE) { const q = islLand(M, Math.random, t.x, t.y, 160, 120) || islLand(M, Math.random, t.x, t.y, 600, 200) || islLand(M, Math.random); if (q) { t.x = q.x; t.y = q.y; } }
   t.sky = 0; t.z = 0; t.vx = t.vy = 0; t.destX = t.x; t.destY = t.y; t.holdT = 30; t.landT = B.t; B.all.push(t);
   const P = t.poke; if (P) { P.x = t.x + 18; P.y = t.y + 2; if (!islFree(M, P.x, P.y)) { P.x = t.x; P.y = t.y + 2; } if (brNear(B, P.x, P.y)) pfxPlay('spawn/poof', P.x, P.y + 2); }
-  if (brNear(B, t.x, t.y)) { emit('dust', t.x, t.y, 2, 8, { spd: 1.2, life: 18, s: 4 }); if (t.self) { sfx('heavy'); B.shake = Math.min(12, B.shake + 5); } }
+  if (brNear(B, t.x, t.y)) { emit('dust', t.x, t.y, 2, 8, { spd: 1.2, life: 18, s: 4 }); gsAdd(t.x, t.y, 70, 3); if (t.self) { sfx('heavy'); B.shake = Math.min(12, B.shake + 5); } }
   if (t.self) { $('battle').classList.remove('brsky'); hc.brMon = -1; brTip(B, 'Walk over the glowing item balls to fill your bag'); }
 }
 function brSkyStep(B, inp) { // the ship flies on; people jump (bots at their spot, you when you press), fall and steer
@@ -4468,7 +4469,7 @@ function brStart() {
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('battle').classList.add('br', 'brsky'); $('battle').classList.toggle('lefty', !!st.left); $('battle').classList.remove('brout'); $('over').classList.add('hid'); $('coach').classList.add('hid'); $('paused').classList.add('hid');
   audio(); music(battleTrack()); paused = false; held.up = held.dn = held.lf = held.rt = 0; held.sx = held.sy = 0; held.sneak = 0; held.brCmd = null; held.basicT = 0;
   $('basic').innerHTML = '<b>HEAL</b><span>best item</span><i class="key">R</i>'; // on touch: the Royale's R key
-  resize(); BR.zoom = brZoom(BR.zk); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(brFrame);
+  resize(); BR.zoom = brZoom(BR.zk); last = performance.now(); acc = 0; GS.length = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(brFrame);
 }
 function brZoom(zk) { // about 1150 x 680 world px on screen, snapped so a baked ground pixel covers a whole number of device pixels (not while zoomed out over the airship)
   const base = clamp(Math.min(vw / 1150, vh / 680), BR && BR.touch ? 0.8 : 0.6, 1.5) * (zk || 1), q = 2 * dpr; // touch screens: no smaller than 0.8, or labels and item balls shrink to a few pixels
@@ -4749,6 +4750,7 @@ function brMonAnim(B, P) { // which SpriteCollab animation a Battle Royale Pokem
   if (an !== P.an) { P.an = an; P.at0 = B.t; }
   return an === 'Attack' || an === 'Shoot' ? (B.t - P.at0) * 1.4 : an === 'Hurt' || an === 'Hop' ? B.t - P.at0 : B.t;
 }
+function brDusty(x, y) { return !!BR && islTerAt(BR.map, x, y) > TT.SHAL; } // (a ground shock kicks up dust on land, not on the water)
 const brWvLast = new WeakMap(); // (each Pokemon's last spot, for its speed through the water)
 const brFlv = []; let brFln = 0; // the floats in view this frame
 function brWater(B, VR, x0, y0, x1, y1) { // the reactive water under the view: fit the grid, then push wakes and step once for each game tick since the last frame
@@ -4775,6 +4777,7 @@ function brWaterPush(B) { // trainers, their Pokemon, wild ones and surfers in t
     if (P.hp <= 0 || o.cap || P.z > 6 || P.evo || (!o.wild && (!o.alive || o.room || o.sky)) || (P.act && P.act.k === 'burrow')) continue;
     brWake(B, P.x, P.y, vx, vy, (P.big || 1) * (brHovers(P) ? 0.55 : 1), !!(P.act && P.act.k === 'dash')); }
   for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (!p.small && (B.t + i) % 2 === 0 && wvAt(p.x, p.y + 12)) wvPush(p.x, p.y + 12, 5, -0.14); }
+  for (let i = 0; i < GS.length; i++) { const s = GS[i]; if (s.t % 2 || s.a < 0.8) continue; for (let k = 0; k < 12; k++) { const an = k / 12 * 6.2832 + s.t * 0.3, x = s.x + Math.cos(an) * s.r, y = s.y + Math.sin(an) * s.r * GS_SQ; if (wvAt(x, y)) wvPush(x, y, 7, -0.05 * s.a); } } // (a ground shock running into the water)
 }
 function brWake(B, x, y, vx, vy, k, dash) { // a body in the water: a crest pushed up ahead of it and a trough behind (the two trail off into a V); still, a slow ring now and then
   if (!wvAt(x, y)) return; const sp = Math.hypot(vx, vy); WVB[WVBn++] = x; WVB[WVBn++] = y; WVB[WVBn++] = 7 * k;
@@ -4883,7 +4886,7 @@ function brBtns(B) { // on touch screens the 1v1 move buttons come back, labelle
 function brStar(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.5708 + i * 0.6283, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
 function brDrawLoot(B, x0, y0, x1, y1) { // item balls (Poke, Great or Ultra Ball by tier) and fallen trainers' bags, flat on the ground
   for (let i = 0; i < B.loot.length; i++) { const L = B.loot[i]; if (L.x < x0 || L.x > x1 || L.y < y0 || L.y > y1 || (L.room || null) !== B.vr) continue;
-    const bob = Math.sin(B.t * 0.06 + L.ph) * 1.2;
+    const bob = Math.sin(B.t * 0.06 + L.ph) * 1.2 - (GS.length ? gsLift(L.x, L.y) * 1.6 : 0); // (a ground shock passing bounces it)
     ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(L.x, L.y + 1, L.drop ? 13 : 9, 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
     if (L.drop) { const ids = Object.keys(L.items || {}).slice(0, 3), a = 0.4 + Math.sin(B.t * 0.1 + L.ph) * 0.2;
       ctx.globalAlpha = a; ctx.strokeStyle = '#d9a8ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(L.x, L.y, 17, 7, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
@@ -5116,6 +5119,7 @@ function brRender(B) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); if (H3) ctx.clearRect(0, 0, cv.width, cv.height); else { ctx.fillStyle = '#285ca8'; ctx.fillRect(0, 0, cv.width, cv.height); }
   ctx.setTransform(z * dpr, 0, 0, z * dpr, ox, oy); ctx.imageSmoothingEnabled = false;
   if (H3) { islGround(null, M, x0, y0, x1, y1 + 300); HD3.begin(); } else islGround(ctx, M, x0, y0, x1, y1); if (B.ph !== 'play' || B.self.sky) islPrebake(M);
+  if (GS.length && !H3 && !VR) gsFloor(ctx, function (g, a, b, c, d) { islGround(g, M, a, b, c, d); }); // big hits heave the ground (in 3D: HD3.shock below)
   if (!H3) islWaves(ctx, M, B.t, x0, y0, x1, y1); // (in 3D the sea's own shader moves the surf)
   const wvOn = brWater(B, VR, x0, y0, x1, y1); if (wvOn && !H3) wvDraw(ctx); // ripples and wakes (in 3D, on the sea: HD3.water below)
   if (wvOn) brDrawFloats(B, H3); // lily pads, leaves and driftwood
@@ -5184,7 +5188,7 @@ function brRender(B) {
       else if (len > 0) { ctx.beginPath(); ctx.moveTo(x0 + ux * 16, y0 + uy * 16); ctx.lineTo(x1 - ux * 10, y1 - uy * 10); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - ux * 16 - uy * 9, y1 - uy * 16 + ux * 9); ctx.lineTo(x1 - ux * 16 + uy * 9, y1 - uy * 16 - ux * 9); ctx.fill();
         if (k === 'leap' || k === 'air' || k === 'burrow') { ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x1, y1 + 12, q.r, q.r * 0.5, 0, 0, 6.2832); ctx.stroke(); } }
       ctx.lineCap = 'butt'; ctx.globalAlpha = 1; } }
-  HDREC = null; if (H3) { const S = B.ship; if (HD3.water) HD3.water(wvOn ? wv3D() : null); const wp = HD3.render({ W: cv.width, H: cv.height, z: z, zt: zt, tilt: !!TL, cx: cx, cy: cy, dpr: dpr, ox: ox, oy: oy, x0: x0, y0: y0, x1: x1, y1: y1, M: M, now: performance.now(), me: me.alive && !me.sky ? { x: me.x, y: me.y } : null, ship: S && S.t <= S.T + 280 ? { x: S.x, y: S.y, h: BR_SHIP_Z, a: S.a, t: B.t } : null });
+  HDREC = null; if (H3) { const S = B.ship; if (HD3.water) HD3.water(wvOn ? wv3D() : null); if (HD3.shock) HD3.shock(VR ? [] : GS); const wp = HD3.render({ W: cv.width, H: cv.height, z: z, zt: zt, tilt: !!TL, cx: cx, cy: cy, dpr: dpr, ox: ox, oy: oy, x0: x0, y0: y0, x1: x1, y1: y1, M: M, now: performance.now(), me: me.alive && !me.sky ? { x: me.x, y: me.y } : null, ship: S && S.t <= S.T + 280 ? { x: S.x, y: S.y, h: BR_SHIP_Z, a: S.a, t: B.t } : null });
     if (wp) { if (wp.css !== hdWcss) { hdW.style.transform = hdWcss = wp.css; } B.tw = { inv: wp.inv, cx: cx, cy: cy, z: z }; } hdWatch(); }
   if (meHid && meDr && me.alive && !H3) { ctx.globalAlpha = 0.8; scDraw(ctx, meDr[0], meDr[1], B.t, meDr[2], me.x, meDr[3], meDr[4], 'rgba(255,236,150,.35)'); ctx.globalAlpha = 1; } // x-ray of you through the canopy
   // moves: shots, beams and the shared effect layers
@@ -5381,7 +5385,7 @@ function brRender(B) {
 function brFrame(now) {
   raf = requestAnimationFrame(brFrame); if (!BR) return; sfxN = 0; // (the sound cap counts per frame)
   let dt = now - last; last = now; if (dt > 100) dt = 100;
-  if (!paused) { acc += dt; let n = 0; while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; brStep(BR, brInput()); if (!BR) return; tickParts(); } if (n === 4) acc = 0; }
+  if (!paused) { acc += dt; let n = 0; while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; brStep(BR, brInput()); if (!BR) return; tickParts(); gsStep(brDusty); } if (n === 4) acc = 0; }
   if (paused) BR.uiHold = null; else brUiHoldTick(BR); brRender(BR);
 }
 
@@ -5519,6 +5523,28 @@ function drawCrit(c, t) { const im = artImg(CRIT_URL), fly = CFLY[c.k], hov = fl
   if (im) { ctx.save(); ctx.translate(Math.round(c.x), Math.round(c.y - hov)); if (c.fx < 0) ctx.scale(-1, 1); ctx.drawImage(im, fr * 16, c.k * 16, 16, 16, -16, -30, 32, 32); ctx.restore(); }
   else { ctx.fillStyle = '#9ad06a'; ctx.beginPath(); ctx.ellipse(c.x, c.y - 8 - hov, 11, 9, 0, 0, 6.2832); ctx.fill(); }
   ctx.globalAlpha = 1; if (c.hp < c.mhp && c.die === 0) { const f = Math.max(0, c.hp / c.mhp); ctx.fillStyle = 'rgba(10,14,30,.75)'; ctx.fillRect(c.x - 13, c.y + 5, 26, 4); ctx.fillStyle = hpCol(f); ctx.fillRect(c.x - 12, c.y + 6, 24 * f, 2); } }
+// ===== GROUND SHOCKS (since 1.31.0; looks only): a big hit sends a ridge running out through the ground =====
+// Under each ring the floor is drawn again lifted a few px, with the earth of its face showing under it and its top
+// edge in the sun: the ground heaves up as the wave passes. Scenery, obstacles and item balls ride up on it as it
+// reaches their feet, dust kicks up along it, and in the Royale it ripples any water it crosses. The 3D view does the
+// same on its land (HD3.shock). SHAKE OFF in Settings turns it off with the camera shake. A ring is an ellipse 0.7 as
+// tall as wide, like the hit rings.
+const GS = [], GS_SQ = 0.7, GS_W = 8; let gsClock = 0, gsLastT = -1e9, gsLastA = 0;
+function gsAdd(x, y, R, a) { if (!st.shake) return; if (gsClock - gsLastT < 48 && a <= gsLastA + 0.5) return; gsLastT = gsClock; gsLastA = a; if (GS.length >= 4) GS.shift(); // (one at a time: a flurry of hits makes one ridge, so a big hit stays big)
+   GS.push({ x: x, y: y, R: R, a0: a, t: 0, T: Math.round(R / 4.5) + 10, r: 0, a: a }); }
+function gsStep(dusty) { // once a tick: rings grow (fast, then slowing) and sink back; dust along them
+  gsClock++; for (let i = GS.length - 1; i >= 0; i--) { const s = GS[i], k = ++s.t / s.T; if (k >= 1) { GS.splice(i, 1); continue; } s.r = s.R * (1 - (1 - k) * (1 - k)); s.a = s.a0 * (1 - k) * (1 - k * 0.3);
+    if (s.t % 2 === 0 && s.a > 1) for (let q = 0; q < 2; q++) { const an = Math.random() * 6.2832, x = s.x + Math.cos(an) * s.r, y = s.y + Math.sin(an) * s.r * GS_SQ; if (!dusty || dusty(x, y)) emit('dust', x, y, 2, 1, { spd: 0.6, up: 0.9, life: 20, s: 4 }); } }
+}
+function gsLift(x, y) { // how far (px) the ground at (x, y) is lifted: whatever stands there rides up on the ridge
+  let h = 0; for (let i = 0; i < GS.length; i++) { const s = GS[i], d = Math.abs(Math.hypot(x - s.x, (y - s.y) / GS_SQ) - s.r); if (d < GS_W + 3) h += s.a * Math.min(1, (GS_W + 3 - d) / 3); } return h; }
+function gsFloor(g, draw) { // the floor again in a band under each ring, lifted: the face of the ridge in shadow under it, its top edge lit
+  for (let i = 0; i < GS.length; i++) { const s = GS[i], r = s.r, a = Math.round(s.a); if (r < GS_W + 4 || a < 1) continue; const ro = r + GS_W, ri = r - GS_W, f = Math.min(1, s.a / 3);
+    const band = function (dy) { g.beginPath(); g.ellipse(s.x, s.y + dy, ro, ro * GS_SQ, 0, 0, 6.2832); g.ellipse(s.x, s.y + dy, ri, ri * GS_SQ, 0, 0, 6.2832); g.clip('evenodd'); };
+    g.save(); band(0); g.globalAlpha = 0.55 * f; g.fillStyle = '#3a2a1a'; g.fillRect(s.x - ro, s.y - ro, ro * 2, ro * 2); g.globalAlpha = 1; // (the face, where the lifted band no longer covers)
+    band(-a); g.translate(0, -a); draw(g, s.x - ro, s.y - ro * GS_SQ, s.x + ro, s.y + ro * GS_SQ + a); g.restore();
+    g.globalAlpha = 0.35 * f; g.strokeStyle = '#fff4d6'; g.lineWidth = 1.5; g.beginPath(); g.ellipse(s.x, s.y - a, ro - 0.75, (ro - 0.75) * GS_SQ, 0, 3.4, 6.02); g.stroke(); g.beginPath(); g.ellipse(s.x, s.y - a, ri + 0.75, (ri + 0.75) * GS_SQ, 0, 0.3, 2.84); g.stroke(); g.globalAlpha = 1; } // (the sunlit lips: the outer one at the back, the inner one in front)
+}
 // Screen shake: two sines at unrelated rates on the real clock, so a shake rolls and settles instead of buzzing like
 // static the way a fresh random offset every frame does. a is the full swing in world px.
 function shakeX(a) { return a ? a * 0.5 * Math.sin(performance.now() * 0.051) : 0; }
@@ -5533,7 +5559,8 @@ function render() {
   ctx.setTransform(zoom * dpr, 0, 0, zoom * dpr, (vw / 2 - camX * zoom + ox) * dpr, (vh * 0.44 - camY * zoom + oy) * dpr); ctx.imageSmoothingEnabled = false;
   if (S.arena === 2) drawSea(camX - vw / zoom, camY - vh / zoom, vw * 2 / zoom, vh * 2 / zoom);
   ctx.drawImage(bg, -MG, -MG, AW + MG * 2, AH + MG * 2); ctx.drawImage(scar, 0, 0, AW, AH);
-  fxFrame(); if (!paused) { tickParts(); ambient(); }
+  if (GS.length) gsFloor(ctx, function (g) { g.drawImage(bg, -MG, -MG, AW + MG * 2, AH + MG * 2); g.drawImage(scar, 0, 0, AW, AH); }); // big hits heave the ground
+  fxFrame(); if (!paused) { tickParts(); ambient(); gsStep(); }
   for (let k = 0; k < 2; k++) { const C = S.pl[k].cast; if (C && C.ult) { ctx.fillStyle = 'rgba(6,6,24,' + 0.5 * (1 - C.t / C.t0) + ')'; ctx.fillRect(-MG, -MG, AW + MG * 2, AH + MG * 2); } }
   drawZones(t); fxBlit(fxG); drawLights();
   if (!paused) for (let k = 0; k < 2; k++) { const Q = S.pl[k]; if ((Q.soak > 0 || Q.wet) && alive(Q) && !Q.air && Math.random() < 0.3) emit('water', Q.x + (Math.random() - 0.5) * 22, Q.y, 22 + Math.random() * 22, 1, { spd: 0.15, up: -0.4, life: 20, s: 2.4, c: Math.random() < 0.5 ? '#9ad8ff' : '#5aa8e8' }); } // a soaked fighter drips
