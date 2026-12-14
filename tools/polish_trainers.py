@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Polish every trainer sprite sheet under trainers/sprite/300xx/ in place:
+"""SUPERSEDED: written for the Gen 3 trainer set and not used for the current Gen 5 sheets
+(tools/import_gen5_trainers.py). Kept for reference.
+
+Polish every trainer sprite sheet under trainers/sprite/300xx/ in place:
 
 - Upscale 2x with nearest-neighbor so each 16×32 Gen-3 Emerald sprite becomes
   a crisp 32×64 one at the same pixel-art style.

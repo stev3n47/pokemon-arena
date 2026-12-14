@@ -255,11 +255,13 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <p>Names, types, stats and moves come from PokéAPI data (pokeapi.co). Pokémon cries are loaded live from the PokéAPI cries archive (<a href="https://github.com/PokeAPI/cries" target="_blank" rel="noopener">github.com/PokeAPI/cries</a>); they are official game audio and belong to Nintendo, Creatures and GAME FREAK.</p>
   <p>Move animations: the Pokémon Essentials Gen 9 animation pack (<a href="https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack" target="_blank" rel="noopener">HazyCrazy/Essen-V22-Gen9-Animation-Pack</a>) and the effect sprites of the Pokémon Showdown client (<a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">smogon/pokemon-showdown-client</a>), both loaded live. Fire and water slashes from Blazing Arsenal and Tidal Arsenal by <a href="https://tiny-world-king-master.itch.io/" target="_blank" rel="noopener">King Master</a>.</p>
   <p>Arena art: Serene Village by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a> (CC BY 4.0) and Pixel Art Top Down Basic by <a href="https://cainos.itch.io/" target="_blank" rel="noopener">Cainos</a>.</p>
+  <p>Royale trainers: Gen 5 (Black/White) overworld sprites from The Spriters Resource's Overworld Entities sheet, and their portraits from the <a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">Pokémon Showdown client</a>, both belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Royale item icons (Poké Balls, potions, stones, Rare Candy and the rest): the official item sprites from <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokéAPI/sprites</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Wild critters: <a href="https://arslaneren-dev.itch.io/free-pixel-monster-pack" target="_blank" rel="noopener">Pixemith Free Monster Pack</a> (CC0). Item icons: <a href="https://limezu.itch.io/rpg-arsenal" target="_blank" rel="noopener">RPG Arsenal</a> by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a>.</p>
   <p>Ultimate, Protect, heal and KO effects: sample effects from the <a href="https://effekseer.github.io" target="_blank" rel="noopener">Effekseer</a> editor (CC0) by NextSoft, tktk, AndrewFM, Pierre and the Effekseer project, played by EffekseerForWebGL (MIT).</p>
   <p>Status, speed, pickup, level-up, heal, faint and confetti effects, and the crossover fighters' attacks: <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">pixelfx</a> by Patch (MIT), with parts adapted from Hugo Duprez's Sprite Fusion pixel art VFX (MIT).</p>
   <p>Music: original music by Marllon Silva (xDeviruchi), from <a href="https://xdeviruchi.itch.io/16-bit-fantasy-adventure-music-pack" target="_blank" rel="noopener">16-Bit Fantasy &amp; Adventure</a>. More of his music: <a href="https://www.youtube.com/xdeviruchi" target="_blank" rel="noopener">youtube.com/xdeviruchi</a>.</p>
+  <p>Online battle: <a href="https://peerjs.com" target="_blank" rel="noopener">PeerJS</a> (MIT), with free public STUN and TURN servers.</p>
   <p>Pokémon and all related names © Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial, non-commercial fan project and is not affiliated with them.</p>
   <button class="pill on" id="credx" type="button">CLOSE</button>
 </div></div>
@@ -406,7 +408,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.19.0', VDATE = '13 December 2026';
+const VERSION = '1.19.1', VDATE = '14 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';

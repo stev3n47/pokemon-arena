@@ -5,7 +5,7 @@ Each item is one 32 px cell, in the order of NAMES below; the cell index is the 
 field of the item's entry in BR_IT (index.html). Cells already in the sheet are kept as
 they are (the first sheet's Link Cable came from a sprite PokeAPI no longer serves);
 only names past the sheet's end are fetched and appended. Add new items at the end of
-NAMES, run this, then bump ART_V in index.html.
+NAMES, run this, then bump BR_IT_V in index.html.
 
 Sprites: https://github.com/PokeAPI/sprites (sprites/items/<name>.png)
 
