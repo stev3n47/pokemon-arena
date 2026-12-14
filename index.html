@@ -256,7 +256,6 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <p>Move animations: the Pokémon Essentials Gen 9 animation pack (<a href="https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack" target="_blank" rel="noopener">HazyCrazy/Essen-V22-Gen9-Animation-Pack</a>) and the effect sprites of the Pokémon Showdown client (<a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">smogon/pokemon-showdown-client</a>), both loaded live. Fire and water slashes from Blazing Arsenal and Tidal Arsenal by <a href="https://tiny-world-king-master.itch.io/" target="_blank" rel="noopener">King Master</a>.</p>
   <p>Arena art: Serene Village by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a> (CC BY 4.0) and Pixel Art Top Down Basic by <a href="https://cainos.itch.io/" target="_blank" rel="noopener">Cainos</a>.</p>
   <p>Royale trainers: Gen 4 overworld sprites from Pokémon HeartGold/SoulSilver (ripped by Dragoon) and Pokémon Platinum (ripped by spaceemotion), from The Spriters Resource, and their portraits from the <a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">Pokémon Showdown client</a>, both belonging to Nintendo, Creatures and GAME FREAK.</p>
-  <p>Royale Pokémon on the island: the walking sprites from Pokémon HeartGold/SoulSilver, from the sprite downloads of <a href="https://veekun.com/dex/downloads" target="_blank" rel="noopener">veekun</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Royale island ground, trees, rocks, flowers and grass: textures from Pokémon HeartGold/SoulSilver's Route 29, New Bark Town and Olivine City maps, ripped by Kuramapika1 for <a href="https://www.models-resource.com" target="_blank" rel="noopener">The Models Resource</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Royale item icons (Poké Balls, potions, stones, Rare Candy and the rest): the official item sprites from <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokéAPI/sprites</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Wild critters: <a href="https://arslaneren-dev.itch.io/free-pixel-monster-pack" target="_blank" rel="noopener">Pixemith Free Monster Pack</a> (CC0). Item icons: <a href="https://limezu.itch.io/rpg-arsenal" target="_blank" rel="noopener">RPG Arsenal</a> by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a>.</p>
@@ -412,7 +411,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.24.0', VDATE = '14 December 2026';
+const VERSION = '1.25.0', VDATE = '14 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -791,7 +790,7 @@ function scDraw(g, set, name, time, row, x, y, sc, wash, wv) {
   const side = r === 2 || r === 6, n = side ? a.fw : a.fh;
   for (let i = 0; i < n; i += 2) { const o = Math.sin(wv.ph + i * wv.f) * wv.amp * sc; if (side) g.drawImage(scTmp, i, 0, 2, a.fh, dx + i * sc, dy + o, 2 * sc + 0.5, h); else g.drawImage(scTmp, 0, i, a.fw, 2, dx + o, dy + i * sc, w, 2 * sc + 0.5); }
 }
-// ===== HGSS WALKERS: the Royale's Pokemon walk the island as HeartGold/SoulSilver drew them following you =====
+// ===== HGSS WALKERS: the Royale's Pokemon walk the island as HeartGold/SoulSilver drew them following you (off since 1.25.0: BR_OW) =====
 // One sheet each in assets/ow/pokemon (tools/ow/import_hgss_overworld.py, from veekun's overworld pack): the two steps of
 // a walk, in the same eight facings as the sheets above. The poses the games never drew are made up (owPose): a lunge
 // for an attack, a knock-back and a shake when hurt, a step in place when it stands, a squat when it sleeps. 1v1 battles
@@ -818,7 +817,9 @@ function owGet(dex) { // its sheet once it has loaded; null while it is on its w
   }
   return set.st === 1 ? set : set.st === -1 ? undefined : null;
 }
-function brSet(dex, urgent) { const o = owGet(dex); return o === undefined ? scGet(dex, urgent) : o; } // a Pokemon on the island: its HGSS walker, or else its Mystery Dungeon sprite
+const BR_OW = false; // the island's Pokemon use their Mystery Dungeon sprites, with real attack, hurt and sleep animations (since 1.25.0); true brings back the HGSS walkers
+function brSet(dex, urgent) { if (!BR_OW) return scGet(dex, urgent); const o = owGet(dex); return o === undefined ? scGet(dex, urgent) : o; } // a Pokemon on the island: its HGSS walker when they're on, or else its Mystery Dungeon sprite
+function brOw(dex) { if (BR_OW) owGet(dex); } // fetch its walker ahead of time, when the walkers are on
 const OWP = { x: 0, y: 0, sx: 1, sy: 1 }, OW_DIR = [[0, 1], [0.7, 0.7], [1, 0], [0.7, -0.7], [0, -1], [-0.7, -0.7], [-1, 0], [-0.7, 0.7]]; // each facing as a step on the ground
 function owPose(name, time, row) { // how far a walker moves (in its own pixels) and squashes to stand in for a pose
   const f = OW_DIR[row] || OW_DIR[0], t = time < 0 ? 0 : time; let l = 0, x = 0, y = 0, sx = 1, sy = 1;
@@ -1197,7 +1198,7 @@ function stepSide(S, pi, inp) {
     const C = P.cast, q = MV(M, C.mi).q;
     if (C.t > C.t0 * 0.4) { C.ax = ax; C.ay = ay; C.cr = inp.tx !== undefined; } P.fx = C.ax; P.fy = C.ay; mult = q.wind >= 18 ? 0.25 : 0.55;
     if (--C.t <= 0) { P.cast = null; if (C.ult) F.ult = 0; else F.cds[C.mi] = q.cd; P.tgC = !!C.cr; fire(S, pi, C.mi, C.ax, C.ay, C.ult); if (P.dash || P.flurry || P.beam || P.air) return; }
-  } else if (P.rec === 0 && inp.ult && F.ult >= ULT_MAX) { P.cast = { ult: true, mi: 9, t: M.ultMv.q.wind, t0: M.ultMv.q.wind, ax: ax, ay: ay }; fxText(S, P.x, P.y - 74, mvName(M, 9).toUpperCase().replace(/!*$/, '!'), '#ffd23f', true); ev(S, { t: 'ultc', pi: pi, ty: M.ultMv.t }); ev(S, { t: 'snd', n: 'charge' }); ev(S, { t: 'cry', dex: M.dex, rate: 1.08, vol: 0.6 }); }
+  } else if (P.rec === 0 && inp.ult && F.ult >= ULT_MAX) { P.cast = { ult: true, mi: 9, t: M.ultMv.q.wind, t0: M.ultMv.q.wind, ax: ax, ay: ay }; S.hitstop = Math.max(S.hitstop, 9); fxText(S, P.x, P.y - 74, mvName(M, 9).toUpperCase().replace(/!*$/, '!'), '#ffd23f', true); ev(S, { t: 'ultc', pi: pi, ty: M.ultMv.t }); ev(S, { t: 'snd', n: 'charge' }); ev(S, { t: 'cry', dex: M.dex, rate: 1.08, vol: 0.6 }); }
   else if (P.rec === 0 && inp.move >= 0 && inp.move < M.mv.length && F.cds[inp.move] === 0) { const q = MOVES[M.mv[inp.move]].q; P.cast = { mi: inp.move, t: q.wind, t0: q.wind, ax: ax, ay: ay }; }
   else if (inp.basic && P.basicCd === 0 && P.rec === 0 && (E.koT === 0 || inp.tx !== undefined)) { // the always-ready basic attack: a quick lunge for physical Pokemon, a bolt for special ones
     P.basicCd = 30; P.fx = ax; P.fy = ay; P.sn++;
@@ -2155,7 +2156,7 @@ function drainEvents() {
     else if (e.t === 'burst') { if (!xBurst(e)) { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); popsOnHit(e); essOnEvent(e); } } else if (e.t === 'nova') { if (!xNova(e)) { novaFx(e); mvfxPlay('nova', e); popsOnNova(e); if (e.ult) efkUlt(e.ty, e.x, e.y, e.r); } } else if (e.t === 'impact') { if (xImpact(e)) impSnd(e); else { impactFx(e); mvfxPlay('impact', e); popsOnImpact(e); } } else if (e.t === 'cast' || e.t === 'land') { if (!xCast(e)) { essOnEvent(e); if (e.t === 'cast') efkCast(e); } } else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { if (!xSpray(e)) { sprayFx(e); mvfxPlay('spray', e); } }
     else if (e.t === 'ball') { const P = S.pl[e.pi]; swapA[e.pi] = { t0: S.t, out: e.out, x: P.x, y: P.y, row: P.row }; }
     else if (e.t === 'pick') pfxPlay('pickups/collect-burst', e.x, e.y, { opt: { palette: PFX_SUP[e.k] } });
-    else if (e.t === 'ultc') efkCharge(S.pl[e.pi], e.ty, function (P) { return P.cast && P.cast.ult; });
+    else if (e.t === 'ultc') { efkCharge(S.pl[e.pi], e.ty, function (P) { return P.cast && P.cast.ult; }); cutIn(e.pi); }
     else if (e.t === 'ko') { efkPlay('burst', e.x, e.y, { z: 20, life: 24 }); pfxPlay('spawn/poof', e.x, e.y + 4); emit('smoke', e.x, e.y, 10, 12, { spd: 1.6, up: 0.8, life: 30, s: 7 }); emit('spark', e.x, e.y, 14, 14, { spd: 5, up: 3, life: 14 }); light(e.x, e.y, 150, '255,255,255', 0.6); }
     else if (e.t === 'clash') { emit('spark', e.x, e.y + 12, 12, 3, { spd: 6, up: 2.5, life: 12 }); burstParts(e.ta, e.x, e.y - 4, 1); burstParts(e.tb, e.x, e.y - 4, 1); light(e.x, e.y + 12, 130, '255,255,255', 0.5); } }
   S.ev.length = 0;
@@ -2173,7 +2174,7 @@ function startBattle(rematch) {
 function battleSetup(dexes, vsTxt) { // everything a match needs on screen, offline or online; S is ready
   netGame = !!NET; music(battleTrack()); setTimeout(function () { if (S && AC && st.mus) { musLoad('victory'); musLoad('defeat'); } }, 8000);
   { const vs = $('vs'); vs.textContent = vsTxt; vs.classList.toggle('hid', !vs.textContent); vs.style.animation = 'none'; void vs.offsetWidth; vs.style.animation = ''; }
-  dexes.forEach(function (d) { scGet(d, true); cryLoad(d); }); msndWant(dexes); essWant(dexes); artPrefetch(); efkLoad(); efkStop(); pfxLoad(); pfxStop(); if (netGame) hideSheet('online');
+  dexes.forEach(function (d) { scGet(d, true); cryLoad(d); cutPortrait(d); }); cut = null; msndWant(dexes); essWant(dexes); artPrefetch(); efkLoad(); efkStop(); pfxLoad(); pfxStop(); if (netGame) hideSheet('online');
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('over').classList.add('hid'); $('paused').classList.add('hid'); $('battle').classList.toggle('lefty', !!st.left); $('battle').classList.toggle('online', netGame); paused = false;
   resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; aimTgt = null; aimMx = aimMy = 0; swapA = [{ t0: 40, out: 0 }, { t0: 52, out: 0 }]; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
   if (!st.seen && !netGame) { paused = true; $('coach').classList.remove('hid'); }
@@ -3294,7 +3295,7 @@ const BR_CONF = { 'Supersonic': 55, 'Confuse Ray': 100, 'Dynamic Punch': 50, 'Co
 for (const n in BR_CONF) if (MBYN[n]) MBYN[n].cf = BR_CONF[n];
 const BR_CONF_T = 240, BR_CONF_NO = 240, STAT_CNF = { n: 'CNF', c: '#e8a0ff' };
 function brMon(dex, L, x, y) {
-  const m = BYDEX[dex] || BYDEX[25]; scGet(m.dex); owGet(m.dex); // (its cry loads once it is on screen)
+  const m = BYDEX[dex] || BYDEX[25]; scGet(m.dex); brOw(m.dex); // (its cry loads once it is on screen)
   const P = { dex: m.dex, m: m, mv: brMovesAt(m, L), own: [0, 0, 0, 0], lv: L, xp: L * L * L, x: x, y: y, z: 0, fx: 0, fy: 1, row: 0, hit: 0, hurtT: 0, faintT: 0, moving: false, cds: [0, 0, 0, 0], cast: null, act: null, st: null, guard: 0, haste: 0, power: 0, aimT: 0, fireT: 0, fireK: '', an: 'Idle', at0: 0, hp: 0, mhp: 0, gcd: 0 };
   brLevel(P, L); P.hp = P.mhp; return P;
 }
@@ -3708,7 +3709,7 @@ function brFoeNear(B, t, R) { // a rival trainer (or a wild Pokemon after this o
   return false;
 }
 function brEvolve(B, t, P, to, now) { // now: no animation (a Pokemon resting in its ball)
-  if (P.evo || !BYDEX[to]) return false; scGet(to, !!t.self); owGet(to);
+  if (P.evo || !BYDEX[to]) return false; scGet(to, !!t.self); brOw(to);
   if (now || P !== t.poke || P.hp <= 0 || brFoeNear(B, t, 360)) { brEvoDone(B, t, P, to); return true; } // in a fight it evolves on the spot: the scene would be a free two seconds of safety
   P.evo = { t: 0, T: 130, to: to }; cryLoad(to); P.cast = null; P.act = null; P.z = 0;
   if (t.self) B.feed.push({ msg: 'What? ' + P.m.name + ' is evolving!', col: '#ffe08a', life: 160, dex: t.dex });
@@ -3931,7 +3932,7 @@ function brCaught(B, w, t) {
   if (brNear(B, t.x, t.y)) cry(N.dex, 1, 0.28);
   if (t.self) { B.feed.push({ msg: 'Gotcha! ' + N.m.name + ' was caught!', col: '#ffd23f', life: 240, dex: t.dex }); brTxt(B, w.poke.x, w.poke.y - 50, 'GOTCHA!', '#ffd23f', true); }
   if (w.raid) B.feed.push({ msg: brName(t) + ' caught ' + N.m.name + '!', col: '#ffd23f', life: 300, dex: t.dex });
-  scGet(N.dex, !!t.self); owGet(N.dex);
+  scGet(N.dex, !!t.self); brOw(N.dex);
   if (!t.poke || t.poke.hp <= 0) brSwap(B, t, t.party.indexOf(N), true); else t.act = t.party.indexOf(t.poke);
   brXp(B, t, brXpFor(P.lv, t.poke ? t.poke.lv : P.lv));
 }
@@ -4153,7 +4154,7 @@ function brStart() {
   if (BR) return; // guard against double-enter from a stuck click
   brAimReset(); BR_STARTERS.concat([144, 145, 146]).forEach(function (d) { cryLoad(d); }); // the first cries a match needs: the pick card and the raid birds
   if (S) { cancelAnimationFrame(raf); S = null; } // bail from any current 1v1
-  efkLoad(); efkStop(); pfxLoad(); pfxStop(); artImg(BR_IT_URL); for (let i = 0; i < BR_STARTERS.length; i++) { scGet(BR_STARTERS[i], true); owGet(BR_STARTERS[i]); }
+  efkLoad(); efkStop(); pfxLoad(); pfxStop(); artImg(BR_IT_URL); for (let i = 0; i < BR_STARTERS.length; i++) { scGet(BR_STARTERS[i], true); brOw(BR_STARTERS[i]); }
   const arena = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena;
   const pool = TRAINER_IDS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   const selfDex = pool[0]; scGet(selfDex, true);
@@ -4168,7 +4169,7 @@ function brStart() {
   const zone = { cx: zc.x, cy: zc.y, r: 3000, targetR: 3000, tcx: zc.x, tcy: zc.y, sr: 3000, scx: zc.x, scy: zc.y, phase: 0, maxPhase: BR_STORM.length, state: 'calm', left: BR_STORM_CALM * 60, len: BR_STORM_CALM * 60, closing: false, flow: null };
   // Pokemon Centers heal: stand on the mat at the door for two seconds
   const centers = []; for (let i = 0; i < M.props.length; i++) { const p = M.props[i]; if (p.k !== 'bld' || p.kind !== 'center') continue; let y = p.y + 14; while (y < p.y + 40 && !islFree(M, p.x, y)) y += 4; centers.push({ x: p.x, y: y, town: p.town }); }
-  scGet(113, true); owGet(113); // Nurse Chansey, ready for the first Pokemon Center
+  scGet(113, true); brOw(113); // Nurse Chansey, ready for the first Pokemon Center
   const ccIn = (M.rooms || []).filter(function (R) { return R.heal; }).map(function (R) { return { x: R.heal.x, y: R.heal.y, room: R }; }); // and the mat by the counter inside
   BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
     raid: null, place: 0, outT: 0, spec: null, specOn: false, specMx: 0, touch: !matchMedia('(pointer:fine)').matches };
@@ -4474,7 +4475,7 @@ function brDrawMon(B, t) {
     if (k > 0.9) { ctx.globalAlpha = (k - 0.9) * 10; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(P.x, P.y - 14, 40 + (k - 0.9) * 300, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
     return; }
   const fr = P.st && P.st.k === 3, par = P.st && P.st.k === 1 && (B.t >> 2) % 4 === 0;
-  const wash = P.hit > 0 ? 'rgba(255,255,255,.65)' : fr ? 'rgba(150,220,255,.55)' : par ? 'rgba(255,230,80,.45)' : P.power > 0 && (B.t >> 3) % 2 ? 'rgba(255,120,60,.22)' : null;
+  const wash = P.hit > 4 ? 'rgba(255,255,255,1)' : P.hit > 0 ? 'rgba(255,255,255,.45)' : fr ? 'rgba(150,220,255,.55)' : par ? 'rgba(255,230,80,.45)' : P.power > 0 && (B.t >> 3) % 2 ? 'rgba(255,120,60,.22)' : null;
   const pk = t.pfxK || (t.pfxK = 'b' + (++pfxSeq)), pstk = P.hp > 0 && near ? (P.st ? P.st.k : 0) : 0, pfast = P.hp > 0 && near && P.haste > 0 && P.moving && Math.abs(P.fx) > 0.35 ? Math.sign(P.fx) : 0;
   const pv = pfxMon(pk, pstk, pfast, set, P.an, tm, P.row, sc, P.x, P.y - P.z + hop, 'back');
   ctx.globalAlpha = faintF; if (pv > 0.5) scDraw(ctx, set, P.an, tm, P.row, P.x, P.y - P.z + hop, sc, wash);
@@ -4829,7 +4830,7 @@ function brRender(B) {
     const lift = brRideLift(t); if (lift) { const RP = t.ride.P, z0 = RP.z; RP.z = t.ride.k === 'fly' ? 24 + Math.sin(B.t * 0.09) * 2.5 : 0; brDrawMon(B, t); if (RP.conf > 0 && RP.hp > 0) brConfFx(RP, B.t); RP.z = z0; } // the mount, then you on its back
     const moving = !lift && Math.abs(t.vx) + Math.abs(t.vy) > 0.02, roll = t.rollT > 0;
     ctx.globalAlpha = elimF * (t.sneak && t.alive ? 0.6 : 1);
-    const wash = !t.alive ? 'rgba(255,60,60,.8)' : t.hit > 0 ? 'rgba(255,90,90,.75)' : t.stagT > 0 && (B.t >> 1) % 2 ? 'rgba(255,240,180,.55)' : roll ? 'rgba(200,235,255,.35)' : null;
+    const wash = !t.alive ? 'rgba(255,60,60,.8)' : t.hit > 6 ? 'rgba(255,255,255,1)' : t.hit > 0 ? 'rgba(255,90,90,.6)' : t.stagT > 0 && (B.t >> 1) % 2 ? 'rgba(255,240,180,.55)' : roll ? 'rgba(200,235,255,.35)' : null;
     const trAnim = set.an.Idle || set.an.Walk, trSc = trAnim && trAnim.fw >= 32 ? 1.25 : 2, trPhase = t.dex * 0.6;
     const hopY = !t.alive ? 0 : roll ? -Math.sin((1 - t.rollT / BR_ROLL_T) * Math.PI) * 8 : moving ? -Math.abs(Math.sin(B.t * 0.35 + trPhase)) * 2.2 : Math.sin(B.t * 0.08 + trPhase) * 0.6;
     const tyD = t.y + hopY - (lift ? lift + (t.ride.k === 'fly' ? Math.sin(B.t * 0.09) * 2.5 : 0) : 0); // (riding: up on its back)
@@ -5155,7 +5156,7 @@ function drawFighter(pi) {
   if (a && a.k === 'burrow') { const k = a.t <= 10 ? a.t / 10 : (a.q.T - a.t) / 6; ctx.scale(1, Math.max(0.1, 1 - k)); }
   if (P.dodgeT > 0) ctx.translate(0, -Math.sin((1 - P.dodgeT / 11) * 3.1416) * 7); // a dodge is the sprite's own Hop, lifted in a short arc
   if (a && a.k === 'air') { if (a.t > a.q.T - 15) ctx.rotate(0.55 * (P.fx < 0 ? -1 : 1)); else if (a.t > 18) { ctx.translate(0, Math.sin(t * 0.16) * 3); ctx.rotate(0.2 * (P.fx < 0 ? -1 : 1)); if (!paused && t % 5 === 0) emit('wind', x, y, z - 6, 2, { dir: 1.5708, arc: 0.7, spd: 2.5, life: 10, jx: 30 }); } }
-  const wash = swW ? swW : P.flash > 7 ? 'rgba(255,255,255,.62)' : frozen ? 'rgba(170,220,250,.7)' : P.power > 0 && (t >> 3) % 2 ? 'rgba(255,90,60,.3)' : null;
+  const wash = swW ? swW : P.flash > 6 ? 'rgba(255,255,255,1)' : P.flash > 4 ? 'rgba(255,255,255,.45)' : frozen ? 'rgba(170,220,250,.7)' : P.power > 0 && (t >> 3) % 2 ? 'rgba(255,90,60,.3)' : null;
   if (set) { if (pv > 0.5) scDraw(ctx, set, P.an, stime, P.row, 0, 0, set.s, wash); }
   else { ctx.fillStyle = P.flash > 7 ? '#fff' : col; ctx.beginPath(); ctx.arc(0, -16, 16, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#16203a'; ctx.beginPath(); ctx.arc(-5 + P.fx * 4, -18 + P.fy * 3, 2.4, 0, 6.2832); ctx.arc(5 + P.fx * 4, -18 + P.fy * 3, 2.4, 0, 6.2832); ctx.fill(); }
   ctx.restore();
@@ -5221,6 +5222,31 @@ function render() {
   if (S.intro > 0) { ctx.font = '800 44px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 6; ctx.strokeStyle = '#16203a'; const s = S.intro > 40 ? 'READY' : 'GO!'; ctx.strokeText(s, vw / 2, vh * 0.36); ctx.fillStyle = '#ffd23f'; ctx.fillText(s, vw / 2, vh * 0.36); }
   else { const arrow = function (wx, wy, c) { const sx = (wx - camX) * zoom + vw / 2, sy = (wy - camY) * zoom + vh * 0.44; if (sx < 0 || sx > vw || sy < 60 || sy > vh - 40) { const a = Math.atan2(sy - vh * 0.44, sx - vw / 2), ex = clamp(sx, 26, vw - 26), ey = clamp(sy, 110, vh - 300); ctx.setTransform(dpr, 0, 0, dpr, ex * dpr, ey * dpr); ctx.rotate(a); ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(-8, -10); ctx.lineTo(-8, 10); ctx.closePath(); ctx.fill(); } };
     arrow(P1.x, P1.y, '#ff5a5a'); if (S.sup && S.sup.warn === 0) arrow(S.sup.x, S.sup.y, S.sup.k === 'heal' ? '#6ae08a' : S.sup.k === 'energy' ? '#ffd23f' : '#8fd0ff'); }
+  drawCut();
+}
+// Ultimate cut-in: a banner in the move's type colour slashes across the screen for 0.4 s with the Pokemon's portrait and the
+// move's name. The match itself freezes for a beat when the ultimate starts (S.hitstop in step), so the banner lands on a still frame.
+const CUT_MS = 400, cutImg = {}; let cut = null;
+function cutPortrait(dex) { let im = cutImg[dex]; if (!im) { im = cutImg[dex] = new Image(); purl(dex).then(function (u) { im.src = u; }, function () {}); } return im; }
+function cutIn(pi) { const M = act(S.pl[pi]).m; cut = { pi: pi, im: cutPortrait(M.dex), who: CROSS[M.dex] ? CROSS[M.dex].name : M.name, s: mvName(M, 9).toUpperCase().replace(/!*$/, '!'), c: TCOL[M.ultMv.t] || '#ffd23f', t0: performance.now() }; }
+function drawCut() {
+  if (!cut) return; const now = performance.now(), p = (now - cut.t0) / CUT_MS; if (p >= 1 || p < 0) { cut = null; return; }
+  const dir = cut.pi ? -1 : 1, H = Math.round(Math.min(150, Math.max(86, vh * 0.17))), W = Math.hypot(vw, vh) + 80, cy = vh * 0.4;
+  const ein = 1 - Math.pow(1 - Math.min(1, p / 0.18), 3), eout = p > 0.78 ? Math.pow((p - 0.78) / 0.22, 2) : 0, off = dir * ((ein - 1) * W + eout * W); // slides in, holds, slides out the far side
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
+  ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(6,6,24,' + (0.4 * ein * (1 - eout)) + ')'; ctx.fillRect(0, 0, vw, vh);
+  ctx.translate(vw / 2 + off, cy); ctx.rotate(-dir * 0.12);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(-W / 2, -H / 2 - 7, W, H + 14); // white edges
+  ctx.fillStyle = cut.c; ctx.fillRect(-W / 2, -H / 2, W, H); ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(-W / 2, H * 0.18, W, H * 0.32);
+  ctx.fillStyle = 'rgba(255,255,255,.4)'; for (let i = 0; i < 16; i++) { const len = 70 + (i * 53) % 130, x = ((i * 211 + now * 2.2 * dir) % (W + 300) + W + 300) % (W + 300) - W / 2 - 150, y = -H / 2 + 6 + ((i * 37) % (H - 12)); ctx.fillRect(x, y, len, 2); } // speed lines
+  const ps = Math.round(H * 0.94 / 40) * 40 || 80, px = dir > 0 ? -vw * 0.5 + 18 + Math.max(0, (vw - 900) / 2) : vw * 0.5 - 18 - ps - Math.max(0, (vw - 900) / 2), im = cut.im; // the portrait, at a whole-number scale
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(px - 4, -ps / 2 - 4, ps + 8, ps + 8); ctx.fillStyle = '#16203a'; ctx.fillRect(px, -ps / 2, ps, ps);
+  if (im.complete && im.naturalWidth) ctx.drawImage(im, px, -ps / 2, ps, ps);
+  const room = vw - ps - 70 - Math.max(0, vw - 900); let fs = Math.round(H * 0.4); ctx.font = 'italic 900 ' + fs + 'px "Trebuchet MS",system-ui,sans-serif'; const tw = ctx.measureText(cut.s).width; if (tw > room) { fs = Math.max(18, Math.floor(fs * room / tw)); ctx.font = 'italic 900 ' + fs + 'px "Trebuchet MS",system-ui,sans-serif'; }
+  const tx = dir > 0 ? px + ps + 22 : px - 22; ctx.textAlign = dir > 0 ? 'left' : 'right'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = Math.max(5, fs * 0.16); ctx.strokeStyle = '#16203a'; ctx.strokeText(cut.s, tx, H * 0.08); ctx.fillStyle = '#ffffff'; ctx.fillText(cut.s, tx, H * 0.08);
+  ctx.font = '800 ' + Math.round(H * 0.15) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 4; ctx.strokeText(cut.who.toUpperCase(), tx, -H * 0.3); ctx.fillStyle = '#ffd23f'; ctx.fillText(cut.who.toUpperCase(), tx, -H * 0.3);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'; ctx.globalAlpha = 1;
 }
 buildMenu(); bindInput();
 (function () { const n = +new URLSearchParams(location.search).get('sim'); if (n > 0) setTimeout(function () { console.log('sim', JSON.stringify(simBatch(n, 'normal'))); }, 200); })();
