@@ -146,7 +146,7 @@ export function create(G) {
     let k = 0;
     for (let i = 0; i < n; i++) { const p = list[i], q = G.ATL[p.k]; if (!q) continue;
       const s = p.s || (p.k.charAt(0) === 's' ? 2 : 1), w = q[2] * s, h = q[3] * s, sn = function (v) { return Math.round(v / 2) * 2; };
-      const x0 = sn(p.x - w / 2), top = sn(p.y - h), yb = p.y - (top + h), zf = p.y * S, amp = p.tall ? 1.6 : (/bush|g\d/.test(p.k) ? 0.7 : 0);
+      const x0 = sn(p.x - w / 2), top = sn(p.y - h), yb = p.y - (top + h), zf = p.y * S, amp = p.tall ? 1.6 : (/bush|tuft|g\d/.test(p.k) ? 0.7 : 0);
       const P = [x0, yb, x0 + w, yb, x0 + w, yb + h, x0, yb + h], o = k * 12;
       for (let v = 0; v < 4; v++) { pos[o + v * 3] = P[v * 2]; pos[o + v * 3 + 1] = P[v * 2 + 1] * S; pos[o + v * 3 + 2] = zf; nor[o + v * 3 + 1] = 0.7071; nor[o + v * 3 + 2] = 0.7071; }
       const u0 = q[0] / iw, u1 = (q[0] + q[2]) / iw, fl = atlasTex.flipY, vt = fl ? 1 - q[1] / ih : q[1] / ih, vb = fl ? 1 - (q[1] + q[3]) / ih : (q[1] + q[3]) / ih, ou = k * 8;

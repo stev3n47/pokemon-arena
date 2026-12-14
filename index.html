@@ -257,6 +257,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <p>Arena art: Serene Village by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a> (CC BY 4.0) and Pixel Art Top Down Basic by <a href="https://cainos.itch.io/" target="_blank" rel="noopener">Cainos</a>.</p>
   <p>Royale trainers: Gen 5 (Black/White) overworld sprites from The Spriters Resource's Overworld Entities sheet, and their portraits from the <a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">Pokémon Showdown client</a>, both belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Royale Pokémon on the island: the walking sprites from Pokémon HeartGold/SoulSilver, from the sprite downloads of <a href="https://veekun.com/dex/downloads" target="_blank" rel="noopener">veekun</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
+  <p>Royale island ground, trees, rocks, flowers and grass: textures from Pokémon HeartGold/SoulSilver's Route 29, New Bark Town and Olivine City maps, ripped by Kuramapika1 for <a href="https://www.models-resource.com" target="_blank" rel="noopener">The Models Resource</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Royale item icons (Poké Balls, potions, stones, Rare Candy and the rest): the official item sprites from <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokéAPI/sprites</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Wild critters: <a href="https://arslaneren-dev.itch.io/free-pixel-monster-pack" target="_blank" rel="noopener">Pixemith Free Monster Pack</a> (CC0). Item icons: <a href="https://limezu.itch.io/rpg-arsenal" target="_blank" rel="noopener">RPG Arsenal</a> by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a>.</p>
   <p>Ultimate, Protect, heal and KO effects: sample effects from the <a href="https://effekseer.github.io" target="_blank" rel="noopener">Effekseer</a> editor (CC0) by NextSoft, tktk, AndrewFM, Pierre and the Effekseer project, played by EffekseerForWebGL (MIT).</p>
@@ -411,11 +412,11 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.22.0', VDATE = '14 December 2026';
+const VERSION = '1.23.0', VDATE = '14 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
-const ART_BASE = QS.get('art') || 'assets/', ART_V = '?v=2'; // bump ART_V when the 1v1's assets change so the 30-day cache lets go (the Royale's item sheet has its own BR_IT_V)
+const ART_BASE = QS.get('art') || 'assets/', ART_V = '?v=3'; // bump ART_V when the 1v1's assets change so the 30-day cache lets go (the Royale's item sheet has its own BR_IT_V)
 const IMGS = {};
 function artImg(url) { // the picture once it has arrived, otherwise null (and it is asked for)
   let e = IMGS[url];
@@ -430,7 +431,7 @@ function artWhen(url, f) { const im = artImg(url); if (im) f(); else if (IMGS[ur
 function sdImg(n) { return artImg(SD_BASE + n + '.png'); }
 const ATL_URL = ART_BASE + 'arena.png' + ART_V, KM_URL = ART_BASE + 'vfx.png' + ART_V, CRIT_URL = ART_BASE + 'critters.png' + ART_V, ITEM_URL = ART_BASE + 'items.png' + ART_V;
 function itemIcon(g, k, x, y, s) { const im = artImg(ITEM_URL); if (!im || ICON[k] === undefined) return false; g.drawImage(im, ICON[k] * 32, 0, 32, 32, Math.round(x - 16 * s), Math.round(y - 16 * s), 32 * s, 32 * s); return true; }
-const ATL = {"cp_tree1":[0,0,113,139],"cp_tree2":[114,0,96,136],"cp_tree3":[211,0,79,120],"cp_slab":[291,0,96,96],"cp_pillar":[388,0,32,77],"cp_statue":[421,0,37,73],"cp_tablet":[459,0,26,66],"cp_pillar2":[0,140,32,57],"cp_ring":[33,140,55,49],"cp_chest_open":[89,140,32,49],"cp_crate":[122,140,32,46],"cp_bigrock":[155,140,57,42],"cp_bush2":[213,140,47,42],"cp_crate2":[261,140,26,39],"sv_tree1":[288,140,32,38],"sv_tree2":[321,140,32,38],"sv_tree3":[354,140,32,38],"sv_tree4":[387,140,32,38],"cp_lantern":[420,140,22,38],"cp_barrel":[443,140,28,36],"cp_bush3":[472,140,40,35],"cp_vase":[0,198,21,34],"cp_bush1":[22,198,38,32],"cp_st1":[61,198,32,32],"cp_st2":[94,198,32,32],"cp_st3":[127,198,32,32],"cp_st4":[160,198,32,32],"cp_chest":[193,198,32,31],"sv_tree5":[226,198,26,28],"cp_rk2":[253,198,27,27],"cp_bush4":[281,198,27,25],"sv_rk4":[309,198,28,23],"sv_rk3":[338,198,24,22],"cp_rk1":[363,198,27,22],"sv_rk2":[391,198,24,19],"cp_rk3":[416,198,24,19],"cp_rubble":[441,198,31,19],"sv_rk1":[473,198,21,18],"sv_wave":[0,233,224,16],"sv_bush":[225,233,14,14],"sv_fl1":[240,233,14,13],"sv_fl2":[255,233,14,13],"sv_fl3":[270,233,14,13],"sv_fl4":[285,233,14,13],"sv_fl5":[300,233,14,13],"sv_pb1":[315,233,13,12],"sv_pb2":[329,233,13,12],"cp_g4":[343,233,17,11],"cp_g2":[361,233,16,10],"cp_g3":[378,233,15,10],"cp_g1":[394,233,17,9]};
+const ATL = {"cp_tree1":[0,0,113,139],"cp_tree2":[114,0,96,136],"cp_tree3":[211,0,79,120],"cp_slab":[291,0,96,96],"cp_pillar":[388,0,32,77],"cp_statue":[421,0,37,73],"cp_tablet":[459,0,26,66],"cp_pillar2":[0,140,32,57],"cp_ring":[33,140,55,49],"cp_chest_open":[89,140,32,49],"cp_crate":[122,140,32,46],"cp_bigrock":[155,140,57,42],"cp_bush2":[213,140,47,42],"cp_crate2":[261,140,26,39],"sv_tree1":[288,140,32,38],"sv_tree2":[321,140,32,38],"sv_tree3":[354,140,32,38],"sv_tree4":[387,140,32,38],"cp_lantern":[420,140,22,38],"cp_barrel":[443,140,28,36],"cp_bush3":[472,140,40,35],"cp_vase":[0,198,21,34],"cp_bush1":[22,198,38,32],"cp_st1":[61,198,32,32],"cp_st2":[94,198,32,32],"cp_st3":[127,198,32,32],"cp_st4":[160,198,32,32],"cp_chest":[193,198,32,31],"sv_tree5":[226,198,26,28],"cp_rk2":[253,198,27,27],"cp_bush4":[281,198,27,25],"sv_rk4":[309,198,28,23],"sv_rk3":[338,198,24,22],"cp_rk1":[363,198,27,22],"sv_rk2":[391,198,24,19],"cp_rk3":[416,198,24,19],"cp_rubble":[441,198,31,19],"sv_rk1":[473,198,21,18],"sv_wave":[0,233,224,16],"sv_bush":[225,233,14,14],"sv_fl1":[240,233,14,13],"sv_fl2":[255,233,14,13],"sv_fl3":[270,233,14,13],"sv_fl4":[285,233,14,13],"sv_fl5":[300,233,14,13],"sv_pb1":[315,233,13,12],"sv_pb2":[329,233,13,12],"cp_g4":[343,233,17,11],"cp_g2":[361,233,16,10],"cp_g3":[378,233,15,10],"cp_g1":[394,233,17,9],"hg_tree":[65,250,42,43],"hg_rock":[273,250,30,30],"hg_tuft":[370,250,13,11],"hg_fl1":[304,250,15,16],"hg_fl2":[320,250,15,16],"hg_g_grass":[108,250,32,32],"hg_g_grass2":[336,250,16,16],"hg_g_tall":[353,250,16,16],"hg_g_path":[141,250,32,32],"hg_g_beach":[174,250,32,32],"hg_g_rock":[207,250,32,32],"hg_g_town":[0,250,64,64],"hg_g_sea":[240,250,32,32]};
 // draw atlas piece n with its bottom centre at (x, y); Serene Village is 16 px art and Cainos 32 px, so the first is drawn twice as big
 // The Volcano and Ice arenas reuse the same atlas pieces, recoloured here once per piece: basalt and charred wood with
 // embers for the volcano, snow-capped stone and snow-laden trees for the ice. Each colour follows the piece's own shading.
@@ -2964,14 +2965,14 @@ function islMake(seed) {
     let nearTown = false; for (const T of towns) if (Math.abs(T.cx - cx) < T.rx + 9 && Math.abs(T.cy - cy) < T.ry + 9) { nearTown = true; break; }
     if (nearTown) continue;
     if (t === TT.FOREST && r < 0.58) {
-      if (rnd() < 0.09 && free(cx - 1, cy - 1, cx + 1, cy, false)) { block(cx - 1, cy - 1, cx + 1, cy, 2); props.push({ x: x, y: y, k: ['cp_tree1', 'cp_tree2', 'cp_tree3'][Math.floor(rnd() * 3)], s: 1, sol: true, tall: true }); }
-      else if (free(cx, cy, cx + 1, cy, false)) { block(cx, cy, cx + 1, cy, 2); props.push({ x: x + 4, y: y, k: 'sv_tree' + (1 + Math.floor(rnd() * 4)), s: 2, sol: true, tall: true }); }
-    } else if (t === TT.GRASS && r < 0.035 && free(cx, cy, cx + 1, cy, false)) { block(cx, cy, cx + 1, cy, 2); props.push({ x: x + 4, y: y, k: 'sv_tree' + (1 + Math.floor(rnd() * 5)), s: 2, sol: true, tall: true }); }
-    else if (t === TT.GRASS && r < 0.07) props.push({ x: x, y: y, k: ['cp_bush1', 'cp_bush3', 'cp_bush4', 'sv_bush'][Math.floor(rnd() * 4)], s: 0, sol: false });
+      if (rnd() < 0.09 && free(cx - 1, cy - 1, cx + 1, cy, false)) { block(cx - 1, cy - 1, cx + 1, cy, 2); rnd(); props.push({ x: x, y: y, k: 'hg_tree', s: 2, sol: true, tall: true }); } // (HGSS trees; the rnd() calls stay so an island's seed still makes the same island)
+      else if (free(cx, cy, cx + 1, cy, false)) { block(cx, cy, cx + 1, cy, 2); rnd(); props.push({ x: x + 4, y: y, k: 'hg_tree', s: 1.5, sol: true, tall: true }); }
+    } else if (t === TT.GRASS && r < 0.035 && free(cx, cy, cx + 1, cy, false)) { block(cx, cy, cx + 1, cy, 2); rnd(); props.push({ x: x + 4, y: y, k: 'hg_tree', s: 1.5, sol: true, tall: true }); }
+    else if (t === TT.GRASS && r < 0.07) { rnd(); props.push({ x: x, y: y, k: 'hg_tuft', s: 2, sol: false }); }
     else if (t === TT.ROCK && r < 0.16) {
-      if (rnd() < 0.25 && free(cx - 2, cy - 1, cx + 3, cy, false)) { block(cx - 2, cy - 1, cx + 3, cy, 2); props.push({ x: x + 4, y: y, k: 'cp_bigrock', s: 1, sol: true }); }
-      else if (free(cx, cy, cx + 1, cy, false)) { block(cx, cy, cx + 1, cy, 2); props.push({ x: x + 4, y: y, k: ['sv_rk1', 'sv_rk2', 'sv_rk3', 'sv_rk4', 'cp_rk1', 'cp_rk2'][Math.floor(rnd() * 6)], s: 0, sol: true }); }
-    } else if (t === TT.SAND && r < 0.012 && free(cx, cy, cx + 1, cy, false)) { block(cx, cy, cx + 1, cy, 2); props.push({ x: x + 4, y: y, k: 'sv_rk' + (1 + Math.floor(rnd() * 3)), s: 0, sol: true }); }
+      if (rnd() < 0.25 && free(cx - 2, cy - 1, cx + 3, cy, false)) { block(cx - 2, cy - 1, cx + 3, cy, 2); props.push({ x: x + 4, y: y, k: 'hg_rock', s: 2, sol: true }); }
+      else if (free(cx, cy, cx + 1, cy, false)) { block(cx, cy, cx + 1, cy, 2); rnd(); props.push({ x: x + 4, y: y, k: 'hg_rock', s: 1.5, sol: true }); }
+    } else if (t === TT.SAND && r < 0.012 && free(cx, cy, cx + 1, cy, false)) { block(cx, cy, cx + 1, cy, 2); rnd(); props.push({ x: x + 4, y: y, k: 'hg_rock', s: 1, sol: true }); }
   }
   // wild loot in the wilds: fewer, rarer
   for (let k = 0; k < 60; k++) { const cx = Math.floor(rnd() * N), cy = Math.floor(rnd() * N), t = ter[cy * N + cx]; if ((t === TT.FOREST || t === TT.ROCK || t === TT.TALL) && !sol[cy * N + cx]) loot.push({ x: cx * C + C / 2, y: cy * C + C / 2, tier: rnd() < 0.15 ? 2 : rnd() < 0.4 ? 1 : 0, town: -1 }); }
@@ -2982,10 +2983,10 @@ function islMake(seed) {
 }
 // ---- island runtime: collision, baked ground chunks, buildings, props, minimap ----
 const ISL_CH = 512, ISL_CB = 256, ISL_NCH = ISL_W / ISL_CH; // ground is baked in 512 px chunks at half resolution, drawn at 2x like the arenas
-const ISL_PAL = [
-  [[40, 92, 172], [30, 74, 150], [66, 120, 194]], [[74, 154, 214], [58, 134, 198], [126, 194, 234]], [[236, 216, 160], [212, 188, 130], [248, 236, 194]],
-  [[118, 190, 88], [100, 170, 74], [146, 210, 108]], [[60, 142, 66], [34, 100, 48], [104, 182, 88]], [[72, 136, 68], [50, 106, 54], [96, 152, 76]],
-  [[156, 146, 130], [116, 106, 94], [186, 178, 162]], [[212, 182, 124], [178, 148, 98], [230, 206, 152]], [[216, 208, 186], [184, 174, 152], [236, 230, 212]],
+const ISL_PAL = [ // each terrain's colours (base, dark, light): HGSS's, for the minimap and until the atlas with its tiles has come
+  [[22, 70, 150], [18, 58, 130], [40, 96, 190]], [[37, 116, 250], [33, 107, 230], [90, 160, 255]], [[248, 248, 215], [225, 225, 190], [255, 255, 232]],
+  [[115, 221, 173], [100, 200, 155], [140, 230, 181]], [[60, 159, 101], [41, 123, 90], [74, 181, 123]], [[92, 177, 138], [72, 150, 115], [110, 195, 150]],
+  [[208, 158, 117], [181, 132, 107], [231, 181, 132]], [[238, 213, 148], [212, 186, 124], [250, 228, 170]], [[160, 180, 187], [148, 165, 173], [178, 198, 200]],
   [[172, 122, 72], [104, 70, 38], [204, 154, 98]]];
 const ISL_TALLP = ['20002000', '22022202', '12121212', '11111111', '00200020', '02220222', '21212121', '11111111'];
 function islBuild(seed) {
@@ -3127,6 +3128,15 @@ function islPath(M, x0, y0, x1, y1, cap) { // the corners to walk through from (
   return out;
 }
 function islReach(M, x, y) { if (!M.reach) return true; const cx = Math.floor(x / 8), cy = Math.floor(y / 8); return cx >= 0 && cy >= 0 && cx < ISL_N && cy < ISL_N && M.reach[cy * ISL_N + cx] < 65535; }
+let hgG = null;
+function hgGround() { // the HGSS ground tiles in the atlas strip (tools/hgss/build_hgss_strip.py) as pixel arrays; null until the atlas has come
+  if (hgG !== null) return hgG || null; const im = artImg(ATL_URL); if (!im) return null;
+  const K = ['grass', 'grass2', 'tall', 'path', 'beach', 'rock', 'town', 'sea'], o = {};
+  try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    for (let i = 0; i < K.length; i++) { const q = ATL['hg_g_' + K[i]]; if (!q || q[1] + q[3] > im.height) { hgG = false; return null; } o[K[i]] = { w: q[2], h: q[3], d: g.getImageData(q[0], q[1], q[2], q[3]).data }; }
+    hgG = o; } catch (e) { hgG = false; } // (an older atlas without the strip, or one that can't be read: the drawn colours)
+  return hgG || null;
+}
 function islBakeChunk(M, ci, cj) {
   const B = ISL_CB, W = B + 2, N = ISL_N, c = document.createElement('canvas'); c.width = c.height = B; const g = c.getContext('2d');
   const im = g.createImageData(B, B), d = im.data, X0 = ci * ISL_CH, Y0 = cj * ISL_CH, tb = new Uint8Array(W * W);
@@ -3141,6 +3151,7 @@ function islBakeChunk(M, ci, cj) {
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) mg[j * G + i] = M.mot((X0 + i * 16) / 80, (Y0 + j * 16) / 80, 2);
   const mot = function (x, y) { const fx = x / 8, fy = y / 8, i = Math.min(G - 2, fx | 0), j = Math.min(G - 2, fy | 0), u = fx - i, v = fy - j, a = mg[j * G + i], b2 = mg[j * G + i + 1], c2 = mg[(j + 1) * G + i], d2 = mg[(j + 1) * G + i + 1]; return a + (b2 - a) * u + (c2 - a) * v + (a - b2 - c2 + d2) * u * v; };
   const wet = function (t) { return t <= TT.SHAL; }, road = function (t) { return t === TT.PATH || t === TT.TOWN || t === TT.BRIDGE; };
+  const HG = hgGround(), hc = [0, 0, 0]; // HGSS ground, one texel to a baked pixel (a chunk starts on a whole number of every tile)
   for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
     const k = (y + 1) * W + x + 1, t = tb[k], up = tb[k - W], dn = tb[k + W], lf = tb[k - 1], rt = tb[k + 1], wx = X0 + x * 2, wy = Y0 + y * 2;
     const pal = ISL_PAL[t], h = islHash(wx, wy, 7);
@@ -3156,11 +3167,18 @@ function islBakeChunk(M, ci, cj) {
     else if (t === TT.PATH) { if (h < 0.08) c = pal[1]; else if (h > 0.95) c = pal[2]; if (!road(up) || !road(dn) || !road(lf) || !road(rt)) c = pal[1]; }
     else if (t === TT.TOWN) { const tx = (wx >> 4) & 1, ty2 = (wy >> 4) & 1; c = (wx & 15) < 2 || (wy & 15) < 2 ? pal[1] : tx ^ ty2 ? pal[0] : pal[2]; if (!road(up) || !road(lf)) c = pal[2]; }
     else if (t === TT.BRIDGE) { c = (wy % 8) < 2 ? pal[1] : pal[0]; if (wet(lf) || wet(rt) || wet(up) || wet(dn)) c = (wx & 4) ? [86, 56, 30] : pal[1]; }
+    let tx = 0; // the HGSS tile this terrain is painted with, and how dark
+    if (HG && t !== TT.BRIDGE) { let T = null, f = 1;
+      if (t === TT.GRASS) T = mot(x, y) > 0.64 ? HG.grass2 : HG.grass; else if (t === TT.TALL) T = HG.tall; else if (t === TT.FOREST) { T = HG.grass; f = 0.8; }
+      else if (t === TT.SAND) T = HG.beach; else if (t === TT.ROCK) T = HG.rock; else if (t === TT.TOWN) T = HG.town;
+      else if (t === TT.PATH) { T = HG.path; if (!road(up) || !road(dn) || !road(lf) || !road(rt)) f = 0.84; }
+      else { T = HG.sea; const cy = Math.floor(wy / 8), cx = Math.floor(wx / 8), hv = cx >= 0 && cy >= 0 && cx < N && cy < N ? M.hg[cy * N + cx] : 0; f = 0.6 + 0.4 * clamp(hv / 112, 0, 1); } // deeper water darker
+      const i = ((y % T.h) * T.w + (x % T.w)) * 4; hc[0] = T.d[i] * f; hc[1] = T.d[i + 1] * f; hc[2] = T.d[i + 2] * f; c = hc; tx = 1; }
     if (!wet(t) && t !== TT.BRIDGE && (wet(up) || wet(dn) || wet(lf) || wet(rt))) sh = -0.22; // wet shore line
     else if (wet(t) && (!wet(up) || !wet(dn) || !wet(lf) || !wet(rt)) && !(up === TT.BRIDGE || dn === TT.BRIDGE || lf === TT.BRIDGE || rt === TT.BRIDGE)) c = [226, 242, 250]; // surf foam
     else if (t !== TT.TALL && up === TT.TALL) sh = -0.3; // tall grass throws a short shadow onto the ground below it
     else if (t !== TT.FOREST && t !== TT.TALL && up === TT.FOREST) sh = -0.12;
-    const o = (y * B + x) * 4, n = (h - 0.5) * 6;
+    const o = (y * B + x) * 4, n = tx ? 0 : (h - 0.5) * 6;
     d[o] = clamp(c[0] * (1 + sh) + n, 0, 255); d[o + 1] = clamp(c[1] * (1 + sh) + n, 0, 255); d[o + 2] = clamp(c[2] * (1 + sh) + n, 0, 255); d[o + 3] = 255;
   }
   g.putImageData(im, 0, 0);
@@ -3168,9 +3186,9 @@ function islBakeChunk(M, ci, cj) {
   if (art) for (let cy = Math.floor(Y0 / 8) + 1; cy < Math.floor((Y0 + ISL_CH) / 8) - 1; cy++) for (let cx = Math.floor(X0 / 8) + 1; cx < Math.floor((X0 + ISL_CH) / 8) - 1; cx++) { // flowers, pebbles and undergrowth
     const t = M.ter[cy * N + cx], h = islHash(cx, cy, M.seed + 13); if (M.sol[cy * N + cx]) continue;
     const bx = (cx * 8 + 4 - X0) / 2, by = (cy * 8 + 8 - Y0) / 2;
-    if (t === TT.GRASS && h < 0.011) atl(g, 'sv_fl' + (1 + Math.floor(h * 455) % 5), bx, by, 1);
-    else if ((t === TT.PATH || t === TT.SAND || t === TT.ROCK) && h < 0.016) atl(g, h < 0.008 ? 'sv_pb1' : 'sv_pb2', bx, by, 1);
-    else if (t === TT.FOREST && h < 0.02) atl(g, 'sv_bush', bx, by, 1);
+    if (t === TT.GRASS && h < 0.011) atl(g, h < 0.0055 ? 'hg_fl1' : 'hg_fl2', bx, by, 1); // HGSS flowers and grass tufts
+    else if (t === TT.GRASS && h < 0.03) atl(g, 'hg_tuft', bx, by, 1);
+    else if (t === TT.FOREST && h < 0.02) atl(g, 'hg_tuft', bx, by, 1);
   }
   return { c: c, art: art, tb: tb }; // (tb: the terrain under each baked pixel, for the 3D view's shoreline)
 }

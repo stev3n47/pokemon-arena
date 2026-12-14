@@ -4,7 +4,7 @@ Notes from December 2026 (checked 14 December, version 1.20.0) on where the game
 
 ## How it works today
 
-- This repo holds `index.html` (about 800 KB, roughly 260 KB compressed in transit), five art atlases in `assets/` (`arena.png` 91 KB, `vfx.png` 60 KB, `critters.png` 21 KB, `items.png` 6 KB, `br_items.png` 18 KB), the Royale's 26 trainer sprite folders in `trainers/` (about 0.5 MB) and eight music tracks in `assets/music/` (8.5 MB in all). GitHub Pages serves it at `https://stev3n47.github.io/pokemon-arena/`.
+- This repo holds `index.html` (about 800 KB, roughly 260 KB compressed in transit), five art atlases in `assets/` (`arena.png` 100 KB, `vfx.png` 60 KB, `critters.png` 21 KB, `items.png` 6 KB, `br_items.png` 18 KB), the Royale's 26 trainer sprite folders in `trainers/` (about 0.5 MB) and eight music tracks in `assets/music/` (8.5 MB in all). GitHub Pages serves it at `https://stev3n47.github.io/pokemon-arena/`.
 - Sprites, portraits and credits load live from `raw.githubusercontent.com/PMDCollab/SpriteCollab`.
 - Pokémon cries load live from `raw.githubusercontent.com/PokeAPI/cries`.
 - Move sounds load live from `raw.githubusercontent.com/audinowho/DumpAsset` (`Content/Sound/Battle/`). Which sound each move plays comes from PMD Origins' own move data and is built into `index.html` as the `MSND` table: 310 of the game's 388 moves have one. A battle's sounds download two at a time after its sprites; until one arrives, the synthesized sound plays.
@@ -18,7 +18,7 @@ Notes from December 2026 (checked 14 December, version 1.20.0) on where the game
 
 ## The `assets/` folder
 
-- `arena.png` holds cropped scenery from Serene Village by LimeZu and Pixel Art Top Down Basic by Cainos: trees, rocks, flowers, the animated sea, Ruins floor tiles, pillars, statues, crates and chests. The `ATL` table in `index.html` gives each piece's rectangle. Volcano and Ice reuse the same trees and rocks, recoloured by the game as it draws them (charred trees and basalt for Volcano, frosted trees and snow-capped rocks for Ice; `atlR` in `index.html`), so they need no art of their own.
+- `arena.png` holds cropped scenery from Serene Village by LimeZu and Pixel Art Top Down Basic by Cainos: trees, rocks, flowers, the animated sea, Ruins floor tiles, pillars, statues, crates and chests. Under those, a strip of Pokémon HeartGold/SoulSilver textures (ground tiles, a tree, a boulder, grass tufts, flowers), ripped by Kuramapika1 for The Models Resource, paints the Royale's island; like the other official rips in this repo, no licence covers it. The `ATL` table in `index.html` gives each piece's rectangle. Volcano and Ice reuse the same trees and rocks, recoloured by the game as it draws them (charred trees and basalt for Volcano, frosted trees and snow-capped rocks for Ice; `atlR` in `index.html`), so they need no art of their own.
 - `vfx.png` holds six rows of 16 frames (100 px each) from King Master's Blazing Arsenal and Tidal Arsenal: fire and water slashes, fireball, water bolt, fire pillar and geyser.
 - `critters.png` holds 16 rows of 16 px frames from the Pixemith Free Monster Pack: slimes, bats, rats, beetles, mushrooms, snakes, wisps and ghosts. Each row has idle (frames 0 to 3), move (4 to 7), hurt (8 to 10) and defeat (11 to 16). `CRK` in `index.html` says which rows appear in which arena.
 - `items.png` holds ten 32 px icons from LimeZu's RPG Arsenal: the six held items and the four battle pick-ups, in the order of `ICON` in `index.html`.
