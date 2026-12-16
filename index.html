@@ -277,7 +277,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <p><b>Wild critters</b> wander in now and then. Hit one with anything and it drops a pick-up for whoever grabs it first: a heal, ultimate energy, a power boost or a speed boost. <b>Held items:</b> open a Pokémon on the team screen to give it one: a sword or wand for harder hits, a ring for speed, an amulet against status, a potion for one emergency heal, or a fan to charge the ultimate faster. The computer's Pokémon carry items too.</p>
   <p><b>Online battle:</b> tap Online battle, then Create a room and send your friend the code or the link. They open the link, or tap Join with the code. You each bring your own team. The room maker's device runs the match, so the friend's moves reach it after the connection's delay (shown beside the clock). The battle cannot be paused online, and a rematch starts when both of you press it.</p>
   <p><b>Royale:</b> 24 trainers on one island, last one standing wins. Pick Bulbasaur, Charmander, Squirtle, Geodude, Abra or Dratini, then jump off the airship and steer where you land. Wild Pokémon live in the grass, woods, rocks and shore, stronger as the storm closes in; some are asleep. A red level attacks your Pokémon on sight, a green one only fights back and a blue one runs off. Weaken one, then throw a Poké Ball to catch it: up to 3 in your party. Item balls lie outdoors and in every building: balls, potions, Revives, Rare Candy, vitamins, TMs, held items and evolution stones. Pokémon learn moves as they level up; when a fifth move comes along (or you pick up a TM), a card asks which move to forget. You can wade through shallow water (the lighter blue, up to the pale rim where it drops off), slowly. Charizard, Pidgeot, Fearow, Aerodactyl and Dragonite carry you over anything, Lapras and Gyarados across deep water, but a hit knocks you off and you cannot attack while riding. Supersonic, Confuse Ray and a few others confuse: the Pokémon's aim wanders and it sometimes hurts itself. While your Pokémon stands, a hit on you only staggers you. A Pokémon resting in its ball heals slowly once you are out of a fight, and the mat in a Pokémon Center keeps you safe while you heal. With no Pokémon left you can still catch one. Beaten trainers drop their bag, and the storm hurts. A legendary bird lands mid-match: beat it for a Master Ball. Difficulty also sets how sharp the rival trainers are.</p>
-  <p><b>Royale controls.</b> Computer: WASD moves and the mouse aims; left and right click (or 1 to 4) use moves, Space rolls, C sneaks, Q and E switch, G or middle click throws a ball, R heals, X uses the best item, V twice releases the Pokémon out, M rides, Shift locks onto a target, T then 1 to 4 picks the move to forget (N skips), Esc pauses. In the stacked view, [ and ] (or , and .) turn the camera 45 degrees. Phone: the stick moves (a light push sneaks); tap a move to fire it at the nearest target, or drag it to aim; DODGE rolls, HEAL heals, RIDE mounts; tap a rival or a wild Pokémon to lock on; tap your party to switch, and hold the Pokémon out to release it; tap the bag to use an item; the round buttons by the map turn the camera, and tapping the compass turns it back to north.</p>
+  <p><b>Royale controls.</b> Computer: WASD moves and the mouse aims; left and right click (or 1 to 4) use moves, Space rolls, C sneaks, Q and E switch, G or middle click throws a ball, R heals, X uses the best item, V twice releases the Pokémon out, M rides, Shift locks onto a target, T then 1 to 4 picks the move to forget (N skips), Esc pauses. In the stacked view, [ and ] (or , and .) turn the camera 45 degrees. The mouse wheel (or - and =) brings the camera closer or further out; CAMERA in Settings keeps it. Phone: the stick moves (a light push sneaks); tap a move to fire it at the nearest target, or drag it to aim; DODGE rolls, HEAL heals, RIDE mounts; tap a rival or a wild Pokémon to lock on; tap your party to switch, and hold the Pokémon out to release it; tap the bag to use an item; the round buttons by the map turn the camera, and tapping the compass turns it back to north; CAMERA in Settings sets how close it sits.</p>
   <p><b>Trainer ladder:</b> eight trainers, each with a favourite type, a home arena and a set team. Beat them in order with your own team to collect their badges; progress and best times are saved in this browser. Nothing else is locked: every Pokémon, arena and item is open from the start. <b>Draft:</b> ten random Pokémon appear and you take turns with the computer picking them (you 1, computer 2, you 2, computer 1). The computer goes for Pokémon that beat yours. Then the two drafted teams fight.</p>
   <button class="pill on" id="howx" type="button">CLOSE</button>
 </div></div>
@@ -411,7 +411,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.37.0', VDATE = '16 December 2026';
+const VERSION = '1.38.0', VDATE = '16 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -1357,12 +1357,13 @@ function simBatch(n, diff) {
 
 // ===== MENU =====
 const SAVE = 'pokemon-arena-v1';
-let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, efk: true, pfx: true, hd: false, stk: true, tilt: true, left: false, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 } };
+let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, efk: true, pfx: true, hd: false, stk: true, cam: 'close', tilt: true, left: false, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 } };
 try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && Array.isArray(s.teams)) {
   st.teams = [0, 1, 2].map(function (i) { return (Array.isArray(s.teams[i]) ? s.teams[i] : []).filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 3); }); st.cur = clamp(s.cur | 0, 0, 2);
   if (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard') st.diff = s.diff; if (s.arena >= -1 && s.arena < ARENAS.length) st.arena = s.arena | 0;
   ['snd', 'mus', 'shake', 'efk', 'pfx', 'hd', 'stk', 'tilt', 'left', 'seen'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
   if (typeof s.stk !== 'boolean') { st.stk = true; st.hd = false; } // (a save from before 1.37.0: the Royale opens in the new stacked view; 3D and flat are in Settings)
+  if (s.cam === 'close' || s.cam === 'mid' || s.cam === 'far') st.cam = s.cam; // (a save from before 1.38.0 has none: the camera starts close)
   if (s.rec && typeof s.rec === 'object') ['easy', 'normal', 'hard'].forEach(function (k) { const q = s.rec[k]; if (q && typeof q === 'object') st.rec[k] = { w: q.w | 0, l: q.l | 0, streak: q.streak | 0, best: q.best | 0 }; });
   if (s.held && typeof s.held === 'object') for (const k in s.held) if (BYDEX[+k] && ICON[s.held[k]] !== undefined && ICON[s.held[k]] < 6) st.held[+k] = s.held[k];
   if (s.br && typeof s.br === 'object') ['n', 'w', 'best', 'k', 'c'].forEach(function (k) { st.br[k] = Math.max(0, s.br[k] | 0); }); // your Royale record
@@ -2367,7 +2368,7 @@ function bindInput() {
     if (k === 'w' || k === 'arrowup') held.up = 1; else if (k === 's' || k === 'arrowdown') held.dn = 1; else if (k === 'a' || k === 'arrowleft') held.lf = 1; else if (k === 'd' || k === 'arrowright') held.rt = 1;
     else if (BR && (k === 'tab' || k === 'i')) { if (!e.repeat && !paused) brMgrOpen(BR); }
     else if (BR) { const BK = { q: 'prev', e: 'next', g: 'ball', r: 'heal', x: 'use', v: 'rel', t: 'teach', n: 'nolearn' }; // Q/E switch Pokemon, G throws a ball, R heals, X uses an item, V (twice) releases, T then 1-4 / N: a move on offer
-      if (k === 'escape' || k === 'p') { if (BR.self.alive && !BR.won && BR.ph !== 'pick') togglePause(); else if (k === 'escape') brQuit(); } else if (paused) return; else if (k === 'enter') { if (!BR.self.alive || BR.won) brRestart(); } else if (k === 'c') held.sneak = 1; else if (BR.learn && BR.learn.length && BR.learn[0].arm > BR.t && k in KM) { if (!e.repeat) held.brCmd = 'learn' + KM[k]; } else if (k in BK) { if (!e.repeat) held.brCmd = BK[k]; } else if (BR.ph === 'pick' && (k === '5' || k === '6')) { if (!e.repeat) press(+k - 1); } else if (k === 'shift') { if (!e.repeat) held.brCmd = 'lock'; } else if (k === 'm') { if (!e.repeat) held.brCmd = 'ride'; } else if (k === '[' || k === ',' || k === ']' || k === '.') { if (!e.repeat) brTurn(BR, k === '[' || k === ',' ? -1 : 1); } else if (k in KM) { if (!e.repeat) press(KM[k]); } else if (k === 'f' || k === 'h') { if (!e.repeat) press(0); } else if (k === ' ') held.dodgeT = 12; else return; }
+      if (k === 'escape' || k === 'p') { if (BR.self.alive && !BR.won && BR.ph !== 'pick') togglePause(); else if (k === 'escape') brQuit(); } else if (paused) return; else if (k === 'enter') { if (!BR.self.alive || BR.won) brRestart(); } else if (k === 'c') held.sneak = 1; else if (BR.learn && BR.learn.length && BR.learn[0].arm > BR.t && k in KM) { if (!e.repeat) held.brCmd = 'learn' + KM[k]; } else if (k in BK) { if (!e.repeat) held.brCmd = BK[k]; } else if (BR.ph === 'pick' && (k === '5' || k === '6')) { if (!e.repeat) press(+k - 1); } else if (k === 'shift') { if (!e.repeat) held.brCmd = 'lock'; } else if (k === 'm') { if (!e.repeat) held.brCmd = 'ride'; } else if (k === '[' || k === ',' || k === ']' || k === '.') { if (!e.repeat) brTurn(BR, k === '[' || k === ',' ? -1 : 1); } else if (k === '-' || k === '_' || k === '=' || k === '+') { if (!e.repeat) brCamStep(BR, k === '=' || k === '+' ? 1 : -1); } else if (k in KM) { if (!e.repeat) press(KM[k]); } else if (k === 'f' || k === 'h') { if (!e.repeat) press(0); } else if (k === ' ') held.dodgeT = 12; else return; }
     else if (k in KM) { if (!e.repeat) press(KM[k]); } else if (k === ' ') { if (!paused) held.dodgeT = 12; } else if (k === 'r') { if (!paused) held.ultT = 16; } else if (k === 'f' || k === 'h') held.basic = true; else if (k === 'p' || k === 'escape') togglePause();
     else if ((k === 'q' || k === 'e') && !e.repeat) { const P = S.pl[0], n = P.team.length; for (let i = 1; i < n; i++) { const j = (P.act + (k === 'e' ? i : n - i)) % n; if (P.team[j].hp > 0) { held.swap = j; held.swapT = 26; break; } } } else return;
     e.preventDefault();
@@ -2379,11 +2380,14 @@ function bindInput() {
   cv.addEventListener('pointerdown', cvDown);
   function cvDown(e) {
     if (BR && !paused && brUiHit(e.clientX, e.clientY, e.pointerId, e.pointerType === 'mouse')) { e.preventDefault(); audio(); if (e.pointerType === 'mouse') { useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; } return; } // Battle Royale buttons drawn on the canvas: party, bag, starters, results
+    if (BR && !paused && BR.self.alive && BR.self.sky === 2 && (e.pointerType !== 'mouse' || e.button === 0)) { e.preventDefault(); audio(); BR.dropTgt = brS2W(BR, e.clientX, e.clientY); if (e.pointerType === 'mouse') { useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; } return; } // on the way down: click (or tap) where to land
     if (e.pointerType !== 'mouse' && BR && BR.ph === 'play' && !paused && BR.self.alive && !BR.self.sky) { held.lockAt = brS2W(BR, e.clientX, e.clientY); held.brCmd = 'lock'; return; } // touch: tap a rival or a wild Pokemon to lock on, tap it again to let go
     if (e.pointerType === 'mouse') { e.preventDefault(); audio(); useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; if (BR) { if (BR.ph === 'play' && !BR.self.sky && !paused) { if (e.button === 1) held.brCmd = 'ball'; else press(e.button === 2 ? 1 : 0); } } else if (e.button === 2) press(0); else held.basic = true; } }
   window.addEventListener('pointerup', function (e) { if (e.pointerType === 'mouse' && (e.button === 0 || !(e.buttons & 1))) held.basic = false; if (BR && BR.uiHold && BR.uiHold.pid === e.pointerId) BR.uiHold = null; });
   window.addEventListener('pointercancel', function (e) { if (BR && BR.uiHold && BR.uiHold.pid === e.pointerId) BR.uiHold = null; });
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  { let wAcc = 0, wT = 0, wLock = 0; cv.addEventListener('wheel', function (e) { if (!BR || paused || BR.mgr) return; e.preventDefault(); const now = performance.now(); if (now < wLock) return; if (now - wT > 300) wAcc = 0; wT = now; wAcc += e.deltaY * (e.deltaMode === 1 ? 40 : 1); // the wheel: one camera step per notch (a trackpad's flick adds up to one)
+    if (Math.abs(wAcc) >= 60) { brCamStep(BR, wAcc < 0 ? 1 : -1); wAcc = 0; wLock = now + 280; } }, { passive: false }); }
   window.addEventListener('resize', function () { if (S || BR) resize(); });
   $('pz').addEventListener('pointerdown', function (e) { e.preventDefault(); togglePause(); }); // pointerdown, not click: a click never fires while another finger is on the joystick
   window.addEventListener('blur', function () { held.up = held.dn = held.lf = held.rt = 0; held.basic = false; held.sx = held.sy = 0; held.sneak = 0; brAimReset(); }); $('resume').addEventListener('click', togglePause); $('quit').addEventListener('click', function () { if (BR) brQuit(); else endBattle(); });
@@ -2393,6 +2397,7 @@ function bindInput() {
   const sr = $('setrow'), mk = function (key, on, off) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; b.onclick = function () { st[key] = !st[key]; save(); draw(); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'hd' && st.hd) { hdSlow = false; hdLoad(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); sr.appendChild(b); };
   mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); { const b = el('button', 'pill'), W = ['stk', 'hd', 'flat'], N = { stk: 'VIEW: STACKED', hd: 'VIEW: 3D', flat: 'VIEW: FLAT' }, cur = function () { return st.hd ? 'hd' : st.stk ? 'stk' : 'flat'; }; b.type = 'button'; // the Royale's view: stacked (since 1.37.0), 3D or flat
     const draw = function () { b.textContent = N[cur()]; b.classList.toggle('on', cur() !== 'flat'); }; b.onclick = function () { const nx = W[(W.indexOf(cur()) + 1) % 3]; st.hd = nx === 'hd'; st.stk = nx === 'stk'; save(); draw(); if (st.hd) { hdSlow = false; hdLoad(); } }; draw(); sr.appendChild(b); }
+  { const b = el('button', 'pill on'); b.type = 'button'; const draw = function () { b.textContent = BR_CAMN[st.cam] || BR_CAMN.close; }; b.onclick = function () { st.cam = BR_CAMS[(BR_CAMS.indexOf(st.cam) + 1) % BR_CAMS.length]; save(); draw(); }; draw(); sr.appendChild(b); } // the Royale's camera distance
   mk('tilt', '3D CAMERA TILTED', '3D CAMERA TOP-DOWN'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED');
   $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); $('coach').classList.add('hid'); st.seen = true; save(); paused = false; last = performance.now(); musBusSet(); });
 }
@@ -2582,9 +2587,10 @@ function pfxMon(key, stk, fast, set, name, time, row, sc, x, y, layer) {
   if (!pfxOn() || !set) return 1; let A = null, vis = 1;
   const want = [[':st', stk ? PFX_ST[stk] : null], [':spd', fast && !stk ? 'status/haste' : null]];
   for (let i = 0; i < 2; i++) {
-    const I = layer === 'back' ? pfxAtt(key + want[i][0], want[i][1]) : PFX.att.get(key + want[i][0]); if (!I || (layer !== 'back' && I.id !== want[i][1])) continue;
+    const I = layer === 'back' ? pfxAtt(key + want[i][0], want[i][1]) : PFX.att.get(key + want[i][0]); if (!I || I.bad || (layer !== 'back' && I.id !== want[i][1])) continue;
     if (!A) { A = pfxActor(set, name, time, row, sc); if (!A) return 1; }
-    I.o.flip = fast < 0; pfxRender(I, x, y, layer, A); vis = Math.min(vis, pfxBodyA(I));
+    I.o.flip = fast < 0; try { pfxRender(I, x, y, layer, A); } catch (e) { I.bad = true; continue; } // (poisoned on a body too small to find its veins in: plain sprite, not a broken frame)
+    vis = Math.min(vis, pfxBodyA(I));
   }
   return vis;
 }
@@ -3633,7 +3639,7 @@ function brPref(P) { // the range a bot likes to fight at, from the moves it has
   let close = 0, far = 0; for (let i = 0; i < 4; i++) { const id = P.mv[i]; if (id === undefined || !(MOVES[id].p > 0)) continue; const k = MOVES[id].k; if (k === 'melee' || k === 'flurry' || k === 'dash' || k === 'nova' || k === 'cone' || k === 'leap') close++; else far++; }
   return far > close ? 230 : far === close ? 150 : 80;
 }
-function brNear(B, x, y) { return Math.abs(x - B.camX) < vw / B.zoom * 0.6 + 80 && Math.abs(y - B.camY) < vh / B.zoom * 0.6 + 80; } // on screen or nearly: worth effects and sound
+function brNear(B, x, y) { const z = B.zoom / Math.max(1, B.uk || 1); return Math.abs(x - B.camX) < vw / z * 0.6 + 80 && Math.abs(y - B.camY) < vh / z * 0.6 + 80; } // on screen or nearly: worth effects and sound (as far as the FAR camera sees, so a closer camera doesn't mute fights or drop a lock sooner)
 function brName(t) { return t.self ? 'You' : t.wild ? (t.raid ? '' : 'Wild ') + t.poke.m.name : ((TRAINER[t.dex] && TRAINER[t.dex].name) || 'Rival'); }
 function brTxt(B, x, y, s, c, big) { // a floating word; one that would land on a word just shown goes above it
   if (B.txt.length >= 70 || !brNear(B, x, y)) return; for (let k = 0; k < 3; k++) { let hit = false; for (let i = 0; i < B.txt.length && !hit; i++) { const e = B.txt[i]; hit = e.life > 30 && Math.abs(e.x - x) < 50 && Math.abs(e.y - y) < 12; } if (!hit) break; y -= 14; }
@@ -3697,6 +3703,7 @@ function brDmg(A, mv, frac, D) { // the main-series damage formula; D null is a 
 function brBack(x, y, fx, fy, ax, ay) { const dx = x - ax, dy = y - ay; return dx * fx + dy * fy > 0.45 * Math.hypot(dx, dy); } // struck from behind: the blow travels the way the target faces
 // One hit from src's Pokemon on tgt, landing on its Pokemon (mon) or on the trainer; (ax, ay) is where it came from.
 // Returns false when it passed through (a roll, a Pokemon in the air or underground) so a shot flies on.
+function brUnderAttack(B, A, src) { const o = A && A.hp > 0 ? A : src; if (!(B.uaT > B.t - 20)) B.ua0 = B.t; B.uaT = B.t; B.uaX = o.x; B.uaY = o.y; } // a rival hit you or your Pokemon: UNDER ATTACK, and which way it came from
 function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that threw it (a shot keeps its thrower through a swap)
   const A = A0 || src.poke; if (!A || !src.alive || !tgt.alive || tgt === src || tgt.cap || (tgt.wild && (!mon || src.wild)) || (src.wild && !mon)) return false; // wild Pokemon fight Pokemon, never trainers
   if ((src.room || null) !== (tgt.room || null)) return false; // walls between them
@@ -3722,10 +3729,11 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
     if (A.held === 'bell' && A.hp > 0 && hp0 > D.hp) A.hp = Math.min(A.mhp, A.hp + Math.ceil((hp0 - D.hp) / 8)); // Shell Bell
     if (mv.ail && D.hp > 0 && Math.random() < mv.ch / 100) brStatus(B, D, mv.ail, src);
     if (mv.cf && D.hp > 0 && Math.random() * 100 < mv.cf) brConfuse(B, D, src);
-    if (tgt.self) B.shake = Math.min(14, B.shake + 3);
+    if (tgt.self) { B.shake = Math.min(14, B.shake + 3); if (!src.wild) brUnderAttack(B, A, src); }
     if (D.hp <= 0) brFaint(B, tgt, src);
     return true;
   }
+  if (tgt.self) brUnderAttack(B, A, src);
   if (out) { tgt.stagT = 22; tgt.hit = 8; if (tgt.self || B.t % 5 === 0) brTxt(B, tgt.x, tgt.y - 48, 'STAGGER', '#ffe08a'); return true; }
   const r = brDmg(A, mv, frac, null), back = brBack(tgt.x, tgt.y, tgt.fx, tgt.fy, ax, ay), v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1)));
   tgt.hp = Math.max(0, tgt.hp - v); tgt.hit = 10; tgt.stagT = 14; brTxt(B, tgt.x, tgt.y - 40, String(v), '#ff7070', back); if (back) brTxt(B, tgt.x, tgt.y - 58, 'BACK HIT!', '#ff9a5a');
@@ -4508,7 +4516,8 @@ function brSkyStep(B, inp) { // the ship flies on; people jump (bots at their sp
     if (t.sky === 1) { t.x = S.x; t.y = S.y;
       const go = t.self ? (inp.roll && B.t - B.t0 > 20) || S.t >= (S.jumpBy || S.T) : S.t >= t.dropAt || S.t >= (S.jumpBy || S.T); if (go) brJump(B, t); continue; } // (a second tap on the starter card is not a jump)
     t.fT++; const k = t.fT / BR_FALL_T; t.z = BR_SHIP_Z * Math.max(0, 1 - k) * (1 - k * 0.2);
-    let ux = 0, uy = 0; if (t.self) { ux = inp.mx || 0; uy = inp.my || 0; const l = Math.hypot(ux, uy); if (l > 1) { ux /= l; uy /= l; } }
+    let ux = 0, uy = 0; if (t.self) { ux = inp.mx || 0; uy = inp.my || 0; const l = Math.hypot(ux, uy); if (l > 1) { ux /= l; uy /= l; }
+      if (ux || uy) B.dropTgt = null; else if (B.dropTgt) { const dx = B.dropTgt.x - t.x, dy = B.dropTgt.y - t.y, d = Math.hypot(dx, dy); if (d > 3.4) { ux = dx / d; uy = dy / d; } else { t.x = B.dropTgt.x; t.y = B.dropTgt.y; } } } // the keys or the stick steer; a click sets a spot to glide to
     else { const dx = t.dropX - t.x, dy = t.dropY - t.y, d = Math.hypot(dx, dy); if (d > 4) { ux = dx / d; uy = dy / d; } }
     const sp = 3.4; t.x = clamp(t.x + ux * sp, 40, ISL_W - 40); t.y = clamp(t.y + uy * sp, 40, ISL_W - 40); t.vx = ux * sp; t.vy = uy * sp;
     if (ux || uy) { if (Math.abs(ux) > Math.abs(uy)) t.dir = ux > 0 ? 2 : 6; else t.dir = uy > 0 ? 0 : 4; }
@@ -4566,9 +4575,19 @@ function brStart() {
   $('basic').innerHTML = '<b>HEAL</b><span>best item</span><i class="key">R</i>'; // on touch: the Royale's R key
   resize(); BR.zoom = brZoom(BR.zk); last = performance.now(); acc = 0; GS.length = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(brFrame);
 }
-function brZoom(zk) { // about 1150 x 680 world px on screen, snapped so a baked ground pixel covers a whole number of device pixels (not while zoomed out over the airship)
-  const base = clamp(Math.min(vw / 1150, vh / 680), BR && BR.touch ? 0.8 : 0.6, 1.5) * (zk || 1), q = 2 * dpr; // touch screens: no smaller than 0.8, or labels and item balls shrink to a few pixels
-  if (zk && zk < 0.995) return base; return Math.max(1, Math.round(base * q)) / q;
+// The camera's distance (Settings CAMERA, the mouse wheel, - and =): FAR shows about 1150 x 680 world px, MID and CLOSE come in
+// from there (CLOSE, the default since 1.38.0, about 600 x 340 on a computer). Touch screens come in a little less.
+const BR_CAMS = ['close', 'mid', 'far'], BR_CAMN = { close: 'CAMERA: CLOSE', mid: 'CAMERA: MID', far: 'CAMERA: FAR' };
+function brCamK(touch) { const c = st.cam; return c === 'far' ? 1 : c === 'mid' ? (touch ? 1.3 : 1.45) : (touch ? 1.6 : 1.9); }
+function brLabK(B) { const u = B.uk || 1; return u > 1.01 ? Math.pow(u, -0.65) : 1; } // in close, names and bars grow less than the world does
+function brZoom(zk) { // snapped so a baked ground pixel covers a whole number of device pixels (not while zoomed out over the airship, nor mid zoom)
+  const uk = BR && BR.uk ? BR.uk : brCamK(BR && BR.touch);
+  const base = clamp(Math.min(vw / 1150, vh / 680), BR && BR.touch ? 0.8 : 0.6, 1.5) * uk * (zk || 1), q = 2 * dpr; // touch screens: no smaller than 0.8, or labels and item balls shrink to a few pixels
+  if ((zk && zk < 0.995) || (BR && BR.ukGo)) return base; return Math.max(1, Math.round(base * q)) / q;
+}
+function brCamStep(B, d) { // the wheel, - or =: one step closer (d 1) or further out (-1)
+  const i = BR_CAMS.indexOf(st.cam), j = clamp((i < 0 ? 0 : i) - d, 0, BR_CAMS.length - 1); if (BR_CAMS[j] === st.cam) return;
+  st.cam = BR_CAMS[j]; save(); brTxt(B, B.self.x, B.self.y - 70, BR_CAMN[st.cam], '#c5cde4');
 }
 function brWarp(B, t, R, inside) { // through a door: into room R, or back out of it
   const x = inside ? R.inX : R.outX, y = inside ? R.inY : R.outY; t.room = inside ? R : null; t.x = x; t.y = y; t.vx = t.vy = 0; t.warpT = 30; t.dir = inside ? 4 : 0; t.fx = 0; t.fy = inside ? -1 : 1; t.inT = 0; t.blk = 0; t.detT = 0; t.holdT = 0; t.destX = x; t.destY = y;
@@ -4826,8 +4845,10 @@ function brStep(B, inp) {
     if (ti !== B.town) { B.town = ti; if (ti >= 0) B.banner = { name: M.towns[ti].name, t: B.t }; }
   }
   let fx = s.x, fy = s.y; // the camera: the airship, you on the way down, you, or whoever you are watching
-  if (s.sky === 1) { fx = B.ship.x; fy = B.ship.y - BR_SHIP_Z * 0.6; } else if (s.sky === 2) fy = s.y - s.z * 0.6; else if (!s.alive && B.spec) { fx = B.spec.x; fy = B.spec.y; }
-  const vr = (!s.alive && B.spec ? B.spec : s).room, zk = s.sky === 1 ? 0.62 : s.sky === 2 ? 0.62 + 0.38 * clamp(1 - s.z / BR_SHIP_Z, 0, 1) : vr ? 1.3 : 1; B.zk += (zk - B.zk) * 0.08; if (Math.abs(B.zk - zk) < 0.004) B.zk = zk; // (indoors: closer)
+  const pull = !s.alive && !B.specOn && !B.won && B.outT > 0; // just knocked out: the camera pulls back over the island, between you and whoever did it, and the result comes up over it
+  if (s.sky === 1) { fx = B.ship.x; fy = B.ship.y - BR_SHIP_Z * 0.6; } else if (s.sky === 2) fy = s.y - s.z * 0.6; else if (pull) { if (B.spec) { fx = (s.x + B.spec.x) / 2; fy = (s.y + B.spec.y) / 2; } } else if (!s.alive && B.spec) { fx = B.spec.x; fy = B.spec.y; }
+  const vr = pull ? null : (!s.alive && B.spec ? B.spec : s).room, zk = pull ? 0.55 / (B.uk || 1) : s.sky === 1 ? 0.62 : s.sky === 2 ? 0.62 + 0.38 * clamp(1 - s.z / BR_SHIP_Z, 0, 1) : vr ? 1.3 : 1; B.zk += (zk - B.zk) * (pull ? 0.035 : 0.08); if (Math.abs(B.zk - zk) < 0.004) B.zk = zk; // (indoors: closer)
+  { const ut = brCamK(B.touch); B.uk = B.uk ? B.uk + (ut - B.uk) * 0.16 : ut; B.ukGo = Math.abs(B.uk - ut) > 0.006; if (!B.ukGo) B.uk = ut; } // the camera distance eases to a new setting
   B.camX += (fx - B.camX) * 0.14; B.camY += (fy - B.camY) * 0.14;
   const hw = vw / (2 * B.zoom), hh = vh / (2 * B.zoom);
   if (!vr) { B.camX = clamp(B.camX, Math.min(hw, ISL_W / 2), Math.max(ISL_W - hw, ISL_W / 2)); B.camY = clamp(B.camY, Math.min(hh, ISL_W / 2), Math.max(ISL_W - hh, ISL_W / 2)); }
@@ -5010,18 +5031,18 @@ function brDrawBalls(B, put) { // balls in flight, spinning, with their shadows
     ctx.globalAlpha = 0.26; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(b.x, b.y + 1, 5, 2, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
     ctx.save(); ctx.translate(b.x, b.y - b.z - 6); ctx.rotate(b.spin + b.t * 0.45); brIcon(ctx, b.id, 0, 0, 0.5); ctx.restore(); }
 }
-function brWildTag(B, w) { // a wild Pokemon's level under its feet; its health once it is hurt; Zzz while it naps; a raid boss gets a big bar
-  const P = w.poke, by = P.y + 6;
-  if (w.raid) { const W = 96, x = P.x - W / 2, y = P.y - 30 * (P.big || 1) - 30, f = P.hp / P.mhp;
+function brWildTag(B, w, L) { // a wild Pokemon's level under its feet; its health once it is hurt; Zzz while it naps; a raid boss gets a big bar. L(ax, ay) sets the label transform about an anchor
+  const P = w.poke, by = P.y + 6; L = L || function () {};
+  if (w.raid) { const W = 96, x = P.x - W / 2, y = P.y - 30 * (P.big || 1) - 30, f = P.hp / P.mhp; L(P.x, y);
     ctx.font = '900 10px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,14,30,.9)'; const nm = P.m.name.toUpperCase() + ' · RAID · Lv ' + P.lv;
     ctx.strokeText(nm, P.x, y - 4); ctx.fillStyle = '#ffd23f'; ctx.fillText(nm, P.x, y - 4); ctx.textAlign = 'left';
     ctx.fillStyle = 'rgba(16,22,48,.9)'; ctx.fillRect(x - 1, y - 1, W + 2, 8); ctx.fillStyle = hpCol(f); ctx.fillRect(x, y, W * Math.max(0, f), 6);
     if (P.conf > 0) { const cx = x + W + 4; ctx.fillStyle = STAT_CNF.c; ctx.fillRect(cx, y - 2, 20, 9); ctx.fillStyle = '#16203a'; ctx.font = '800 7px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(STAT_CNF.n, cx + 10, y + 5); ctx.textAlign = 'left'; } return; }
-  ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,30,.85)';
+  L(P.x, by); ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,30,.85)';
   const lv = 'Lv ' + P.lv; ctx.strokeText(lv, P.x, by + 7); ctx.fillStyle = w.agg ? '#ff7f6e' : w.shy ? '#7fc8ff' : '#c8f0b0'; ctx.fillText(lv, P.x, by + 7); // red: attacks on sight; blue: runs off
   if (w.warnT > 0) { const k = 1 - w.warnT / BR_WARN, pu = 1 + 0.16 * Math.sin(B.t * 0.55), r = 9 * pu, hy = P.y - 46 * (P.big || 1) - (P.z || 0) - 5 * Math.min(1, k * 5); // about to attack: a red '!' badge for the whole warning
-    ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(P.x, hy, r, 0, 6.2832); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-    ctx.fillStyle = '#ffffff'; ctx.font = '900 ' + Math.round(14 * pu) + 'px system-ui,sans-serif'; ctx.fillText('!', P.x, hy + 5 * pu); ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 2.5; }
+    L(P.x, hy); ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(P.x, hy, r, 0, 6.2832); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.font = '900 ' + Math.round(14 * pu) + 'px system-ui,sans-serif'; ctx.fillText('!', P.x, hy + 5 * pu); ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 2.5; L(P.x, by); }
   if (P.hp < P.mhp || w.foe) { const BW = 24, f = P.hp / P.mhp; ctx.fillStyle = 'rgba(16,22,48,.85)'; ctx.fillRect(P.x - BW / 2 - 1, by + 9, BW + 2, 5); ctx.fillStyle = hpCol(f); ctx.fillRect(P.x - BW / 2, by + 10, BW * Math.max(0, f), 3); }
   { const s = B.self; if (s && s.alive && !s.sky && !w.cap && P.hp > 0 && (P.x - s.x) * (P.x - s.x) + (P.y - s.y) * (P.y - s.y) < (BR_BALL_R + 30) * (BR_BALL_R + 30)) { const id = brBestBall(s, w); // your chance with the ball G would throw
       if (id) { const c = brCatchP(s, w, id), pc = Math.round(c * 100) + '%', cy = by + (P.hp < P.mhp || w.foe ? 21 : 15), col = c >= 0.6 ? '#7fe08a' : c >= 0.3 ? '#ffd23f' : '#ff8a7a', tw = ctx.measureText(pc).width, x0 = P.x - (tw + 10) / 2;
@@ -5048,11 +5069,16 @@ function brDrawShip(B, K) { // a Poke Ball airship, seen from above, its shadow 
   ctx.strokeStyle = '#2a2230'; ctx.lineWidth = 3; const pa = B.t * 0.9; ctx.beginPath(); ctx.moveTo(-124, Math.sin(pa) * 18); ctx.lineTo(-124, -Math.sin(pa) * 18); ctx.stroke();
   ctx.restore();
 }
-function brDrawSky(B, cx, cy, halfW, halfH, put) { // trainers coming down under their parachutes (put: the stacked view's camera is turned)
+function brDrawSky(B, cx, cy, halfW, halfH, put, gnd) { // trainers coming down under their parachutes (put: the stacked view's camera is turned)
   for (let i = 0; i < B.tr.length; i++) { const t = B.tr[i]; if (t.sky !== 2 || Math.abs(t.x - cx) > halfW || Math.abs(t.y - t.z - cy) > halfH + 80) continue; if (put) put(t.x, t.y);
     const set = scGet(t.dex), tr = TRAINER[t.dex] || {}, sy = t.y - t.z, sw = Math.sin(B.t * 0.08 + t.dex) * 0.12, k = t.z / BR_SHIP_Z;
     ctx.globalAlpha = 0.32 * (1 - k * 0.6); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10 * (1 - k * 0.5), 4 * (1 - k * 0.5), 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
-    if (t.self) { ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(t.x, t.y, 30, 11, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } // where you will land
+    if (t.self) { if (gnd) gnd(); ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(t.x, t.y, 30, 11, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; // where you will land
+      const reach = Math.max(0, BR_FALL_T - t.fT) * 3.4; if (reach > 40) { ctx.globalAlpha = 0.28 * Math.min(1, (reach - 40) / 120); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([3, 9]); ctx.beginPath(); ctx.arc(t.x, t.y, reach, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } // how far you can still glide
+      const T = B.dropTgt; if (T) { let dx = T.x - t.x, dy = T.y - t.y; const d = Math.hypot(dx, dy); if (d > reach && d > 0) { dx *= reach / d; dy *= reach / d; } const gx = t.x + dx, gy = t.y + dy, pu = 1 + 0.1 * Math.sin(B.t * 0.2); // the spot you clicked, and the glide to it
+        if (d > 6) { ctx.globalAlpha = 0.9; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(16,20,36,.6)'; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -B.t * 0.6; ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(gx, gy); ctx.stroke(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
+        ctx.globalAlpha = 1; for (let k = 0; k < 2; k++) { ctx.lineWidth = k ? 2 : 4.5; ctx.strokeStyle = k ? (d > reach + 4 ? '#ff9a7a' : '#ffffff') : 'rgba(16,20,36,.65)'; ctx.beginPath(); ctx.ellipse(gx, gy, 16 * pu, 7 * pu, 0, 0, 6.2832); ctx.stroke(); ctx.beginPath();
+          for (let q = 0; q < 4; q++) { const a = q * 1.5708 + 0.785, ex = Math.cos(a), ey = Math.sin(a) * 0.45; ctx.moveTo(gx + ex * 10 * pu, gy + ey * 10 * pu); ctx.lineTo(gx + ex * 22 * pu, gy + ey * 22 * pu); } ctx.stroke(); } } if (put) put(t.x, t.y); } // (beyond reach: the mark turns orange at the edge of the ring; turned, all of that lies on the turned ground)
     ctx.save(); ctx.translate(t.x, sy); ctx.rotate(sw);
     ctx.strokeStyle = 'rgba(40,30,50,.85)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-22, -64); ctx.lineTo(-5, -30); ctx.moveTo(22, -64); ctx.lineTo(5, -30); ctx.moveTo(0, -64); ctx.lineTo(0, -32); ctx.stroke();
     ctx.fillStyle = '#2a2230'; ctx.beginPath(); ctx.ellipse(0, -64, 27, 16, 0, 3.1416, 6.2832); ctx.fill();
@@ -5262,7 +5288,7 @@ function brDrawRes(B) { // the result: your placing, what you did, your team, an
   const me = B.self, win = B.won && B.wonSelf, tr = TRAINER[me.dex] || {}, place = win ? 1 : B.place || 0;
   let best = 0; for (let i = 0; i < me.party.length; i++) best = Math.max(best, me.party[i].lv);
   const surv = Math.floor(((me.alive ? B.t : B.outT || B.t) - (B.t0 || 0)) / 60);
-  ctx.fillStyle = 'rgba(8,12,24,.7)'; ctx.fillRect(0, 0, vw, vh);
+  ctx.fillStyle = 'rgba(8,12,24,.55)'; ctx.fillRect(0, 0, vw, vh);
   const W = 460, H = 342, sc = Math.min(1, (vw - 16) / W, (vh - 16) / H); ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
   const X = (vw / sc - W) / 2, Y = (vh / sc - H) / 2;
   hudRound(ctx, X, Y, W, H, 18); ctx.fillStyle = 'rgba(14,20,40,.97)'; ctx.fill(); hudRound(ctx, X, Y, W, 8, 18); ctx.fillStyle = win ? '#ffd23f' : '#ff8a8a'; ctx.fill();
@@ -5695,13 +5721,16 @@ function brRender(B) {
     if (Z.closing) { ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.strokeStyle = 'rgba(255,255,255,' + (pulse + 0.3).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(Z.tcx, Z.tcy, Z.targetR, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
     ctx.restore(); }
   }
-  brDrawSky(B, cx, cy, halfW, halfH, turned ? up : null); brDrawShip(B, turned ? { up: up, ground: ground, a: SA } : null); // high above everything: people on parachutes, and the airship
-  // nameplates and health bars sit above the trees and the storm so they always read
+  brDrawSky(B, cx, cy, halfW, halfH, turned ? up : null, turned ? ground : null); brDrawShip(B, turned ? { up: up, ground: ground, a: SA } : null); // high above everything: people on parachutes, and the airship
+  // nameplates and health bars sit above the trees and the storm so they always read. With the camera in close they grow
+  // less than the world does (lk): each one is drawn about its own anchor (ax, ay), so it stays where it belongs
+  const lk = brLabK(B), lab = function (x, y, ax, ay) { if (turned) up(x, y); else ctx.setTransform(zd, 0, 0, zd, ox, oy); if (lk !== 1) { ctx.translate(ax, ay); ctx.scale(lk, lk); ctx.translate(-ax, -ay); } };
   for (let i = 0; i < ents.length; i++) {
     const e = ents[i]; if (!e.e) continue; const t = e.t; if (!t.alive || t.cap) continue;
     if (e.e === 2) { // the Pokemon's level and health
-      const P = t.poke; if (P.hp <= 0 || (P.act && P.act.k === 'burrow')) continue; if (turned) up(P.x, P.y);
-      if (!scGet(P.dex)) continue; if (t.wild) { brWildTag(B, t); continue; } const by = P.y + 6, pkf = P.hp / P.mhp, BW = 26, bx = P.x - BW / 2 + 6; // under its feet, clear of the trainer's nameplate
+      const P = t.poke; if (P.hp <= 0 || (P.act && P.act.k === 'burrow')) continue;
+      if (!scGet(P.dex)) continue; if (t.wild) { brWildTag(B, t, function (ax, ay) { lab(P.x, P.y, ax, ay); }); continue; } const by = P.y + 6, pkf = P.hp / P.mhp, BW = 26, bx = P.x - BW / 2 + 6; // under its feet, clear of the trainer's nameplate
+      lab(P.x, P.y, P.x, by);
       ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,30,.85)';
       const lv = String(P.lv); ctx.strokeText(lv, bx - 2, by + 5); ctx.fillStyle = t.self ? '#ffd23f' : '#e4e8ff'; ctx.fillText(lv, bx - 2, by + 5);
       ctx.fillStyle = 'rgba(16,22,48,.85)'; ctx.fillRect(bx - 1, by, BW + 2, 5); ctx.fillStyle = hpCol(pkf); ctx.fillRect(bx, by + 1, BW * Math.max(0, pkf), 3);
@@ -5709,22 +5738,24 @@ function brRender(B) {
       if (P.conf > 0) { const cx = bx + BW + (P.st ? 25 : 3); ctx.fillStyle = STAT_CNF.c; ctx.fillRect(cx, by - 2, 20, 9); ctx.fillStyle = '#16203a'; ctx.font = '800 7px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(STAT_CNF.n, cx + 10, by + 5); }
       ctx.textAlign = 'left'; continue;
     }
-    const tr = TRAINER[t.dex] || {}, label = e.self ? (t.sneak && t.alive ? 'YOU · SNEAKING' : 'YOU') : (tr.name || 'Rival'), exposed = !(t.poke && t.poke.hp > 0); if (turned) up(t.x, t.y);
+    const tr = TRAINER[t.dex] || {}, label = e.self ? (t.sneak && t.alive ? 'YOU · SNEAKING' : 'YOU') : (tr.name || 'Rival'), exposed = !(t.poke && t.poke.hp > 0);
     ctx.font = '800 9px "Trebuchet MS",system-ui,sans-serif';
     const lw = ctx.measureText(label).width, npW = lw + 26, npH = 14, nx = t.x - npW / 2, ny = t.y - 52 - brRideLift(t);
+    lab(t.x, t.y, t.x, ny + npH + 2); // (the plate shrinks toward the health bar under it)
     hudRound(ctx, nx, ny, npW, npH, 4); ctx.fillStyle = 'rgba(14,20,40,.85)'; ctx.fill();
     hudRound(ctx, nx, ny, npW, 2, 4); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fill();
     drawPortraitCircle(ctx, t.dex, nx + 7, ny + 7, 5);
     ctx.textAlign = 'left'; ctx.fillStyle = e.self ? '#ffd23f' : '#f0f3ff'; ctx.fillText(label, nx + 14, ny + 10);
     const hpf = t.hp / t.mhp, barY = t.y - 36 - brRideLift(t), BW = 34;
+    lab(t.x, t.y, t.x, barY);
     ctx.fillStyle = 'rgba(16,22,48,.82)'; ctx.fillRect(t.x - BW / 2 - 1, barY - 1, BW + 2, 6);
     ctx.fillStyle = exposed ? (hpf > 0.35 ? '#ff7a5a' : '#f05040') : hpCol(hpf); ctx.fillRect(t.x - BW / 2, barY, BW * Math.max(0, hpf), 4);
-    if (e.self && t.pcT > 0) { ctx.strokeStyle = '#ff8ab0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(t.x, t.y - 16, 22, -1.5708, -1.5708 + 6.2832 * t.pcT / BR_PC_T); ctx.stroke(); }
+    if (e.self && t.pcT > 0) { lab(t.x, t.y, t.x, t.y); ctx.strokeStyle = '#ff8ab0'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(t.x, t.y - 16, 22, -1.5708, -1.5708 + 6.2832 * t.pcT / BR_PC_T); ctx.stroke(); }
   }
   // damage numbers and call-outs
   ctx.textAlign = 'center';
-  for (let i = 0; i < B.txt.length; i++) { const f = B.txt[i], k = f.life / f.max, yy = f.y - (1 - k) * 24; if (turned) up(f.x, f.y, 50); ctx.globalAlpha = Math.min(1, k * 2.5); ctx.font = '900 ' + (f.big ? 15 : 11) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#16203a'; ctx.strokeText(f.s, f.x, yy); ctx.fillStyle = f.c; ctx.fillText(f.s, f.x, yy); }
-  ctx.globalAlpha = 1; ctx.textAlign = 'left';
+  for (let i = 0; i < B.txt.length; i++) { const f = B.txt[i], k = f.life / f.max, yy = f.y - (1 - k) * 24; if (turned) up(f.x, f.y, 50); else ctx.setTransform(zd, 0, 0, zd, ox, oy); if (lk !== 1) { ctx.translate(f.x, yy); ctx.scale(lk, lk); ctx.translate(-f.x, -yy); } ctx.globalAlpha = Math.min(1, k * 2.5); ctx.font = '900 ' + (f.big ? 15 : 11) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 3.5; ctx.strokeStyle = '#16203a'; ctx.strokeText(f.s, f.x, yy); ctx.fillStyle = f.c; ctx.fillText(f.s, f.x, yy); }
+  ctx.globalAlpha = 1; ctx.textAlign = 'left'; if (!turned) ctx.setTransform(zd, 0, 0, zd, ox, oy);
   if (VR) { ctx.fillStyle = '#07090f'; ctx.beginPath(); ctx.rect(x0 - 100, y0 - 100, x1 - x0 + 200, y1 - y0 + 200); ctx.rect(VR.x - 28, VR.y - 40, VR.w + 56, VR.h + 56); ctx.fill('evenodd'); }
   // ===== HUD, screen space =====
   if (TL) { if (hdW.width !== cv.width || hdW.height !== cv.height) { hdW.width = cv.width; hdW.height = cv.height; } hdWg.setTransform(1, 0, 0, 1, 0, 0); hdWg.clearRect(0, 0, hdW.width, hdW.height); hdWg.drawImage(cv, 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); } // (tilted: the world so far goes onto the warped layer)
@@ -5800,11 +5831,11 @@ function brRender(B) {
     else if (!narrow) { S = 38; const bw0 = vw >= 760 ? 282 : 232, l = lefty ? bw0 : 160, r = lefty ? vw - 160 : vw - bw0; cols = Math.max(2, Math.floor((r - l + 4) / (S + 4))); bx = l; by = vh - 14 - S; } // clear of the move buttons, which are wider on big screens
     else { S = 36; cols = 4; rows = 2; bx = lefty ? vw - 14 - 4 * (S + 4) : 14; by = vh - 14 - 132 - 10 - 2 * S - 4; } // narrow phones: two rows over the stick (by is the top row)
     brBagHud(B, bx, by, cols, rows, S);
-    if (!touch) { ctx.font = '800 10px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,24,.8)'; const hint = 'G / middle-click ball · R heal · X item · Q/E switch · Tab Pokémon · Shift lock on · M ride · C sneak · Esc pause' + (st.stk && !hdNow && !B.vr ? ' · [ ] turn' : ''); ctx.strokeText(hint, bx, by - 8); ctx.fillStyle = 'rgba(228,232,255,.85)'; ctx.fillText(hint, bx, by - 8); }
+    if (!touch) { ctx.font = '800 10px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,24,.8)'; const hint = 'G / middle-click ball · R heal · X item · Q/E switch · Tab Pokémon · Shift lock on · M ride · C sneak · Esc pause' + (st.stk && !hdNow && !B.vr ? ' · [ ] turn' : '') + ' · wheel zoom'; ctx.strokeText(hint, bx, by - 8); ctx.fillStyle = 'rgba(228,232,255,.85)'; ctx.fillText(hint, bx, by - 8); }
   }
   if (me.sky && B.ph !== 'pick') { // on the airship, or on the way down
     if (me.sky === 1) brUi(B, 0, 0, vw, vh, function () { held.dodgeT = 12; });
-    const left = Math.max(0, Math.ceil(((B.ship.jumpBy || B.ship.T) - B.ship.t) / 60)), msg = me.sky === 1 ? (left <= 3 ? 'JUMPING IN ' + left + '…' : (touch ? 'TAP TO JUMP' : 'SPACE OR CLICK TO JUMP') + ' · ' + left + 's') : 'STEER WITH ' + (touch ? 'THE STICK' : 'WASD');
+    const left = Math.max(0, Math.ceil(((B.ship.jumpBy || B.ship.T) - B.ship.t) / 60)), msg = me.sky === 1 ? (left <= 3 ? 'JUMPING IN ' + left + '…' : (touch ? 'TAP TO JUMP' : 'SPACE OR CLICK TO JUMP') + ' · ' + left + 's') : (touch ? 'TAP WHERE TO LAND, OR STEER WITH THE STICK' : 'CLICK WHERE TO LAND, OR STEER WITH WASD');
     ctx.font = '900 16px "Trebuchet MS",system-ui,sans-serif'; const w = ctx.measureText(msg).width + 40, x = vw / 2 - w / 2, y = vh - (touch ? 64 : 84);
     hudRound(ctx, x, y, w, 40, 12); ctx.fillStyle = 'rgba(14,20,40,.88)'; ctx.fill(); hudRound(ctx, x, y, w, 4, 12); ctx.fillStyle = '#9fe0ff'; ctx.fill();
     ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(msg, vw / 2, y + 26); ctx.textAlign = 'left';
@@ -5865,6 +5896,7 @@ function brRender(B) {
   }
   if (B.fadeT > 0) { ctx.globalAlpha = B.fadeT / 12; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; B.fadeT--; } // through a door
   if (B.learn && B.learn.length && me.alive && !me.sky && !B.won) { brLearnCard(B, touch, narrow, !!st.left); B.tipT = 0; } // a move on offer takes the tip spot (the tip waits)
+  else if (B.tips && B.tips.length && me.alive && !me.sky && !B.won && B.uaT > B.t - 100) { if (B.tipT) B.tipT++; } // UNDER ATTACK has the tip spot: the tip waits
   else if (B.tips && B.tips.length && me.alive && !me.sky && !B.won) { if (!B.tipT) B.tipT = B.t; const k = (B.t - B.tipT) / 330; // tips: one at a time, about five seconds each
     if (k >= 1) { B.tips.shift(); B.tipT = 0; } else { const msg = B.tips[0], a = Math.min(1, k * 8, (1 - k) * 6); ctx.globalAlpha = a; ctx.textAlign = 'center';
       const side = touch && !narrow, lefty = !!st.left, bw0 = vw >= 760 ? 282 : 232, lo = !side ? 12 : lefty ? bw0 : 160, hi = !side ? vw - 12 : lefty ? vw - 160 : vw - bw0, tcx = (lo + hi) / 2, room = hi - lo - 34; // landscape touch: between the stick and the buttons
@@ -5874,9 +5906,20 @@ function brRender(B) {
       const ty = !touch ? vh - 146 : narrow ? vh - 14 - 132 - 10 - 2 * 40 - 14 - th : vh - 14 - 38 - 10 - th, tx = tcx - tw / 2; // (touch: just over the bag, clear of the card and the feed)
       hudRound(ctx, tx, ty, tw, th, 10); ctx.fillStyle = 'rgba(14,20,40,.9)'; ctx.fill(); hudRound(ctx, tx, ty, 4, th, 2); ctx.fillStyle = '#9fe0ff'; ctx.fill(); ctx.fillStyle = '#e8f4ff';
       for (let i = 0; i < lines.length; i++) ctx.fillText(lines[i], tcx, ty + 6 + fs + i * lh); ctx.textAlign = 'left'; ctx.globalAlpha = 1; } }
+  if (B.uaT > B.t - 100 && me.alive && !me.sky && !B.won) { // UNDER ATTACK: a red banner just over the move bar, and a red chevron by you pointing where the hit came from
+    const age = B.t - B.uaT, a = Math.min(1, (100 - age) / 25), pu = 0.75 + 0.25 * Math.sin((B.t - (B.ua0 || 0)) * 0.35), exposed = !(mp && mp.hp > 0);
+    const msg = exposed ? 'UNDER ATTACK! SEND A POKÉMON OUT' : 'UNDER ATTACK!', by = !touch ? vh - 146 : narrow ? vh - 274 : vh - 86; // (in the tip's spot: clear of the move bar, the card and the buttons)
+    ctx.font = '900 13px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; const bw = ctx.measureText(msg).width + 30;
+    ctx.globalAlpha = a; hudRound(ctx, vw / 2 - bw / 2, by, bw, 24, 8); ctx.fillStyle = 'rgba(' + Math.round(150 + 70 * pu) + ',28,36,.92)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,220,220,' + (0.5 + 0.4 * pu).toFixed(2) + ')'; ctx.stroke();
+    ctx.fillStyle = '#fff4f0'; ctx.fillText(msg, vw / 2, by + 17);
+    const z = B.zoom, cs = Math.cos(B.sa || 0), sn = Math.sin(B.sa || 0), dx = me.x - B.camX, dy = me.y - 14 - B.camY, px = vw / 2 + z * (cs * dx - sn * dy), py = vh * 0.5 + z * (sn * dx + cs * dy);
+    const ex = B.uaX - me.x, ey = B.uaY - me.y; if (ex * ex + ey * ey > 400) { const an = Math.atan2(ey, ex) + (B.sa || 0), R = 34 + 14 * z, cx2 = px + Math.cos(an) * R, cy2 = py + Math.sin(an) * R;
+      ctx.save(); ctx.translate(cx2, cy2); ctx.rotate(an); ctx.globalAlpha = a * (0.6 + 0.4 * pu); ctx.fillStyle = '#ff3b3b'; ctx.strokeStyle = 'rgba(40,6,10,.85)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-6, -10); ctx.lineTo(-2, 0); ctx.lineTo(-6, 10); ctx.closePath(); ctx.stroke(); ctx.fill(); ctx.restore(); }
+    ctx.globalAlpha = 1; ctx.textAlign = 'left'; }
   if (B.ph === 'pick') brDrawPick(B);
   // results: when you are out (unless you are spectating) and when the match is decided
-  if ((B.won && B.t - B.wonT > 45) || (!me.alive && !B.specOn && B.t - B.outT > 50)) brDrawRes(B);
+  if ((B.won && B.t - B.wonT > 45) || (!me.alive && !B.specOn && B.t - B.outT > 75)) { ctx.globalAlpha = B.won ? Math.min(1, (B.t - B.wonT - 45) / 15) : Math.min(1, (B.t - B.outT - 75) / 18); brDrawRes(B); ctx.globalAlpha = 1; } // (out: after the camera has pulled back)
   else if (!me.alive && B.specOn) brSpecChip(B);
   if (B.mgr) { brDrawMgr(B, touch, narrow); if (B.mgr && B.learn && B.learn.length) brLearnCard(B, touch, narrow, !!st.left); } // the Pokemon screen, with a move card (from a TM used there) over it
 }
