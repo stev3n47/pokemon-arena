@@ -820,6 +820,25 @@ function owGet(dex) { // its sheet once it has loaded; null while it is on its w
 const BR_OW = false; // the island's Pokemon use their Mystery Dungeon sprites, with real attack, hurt and sleep animations (since 1.25.0); true brings back the HGSS walkers
 function brSet(dex, urgent) { if (!BR_OW) return scGet(dex, urgent); const o = owGet(dex); return o === undefined ? scGet(dex, urgent) : o; } // a Pokemon on the island: its HGSS walker when they're on, or else its Mystery Dungeon sprite
 const RIV_F = ART_BASE + 'rivals/fronts/', RIV_V = '?v=1';
+const RIV_A = ART_BASE + 'rivals/anims/', RIV_ANIMS = { mv: null };
+function rivAnimLoad() { if (RIV_ANIMS.mv !== null) return; RIV_ANIMS.mv = false; getAsset(ART_BASE + 'rivals/anims.json' + RIV_V).then(function (r) { return r.json(); }).then(function (j) { RIV_ANIMS.mv = j.moves || {}; }, function () { RIV_ANIMS.mv = null; }); } // Rivals' move-animate script: 149 entries keyed by slug, each ops on a 96px pras sheet
+function rivSlug(n) { return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+function brRivFx(B, P, mv, ax, ay) { // the authored battle anim for this move, if rivals shipped one (the shot itself still flies its own way)
+  const A = RIV_ANIMS.mv, e = A && A[rivSlug(mv.n)]; if (!e || !P) return;
+  artImg(RIV_A + e.sheet + '.png' + RIV_V); // ask for the sheet now; ops wait until it lands
+  B.vfx.push({ e: e, x0: P.x, y0: P.y - 14, x1: ax, y1: ay - 8, t0: B.t });
+}
+function brDrawVfx(B) { // the rivals' op player: type 1 lands on the target, 3 travels the flight axis, the rest sit on the caster (rivals' bh)
+  for (let i = B.vfx.length - 1; i >= 0; i--) {
+    const v = B.vfx[i], fr = Math.floor((B.t - v.t0) / 3); // their anims run at 20fps inside our 60t/s world
+    if (fr >= v.e.frames.length) { B.vfx.splice(i, 1); continue; }
+    const im = artImg(RIV_A + v.e.sheet + '.png' + RIV_V); if (!im) continue;
+    const dx = v.x1 - v.x0, dy = v.y1 - v.y0, dl = Math.hypot(dx, dy) || 1, flip = dx < 0 ? -1 : 1, aim = Math.atan2(dy, dx * flip), ux = dx / dl, uy = dy / dl, px = -uy, py = ux, n = Math.max(1, Math.floor(im.width / 96));
+    for (let k = 0; k < v.e.frames[fr].length; k++) { const o = v.e.frames[fr][k];
+      let ax, ay; if (o[0] === 3) { ax = v.x0 + ux * o[1] + px * o[2]; ay = v.y0 + uy * o[1] + py * o[2]; } else if (o[0] === 1) { ax = v.x1 + o[1] * flip; ay = v.y1 + o[2]; } else { ax = v.x0 + o[1] * flip; ay = v.y0 + o[2]; }
+      const sx = o[4] / 100 * (o[10] ? -1 : 1) * flip, sy = o[5] / 100, rot = aim + flip * (-o[6] * Math.PI / 180), col = o[3] % n;
+      ctx.save(); ctx.translate(ax, ay); if (rot) ctx.rotate(rot); ctx.scale(sx, sy); ctx.drawImage(im, col * 96, Math.floor(o[3] / n) * 96, 96, 96, -48, -48, 96, 96); ctx.restore(); } }
+}
 function brFront(dex) { return dex > 0 && dex <= 151 ? artImg(RIV_F + dex + '.png' + RIV_V) : null; } // Rivals' 80x80 battle art for the first 151; the dungeon sprites carry the rest
 function brDrawFront(B, P, x, y, sc, wash) { // a battle front standing in the world: it breathes, steps and lunges procedurally since the art is one frame
   const im = brFront(P.dex); if (!im) return false;
@@ -3831,6 +3850,7 @@ function brCast(B, t, mi, ax, ay) { // start a move: a short wind-up, then brFir
 function brFol(P) { return function () { return P.hp > 0 ? { x: P.x, y: P.y - P.z } : null; }; } // a Battle Royale Pokémon, for an effect to follow
 function brFire(B, t, C) {
   const P = t.poke, M = B.map, mv = C.mv, q = mv.q, k = mv.k, near = brNear(B, P.x, P.y);
+  brRivFx(B, P, mv, C.ax, C.ay);
   const dx = C.ax - P.x, dy = C.ay - (P.y - 12), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.atan2(uy, ux);
   P.fx = ux; P.fy = uy; P.aimT = 40; P.fireT = 14; P.fireK = k;
   if (k === 'shot' || k === 'hex' || k === 'multi') {
@@ -4635,7 +4655,7 @@ function brStart() {
   const arena = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena;
   const pool = TRAINER_IDS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   const selfDex = pool[0]; scGet(selfDex, true);
-  const M = islBuild(Math.floor(Math.random() * 2147483646) + 1), R = Math.random;
+  const M = islBuild(Math.floor(Math.random() * 2147483646) + 1), R = Math.random; rivAnimLoad();
   // everyone boards the airship; you choose your partner first (the bots bring their own), then jump when you like
   const self = brTrainer(selfDex, ISL_W / 2, ISL_W / 2); self.self = true; self.poke = null; self.party = [];
   const others = [];
@@ -4649,7 +4669,7 @@ function brStart() {
   const centers = []; for (let i = 0; i < M.props.length; i++) { const p = M.props[i]; if (p.k !== 'bld' || p.kind !== 'center') continue; let y = p.y + 14; while (y < p.y + 40 && !islFree(M, p.x, y)) y += 4; centers.push({ x: p.x, y: y, town: p.town }); }
   scGet(113, true); brOw(113); // Nurse Chansey, ready for the first Pokemon Center
   const ccIn = (M.rooms || []).filter(function (R) { return R.heal; }).map(function (R) { return { x: R.heal.x, y: R.heal.y, room: R }; }); // and the mat by the counter inside
-  BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
+  BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], vfx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
     raid: null, place: 0, outT: 0, spec: null, specOn: false, specMx: 0, touch: !matchMedia('(pointer:fine)').matches };
   { const B = BR; brShipInit(B); brLootInit(B); for (let k = 0; k < 120; k++) brWildSpawn(B, false); B.camX = B.ship.x; B.camY = B.ship.y - BR_SHIP_Z * 0.6; }
   vfx = []; parts = []; lights = []; lightsNext = []; delete hc.brMon; held.move = -1; held.moveT = 0; held.dodgeT = 0;
@@ -5777,7 +5797,7 @@ function brRender(B) {
   for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (Math.abs(p.x - cx) < halfW && Math.abs(p.y - cy) < halfH) drawShot(p, B.t); }
   let fxN = B.proj.length + B.fx.length + vfx.length + parts.length + (PFX ? PFX.live.length + PFX.att.size : 0);
   for (let i = 0; i < B.all.length; i++) { const P = B.all[i].poke; if (P && P.act && P.act.k === 'beam' && brNear(B, P.x, P.y)) { fxN++; drawBeam(P.x + P.act.ux * 12, P.y - 12 + P.act.uy * 12, P.act.ex, P.act.ey, P.act.w * 0.7, P.act.mv.t, B.t, P.dex, 'xb' + i); } }
-  drawVfx(); brDrawFx(B); drawParts();
+  drawVfx(); brDrawFx(B); brDrawVfx(B); drawParts();
   pfxDrawA(); if (fxN) { if (turned) ctx.setTransform(zd, 0, 0, zd, ox, oy); fxBlit(fxA); fxBlit(fxL, 'lighter', 0.7); if (turned) body(); } efkDraw(B.t); pfxDraw(); // (two full-screen draws saved when the layers are empty; turned, the layers took the turn in already and go on straight)
   // Storm: tint everything outside the safe circle, with a ring at the edge and the next circle dotted in while it is announced
   if (turned) ground();
