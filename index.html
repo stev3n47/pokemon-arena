@@ -819,6 +819,21 @@ function owGet(dex) { // its sheet once it has loaded; null while it is on its w
 }
 const BR_OW = false; // the island's Pokemon use their Mystery Dungeon sprites, with real attack, hurt and sleep animations (since 1.25.0); true brings back the HGSS walkers
 function brSet(dex, urgent) { if (!BR_OW) return scGet(dex, urgent); const o = owGet(dex); return o === undefined ? scGet(dex, urgent) : o; } // a Pokemon on the island: its HGSS walker when they're on, or else its Mystery Dungeon sprite
+const RIV_F = ART_BASE + 'rivals/fronts/', RIV_V = '?v=1';
+function brFront(dex) { return dex > 0 && dex <= 151 ? artImg(RIV_F + dex + '.png' + RIV_V) : null; } // Rivals' 80x80 battle art for the first 151; the dungeon sprites carry the rest
+function brDrawFront(B, P, x, y, sc, wash) { // a battle front standing in the world: it breathes, steps and lunges procedurally since the art is one frame
+  const im = brFront(P.dex); if (!im) return false;
+  const s = 0.62 * sc; // 80px of battle art reads like the dungeon sprite's ~46px at the same presence
+  let ox = 0, oy = 0;
+  if (P.moving) oy = -Math.abs(Math.sin(B.t * 0.3 + P.dex)) * 2.4; // the step bounce
+  else if (P.cast || P.act) ox = P.fx * 5; // lean into what it is throwing
+  else if (P.nap > 0) { /* the nap's own zzz tells the story */ }
+  ctx.save(); ctx.translate(Math.round(x + ox), Math.round(y + oy));
+  ctx.drawImage(im, Math.round(-40 * s), Math.round(-70 * s), Math.round(80 * s), Math.round(80 * s)); // feet sit a little above the frame's bottom edge
+  if (wash) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6; ctx.drawImage(im, Math.round(-40 * s), Math.round(-70 * s), Math.round(80 * s), Math.round(80 * s)); } // the white hit-flash
+  ctx.restore();
+  return true;
+}
 function brOw(dex) { if (BR_OW) owGet(dex); } // fetch its walker ahead of time, when the walkers are on
 const OWP = { x: 0, y: 0, sx: 1, sy: 1 }, OW_DIR = [[0, 1], [0.7, 0.7], [1, 0], [0.7, -0.7], [0, -1], [-0.7, -0.7], [-1, 0], [-0.7, 0.7]]; // each facing as a step on the ground
 function owPose(name, time, row) { // how far a walker moves (in its own pixels) and squashes to stand in for a pose
@@ -4963,10 +4978,10 @@ function brWake(B, x, y, vx, vy, k, dash) { // a body in the water: a crest push
   else if ((B.t + (x | 0) + (y | 0)) % 50 === 0) wvPush(x, y, 5 * k, -0.2 * k);
 }
 function brDrawMon(B, t) {
-  const P = t.poke, set = brSet(P.dex, true); if (cries[P.dex] === undefined) cryLoad(P.dex); if (!set) return; // on screen: fetch its sprite (and cry) ahead of the rest
+  const P = t.poke, FIM = brFront(P.dex), set = brSet(P.dex, true); if (cries[P.dex] === undefined) cryLoad(P.dex); if (!set && !FIM) return; // on screen: fetch its sprite (and cry) ahead of the rest
   const faintF = P.hp > 0 ? 1 : P.faintT / 30; if (faintF <= 0) return;
   const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y); if (HDREC) HDREC.foot(P.y, t.self);
-  const rd = t.ride && t.alive && t.ride.P === P, sink = !bur && !P.evo && P.z < 3 ? (rd ? (t.ride.k === 'surf' && islTerAt(B.map, P.x, P.y) <= TT.SHAL ? 7 : 0) : brHovers(P) ? 0 : islSinkPx(B.map, P.x, P.y, Math.min(10, (set.h || 30) * 1.3 * (P.big || 1) * 0.28))) : 0;
+  const rd = t.ride && t.alive && t.ride.P === P, sink = !bur && !P.evo && P.z < 3 ? (rd ? (t.ride.k === 'surf' && islTerAt(B.map, P.x, P.y) <= TT.SHAL ? 7 : 0) : brHovers(P) ? 0 : islSinkPx(B.map, P.x, P.y, Math.min(10, (set ? set.h : 46) * 1.3 * (P.big || 1) * 0.28))) : 0;
   const sy = sink + (sink && HDREC ? HDREC.sea : 0); // in the water: sunk to the waterline (in 3D the sea also lies a little below the land, and hides what is under it)
   if (!HDREC && !sink) { ctx.globalAlpha = 0.26 * faintF * Math.max(0.3, 1 - P.z / 110); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9 * Math.max(0.5, 1 - P.z / 160), 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } // (in 3D the sun casts its shadow)
   if (bur) { ctx.fillStyle = '#6a4a2a'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 13, 6, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#8a6a40'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 2, 10, 4, 0, 0, 6.2832); ctx.fill(); return; } // a mound tunnelling along
@@ -4975,15 +4990,15 @@ function brDrawMon(B, t) {
   if (P.evo) { // evolving: a white shape flickering between the old form and the new, faster and faster, then a flash
     const E = P.evo, k = E.t / E.T, s2 = brSet(E.to), nw = !!s2 && Math.sin(k * k * 80) > 0, a = 0.3 + Math.sin(B.t * 0.3) * 0.15;
     ctx.globalAlpha = a; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 14, 26 + k * 10, 30 + k * 10, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
-    scDraw(ctx, nw ? s2 : set, 'Idle', B.t, P.row, P.x, P.y, sc * (nw ? 1.08 : 1), 'rgba(255,255,255,' + Math.min(1, 0.45 + k).toFixed(2) + ')');
+    const ss = nw ? s2 : set; if (ss) scDraw(ctx, ss, 'Idle', B.t, P.row, P.x, P.y, sc * (nw ? 1.08 : 1), 'rgba(255,255,255,' + Math.min(1, 0.45 + k).toFixed(2) + ')'); else brDrawFront(B, P, P.x, P.y, sc, 'rgba(255,255,255,.8)');
     if (k > 0.9) { ctx.globalAlpha = (k - 0.9) * 10; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(P.x, P.y - 14, 40 + (k - 0.9) * 300, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
     return; }
   const fr = P.st && P.st.k === 3, par = P.st && P.st.k === 1 && (B.t >> 2) % 4 === 0;
   const wash = P.hit > 4 ? 'rgba(255,255,255,1)' : P.hit > 0 ? 'rgba(255,255,255,.45)' : fr ? 'rgba(150,220,255,.55)' : par ? 'rgba(255,230,80,.45)' : P.power > 0 && (B.t >> 3) % 2 ? 'rgba(255,120,60,.22)' : null;
   const pk = t.pfxK || (t.pfxK = 'b' + (++pfxSeq)), pstk = P.hp > 0 && near ? (P.st ? P.st.k : 0) : 0, pfast = P.hp > 0 && near && P.haste > 0 && P.moving && Math.abs(P.fx) > 0.35 ? Math.sign(P.fx) : 0;
   const pv = pfxMon(pk, pstk, pfast, set, P.an, tm, P.row, sc, P.x, P.y - P.z + hop + sy, 'back');
-  ctx.globalAlpha = faintF; if (pv > 0.5) { if (sink && !HDREC) { ctx.save(); ctx.beginPath(); ctx.rect(P.x - 160, P.y - 400, 320, 400); ctx.clip(); } scDraw(ctx, set, P.an, tm, P.row, P.x, P.y - P.z + hop + sy, sc, wash); if (sink && !HDREC) ctx.restore(); }
-  if (sink) { ctx.globalAlpha = faintF; islWaterline(ctx, P.x, P.y + sy - sink, rd ? 17 : clamp((set.h || 30) * sc * 0.3, 6, 18)); }
+  ctx.globalAlpha = faintF; if (pv > 0.5) { if (sink && !HDREC) { ctx.save(); ctx.beginPath(); ctx.rect(P.x - 160, P.y - 400, 320, 400); ctx.clip(); } if (!FIM || !brDrawFront(B, P, P.x, P.y - P.z + hop + sy, sc, wash)) { if (set) scDraw(ctx, set, P.an, tm, P.row, P.x, P.y - P.z + hop + sy, sc, wash); } if (sink && !HDREC) ctx.restore(); }
+  if (sink) { ctx.globalAlpha = faintF; islWaterline(ctx, P.x, P.y + sy - sink, rd ? 17 : clamp((set ? set.h : 46) * sc * 0.3, 6, 18)); }
   if (P.z < 4 && islTerAt(B.map, P.x, P.y) === TT.TALL) islSkirt(ctx, P.x, P.y, 26);
   pfxMon(pk, pstk, pfast, set, P.an, tm, P.row, sc, P.x, P.y - P.z + hop + sy, 'front'); const pfx = pfxOn();
   if (P.guard > 0 && !xGuard('xg' + pk, P.dex, P.x, P.y - P.z)) { const a = 0.35 + Math.sin(B.t * 0.4) * 0.12; ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#bfe6fa'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 14 - P.z, 22, 24, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = a + 0.3; ctx.strokeStyle = '#e8f8ff'; ctx.lineWidth = 2; ctx.stroke(); }
