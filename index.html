@@ -3578,7 +3578,10 @@ function clDraw(g, x0, y0, x1, y1, t, f) { // the cloud shade over this world bo
 }
 function islDrawProp(g, p, t, fade) {
   g.globalAlpha = fade ? 0.42 : 1;
-  if (p.k === 'bld') { const b = islBld(p); g.drawImage(b.c, Math.round(p.x - p.w / 2 - b.P), Math.round(p.y - b.H - b.P)); g.globalAlpha = 1; return; }
+  if (p.k === 'bld') { if (p.gone) { g.fillStyle = 'rgba(72,56,44,.95)'; g.beginPath(); g.ellipse(p.x, p.y - 6, p.w * 0.42, 13, 0, 0, 6.2832); g.fill(); g.fillStyle = p.roof || '#8a7460'; const h1 = Math.abs((p.x * 73 + p.y * 31) | 0); for (let k = 0; k < 6; k++) { const rx = p.x - p.w * 0.35 + ((h1 * (k + 3) * 37) % 60) / 60 * p.w * 0.7, ry = p.y - 13 - ((h1 * (k + 1) * 53) % 14); g.fillRect(rx, ry, 8 + (k % 3) * 5, 5 + (k % 2) * 3); } g.globalAlpha = 1; return; }
+    const b = islBld(p); g.drawImage(b.c, Math.round(p.x - p.w / 2 - b.P), Math.round(p.y - b.H - b.P));
+    if (p.stg > 0) { g.strokeStyle = 'rgba(28,20,14,' + (0.22 + p.stg * 0.14).toFixed(2) + ')'; g.lineWidth = 1.6; for (let k = 0; k < p.stg + 1; k++) { const sx = p.x - p.w / 2 + Math.abs((p.y * 7 + k * 41) % 53) / 53 * p.w, sy = p.y - p.d * (0.15 + k * 0.22); g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx + 10 - k * 5, sy + 14); g.lineTo(sx - 4 + k * 3, sy + 27); g.stroke(); } }
+    g.globalAlpha = 1; return; }
   const big = p.tall, w = islPropW(p), hop = GS.length ? Math.round(gsLift(p.x, p.y)) : 0; // (hop: a ground shock passing under it)
   g.fillStyle = 'rgba(0,0,0,.24)'; g.beginPath(); g.ellipse(p.x + 3, p.y - 2, Math.max(8, w * (big ? 0.34 : 0.4)), big ? 7 : 4, 0, 0, 6.2832); g.fill();
   const sw = islSwayAmp(p); if (sw) atlSway(g, p.k, p.x, p.y - hop, p.s || undefined, sw, performance.now() / 1000); else atl(g, p.k, p.x, p.y - hop, p.s || undefined); // (leaning in the wind)
@@ -3734,6 +3737,7 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
     if (mv.cf && D.hp > 0 && Math.random() * 100 < mv.cf) brConfuse(B, D, src);
     if (tgt.self) B.shake = Math.min(14, B.shake + 3);
     if (D.hp <= 0) brFaint(B, tgt, src);
+    const qb = brBldAt(M, tgt.x, tgt.y, 26); if (qb) brBldHit(B, qb, Math.round(v * 0.5)); // collateral: walls catch half of what lands beside them
     return true;
   }
   if (out) { tgt.stagT = 22; tgt.hit = 8; if (tgt.self || B.t % 5 === 0) brTxt(B, tgt.x, tgt.y - 48, 'STAGGER', '#ffe08a'); return true; }
@@ -3910,6 +3914,25 @@ function brBotRoll(B, t) { // roll out of the way of a shot about to land
     const s = Math.random() < 0.5 ? 1 : -1; brRoll(t, -p.vy / sp * s, p.vx / sp * s); return; }
 }
 function brRoll(t, ux, uy) { const l = Math.hypot(ux, uy) || 1; t.rollT = BR_ROLL_T; t.rollCd = BR_ROLL_CD; t.rx = ux / l; t.ry = uy / l; t.stagT = 0; }
+function brBldAt(M, x, y, pad) { // the building whose walls cover this point (the roof overhangs the footprint a little)
+  for (let i = 0; i < M.props.length; i++) { const p = M.props[i]; if (p.k !== 'bld' || p.gone) continue; if (x > p.x - p.w / 2 - pad && x < p.x + p.w / 2 + pad && y > p.y - p.d - pad && y < p.y + 6) return p; }
+  return null;
+}
+function brBldHit(B, p, dmg) { // wear it down: four stages of cracks, then it comes down (Rivals: wear = footprint area x 4)
+  if (p.gone) return;
+  if (p.wear == null) p.wear0 = p.wear = Math.min(480, Math.round(p.w * p.d / (ISL_C * ISL_C)) * 4);
+  p.wear -= dmg; const st = Math.min(4, 4 - Math.floor(p.wear / p.wear0 * 4)); if (st > (p.stg || 0)) { p.stg = st; if (brNear(B, p.x, p.y - p.d / 2)) { emit('debris', p.x, p.y - p.d * 0.6, 8, 6 + st * 2, { spd: 2.5, up: 0.5, life: 26 }); sfx('block'); } }
+  if (p.wear <= 0) brBldFall(B, p);
+}
+function brBldFall(B, p) { // a building gives way: walls down, loot in the rubble, anyone inside thrown out the door
+  const M = B.map; p.gone = true;
+  for (let cy = Math.floor((p.y - p.d) / ISL_C); cy <= Math.floor(p.y / ISL_C); cy++) for (let cx = Math.floor((p.x - p.w / 2) / ISL_C); cx <= Math.floor((p.x + p.w / 2) / ISL_C); cx++) { const i = cy * ISL_N + cx; if (M.sol[i] === 2) M.sol[i] = 0; }
+  for (let i = 0; i < M.rooms.length; i++) { const R = M.rooms[i]; if (R.dead || Math.abs(R.dx - p.x) > p.w / 2 + 20 || Math.abs(R.dy - p.y) > 24) continue; R.dead = true;
+    for (let j = 0; j < B.all.length; j++) { const t = B.all[j]; if (t.room === R && t.alive) brWarp(B, t, R, false); } }
+  B.loot.push({ x: p.x, y: p.y - p.d * 0.4, tier: p.kind === 'gym' ? 2 : 1, kind: 'wild', items: null, ph: Math.random() * 6.28 });
+  if (brNear(B, p.x, p.y - p.d / 2)) { B.shake = Math.min(14, B.shake + 8); emit('debris', p.x, p.y - p.d * 0.5, 10, 26, { spd: 3.4, up: 1.2, life: 44 }); emit('smoke', p.x, p.y - p.d * 0.6, 12, 12, { spd: 1.4, up: 0.8, life: 50, s: 9 }); sfx('heavy'); }
+  B.feed.push({ msg: (p.kind === 'center' ? 'A Pokémon Center' : p.kind === 'mart' ? 'A Poké Mart' : p.kind === 'gym' ? 'A gym' : 'A house') + ' collapsed!', col: '#ffb060', life: 200 });
+}
 // ===== BR WILDS, PARTY, ITEMS, AIRSHIP, RAID =====
 // Wild Pokemon live in the tall grass, woods, rocks and on the beaches, a little stronger with every storm phase. Weaken one,
 // then throw a ball (G): the capture roll is the Gen 3-4 shake check, so low HP, sleep and better balls all help. You carry
@@ -4637,7 +4660,7 @@ function brDoors(B, inp) { // walk up into a door to go in; walk down through th
   for (let i = 0; i < B.tr.length; i++) { const t = B.tr[i]; if (!t.alive || t.sky || t.rollT > 0 || t.ride) continue; if (t.warpT > 0) { t.warpT--; continue; }
     if (t.room) { const R = t.room; if (Math.abs(t.x - R.ex) < 22 && t.y > R.fy1 - 3 && (t.self ? (inp.my || 0) > 0.3 : t.goOut)) brWarp(B, t, R, false); continue; }
     if (!(t.self ? (inp.my || 0) < -0.3 : t.goIn)) continue;
-    for (let k = 0; k < M.rooms.length; k++) { const R = M.rooms[k]; if (!t.self && R !== t.goR) continue; if (Math.abs(t.x - R.dx) < 12 && t.y > R.dy - 2 && t.y < R.dy + 12) { brWarp(B, t, R, true); break; } } }
+    for (let k = 0; k < M.rooms.length; k++) { const R = M.rooms[k]; if (R.dead || (!t.self && R !== t.goR)) continue; if (Math.abs(t.x - R.dx) < 12 && t.y > R.dy - 2 && t.y < R.dy + 12) { brWarp(B, t, R, true); break; } } }
 }
 function brNavStep(B, t, d) { // the next corner on the way to the bot's destination; null: walk straight at it
   const M = B.map; if (t.room || !M.nav || d < 40) { t.nav = null; return null; }
@@ -4817,7 +4840,7 @@ function brStep(B, inp) {
     if (p.hm && p.hm.alive) { const tp = brTgtPt(p.hm), want = Math.atan2(tp.y - p.y, tp.x - p.x), sp = Math.hypot(p.vx, p.vy); let a = Math.atan2(p.vy, p.vx), da = want - a; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; a += clamp(da, -0.07, 0.07); p.vx = Math.cos(a) * sp; p.vy = Math.sin(a) * sp; }
     p.x += p.vx; p.y += p.vy; p.life--;
     let dead = p.life <= 0 || p.x < 0 || p.y < 0 || (p.x > BR_MAP_W && !p.own.room) || p.y > BR_MAP_H; // (shots indoors live east of the map)
-    if (!dead && islSol(M, p.x, p.y + 12) === 2) { dead = true; if (brNear(B, p.x, p.y)) brImp({ ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: false, pw: p.mv.p, hit: true, d: p.d, mn: p.mv.n, br: 1 }); }
+    if (!dead && islSol(M, p.x, p.y + 12) === 2) { dead = true; const q = brBldAt(M, p.x, p.y + 12, 6); if (q) brBldHit(B, q, Math.max(15, p.mv.p || 15)); if (brNear(B, p.x, p.y)) brImp({ ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: false, pw: p.mv.p, hit: true, d: p.d, mn: p.mv.n, br: 1 }); }
     for (let j = 0; j < all.length && !dead; j++) { const o = all[j]; if (o === p.own || !o.alive || o.cap || (o.wild && p.own.wild)) continue; const D = o.poke, ly = brLy(o), ax = p.x - p.vx * 8, ay = p.y + 12 - p.vy * 8; let mon = -1;
       if (D && D.hp > 0 && (D.x - p.x) * (D.x - p.x) + (D.y - 12 - ly - p.y) * (D.y - 12 - ly - p.y) < (BR_PR + p.r * 0.6) * (BR_PR + p.r * 0.6)) mon = 1;
       else if ((o.x - p.x) * (o.x - p.x) + (o.y - 14 - ly - p.y) * (o.y - 14 - ly - p.y) < (BR_TR + p.r * 0.5) * (BR_TR + p.r * 0.5)) mon = 0;
@@ -5748,11 +5771,22 @@ function brRender(B) {
     ctx.fillStyle = 'rgba(150,52,170,' + dangerA.toFixed(3) + ')';
     if (VR) { if ((VR.dx - Z.cx) * (VR.dx - Z.cx) + (VR.dy - Z.cy) * (VR.dy - Z.cy) > Z.r * Z.r) ctx.fillRect(x0 - 100, y0 - 100, x1 - x0 + 200, y1 - y0 + 200); ctx.restore(); } else { // (indoors: all of the room, when its door is outside the circle)
     ctx.beginPath(); ctx.rect(x0 - 100, y0 - 100, x1 - x0 + 200, y1 - y0 + 200); ctx.moveTo(Z.cx + Z.r, Z.cy); ctx.arc(Z.cx, Z.cy, Z.r, 0, 6.2832, true); ctx.fill('evenodd');
+    ctx.globalCompositeOperation = 'saturation'; ctx.fillStyle = 'rgba(128,128,128,' + Math.min(0.85, dangerA * 1.9).toFixed(3) + ')'; ctx.beginPath(); ctx.rect(x0 - 100, y0 - 100, x1 - x0 + 200, y1 - y0 + 200); ctx.moveTo(Z.cx + Z.r, Z.cy); ctx.arc(Z.cx, Z.cy, Z.r, 0, 6.2832, true); ctx.fill('evenodd'); ctx.globalCompositeOperation = 'source-over'; // (the storm bleaches the colour out of whatever it takes)
     ctx.lineWidth = Z.closing ? 5 : 3; ctx.strokeStyle = Z.closing ? 'rgba(236,150,255,0.95)' : 'rgba(190,110,230,0.8)';
     ctx.beginPath(); ctx.arc(Z.cx, Z.cy, Z.r, 0, 6.2832); ctx.stroke();
     if (Z.closing) { ctx.lineWidth = 3; ctx.setLineDash([14, 10]); ctx.strokeStyle = 'rgba(255,255,255,' + (pulse + 0.3).toFixed(3) + ')'; ctx.beginPath(); ctx.arc(Z.tcx, Z.tcy, Z.targetR, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
     ctx.restore(); }
   }
+  { const Z = B.zone, vw = x1 - x0, vh = y1 - y0; if (Z.phase > 0 && !VR) { // the storm's weather lens: rain, lightning at the wall, a dark vignette the deeper you are (Rivals' storm)
+    const dEdge = Math.hypot(B.camX - Z.cx, B.camY - Z.cy) - Z.r, dep = clamp(1 + dEdge / 900, 0, 1) * (Z.phase >= 3 ? 1 : 0.75);
+    if (dEdge > -140) { ctx.strokeStyle = 'rgba(190,200,235,' + (0.3 * dep).toFixed(3) + ')'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let k = 0; k < 90; k++) { const h = (k * 2654435761) >>> 0, rx = x0 + (h % 1000) / 1000 * vw, ry = y0 + (((h >> 10) % 1000) / 1000 * vh + B.t * 26 + k * 13) % vh; ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 11); } ctx.stroke();
+      if (!B.lgt) B.lgt = { next: B.t + 300, x: 0, y: 0, a: 0 }; const L = B.lgt;
+      if (B.t >= L.next) { L.next = B.t + Math.max(200, 520 - Z.phase * 60 + Math.random() * 300); L.a = 1; const ang = Math.random() * 6.2832, rr = Z.r + Math.random() * 500; L.x = Z.cx + Math.cos(ang) * rr; L.y = Z.cy + Math.sin(ang) * rr; }
+      if (L.a > 0.02) { L.a *= 0.9; ctx.fillStyle = 'rgba(235,240,255,' + (L.a * 0.2 * dep).toFixed(3) + ')'; ctx.fillRect(x0 - 100, y0 - 100, vw + 200, vh + 200);
+        if (L.a > 0.55) { ctx.strokeStyle = 'rgba(250,250,255,' + (L.a * 0.85).toFixed(3) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); let bx = L.x, by = L.y - 150; ctx.moveTo(bx, by); for (let k = 0; k < 6; k++) { bx += (Math.random() - 0.5) * 38; by += 25; ctx.lineTo(bx, by); } ctx.stroke(); } } }
+    const gr = ctx.createRadialGradient(B.camX, B.camY, Math.min(vw, vh) * 0.3, B.camX, B.camY, Math.max(vw, vh) * 0.75);
+    gr.addColorStop(0, 'rgba(10,6,24,0)'); gr.addColorStop(1, 'rgba(10,6,24,' + (0.45 * dep).toFixed(3) + ')'); ctx.fillStyle = gr; ctx.fillRect(x0 - 100, y0 - 100, vw + 200, vh + 200); } }
   brDrawSky(B, cx, cy, halfW, halfH, turned ? up : null); brDrawShip(B, turned ? { up: up, ground: ground, a: SA } : null); // high above everything: people on parachutes, and the airship
   // nameplates and health bars sit above the trees and the storm so they always read
   for (let i = 0; i < ents.length; i++) {
