@@ -4217,7 +4217,8 @@ function brUseSmart(B, t) { // X: an evolution item that works, else a Rare Cand
 function brCatchA(t, w, id) { // the Gen 3-4 catch value: 255 is a sure catch
   if (id === 'master') return 255; const P = w.poke, M = P.mhp, H = Math.max(1, P.hp), rate = w.raid ? 3 : brRate(P.m);
   const lvm = t.poke ? clamp(1 - (P.lv - t.poke.lv) * 0.03, 0.45, 1.15) : 1, stt = P.nap || (P.st && (P.st.k === 2 || P.st.k === 3)) ? 2.5 : P.st ? 1.5 : 1;
-  return Math.min(255, (3 * M - 2 * H) * rate * BR_IT[id][3] / (3 * M) * stt * lvm * BR_CATCHX);
+  const un = (!w.foe && !w.fleeT ? 2 : 1) + (P.fx * (t.x - P.x) + P.fy * (t.y - P.y) < 0 ? 1 : 0) + (t.sneak && islTerAt(BR.map, t.x, t.y) === TT.TALL ? 1 : 0); // Rivals' ambush bonus: unaware x2, +1 behind it, +1 sneaking in the grass
+  return Math.min(255, (3 * M - 2 * H) * rate * BR_IT[id][3] / (3 * M) * stt * lvm * un * BR_CATCHX);
 }
 function brCatchP(t, w, id) { const a = brCatchA(t, w, id); if (a >= 255) return 1; const b = 1048560 / Math.sqrt(Math.sqrt(16711680 / Math.max(1, a))); return Math.pow(b / 65536, 4); }
 function brBestBall(t, w) { // the cheapest ball with a fair chance, else the best you have; the Master Ball only for a legendary or as the last ball
@@ -4387,11 +4388,12 @@ function brWildTick(B, w) { // a wild Pokemon: dozes, ambles round its patch, an
   if (F && (!F.alive || F.sky || F.room || F.shieldT > B.t || !(F.poke && F.poke.hp > 0) || --w.foeT <= 0 || hd2 > w.leash * w.leash || (w.hunt && !w.warnT && brFarFrom(P, F, BR_HUNT_OFF)))) { // lost interest, gone indoors, nothing left to fight, too far from home, or (a fight it started) you got away
     if (w.hunt) w.calmT = B.t + 300; F = w.foe = null; w.hunt = false; if (w.warnT) { w.warnT = 0; if (!P.act) P.z = 0; } }
   if (w.fleeCd > 0) w.fleeCd--;
+  if ((B.t + (w.hx | 0) * 97) % 2400 === 1 && brNear(B, P.x, P.y)) cry(P.dex, 1, 0.15); // now and then it calls out: you can hear the island's wildlife around you
   if (!F && w.agg && !(w.calmT > B.t) && (B.t + (w.hx | 0)) % 20 === 0) { const R = w.raid ? 300 : BR_AGG_R; let bd = R * R;
-    for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || o.shieldT > B.t || !(o.poke && o.poke.hp > 0) || (w.raid ? o.poke.lv < P.lv - 5 : B.t - (o.landT || 0) < BR_AGG_GRACE)) continue; /* (just landed: left alone a while) */ const tp = brTgtPt(o), d2 = (tp.x - P.x) * (tp.x - P.x) + (tp.y + 12 - P.y) * (tp.y + 12 - P.y); const e2 = d2 * (o.sneak ? 4.8 : 1); if (e2 < bd) { bd = e2; F = o; } } // (sneaking: under half the distance)
-    if (F) { w.foe = F; w.foeT = w.raid ? 600 : BR_HUNT_T; w.hunt = !w.raid; w.warnT = w.raid ? 0 : BR_WARN; w.warnD = Math.sqrt(bd / (F.sneak ? 4.8 : 1)); if (!w.raid && brNear(B, P.x, P.y)) cry(P.dex, 1, 0.22); } } // (the red '!' badge: brWildTag)
+    for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || o.shieldT > B.t || !(o.poke && o.poke.hp > 0) || (w.raid ? o.poke.lv < P.lv - 5 : B.t - (o.landT || 0) < BR_AGG_GRACE)) continue; /* (just landed: left alone a while) */ const tp = brTgtPt(o), d2 = (tp.x - P.x) * (tp.x - P.x) + (tp.y + 12 - P.y) * (tp.y + 12 - P.y); const e2 = d2 * (o.sneak ? (islTerAt(M, o.x, o.y) === TT.TALL ? 9 : 4.8) : 1); if (e2 < bd) { bd = e2; F = o; } } // (sneaking: under half the distance, a third of it in tall grass)
+    if (F) { w.foe = F; w.foeT = w.raid ? 600 : BR_HUNT_T; w.hunt = !w.raid; w.warnT = w.raid ? 0 : BR_WARN; w.warnD = Math.sqrt(bd / (F.sneak ? (islTerAt(M, F.x, F.y) === TT.TALL ? 9 : 4.8) : 1)); if (!w.raid && brNear(B, P.x, P.y)) cry(P.dex, 1, 0.22); } } // (the red '!' badge: brWildTag)
   if (!F && w.shy && !(w.fleeT > 0) && w.fleeCd <= 0 && (B.t + (w.hx | 0)) % 10 === 3) { let bd = 120 * 120, T = null; // a trainer close by: it runs (a sneaking one gets under half as close)
-    for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || o.room) continue; const e2 = ((o.x - P.x) * (o.x - P.x) + (o.y - P.y) * (o.y - P.y)) * (o.sneak ? 4.8 : 1); if (e2 < bd) { bd = e2; T = o; } }
+    for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || o.room) continue; const e2 = ((o.x - P.x) * (o.x - P.x) + (o.y - P.y) * (o.y - P.y)) * (o.sneak ? (islTerAt(M, o.x, o.y) === TT.TALL ? 9 : 4.8) : 1); if (e2 < bd) { bd = e2; T = o; } }
     if (T) brWildFlee(B, w, T); }
   let ux = 0, uy = 0, sp = 0;
   if (F && w.warnT > 0) { // the warning: it squares up to you and hops, and does nothing else yet
@@ -4625,7 +4627,7 @@ function brBotRoom(B, t) { // inside: take the item ball, then head back out (so
 function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 12:00
   const Z = B.zone, M = B.map;
   if (Z.state !== 'over' && Z.state !== 'done' && B.ph === 'play' && !B.won) { // sudden death: when nobody left has a Pokemon that can fight (or a Revive), nobody can knock anybody out, so after 30 s the storm settles it
-    let armed = false, live = 0; const wild = B.wilds.some(function (w) { return w.alive && !w.raid && !w.cap; }); for (let i = 0; i < B.tr.length && !armed; i++) { const t = B.tr[i]; if (!t.alive) continue; live++; armed = !!t.sky || t.bag.revive > 0 || t.bag.maxrev > 0 || (wild && (t.bag.poke > 0 || t.bag.great > 0 || t.bag.ultra > 0 || t.bag.master > 0)) || t.party.some(function (p) { return p.hp > 0; }); }
+    let armed = false, live = 0; for (let i = 0; i < B.tr.length && !armed; i++) { const t = B.tr[i]; if (!t.alive) continue; live++; armed = !!t.sky || t.bag.revive > 0 || t.bag.maxrev > 0 || t.bag.poke > 0 || t.bag.great > 0 || t.bag.ultra > 0 || t.bag.master > 0 || t.party.some(function (p) { return p.hp > 0; }); }
     Z.sdT = armed || live < 2 ? 0 : (Z.sdT || 0) + 1; }
   const sd = Z.sdT >= 1800;
   if (Z.state !== 'over' && Z.state !== 'done' && (brClock(B) >= BR_OVERTIME * 60 || sd)) { Z.state = 'over'; Z.closing = true; Z.sr = Z.r; Z.scx = Z.cx; Z.scy = Z.cy; Z.tcx = Z.cx; Z.tcy = Z.cy; Z.flow = islFlow(M, Z.cx, Z.cy); Z.targetR = 0; Z.left = Z.len = BR_OVERTIME_LEN * 60; B.feed.push({ msg: sd ? 'Sudden death! No Pokémon left to fight: the storm closes in' : 'Overtime! The storm closes in', col: '#ec96ff', life: 240 }); }
@@ -4793,7 +4795,7 @@ function brStep(B, inp) {
       else dead = brHit(B, p.own, p.mv, p.frac, o, mon === 1, ax, ay, p.P);
       if (dead && brNear(B, p.x, p.y)) brImp({ ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: !p.small, pw: p.mv.p, d: p.d, mn: p.mv.n, br: 1 });
     }
-    if (dead) B.proj.splice(i, 1);
+    if (dead) { if (p.life <= 0 && !p.small && !p.hex && p.mv.p && brNear(B, p.x, p.y)) brTxt(B, p.x, p.y - 10, 'MISS', '#8a93b0', true); B.proj.splice(i, 1); } // an aimed shot that ran out: it whiffed
   }
   brBallTick(B);
   brStorm(B);
