@@ -821,7 +821,10 @@ const BR_OW = false; // the island's Pokemon use their Mystery Dungeon sprites, 
 function brSet(dex, urgent) { if (!BR_OW) return scGet(dex, urgent); const o = owGet(dex); return o === undefined ? scGet(dex, urgent) : o; } // a Pokemon on the island: its HGSS walker when they're on, or else its Mystery Dungeon sprite
 const RIV_F = ART_BASE + 'rivals/fronts/', RIV_V = '?v=1';
 const RIV_A = ART_BASE + 'rivals/anims/', RIV_ANIMS = { mv: null };
-function rivAnimLoad() { if (RIV_ANIMS.mv !== null) return; RIV_ANIMS.mv = false; getAsset(ART_BASE + 'rivals/anims.json' + RIV_V).then(function (r) { return r.json(); }).then(function (j) { RIV_ANIMS.mv = j.moves || {}; }, function () { RIV_ANIMS.mv = null; }); } // Rivals' move-animate script: 149 entries keyed by slug, each ops on a 96px pras sheet
+let RIV_SHORE = null; // the mask->gid autotile tables learned from their island.json
+const RIV_NB = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]; // the bit order the tables were learned in
+function rivAnimLoad() { if (RIV_ANIMS.mv === null) { RIV_ANIMS.mv = false; getAsset(ART_BASE + 'rivals/anims.json' + RIV_V).then(function (r) { return r.json(); }).then(function (j) { RIV_ANIMS.mv = j.moves || {}; }, function () { RIV_ANIMS.mv = null; }); } // Rivals' move-animate script: 149 entries keyed by slug, each ops on a 96px pras sheet
+  if (RIV_SHORE === null) { RIV_SHORE = false; getAsset(ART_BASE + 'rivals/shore-tiles.json' + RIV_V).then(function (r) { return r.json(); }).then(function (j) { RIV_SHORE = j; }, function () { RIV_SHORE = null; }); } }
 function rivSlug(n) { return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
 function brRivFx(B, P, mv, ax, ay) { // the authored battle anim for this move, if rivals shipped one (the shot itself still flies its own way)
   const A = RIV_ANIMS.mv, e = A && A[rivSlug(mv.n)]; if (!e || !P) return;
@@ -3310,6 +3313,17 @@ function hgGround() { // the HGSS ground tiles in the atlas strip (tools/hgss/bu
     hgG = o; } catch (e) { hgG = false; } // (an older atlas without the strip, or one that can't be read: the drawn colours)
   return hgG || null;
 }
+let rivG = null;
+function rivGround() { // Rivals' island sheets as pixel arrays and bitmaps, with the learned shore tables; null until they've come
+  if (rivG !== null) return rivG || null;
+  const o = artImg(ART_BASE + 'rivals/outside.png' + RIV_V), w = artImg(ART_BASE + 'rivals/water.png' + RIV_V);
+  if (!o || !w || !RIV_SHORE) return null;
+  try {
+    const px = function (im) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g2 = c.getContext('2d', { willReadFrequently: true }); g2.drawImage(im, 0, 0); return { w: im.width, d: g2.getImageData(0, 0, im.width, im.height).data, im: im }; };
+    rivG = { out: px(o), wat: px(w), shore: RIV_SHORE.shore || {}, wtrim: RIV_SHORE.wtrim || {}, fill: RIV_SHORE.fill, wd: RIV_SHORE.water_detail || [] };
+  } catch (e) { rivG = false; }
+  return rivG || null;
+}
 function islBakeChunk(M, ci, cj) {
   const B = ISL_CB, W = B + 2, N = ISL_N, c = document.createElement('canvas'); c.width = c.height = B; const g = c.getContext('2d');
   const im = g.createImageData(B, B), d = im.data, X0 = ci * ISL_CH, Y0 = cj * ISL_CH, tb = new Uint8Array(W * W);
@@ -3324,7 +3338,7 @@ function islBakeChunk(M, ci, cj) {
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) mg[j * G + i] = M.mot((X0 + i * 16) / 80, (Y0 + j * 16) / 80, 2);
   const mot = function (x, y) { const fx = x / 8, fy = y / 8, i = Math.min(G - 2, fx | 0), j = Math.min(G - 2, fy | 0), u = fx - i, v = fy - j, a = mg[j * G + i], b2 = mg[j * G + i + 1], c2 = mg[(j + 1) * G + i], d2 = mg[(j + 1) * G + i + 1]; return a + (b2 - a) * u + (c2 - a) * v + (a - b2 - c2 + d2) * u * v; };
   const wet = function (t) { return t <= TT.SHAL; }, road = function (t) { return t === TT.PATH || t === TT.TOWN || t === TT.BRIDGE; };
-  const HG = hgGround(), hc = [0, 0, 0]; // HGSS ground, one texel to a baked pixel (a chunk starts on a whole number of every tile)
+  const HG = hgGround(), RV = rivGround(), hc = [0, 0, 0]; // HGSS ground, one texel to a baked pixel (a chunk starts on a whole number of every tile); Rivals' tiles take the ground when they've come
   for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
     const k = (y + 1) * W + x + 1, t = tb[k], up = tb[k - W], dn = tb[k + W], lf = tb[k - 1], rt = tb[k + 1], wx = X0 + x * 2, wy = Y0 + y * 2;
     const pal = ISL_PAL[t], h = islHash(wx, wy, 7);
@@ -3348,6 +3362,18 @@ function islBakeChunk(M, ci, cj) {
       else { T = HG.sea; const cy = Math.floor(wy / 8), cx = Math.floor(wx / 8), hv = cx >= 0 && cy >= 0 && cx < N && cy < N ? M.hg[cy * N + cx] : 0; f = t === TT.SHAL ? 0.9 + 0.1 * clamp((hv - 56) / 41, 0, 1) : 0.56 + 0.2 * clamp(hv / 56, 0, 1); // deeper water darker, and a step down where you can no longer wade
         if (t === TT.SHAL && (up === TT.DEEP || dn === TT.DEEP || lf === TT.DEEP || rt === TT.DEEP)) f = 1.1; } // (a pale rim along the drop-off)
       const i = ((y % T.h) * T.w + (x % T.w)) * 4; hc[0] = T.d[i] * f; hc[1] = T.d[i + 1] * f; hc[2] = T.d[i + 2] * f; c = hc; tx = 1; }
+    if (!tx && RV && t !== TT.BRIDGE) { // Rivals' 16px island tiles under the same warped edges: one texel per baked pixel, the variant picked per tile
+      const F = RV.fill, hh = islHash(wx >> 4, wy >> 4, M.seed);
+      let gd = 0, f = 1;
+      if (t === TT.GRASS || t === TT.TALL) gd = hh < 0.12 ? F.forest : F.grass[(hh * 89 | 0) % F.grass.length];
+      else if (t === TT.FOREST) gd = F.forest;
+      else if (t === TT.SAND) gd = F.sand; else if (t === TT.ROCK) gd = F.rock;
+      else if (t === TT.PATH) gd = F.path; else if (t === TT.TOWN) gd = F.town;
+      else { gd = t === TT.SHAL ? F.shal : F.deep; if (hh < 0.04 && RV.wd.length) gd = RV.wd[(hh * 977 | 0) % RV.wd.length];
+        f = t === TT.SHAL ? 0.9 + 0.1 * clamp((M.hg[(wy >> 3) * N + (wx >> 3)] - 56) / 41, 0, 1) : 0.56 + 0.2 * clamp(M.hg[(wy >> 3) * N + (wx >> 3)] / 56, 0, 1); } // their flat sea, still graded by our depth
+      const S = gd >= 10131 ? RV.wat : RV.out, ix = gd >= 10131 ? gd - 10131 : gd - 1, cw = gd >= 10131 ? 16 : 8;
+      const o2 = (((ix / cw | 0) * 16 + wy % 16) * S.w + (ix % cw) * 16 + wx % 16) * 4;
+      hc[0] = S.d[o2] * f; hc[1] = S.d[o2 + 1] * f; hc[2] = S.d[o2 + 2] * f; c = hc; tx = 1; }
     if (!wet(t) && t !== TT.BRIDGE && (wet(up) || wet(dn) || wet(lf) || wet(rt))) sh = -0.22; // wet shore line
     else if (wet(t) && (!wet(up) || !wet(dn) || !wet(lf) || !wet(rt)) && !(up === TT.BRIDGE || dn === TT.BRIDGE || lf === TT.BRIDGE || rt === TT.BRIDGE)) c = [226, 242, 250]; // surf foam
     else if (t !== TT.TALL && up === TT.TALL) sh = -0.3; // tall grass throws a short shadow onto the ground below it
@@ -3356,6 +3382,17 @@ function islBakeChunk(M, ci, cj) {
     d[o] = clamp(c[0] * (1 + sh) + n, 0, 255); d[o + 1] = clamp(c[1] * (1 + sh) + n, 0, 255); d[o + 2] = clamp(c[2] * (1 + sh) + n, 0, 255); d[o + 3] = 255;
   }
   g.putImageData(im, 0, 0);
+  if (RV) { // Rivals' shoreline autotiles on the 16px grid: the mask->tile tables learned from their island
+    const wcell = function (cx, cy) { return cx < 0 || cy < 0 || cx >= N || cy >= N || M.ter[cy * N + cx] <= TT.SHAL; };
+    const wtile = function (tx2, ty2) { let n2 = 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (wcell(tx2 * 2 + i, ty2 * 2 + j)) n2++; return n2 >= 2; };
+    for (let ty2 = Math.floor(Y0 / 16); ty2 <= Math.floor((Y0 + ISL_CH - 1) / 16); ty2++) for (let tx2 = Math.floor(X0 / 16); tx2 <= Math.floor((X0 + ISL_CH - 1) / 16); tx2++) {
+      const wq = wtile(tx2, ty2); let m2 = 0;
+      for (let i = 0; i < 8; i++) if (wtile(tx2 + RIV_NB[i][0], ty2 + RIV_NB[i][1]) !== wq) m2 |= 1 << i;
+      if (!m2) continue;
+      const gd = wq ? RV.wtrim[m2] || RV.wtrim[m2 & 90] : RV.shore[m2] || RV.shore[m2 & 90] || RV.fill.sand;
+      if (!gd) continue;
+      const S = gd >= 10131 ? RV.wat : RV.out, ix = gd >= 10131 ? gd - 10131 : gd - 1, cw = gd >= 10131 ? 16 : 8;
+      g.drawImage(S.im, (ix % cw) * 16, (ix / cw | 0) * 16, 16, 16, (tx2 * 16 - X0) / 2, (ty2 * 16 - Y0) / 2, 8, 8); } }
   const art = !!artImg(ATL_URL);
   if (art) for (let cy = Math.floor(Y0 / 8) + 1; cy < Math.floor((Y0 + ISL_CH) / 8) - 1; cy++) for (let cx = Math.floor(X0 / 8) + 1; cx < Math.floor((X0 + ISL_CH) / 8) - 1; cx++) { // flowers, pebbles and undergrowth
     const t = M.ter[cy * N + cx], h = islHash(cx, cy, M.seed + 13); if (M.sol[cy * N + cx]) continue;
