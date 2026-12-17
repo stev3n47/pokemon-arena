@@ -3744,7 +3744,7 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
     if (mv.cf && D.hp > 0 && Math.random() * 100 < mv.cf) brConfuse(B, D, src);
     if (tgt.self) { B.shake = Math.min(14, B.shake + 3); if (!src.wild) brUnderAttack(B, A, src); }
     if (D.hp <= 0) brFaint(B, tgt, src);
-    const qb = brBldAt(M, tgt.x, tgt.y, 26); if (qb) brBldHit(B, qb, Math.round(v * 0.5)); // collateral: walls catch half of what lands beside them
+    const qb = brBldAt(B.map, tgt.x, tgt.y, 26); if (qb) brBldHit(B, qb, Math.round(v * 0.5)); // collateral: walls catch half of what lands beside them
     return true;
   }
   if (tgt.self) brUnderAttack(B, A, src);
