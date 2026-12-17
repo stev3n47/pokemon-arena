@@ -842,10 +842,11 @@ function brDrawVfx(B) { // the rivals' op player: type 1 lands on the target, 3 
       const sx = o[4] / 100 * (o[10] ? -1 : 1) * flip, sy = o[5] / 100, rot = aim + flip * (-o[6] * Math.PI / 180), col = o[3] % n;
       ctx.save(); ctx.translate(ax, ay); if (rot) ctx.rotate(rot); ctx.scale(sx, sy); ctx.drawImage(im, col * 96, Math.floor(o[3] / n) * 96, 96, 96, -48, -48, 96, 96); ctx.restore(); } }
 }
-function brFront(dex) { return dex > 0 && dex <= 151 ? artImg(RIV_F + dex + '.png' + RIV_V) : null; } // Rivals' 80x80 battle art for the first 151; the dungeon sprites carry the rest
+const PK_F = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/'; // the same DS battle fronts, for every species Rivals didn't ship
+function brFront(dex) { return dex > 0 && dex <= 151 ? artImg(RIV_F + dex + '.png' + RIV_V) : dex > 151 && dex <= 1010 && !CROSS[dex] ? artImg(PK_F + dex + '.png') : null; } // battle art for everything it exists for; the dungeon sprites carry the rest
 function brDrawFront(B, P, x, y, sc, wash) { // a battle front standing in the world: it breathes, steps and lunges procedurally since the art is one frame
   const im = brFront(P.dex); if (!im) return false;
-  const s = 0.62 * sc; // 80px of battle art reads like the dungeon sprite's ~46px at the same presence
+  const s = 0.62 * sc * 80 / im.height; // ~50px of battle art reads like the dungeon sprite's ~46px at the same presence (PokeAPI's run 96px to Rivals' 80)
   let ox = 0, oy = 0;
   if (P.moving) oy = -Math.abs(Math.sin(B.t * 0.3 + P.dex)) * 2.4; // the step bounce
   else if (P.cast || P.act) ox = P.fx * 5; // lean into what it is throwing
