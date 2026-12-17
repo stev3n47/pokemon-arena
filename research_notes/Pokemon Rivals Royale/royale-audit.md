@@ -108,10 +108,21 @@ different by design (your call whether to converge), **GAP** = rivals mechanic a
 6. Sudden-death `armed` check vs phase-4 wild cull (L4607 vs L4423)
 
 **Cheap high-value ports from rivals:**
-1. Land-mount tier (`BR_RIDE` +13 species) — biggest traversal gap, ~10 lines
-2. Surf fallback for all Water-types + dratini line
+1. Land-mount tier (`BR_RIDE` +13 species) — biggest traversal gap, ~10 lines ✅ done
+2. Surf fallback for all Water-types + dratini line ✅ done (`brRideKind`)
 3. Unaware/backstab/sneak-grass catch bonus into `brCatchA` (you have the state already)
-4. Raid `downed`-gate + damage-share catch floor (replaces "rate 3 lottery")
+4. Raid `downed`-gate + damage-share catch floor (replaces "rate 3 lottery") — raid now fixed Lv-30
 5. `leader` AI tier + per-tier flag gating + mixed roster composition
 6. Whiff/dodged hit events for the combat feel layer
 7. Toxic status (one enum + ∞ duration)
+
+## Shipped in commit (8192-map + progression port)
+
+- **Map 4096→8192**: `ISL_W`, `BR_MAP_W/H`, storm `r`/`sr` 3000→6000, first-center jitter 420→840, flight ±1900→±3800 & jitter ±450→±900 & corridor 600→1100, drop-fallback r 380→760, `want` scaled by `Z.r/(ISL_W*0.732)`, initial wilds 64→120, tall-grass loot 36→72, towns 7→10 (all names used), landmarks 8→14, PC-search 1100→1400, A* cap 7000→12000. `ISL_N`/`NAV_N` derive automatically.
+- **`brWildBand(B)`** — rivals' `Ag(t)` curve: `center=4+44·min(1,t/480)`, `±max(2,20%)`, replaces `BR_WLV` phase steps (spawn level, upkeep cull, raid→fixed Lv30).
+- **Packs**: `BR_PACK` per-species [min,max]; weight ÷ mean pack size (rivals' `Jg`); up to pack-1 groupmates spawn near home (non-aggressive only — tauros herds suppressed by the `!w0.agg` gate, deliberate).
+- **`zc` port**: no wild spawn within 240px of any live, non-room trainer.
+- **Radial gradient**: `brWildPick(hab, tier)` — BST-weighted pick by distance-to-center tier (0 rim <0.8, 1 mid <0.45, 2 core) — the procgen stand-in for rivals' fixed biome ladder.
+- **Storm hits deployed Pokémon** (same dps, exempt while riding; wilds still immune).
+- **Mounts**: `brRideKind(p)` = `BR_RIDE` (fly 9, surf 3+all-water+dratini, land 13); speeds fly 1.7 / surf 1.45 / land 1.55 vs walk ~1.9·brSpd (≈ rivals' 1.29× fly ratio).
+- **Bug fixes**: `P.hpx=BR_HPX` in `brMon` (DoT was ~2.2× intended); `brBestBall` master only when no ball clears .33 on a raid; nap-distance `d2` whole-term; `l0` floored at `BR_LV0`; caught-raid full-heal removed.
