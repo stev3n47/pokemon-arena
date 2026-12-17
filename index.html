@@ -3206,6 +3206,11 @@ function islMove(M, e, dx, dy) { // slide along walls one axis at a time; return
   if (dy) { if (islFree(M, e.x, e.y + dy)) e.y += dy; else hit = true; }
   return hit;
 }
+function islFreeA(M, x, y) { // the water-body version of islFree: open water is the floor, land and walls are solid (aquatic wilds only)
+  const ok = function (px, py) { return islTerAt(M, px, py) <= TT.SHAL && islSol(M, px, py) !== 2; };
+  return ok(x - 6, y) && ok(x + 6, y) && ok(x, y - 3) && ok(x, y + 3);
+}
+function islMoveA(M, e, dx, dy) { let hit = false; if (dx) { if (islFreeA(M, e.x + dx, e.y)) e.x += dx; else hit = true; } if (dy) { if (islFreeA(M, e.x, e.y + dy)) e.y += dy; else hit = true; } return hit; }
 function islLand(M, rnd, x0, y0, r, tries) { // a random spot a trainer can stand on, near (x0, y0) when given
   for (let k = 0; k < (tries || 200); k++) {
     const a = rnd() * 6.2832, d = r === undefined ? 0 : Math.sqrt(rnd()) * r, x = r === undefined ? 64 + rnd() * (ISL_W - 128) : x0 + Math.cos(a) * d, y = r === undefined ? 64 + rnd() * (ISL_W - 128) : y0 + Math.sin(a) * d;
@@ -3980,7 +3985,8 @@ const BR_HAB = {
   forest: [[10, 8], [13, 8], [46, 5], [43, 4], [69, 4], [25, 4], [48, 4], [16, 3], [41, 3], [92, 2], [102, 2], [114, 1], [123, 1], [127, 1], [1, 0.6]],
   rock: [[74, 9], [41, 6], [27, 5], [50, 5], [66, 5], [104, 4], [95, 3], [111, 3], [35, 3], [46, 2], [56, 3], [106, 0.6], [107, 0.6], [138, 0.6], [140, 0.6], [142, 0.3]],
   shore: [[129, 8], [72, 6], [54, 6], [60, 6], [98, 6], [79, 5], [90, 5], [120, 5], [116, 4], [118, 4], [86, 3], [7, 0.8], [147, 0.5], [131, 0.4]],
-  grass: [[16, 8], [19, 8], [21, 5], [39, 3], [35, 2], [52, 3], [63, 2], [81, 2], [100, 2], [109, 2], [88, 2], [4, 0.6]] };
+  grass: [[16, 8], [19, 8], [21, 5], [39, 3], [35, 2], [52, 3], [63, 2], [81, 2], [100, 2], [109, 2], [88, 2], [4, 0.6]],
+  water: [[129, 10], [72, 7], [116, 7], [118, 6], [60, 6], [54, 5], [98, 5], [90, 5], [86, 4], [79, 4], [120, 4], [7, 1], [138, 0.5], [140, 0.5], [131, 0.3], [147, 0.3]] }; // the sea has its own table: mostly Magikarp, the rare Lapras or Dratini
 // temper: most wild Pokemon only fight back once you start it; these attack anyone whose Pokemon comes near (red level tag)...
 const BR_AGG = new Set([15, 20, 21, 22, 23, 24, 34, 42, 56, 57, 58, 59, 67, 68, 72, 73, 88, 89, 92, 93, 94, 95, 98, 99, 100, 101, 105, 106, 107, 109, 110, 111, 112, 115, 123, 125, 126, 127, 128, 130, 141, 142]);
 // ...and these run from a trainer who comes close (blue level tag; sneak up, or throw from further off). Abra and Kadabra teleport
@@ -3991,7 +3997,7 @@ const BR_SHY = new Set([25, 29, 35, 37, 39, 50, 51, 60, 63, 64, 77, 84, 102, 104
 // below the middle trainer. (Before this, a Lv 8 Spearow caught a Lv 5 starter running away and took 50-100% of its HP.)
 const BR_AGG_R = 120, BR_WARN = 45, BR_HUNT_T = 360, BR_HUNT_OFF = 230, BR_AGG_GRACE = 30 * 60, BR_GRUMPY = 0.04, BR_WILD_DMG = 0.75; // (and any wild one but a raid boss hits a trainer's Pokemon at 75%)
 function brWildAgg(B, dex) { return B.zone.phase < 4 && (BR_AGG.has(dex) || (!BR_SHY.has(dex) && Math.random() < BR_GRUMPY)); } // (late in a match none attack on sight: the last circles are for trainers)
-const BR_HABW = [['tall', 0.55], ['forest', 0.14], ['rock', 0.12], ['shore', 0.15], ['grass', 0.04]];
+const BR_HABW = [['tall', 0.45], ['forest', 0.13], ['rock', 0.11], ['shore', 0.13], ['water', 0.14], ['grass', 0.04]];
 function brWildBand(B) { // Rivals' curve: every wild Pokemon levels with the match clock — about L2-6 at the drop rising to L39-50 by 8:00, not by storm steps
   const t = Math.round(4 + 44 * Math.min(1, brClock(B) / 60 / 480)), n = Math.max(2, Math.round(t * 0.2));
   return [Math.max(BR_LV0, t - n), Math.min(50, t + n)];
@@ -4090,8 +4096,17 @@ function islShore(M, x, y, R) { // the nearest spot within R where a trainer can
   for (let r = 0; r <= R; r += 10) { const n = Math.max(1, Math.round(r * 0.63)); for (let k = 0; k < n; k++) { const a = k / n * 6.2832, px = x + Math.cos(a) * r, py = y + Math.sin(a) * r; if (px > 64 && py > 64 && px < ISL_W - 64 && py < ISL_W - 64 && islFree(M, px, py) && islReach(M, px, py)) return { x: Math.round(px), y: Math.round(py) }; } }
   return null;
 }
-function brTrMove(M, t, dx, dy) { // a trainer's step: on foot, flying (over anything on the island) or surfing (over water too, never through walls)
-  const R = t.ride; if (!R || R.k === 'land') return islMove(M, t, dx, dy); // a land mount is fast feet, not a way over things
+function brTrMove(M, t, dx, dy) { // a trainer's step: on foot (swimming where it's deep enough), flying (over anything) or surfing (over water too, never through walls)
+  const R = t.ride;
+  if (!R || R.k === 'land') { // a land mount is fast feet, not a way over things
+    let hit = islMove(M, t, dx, dy);
+    if (hit && t.swims !== false) { // blocked: if that edge is open water you paddle across, at half speed — Rookies never try
+      const sw = function (x, y) { return islTerAt(M, x, y) <= TT.SHAL && islSol(M, x, y) !== 2; };
+      if (dx && sw(t.x + dx, t.y)) { t.x += dx * 0.55; hit = false; } if (dy && sw(t.x, t.y + dy)) { t.y += dy * 0.55; hit = false; } }
+    t.swim = !t.room && islTerAt(M, t.x, t.y) === TT.DEEP; if (t.swim) t.sneak = false; // mid-stroke there is no sneaking
+    return hit;
+  }
+  t.swim = false;
   if (R.k === 'fly') { const x = clamp(t.x + dx, 64, ISL_W - 64), y = clamp(t.y + dy, 64, ISL_W - 64), hit = x !== t.x + dx || y !== t.y + dy; t.x = x; t.y = y; return hit; }
   const ok = function (x, y) { return x > 64 && y > 64 && x < ISL_W - 64 && y < ISL_W - 64 && islSol(M, x - 8, y) !== 2 && islSol(M, x + 8, y) !== 2 && islSol(M, x, y - 4) !== 2 && islSol(M, x, y + 4) !== 2; };
   let hit = false; if (dx) { if (ok(t.x + dx, t.y)) t.x += dx; else hit = true; } if (dy) { if (ok(t.x, t.y + dy)) t.y += dy; else hit = true; } return hit;
@@ -4330,11 +4345,12 @@ function brCaught(B, w, t) {
 }
 // ---- wild Pokemon ----
 function brHabitats(M) { // the cells each kind of wild Pokemon spawns on, gathered once (every other cell is plenty)
-  const N = ISL_N, H = { tall: [], forest: [], rock: [], shore: [], grass: [] };
+  const N = ISL_N, H = { tall: [], forest: [], rock: [], shore: [], grass: [], water: [] };
   for (let cy = 4; cy < N - 4; cy += 2) for (let cx = 4; cx < N - 4; cx += 2) {
-    const i = cy * N + cx; if (!M.walk[i] || (M.reach && M.reach[i] === 65535)) continue; const x = cx * 8 + 4, y = cy * 8 + 4; let town = false;
+    const i = cy * N + cx, t = M.ter[i];
+    if (t <= TT.SHAL && M.sol[i] === 1) { H.water.push(i); continue; } // open water: aquatic spawns live here (Rivals' swimmer cells)
+    if (!M.walk[i] || (M.reach && M.reach[i] === 65535)) continue; const x = cx * 8 + 4, y = cy * 8 + 4; let town = false;
     for (let k = 0; k < M.towns.length && !town; k++) { const T = M.towns[k]; town = (T.x - x) * (T.x - x) + (T.y - y) * (T.y - y) < T.r * T.r; } if (town) continue;
-    const t = M.ter[i];
     if (t === TT.TALL) H.tall.push(i); else if (t === TT.FOREST) H.forest.push(i); else if (t === TT.ROCK) H.rock.push(i); else if (t === TT.GRASS) H.grass.push(i);
     else if (t === TT.SHAL) { if (M.wet && M.wet[i] <= 2) H.shore.push(i); } // (the water Pokemon wade in the shallows off the beach too)
     else if (t === TT.SAND) { let wet = false; for (let o = -4; o <= 4 && !wet; o += 4) for (let p = -4; p <= 4 && !wet; p += 4) if (M.ter[(cy + o) * N + cx + p] <= TT.SHAL) wet = true; if (wet) H.shore.push(i); }
@@ -4375,7 +4391,8 @@ function brWildSpawn(B, far) { // one wild Pokemon in its habitat inside the saf
     const base = brWildPick(hab, tier); let dex = brWildForm(base, L); const ag = brWildAgg(B, dex);
     if (ag && L > brMedLv(B) - 1) { L = Math.max(2, brMedLv(B) - 1); dex = brWildForm(base, L); } // one that attacks on sight is a level below the middle trainer at most
     const w0 = brWild(B, dex, L, x, y, false, ag), pk = BR_PACK[dex];
-    if (pk && !w0.agg) { const gn = pk[0] + Math.floor(Math.random() * (pk[1] - pk[0] + 1)) - 1;
+    if (hab === 'water') w0.aqua = 1; // swims in the water it spawned in; it never comes ashore
+    if (pk && !w0.agg && !w0.aqua) { const gn = pk[0] + Math.floor(Math.random() * (pk[1] - pk[0] + 1)) - 1;
       for (let g = 0; g < gn; g++) { const px = x + (Math.random() * 2 - 1) * 26, py = y + (Math.random() * 2 - 1) * 26;
         if (islFree(B.map, px, py) && islReach(B.map, px, py) && (px - cx) * (px - cx) + (py - cy) * (py - cy) <= zr * zr) { const gL = Math.max(2, L - Math.floor(Math.random() * 3)); const gw = brWild(B, brWildForm(base, gL), gL, Math.round(px), Math.round(py), false, ag); gw.group = w0; } } } // the rest of its flock or herd, a level or two off
     return w0;
@@ -4391,7 +4408,7 @@ function brWildTick(B, w) { // a wild Pokemon: dozes, ambles round its patch, an
     if ((B.t + (w.hx | 0)) % 10 === 0) for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || o.sneak || Math.abs(o.vx) + Math.abs(o.vy) < 1.2) continue; const dx = o.x - P.x, dy = o.y - P.y; if (dx * dx + dy * dy < 56 * 56) { P.nap = 0; if (brNear(B, P.x, P.y)) brTxt(B, P.x, P.y - 44, '!', '#ffd23f', true); break; } } // someone ran right past: it wakes (sneak up instead)
     return; }
   if (w.dazeT > B.t) { w.vx = w.vy = 0; P.moving = false; return; } // just out of a ball: dazed for a moment, time for another throw
-  if ((B.t + (w.hx | 0)) % 30 === 7 && !P.act && !islFree(M, P.x, P.y)) { const q = islLand(M, Math.random, P.x, P.y, 48, 24); if (q) { P.x = q.x; P.y = q.y; } } // wedged in a rock or a tree: step out
+  if (!w.aqua && (B.t + (w.hx | 0)) % 30 === 7 && !P.act && !islFree(M, P.x, P.y)) { const q = islLand(M, Math.random, P.x, P.y, 48, 24); if (q) { P.x = q.x; P.y = q.y; } } // wedged in a rock or a tree: step out
   let F = w.foe; const hd2 = (P.x - w.hx) * (P.x - w.hx) + (P.y - w.hy) * (P.y - w.hy);
   if (F && (!F.alive || F.sky || F.room || F.shieldT > B.t || !(F.poke && F.poke.hp > 0) || --w.foeT <= 0 || hd2 > w.leash * w.leash || (w.hunt && !w.warnT && brFarFrom(P, F, BR_HUNT_OFF)))) { // lost interest, gone indoors, nothing left to fight, too far from home, or (a fight it started) you got away
     if (w.hunt) w.calmT = B.t + 300; F = w.foe = null; w.hunt = false; if (w.warnT) { w.warnT = 0; if (!P.act) P.z = 0; } }
@@ -4418,10 +4435,10 @@ function brWildTick(B, w) { // a wild Pokemon: dozes, ambles round its patch, an
       if ((P.x - f.x) * (P.x - f.x) + (P.y - f.y) * (P.y - f.y) > 340 * 340) w.fleeT = 0; }
     if (w.fleeT <= 0) { w.hx = P.x | 0; w.hy = P.y | 0; w.wT = 60; w.fa = 0; } // safe: this is home now
   } else if (hd2 > 60 * 60) { const d = Math.sqrt(hd2); ux = (w.hx - P.x) / d; uy = (w.hy - P.y) / d; sp = 0.9; } // amble home
-  else if (--w.wT <= 0) { w.wT = 120 + Math.floor(Math.random() * 300); const a = Math.random() * 6.2832, r = 12 + Math.random() * 46; w.wx = w.hx + Math.cos(a) * r; w.wy = w.hy + Math.sin(a) * r; }
+  else if (--w.wT <= 0) { w.wT = 120 + Math.floor(Math.random() * 300); const a = Math.random() * 6.2832, r = 12 + Math.random() * 46; w.wx = w.hx + Math.cos(a) * r; w.wy = w.hy + Math.sin(a) * r; if (w.aqua && islTerAt(M, w.wx, w.wy) > TT.SHAL) { w.wx = w.hx; w.wy = w.hy; } } // an aquatic one only wanders through water
   else { const dx = w.wx - P.x, dy = w.wy - P.y, d = Math.hypot(dx, dy); if (d > 3) { ux = dx / d; uy = dy / d; sp = 0.5; } }
   const ox = P.x, oy = P.y;
-  if (sp && !P.cast && !P.act && !P.evo && !(P.st && (P.st.k === 2 || P.st.k === 3))) { sp *= clamp(0.8 + P.m.st[5] / 260, 0.8, 1.3) * (P.st && P.st.k === 1 ? 0.75 : 1) * (P.haste > 0 ? 1.3 : 1) * (!brSwims(P) && islTerAt(M, P.x, P.y) === TT.SHAL ? 0.75 : 1); const blk = islMove(M, P, ux * sp, uy * sp); if (w.fleeT > 0) w.fa = blk ? (w.fa + (w.dex & 1 ? 0.45 : -0.45)) % 6.2832 : w.fa * 0.97; if (blk && !F) w.wT = 0; if (blk && !F && hd2 > 3600) { if (++w.hb > 90) { w.hx = P.x | 0; w.hy = P.y | 0; w.hb = 0; } } else w.hb = 0; } // boxed in on the way home: this is home now
+  if (sp && !P.cast && !P.act && !P.evo && !(P.st && (P.st.k === 2 || P.st.k === 3))) { sp *= clamp(0.8 + P.m.st[5] / 260, 0.8, 1.3) * (P.st && P.st.k === 1 ? 0.75 : 1) * (P.haste > 0 ? 1.3 : 1) * (!brSwims(P) && islTerAt(M, P.x, P.y) === TT.SHAL ? 0.75 : 1); const blk = (w.aqua ? islMoveA : islMove)(M, P, ux * sp, uy * sp); if (w.fleeT > 0) w.fa = blk ? (w.fa + (w.dex & 1 ? 0.45 : -0.45)) % 6.2832 : w.fa * 0.97; if (blk && !F) w.wT = 0; if (blk && !F && hd2 > 3600) { if (++w.hb > 90) { w.hx = P.x | 0; w.hy = P.y | 0; w.hb = 0; } } else w.hb = 0; } // boxed in on the way home: this is home now
   w.vx = P.x - ox; w.vy = P.y - oy; P.moving = Math.abs(w.vx) + Math.abs(w.vy) > 0.15;
   if (P.aimT <= 0 && !P.cast && P.moving) { const l = Math.hypot(w.vx, w.vy) || 1; P.fx = w.vx / l; P.fy = w.vy / l; } else if (P.act) P.moving = true;
   P.row = ((2 - Math.round(Math.atan2(P.fy, P.fx) / 0.7854)) % 8 + 8) % 8; w.x = P.x; w.y = P.y;
