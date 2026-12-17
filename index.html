@@ -883,8 +883,8 @@ function mvName(m, i) { return i === 9 ? m.ultMv.dn || m.ultMv.n : (m.mvN && m.m
 function MV(M, mi) { return mi === 9 ? M.ultMv : MOVES[M.mv[mi]]; } // slot 9 is the ultimate
 function ultRange(S, me, foe, d) { const k = act(me).m.ultMv.k; return k === 'nova' ? d < 150 : k === 'cone' ? d < 220 : k === 'flurry' ? d < 210 : k === 'dash' ? d < 300 : k === 'leap' ? d < 300 : k === 'air' || k === 'burrow' || k === 'rain' ? d < 460 : k === 'erupt' ? d < 400 : d < 440 && los(S, me.x, me.y, foe.x, foe.y); }
 // Status: 1 paralysis, 2 sleep, 3 freeze, 4 burn, 5 poison. Short and readable, never a random lock-out.
-const STAT = { 1: { n: 'PAR', c: '#e8b818', t: 180 }, 2: { n: 'SLP', c: '#b4b8e0', t: 120 }, 3: { n: 'FRZ', c: '#70c8d8', t: 72 }, 4: { n: 'BRN', c: '#f07828', t: 360 }, 5: { n: 'PSN', c: '#b060c0', t: 480 } };
-const STIMM = { 1: [T_ELEC], 3: [T_ICE], 4: [T_FIRE], 5: [T_POISON, T_STEEL] };
+const STAT = { 1: { n: 'PAR', c: '#e8b818', t: 180 }, 2: { n: 'SLP', c: '#b4b8e0', t: 120 }, 3: { n: 'FRZ', c: '#70c8d8', t: 72 }, 4: { n: 'BRN', c: '#f07828', t: 360 }, 5: { n: 'PSN', c: '#b060c0', t: 480 }, 6: { n: 'TOX', c: '#8a50e0', t: 9999 } };
+const STIMM = { 1: [T_ELEC], 3: [T_ICE], 4: [T_FIRE], 5: [T_POISON, T_STEEL], 6: [T_POISON, T_STEEL] };
 function typeMul(t, D) { let e = 1; for (let i = 0; i < D.ty.length; i++) e *= EFF[t][D.ty[i]]; return e; }
 function mhpOf(m) { return Math.round(110 + m.es[0] * 1.1); }
 function spdOf(m) { return clamp(2.0 + m.es[5] * 0.011, 2.1, 3.5); }
@@ -3606,7 +3606,7 @@ function brHovers(P) { return P.m.ty.indexOf(2) >= 0 || BR_HOVER.has(P.dex); }
 function brSwims(P) { return P.m.ty.indexOf(10) >= 0 || brHovers(P); }
 const BR_LV0 = 5, BR_LVMAX = 50, BR_ROLL_T = 11, BR_ROLL_SP = 5.6, BR_ROLL_CD = 90, BR_EXPOSE = 1, BR_PC_T = 120, BR_PC_CD = 2400, BR_SEEK = 520;
 const BR_HPX = 2.2, BR_DMGX = 0.8; // real-time fights need more health than the turn-based formula gives: about 4 strong hits or 9 weak ones between equals
-const BR_STT = { 1: 600, 2: 240, 3: 120, 4: 600, 5: 960 }; // how long each status lasts, in ticks
+const BR_STT = { 1: 600, 2: 240, 3: 120, 4: 600, 5: 960, 6: 999999 }; // how long each status lasts, in ticks (TOX does not lift on its own)
 const BR_PR = 14, BR_TR = 11; // body radius of a Pokemon and of a trainer
 function brSt(b, L) { return Math.floor(2 * b * L / 100) + 5; }
 function brHpOf(b, L) { return Math.round((Math.floor(2 * b * L / 100) + L + 10) * BR_HPX); }
@@ -3727,7 +3727,7 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
     if (back) brTxt(B, D.x, D.y - 54, 'BACK HIT!', '#ff9a5a'); else if (r.e > 1) brTxt(B, D.x, D.y - 54, "IT'S SUPER EFFECTIVE!", '#ffd23f');
     if (mv.drain && A.hp > 0) A.hp = Math.min(A.mhp, A.hp + Math.round((hp0 - D.hp) * 0.5)); // half of what it really took
     if (A.held === 'bell' && A.hp > 0 && hp0 > D.hp) A.hp = Math.min(A.mhp, A.hp + Math.ceil((hp0 - D.hp) / 8)); // Shell Bell
-    if (mv.ail && D.hp > 0 && Math.random() < mv.ch / 100) brStatus(B, D, mv.ail, src);
+    if (mv.ail && D.hp > 0 && Math.random() < mv.ch / 100) brStatus(B, D, mv.ail === 5 && mv.n === 'Toxic' ? 6 : mv.ail, src);
     if (mv.cf && D.hp > 0 && Math.random() * 100 < mv.cf) brConfuse(B, D, src);
     if (tgt.self) B.shake = Math.min(14, B.shake + 3);
     if (D.hp <= 0) brFaint(B, tgt, src);
@@ -3867,6 +3867,7 @@ function brMonTick(B, t) { // timers, status, wind-up and moves for one trainer'
   if (P.evo) { P.moving = false; if (++P.evo.t >= P.evo.T) brEvoDone(B, t, P, P.evo.to); return; }
   if (P.st) { const s = P.st; s.t--;
     if ((s.k === 4 || s.k === 5) && s.t > 0 && s.t % 120 === 0) { const v = Math.max(1, Math.round(P.mhp / (P.hpx || 1) / (s.k === 4 ? 16 : 20))); P.hp = Math.max(t.wild && !t.raid ? 1 : 0, P.hp - v); P.hit = 6; brTxt(B, P.x, P.y - 36, String(v), STAT[s.k].c); if (P.hp <= 0) { brFaint(B, t, s.src); return; } } // (poison and burn leave a wild Pokemon at 1 HP: ready to catch)
+    else if (s.k === 6 && s.t > 0 && s.t % 120 === 0) { s.n = Math.min(8, (s.n || 0) + 1); const v = Math.max(1, Math.round(P.mhp / (P.hpx || 1) / 16 * s.n)); P.hp = Math.max(t.wild && !t.raid ? 1 : 0, P.hp - v); P.hit = 6; brTxt(B, P.x, P.y - 36, String(v), STAT[6].c); if (P.hp <= 0) { brFaint(B, t, s.src); return; } } // badly poisoned: every tick bites deeper, up to half its HP each time
     if (s.t <= 0) P.st = null; }
   if (P.held) brHeldTick(B, t, P);
   if (P.cast && P.st && (P.st.k === 2 || P.st.k === 3)) P.cast = null; // fell asleep or froze mid wind-up
@@ -4369,6 +4370,8 @@ function brWild(B, dex, L, x, y, raid, ag) { // ag: its temper, when the spawn h
     poke: P, party: [P], act: 0, hx: x, hy: y, hb: 0, foe: null, foeT: 0, think: 10, wT: 30 + Math.floor(Math.random() * 200), wx: x, wy: y, awake: true, cap: null, leash: raid ? 440 : 300, pref: brPref(P),
     agg: !!raid || (ag !== undefined ? ag : brWildAgg(B, P.dex)), hunt: false, warnT: 0, warnD: 0, calmT: 0, shy: !raid && BR_SHY.has(P.dex), brave: null, tele: P.dex === 63 || P.dex === 64, fleeT: 0, fleeCd: 0, fleeFrom: null, fa: 0 };
   if (raid) { P.mhp = Math.round(P.mhp * 3.5); P.hp = P.mhp; P.big = 1.75; P.hpx = 3.5; } else if (Math.random() < (w.tele ? 0.6 : 0.22)) P.nap = 1200 + Math.floor(Math.random() * 3600); // some are asleep in the grass: sneak up and throw
+  if (!raid && (P.dex === 11 || P.dex === 14)) { w.cocoon = 1; P.nap = 1e9; } // Rivals' cocoon rest: a Metapod or Kakuna hangs dormant until struck (or caught — sleepers are the easiest)
+  if (!raid && Math.random() < 1 / 300) { w.shiny = 1; P.shiny = 1; if (brNear(B, P.x, P.y)) { emit('spark', P.x, P.y - 8, 8, 18, { spd: 2.2, up: 1, life: 22 }); brTxt(B, P.x, P.y - 56, '★', '#ffd23f', true); } } // one in three hundred glitter: same Pokemon, bragging rights
   P.fy = 1; B.wilds.push(w); B.all.push(w); return w;
 }
 function brMedLv(B) { // the middle standing trainer's best level, worked out once a second
@@ -4405,7 +4408,7 @@ function brWildTick(B, w) { // a wild Pokemon: dozes, ambles round its patch, an
   if (!w.awake || P.hp <= 0) return;
   brMonTick(B, w); if (P.hp <= 0 || !w.alive) return;
   if (P.nap > 0) { P.nap--; P.moving = false; w.vx = w.vy = 0;
-    if ((B.t + (w.hx | 0)) % 10 === 0) for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || o.sneak || Math.abs(o.vx) + Math.abs(o.vy) < 1.2) continue; const dx = o.x - P.x, dy = o.y - P.y; if (dx * dx + dy * dy < 56 * 56) { P.nap = 0; if (brNear(B, P.x, P.y)) brTxt(B, P.x, P.y - 44, '!', '#ffd23f', true); break; } } // someone ran right past: it wakes (sneak up instead)
+    if (!w.cocoon && (B.t + (w.hx | 0)) % 10 === 0) for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || o.sneak || Math.abs(o.vx) + Math.abs(o.vy) < 1.2) continue; const dx = o.x - P.x, dy = o.y - P.y; if (dx * dx + dy * dy < 56 * 56) { P.nap = 0; if (brNear(B, P.x, P.y)) brTxt(B, P.x, P.y - 44, '!', '#ffd23f', true); break; } } // someone ran right past: it wakes (sneak up instead)
     return; }
   if (w.dazeT > B.t) { w.vx = w.vy = 0; P.moving = false; return; } // just out of a ball: dazed for a moment, time for another throw
   if (!w.aqua && (B.t + (w.hx | 0)) % 30 === 7 && !P.act && !islFree(M, P.x, P.y)) { const q = islLand(M, Math.random, P.x, P.y, 48, 24); if (q) { P.x = q.x; P.y = q.y; } } // wedged in a rock or a tree: step out
@@ -4498,11 +4501,12 @@ function brLootRoll(tier, kind) { // what an item ball holds: one roll per tier 
 function brLootInit(B) { // item balls at the island's loot spots (nudged off anything solid), and a few more out in the long grass
   const M = B.map, R = Math.random; B.loot = [];
   for (let i = 0; i < M.loot.length; i++) { const L = M.loot[i]; let x = L.x, y = L.y; if (L.room == null && !islFree(M, x, y)) { const q = islLand(M, R, x, y, 40, 30); if (!q) continue; x = q.x; y = q.y; }
-    B.loot.push({ x: x, y: y, tier: L.tier, kind: L.kind || (L.town >= 0 ? 'plaza' : 'wild'), items: null, ph: R() * 6.28, room: L.room != null ? M.rooms[L.room] : null }); }
+    B.loot.push({ x: x, y: y, tier: L.tier, kind: L.kind || (L.town >= 0 ? 'plaza' : 'wild'), items: null, ph: R() * 6.28, room: L.room != null ? M.rooms[L.room] : null, guise: L.room == null && L.kind !== 'drop' && R() < 0.055 }); } // Rivals' static trick: the odd item ball is a Voltorb in disguise (indoors is safe)
   for (let k = 0; k < 72 && B.hab.tall.length; k++) { const c = B.hab.tall[Math.floor(R() * B.hab.tall.length)]; B.loot.push({ x: (c % ISL_N) * 8 + 4, y: Math.floor(c / ISL_N) * 8 + 4, tier: R() < 0.12 ? 2 : R() < 0.35 ? 1 : 0, kind: 'wild', items: null, ph: R() * 6.28 }); }
 }
 function brPickup(B, t) { // walk over an item ball, or a fallen trainer's bag, to take what fits
   for (let i = B.loot.length - 1; i >= 0; i--) { const L = B.loot[i]; if (Math.abs(L.x - t.x) > 20 || Math.abs(L.y - t.y) > 16) continue;
+    if (L.guise) { B.loot.splice(i, 1); const lv2 = brWildBand(B), gL = lv2[0] + Math.floor(Math.random() * (lv2[1] - lv2[0] + 1)), w = brWild(B, brWildForm(100, gL), gL, Math.round(L.x), Math.round(L.y), false, true); brWildRile(B, w, t, 600); if (brNear(B, L.x, L.y)) { cry(100, 1.15, 0.45); brTxt(B, L.x, L.y - 40, "IT'S A VOLTORB!", '#ffb060', true); } continue; }
     if (!L.items) L.items = brLootRoll(L.tier, L.kind);
     const had = Object.assign({}, t.bag), left = brGive(t, L.items), got = [];
     for (const id in L.items) { const n = (t.bag[id] || 0) - (had[id] || 0); if (n > 0) got.push([id, n]); }
@@ -4816,7 +4820,7 @@ function brStep(B, inp) {
       if (mon < 0 || (mon === 0 && (o.wild || p.own.wild))) continue; // wild Pokemon's shots fly past trainers
       if (p.hex) { if ((!mon && o.rollT > 0) || (mon && (D.z > 6 || D.evo || (D.act && D.act.k === 'burrow')))) continue;
         if (!o.wild && o.shieldT > B.t) { dead = true; continue; } if (!p.own.wild) p.own.fightT = B.t; if (!o.wild) { o.fightT = B.t; if (o.ride) brDismount(B, o, 1); } else if (!p.own.wild) brWildRile(B, o, p.own, 600);
-        if (mon && typeMul(p.mv.t, D.m) === 0) brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4'); else if (mon && !(D.guard > 0)) { brStatus(B, D, p.mv.ail, p.own); if (p.mv.cf) brConfuse(B, D, p.own); } else if (!mon && D && D.hp > 0) o.stagT = 22; dead = true; }
+        if (mon && typeMul(p.mv.t, D.m) === 0) brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4'); else if (mon && !(D.guard > 0)) { brStatus(B, D, p.mv.ail === 5 && p.mv.n === 'Toxic' ? 6 : p.mv.ail, p.own); if (p.mv.cf) brConfuse(B, D, p.own); } else if (!mon && D && D.hp > 0) o.stagT = 22; dead = true; }
       else dead = brHit(B, p.own, p.mv, p.frac, o, mon === 1, ax, ay, p.P);
       if (dead && brNear(B, p.x, p.y)) brImp({ ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: !p.small, pw: p.mv.p, d: p.d, mn: p.mv.n, br: 1 });
     }
@@ -5068,7 +5072,7 @@ function brWildTag(B, w) { // a wild Pokemon's level under its feet; its health 
     ctx.fillStyle = 'rgba(16,22,48,.9)'; ctx.fillRect(x - 1, y - 1, W + 2, 8); ctx.fillStyle = hpCol(f); ctx.fillRect(x, y, W * Math.max(0, f), 6);
     if (P.conf > 0) { const cx = x + W + 4; ctx.fillStyle = STAT_CNF.c; ctx.fillRect(cx, y - 2, 20, 9); ctx.fillStyle = '#16203a'; ctx.font = '800 7px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(STAT_CNF.n, cx + 10, y + 5); ctx.textAlign = 'left'; } return; }
   ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,30,.85)';
-  const lv = 'Lv ' + P.lv; ctx.strokeText(lv, P.x, by + 7); ctx.fillStyle = w.agg ? '#ff7f6e' : w.shy ? '#7fc8ff' : '#c8f0b0'; ctx.fillText(lv, P.x, by + 7); // red: attacks on sight; blue: runs off
+  const lv = (w.shiny ? '★ ' : '') + 'Lv ' + P.lv; ctx.strokeText(lv, P.x, by + 7); ctx.fillStyle = w.shiny ? '#ffd23f' : w.agg ? '#ff7f6e' : w.shy ? '#7fc8ff' : '#c8f0b0'; ctx.fillText(lv, P.x, by + 7); // red: attacks on sight; blue: runs off; gold star: shiny
   if (w.warnT > 0) { const k = 1 - w.warnT / BR_WARN, pu = 1 + 0.16 * Math.sin(B.t * 0.55), r = 9 * pu, hy = P.y - 46 * (P.big || 1) - (P.z || 0) - 5 * Math.min(1, k * 5); // about to attack: a red '!' badge for the whole warning
     ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(P.x, hy, r, 0, 6.2832); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.font = '900 ' + Math.round(14 * pu) + 'px system-ui,sans-serif'; ctx.fillText('!', P.x, hy + 5 * pu); ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 2.5; }
