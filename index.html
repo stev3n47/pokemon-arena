@@ -3597,6 +3597,9 @@ function islSkirt(g, x, y, w) { // tall-grass blades over the feet of anyone sta
 // hits land on you. A hit from behind deals 1.5x, and a roll dodges through anything.
 const BR_DIFF = { easy: [1.8, 0.04, 1.6], normal: [1, 0.1, 1], hard: [0.6, 0.18, 0.7] }; // rival trainers by the Difficulty setting: aim error, chance to roll out of a shot's way, time to think
 function brDf(i) { return (BR_DIFF[st.diff] || BR_DIFF.normal)[i]; }
+const BR_TIER = [[1.7, 0.05, 1.5], [1.0, 0.10, 1.0], [0.6, 0.18, 0.65], [0.35, 0.30, 0.45]]; // Rivals' four rungs: Rookie / Ace / Veteran / Leader — a bot's own aim error, dodge chance, think time
+const BR_TIER_MIX = { easy: [0.55, 0.35, 0.10, 0], normal: [0.35, 0.40, 0.20, 0.05], hard: [0.15, 0.35, 0.35, 0.15] }; // the Difficulty setting now shapes the roster instead of every bot at once
+function brTdf(t, i) { return (BR_TIER[t.tier] || BR_TIER[1])[i]; }
 let BR_DMIN = 3; // a kit has at least this many attacks: the level-up moves, topped up with basic ones (two left the first minutes nearly fightless)
 const BR_REST_T = 300; // a benched Pokemon heals once its trainer has been out of a fight this long
 const BR_WADE_SP = 0.72; // a trainer on foot in shallow water walks at 72% (deep water still needs a Pokemon to carry you)
@@ -3898,12 +3901,12 @@ function brBotFight(B, t, foe) { // pick the best move for the range and fire it
   if (best < 0) return;
   const mv = MOVES[P.mv[best]], q = mv.q; let ax = tp.x, ay = tp.y;
   if (mv.k === 'shot' || mv.k === 'multi' || mv.k === 'hex') { const tt = dd / q.spd * 0.7; ax += (foe.vx || 0) * tt; ay += (foe.vy || 0) * tt; }
-  const err = (14 + dd * 0.07) * brDf(0); ax += (Math.random() - 0.5) * err; ay += (Math.random() - 0.5) * err;
+  const err = (14 + dd * 0.07) * brTdf(t, 0); ax += (Math.random() - 0.5) * err; ay += (Math.random() - 0.5) * err;
   brCast(B, t, best, ax, ay);
 }
 function brBotRoll(B, t) { // roll out of the way of a shot about to land
   for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (p.own === t) continue; const dx = t.x - p.x, dy = t.y - 14 - p.y, d2 = dx * dx + dy * dy; if (d2 > 95 * 95 || dx * p.vx + dy * p.vy <= 0) continue;
-    const sp = Math.hypot(p.vx, p.vy) || 1; if (Math.abs(dx * p.vy - dy * p.vx) / sp > 26 || Math.random() > brDf(1)) continue;
+    const sp = Math.hypot(p.vx, p.vy) || 1; if (Math.abs(dx * p.vy - dy * p.vx) / sp > 26 || Math.random() > brTdf(t, 1)) continue;
     const s = Math.random() < 0.5 ? 1 : -1; brRoll(t, -p.vy / sp * s, p.vx / sp * s); return; }
 }
 function brRoll(t, ux, uy) { const l = Math.hypot(ux, uy) || 1; t.rollT = BR_ROLL_T; t.rollCd = BR_ROLL_CD; t.rx = ux / l; t.ry = uy / l; t.stagT = 0; }
@@ -4598,7 +4601,8 @@ function brStart() {
   // everyone boards the airship; you choose your partner first (the bots bring their own), then jump when you like
   const self = brTrainer(selfDex, ISL_W / 2, ISL_W / 2); self.self = true; self.poke = null; self.party = [];
   const others = [];
-  for (let i = 1; i < BR_ROSTER; i++) { const dex = pool[i % pool.length]; others.push(brTrainer(dex, ISL_W / 2, ISL_W / 2)); scGet(dex); }
+  const tMix = BR_TIER_MIX[st.diff] || BR_TIER_MIX.normal;
+  for (let i = 1; i < BR_ROSTER; i++) { const dex = pool[i % pool.length], o = brTrainer(dex, ISL_W / 2, ISL_W / 2); let tr = Math.random(); o.tier = 0; for (let k = 0; k < tMix.length; k++) { tr -= tMix[k]; if (tr <= 0) { o.tier = k; break; } } o.swims = o.tier >= 1; o.canRide = o.tier >= 1; others.push(o); scGet(dex); } // a mixed lobby: Rookies never swim or mount up
   // The storm runs on Pokemon Rivals Royale's clock: calm for 45 s, then six phases. Each phase picks a smaller circle
   // inside the current one (centred on land), shows it while it waits, then slides the storm in to it.
   const zc = islLand(M, R, ISL_W / 2, ISL_W / 2, 840) || { x: ISL_W / 2, y: ISL_W / 2 };
@@ -4728,7 +4732,7 @@ function brStep(B, inp) {
     for (let j = 0; j < all.length; j++) { const o = all[j]; if (o === t || !o.alive || o.cap || (o.room || null) !== (t.room || null)) continue; const dxs = o.x - t.x, dys = o.y - t.y; let d2 = dxs * dxs + dys * dys;
       if (!o.wild && o.shieldT > B.t) continue;
       if (o.wild) { if (o.foe !== t && (lowPoke || o.poke.lv > P.lv + 8 || (o.raid && (o.poke.lv > P.lv + 5 || P.hp < P.mhp * 0.5)))) continue; d2 *= o.foe === t ? 0.6 : 1.7; } /* (one already on you: fight back, or run when hurt) */ else { if (o.sneak) d2 *= 2.4; if (quiet && d2 > 110 * 110) continue; } if (d2 < nd2) { nd2 = d2; near = o; } } // (a sneaking trainer is seen at about two thirds of the distance)
-    if (near && hasPoke && --t.think <= 0) { t.think = Math.round((8 + Math.random() * 16) * brDf(2)); brBotFight(B, t, near); }
+    if (near && hasPoke && --t.think <= 0) { t.think = Math.round((8 + Math.random() * 16) * brTdf(t, 2)); brBotFight(B, t, near); }
     if (near && !near.wild && !quiet) { t.chase = near; t.chaseT = B.t; }
     if ((B.t + i) % 20 === 0) brBotItems(B, t);
     if (near && near.wild && hasPoke && t.ballCd <= 0 && (B.t + i) % 12 === 0) { const W = near.poke; let worst = 0; if (t.party.length >= BR_PARTY) { worst = 99; for (let k = 0; k < t.party.length; k++) if (t.party[k] !== P) worst = Math.min(worst, t.party[k].lv); } // weakened or asleep: throw a ball (with a full party, only for something better than the weakest on the bench)
@@ -4771,7 +4775,7 @@ function brStep(B, inp) {
       t.destX = q ? q.x : t.x; t.destY = q ? q.y : t.y; t.blk = 0; t.detT = 0; t.holdT = 50 + Math.floor(Math.random() * 180); t.vx = t.vy = 0; continue;
     }
     if ((!t.ride && dz > zr + 160 && !(t.rideCd > 0) && !(t.rideNo > B.t) && !t.room) || (t.ride && !(t.downT > B.t))) { let tn = 1e12; for (let j = 0; j < B.tr.length; j++) { const o = B.tr[j]; if (o === t || !o.alive || o.sky) continue; const d2 = (o.x - t.x) * (o.x - t.x) + (o.y - t.y) * (o.y - t.y); if (d2 < tn) tn = d2; } // (the nearest trainer, whatever it is doing: a steady reason to get on or off)
-      if (!t.ride) { if (tn > 320 * 320) brRide(B, t); } // far out in the storm: fly (or swim) back in
+      if (!t.ride) { if (tn > 320 * 320 && t.canRide !== false) brRide(B, t); } // far out in the storm: fly (or swim) back in
       else if (dz < zr - 80 || (hasPoke && tn < 260 * 260) || (t.ride.k === 'surf' && t.blk > 90)) { if (brDismount(B, t, 0)) t.rideNo = B.t + 240; else t.downT = B.t + 30; } } // safe again, a fight, or stuck surfing: get down (and stay down a while)
     const sp = (lowPoke ? AI_SP * 1.2 : AI_SP) * brSpd(t);
     let ux = dx / d, uy = dy / d; if (!t.ride || (t.ride.k === 'surf' && islFree(M, t.x, t.y))) { const wp = brNavStep(B, t, d); if (wp) { const ex = wp.x - t.x, ey = wp.y - t.y, el = Math.hypot(ex, ey) || 1; ux = ex / el; uy = ey / el; } } // round lakes, woods and buildings on a planned path
