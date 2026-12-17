@@ -1,0 +1,2710 @@
+{
+ "kanto-route-1": [
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 50
+  },
+  {
+   "species": "rattata",
+   "method": "walk",
+   "rarity": 50
+  }
+ ],
+ "kanto-route-2-south-towards-viridian-city": [
+  {
+   "species": "rattata",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 45
+  },
+  {
+   "species": "weedle",
+   "method": "walk",
+   "rarity": 15
+  }
+ ],
+ "kanto-route-3": [
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 45
+  },
+  {
+   "species": "spearow",
+   "method": "walk",
+   "rarity": 45
+  },
+  {
+   "species": "jigglypuff",
+   "method": "walk",
+   "rarity": 10
+  }
+ ],
+ "kanto-route-4": [
+  {
+   "species": "rattata",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "spearow",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "ekans",
+   "method": "walk",
+   "rarity": 25
+  }
+ ],
+ "kanto-route-5": [
+  {
+   "species": "oddish",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "mankey",
+   "method": "walk",
+   "rarity": 25
+  }
+ ],
+ "kanto-route-6": [
+  {
+   "species": "oddish",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "mankey",
+   "method": "walk",
+   "rarity": 25
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 50
+  },
+  {
+   "species": "shellder",
+   "method": "super-rod",
+   "rarity": 50
+  }
+ ],
+ "kanto-route-7": [
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "oddish",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "mankey",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "growlithe",
+   "method": "walk",
+   "rarity": 10
+  }
+ ],
+ "kanto-route-8": [
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "mankey",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "ekans",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "growlithe",
+   "method": "walk",
+   "rarity": 20
+  }
+ ],
+ "kanto-route-9": [
+  {
+   "species": "rattata",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "spearow",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "ekans",
+   "method": "walk",
+   "rarity": 25
+  }
+ ],
+ "kanto-route-10": [
+  {
+   "species": "voltorb",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "spearow",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "ekans",
+   "method": "walk",
+   "rarity": 25
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwhirl",
+   "method": "super-rod",
+   "rarity": 50
+  },
+  {
+   "species": "slowpoke",
+   "method": "super-rod",
+   "rarity": 50
+  }
+ ],
+ "kanto-route-11": [
+  {
+   "species": "ekans",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "spearow",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "drowzee",
+   "method": "walk",
+   "rarity": 25
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 50
+  },
+  {
+   "species": "shellder",
+   "method": "super-rod",
+   "rarity": 50
+  },
+  {
+   "species": "nidorina",
+   "method": "npc-trade",
+   "rarity": 100
+  }
+ ],
+ "kanto-route-12": [
+  {
+   "species": "oddish",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "venonat",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "gloom",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "tentacool",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "magikarp",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "snorlax",
+   "method": "pokeflute",
+   "rarity": 100
+  }
+ ],
+ "kanto-route-13": [
+  {
+   "species": "oddish",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "venonat",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "ditto",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "gloom",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "tentacool",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "magikarp",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "kanto-route-14": [
+  {
+   "species": "oddish",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "ditto",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "venonat",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "gloom",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "pidgeotto",
+   "method": "walk",
+   "rarity": 5
+  }
+ ],
+ "kanto-route-15": [
+  {
+   "species": "oddish",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "ditto",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "venonat",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "gloom",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "pidgeotto",
+   "method": "walk",
+   "rarity": 5
+  }
+ ],
+ "kanto-route-16": [
+  {
+   "species": "spearow",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "rattata",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "doduo",
+   "method": "walk",
+   "rarity": 25
+  },
+  {
+   "species": "raticate",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "snorlax",
+   "method": "pokeflute",
+   "rarity": 100
+  }
+ ],
+ "kanto-route-17": [
+  {
+   "species": "spearow",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "raticate",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "doduo",
+   "method": "walk",
+   "rarity": 25
+  },
+  {
+   "species": "fearow",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "tentacool",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "magikarp",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "kanto-route-18": [
+  {
+   "species": "spearow",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "raticate",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "doduo",
+   "method": "walk",
+   "rarity": 25
+  },
+  {
+   "species": "fearow",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "tentacool",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "magikarp",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "lickitung",
+   "method": "npc-trade",
+   "rarity": 100
+  }
+ ],
+ "kanto-sea-route-19": [
+  {
+   "species": "tentacool",
+   "method": "surf",
+   "rarity": 100
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "staryu",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "horsea",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "shellder",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "kanto-sea-route-20": [
+  {
+   "species": "tentacool",
+   "method": "surf",
+   "rarity": 100
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "staryu",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "horsea",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "shellder",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "kanto-sea-route-21": [
+  {
+   "species": "rattata",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "raticate",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "pidgeotto",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "tangela",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "tentacool",
+   "method": "surf",
+   "rarity": 100
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "staryu",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "horsea",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "shellder",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "kanto-route-22": [
+  {
+   "species": "rattata",
+   "method": "walk",
+   "rarity": 45
+  },
+  {
+   "species": "nidoran-m",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "spearow",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "nidoran-f",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "super-rod",
+   "rarity": 50
+  }
+ ],
+ "kanto-route-23": [
+  {
+   "species": "ekans",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "ditto",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "spearow",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "fearow",
+   "method": "walk",
+   "rarity": 25
+  },
+  {
+   "species": "arbok",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "slowbro",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "seaking",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "kingler",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "seadra",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "kanto-route-24": [
+  {
+   "species": "weedle",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "kakuna",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "oddish",
+   "method": "walk",
+   "rarity": 25
+  },
+  {
+   "species": "abra",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "psyduck",
+   "method": "super-rod",
+   "rarity": 33
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 34
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 33
+  }
+ ],
+ "kanto-route-25": [
+  {
+   "species": "weedle",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "kakuna",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "pidgey",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "oddish",
+   "method": "walk",
+   "rarity": 25
+  },
+  {
+   "species": "abra",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "metapod",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "caterpie",
+   "method": "walk",
+   "rarity": 1
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "psyduck",
+   "method": "super-rod",
+   "rarity": 33
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 34
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 33
+  }
+ ],
+ "viridian-forest": [
+  {
+   "species": "weedle",
+   "method": "walk",
+   "rarity": 45
+  },
+  {
+   "species": "kakuna",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "metapod",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "caterpie",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "pikachu",
+   "method": "walk",
+   "rarity": 5
+  }
+ ],
+ "mt-moon-1f": [
+  {
+   "species": "zubat",
+   "method": "walk",
+   "rarity": 79
+  },
+  {
+   "species": "geodude",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "paras",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "clefairy",
+   "method": "walk",
+   "rarity": 1
+  }
+ ],
+ "mt-moon-b1f": [
+  {
+   "species": "zubat",
+   "method": "walk",
+   "rarity": 60
+  },
+  {
+   "species": "geodude",
+   "method": "walk",
+   "rarity": 26
+  },
+  {
+   "species": "paras",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "clefairy",
+   "method": "walk",
+   "rarity": 4
+  }
+ ],
+ "mt-moon-b2f": [
+  {
+   "species": "zubat",
+   "method": "walk",
+   "rarity": 49
+  },
+  {
+   "species": "geodude",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "paras",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "clefairy",
+   "method": "walk",
+   "rarity": 6
+  }
+ ],
+ "rock-tunnel-b1f": [
+  {
+   "species": "zubat",
+   "method": "walk",
+   "rarity": 55
+  },
+  {
+   "species": "geodude",
+   "method": "walk",
+   "rarity": 25
+  },
+  {
+   "species": "machop",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "onix",
+   "method": "walk",
+   "rarity": 5
+  }
+ ],
+ "kanto-power-plant": [
+  {
+   "species": "voltorb",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "magnemite",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "pikachu",
+   "method": "walk",
+   "rarity": 25
+  },
+  {
+   "species": "magneton",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "electabuzz",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "zapdos",
+   "method": "static",
+   "rarity": 100
+  },
+  {
+   "species": "voltorb",
+   "method": "static",
+   "rarity": 600
+  },
+  {
+   "species": "electrode",
+   "method": "static",
+   "rarity": 200
+  }
+ ],
+ "kanto-victory-road-2-1f": [
+  {
+   "species": "machop",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "geodude",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "zubat",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "onix",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "graveler",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "golbat",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "machoke",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "marowak",
+   "method": "walk",
+   "rarity": 1
+  }
+ ],
+ "pokemon-tower-3f": [
+  {
+   "species": "gastly",
+   "method": "walk",
+   "rarity": 90
+  },
+  {
+   "species": "cubone",
+   "method": "walk",
+   "rarity": 9
+  },
+  {
+   "species": "haunter",
+   "method": "walk",
+   "rarity": 1
+  }
+ ],
+ "pokemon-tower-4f": [
+  {
+   "species": "gastly",
+   "method": "walk",
+   "rarity": 86
+  },
+  {
+   "species": "haunter",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "cubone",
+   "method": "walk",
+   "rarity": 9
+  }
+ ],
+ "pokemon-tower-5f": [
+  {
+   "species": "gastly",
+   "method": "walk",
+   "rarity": 86
+  },
+  {
+   "species": "haunter",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "cubone",
+   "method": "walk",
+   "rarity": 9
+  }
+ ],
+ "pokemon-tower-6f": [
+  {
+   "species": "gastly",
+   "method": "walk",
+   "rarity": 85
+  },
+  {
+   "species": "haunter",
+   "method": "walk",
+   "rarity": 6
+  },
+  {
+   "species": "cubone",
+   "method": "walk",
+   "rarity": 9
+  }
+ ],
+ "pokemon-tower-7f": [
+  {
+   "species": "gastly",
+   "method": "walk",
+   "rarity": 75
+  },
+  {
+   "species": "haunter",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "cubone",
+   "method": "walk",
+   "rarity": 10
+  }
+ ],
+ "seafoam-islands-b1f": [
+  {
+   "species": "staryu",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "horsea",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "shellder",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "slowpoke",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "seel",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "dewgong",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "seadra",
+   "method": "walk",
+   "rarity": 1
+  }
+ ],
+ "seafoam-islands-b2f": [
+  {
+   "species": "seel",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "slowpoke",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "horsea",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "staryu",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "shellder",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "golbat",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "slowbro",
+   "method": "walk",
+   "rarity": 1
+  }
+ ],
+ "seafoam-islands-b3f": [
+  {
+   "species": "slowpoke",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "seel",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "horsea",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "shellder",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "seadra",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "dewgong",
+   "method": "walk",
+   "rarity": 1
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "staryu",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "horsea",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "shellder",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "seafoam-islands-b4f": [
+  {
+   "species": "horsea",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "shellder",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "slowpoke",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "seel",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "slowbro",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "golbat",
+   "method": "walk",
+   "rarity": 1
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "staryu",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "horsea",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "shellder",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "articuno",
+   "method": "static",
+   "rarity": 100
+  }
+ ],
+ "pokemon-mansion-1f": [
+  {
+   "species": "koffing",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "ponyta",
+   "method": "walk",
+   "rarity": 40
+  },
+  {
+   "species": "growlithe",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "grimer",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "weezing",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "muk",
+   "method": "walk",
+   "rarity": 1
+  }
+ ],
+ "seafoam-islands-1f": [
+  {
+   "species": "seel",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "slowpoke",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "shellder",
+   "method": "walk",
+   "rarity": 19
+  },
+  {
+   "species": "horsea",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "zubat",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "golbat",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "psyduck",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "golduck",
+   "method": "walk",
+   "rarity": 1
+  }
+ ],
+ "kanto-victory-road-2-2f": [
+  {
+   "species": "machop",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "geodude",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "zubat",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "onix",
+   "method": "walk",
+   "rarity": 30
+  },
+  {
+   "species": "machoke",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "golbat",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "marowak",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "graveler",
+   "method": "walk",
+   "rarity": 1
+  },
+  {
+   "species": "moltres",
+   "method": "static",
+   "rarity": 100
+  }
+ ],
+ "digletts-cave": [
+  {
+   "species": "diglett",
+   "method": "walk",
+   "rarity": 95
+  },
+  {
+   "species": "dugtrio",
+   "method": "walk",
+   "rarity": 5
+  }
+ ],
+ "kanto-victory-road-2-3f": [
+  {
+   "species": "machop",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "geodude",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "zubat",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "onix",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "venomoth",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "graveler",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "golbat",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "machoke",
+   "method": "walk",
+   "rarity": 5
+  }
+ ],
+ "pokemon-mansion-2f": [
+  {
+   "species": "growlithe",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "koffing",
+   "method": "walk",
+   "rarity": 45
+  },
+  {
+   "species": "ponyta",
+   "method": "walk",
+   "rarity": 25
+  },
+  {
+   "species": "grimer",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "weezing",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "muk",
+   "method": "walk",
+   "rarity": 1
+  }
+ ],
+ "pokemon-mansion-3f": [
+  {
+   "species": "koffing",
+   "method": "walk",
+   "rarity": 35
+  },
+  {
+   "species": "growlithe",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "ponyta",
+   "method": "walk",
+   "rarity": 24
+  },
+  {
+   "species": "weezing",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "grimer",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "muk",
+   "method": "walk",
+   "rarity": 1
+  }
+ ],
+ "pokemon-mansion-b1f": [
+  {
+   "species": "koffing",
+   "method": "walk",
+   "rarity": 50
+  },
+  {
+   "species": "growlithe",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "ponyta",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "weezing",
+   "method": "walk",
+   "rarity": 14
+  },
+  {
+   "species": "grimer",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "muk",
+   "method": "walk",
+   "rarity": 1
+  }
+ ],
+ "kanto-safari-zone-area-1-east": [
+  {
+   "species": "nidoran-m",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "doduo",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "paras",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "exeggcute",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "nidorino",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "nidoran-f",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "parasect",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "kangaskhan",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "scyther",
+   "method": "walk",
+   "rarity": 1
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "dratini",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "psyduck",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "slowpoke",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "kanto-safari-zone-area-2-north": [
+  {
+   "species": "nidoran-m",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "rhyhorn",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "paras",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "exeggcute",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "nidorino",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "nidorina",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "venomoth",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "chansey",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "tauros",
+   "method": "walk",
+   "rarity": 1
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "dratini",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "psyduck",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "slowpoke",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "kanto-safari-zone-area-3-west": [
+  {
+   "species": "nidoran-m",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "doduo",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "venonat",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "exeggcute",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "nidorino",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "nidoran-f",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "venomoth",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "tauros",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "kangaskhan",
+   "method": "walk",
+   "rarity": 1
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "dratini",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "psyduck",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "slowpoke",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "kanto-safari-zone-middle": [
+  {
+   "species": "nidoran-m",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "rhyhorn",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "venonat",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "exeggcute",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "nidorino",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "nidorina",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "parasect",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "scyther",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "chansey",
+   "method": "walk",
+   "rarity": 1
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "dratini",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "psyduck",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "slowpoke",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "cerulean-cave-2f": [
+  {
+   "species": "dodrio",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "venomoth",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "kadabra",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "rhydon",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "marowak",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "electrode",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "chansey",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "wigglytuff",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "ditto",
+   "method": "walk",
+   "rarity": 5
+  }
+ ],
+ "cerulean-cave-b1f": [
+  {
+   "species": "rhydon",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "marowak",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "electrode",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "chansey",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "parasect",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "raichu",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "arbok",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "ditto",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "slowbro",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "seaking",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "kingler",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "seadra",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "mewtwo",
+   "method": "static",
+   "rarity": 100
+  }
+ ],
+ "cerulean-cave-1f": [
+  {
+   "species": "golbat",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "hypno",
+   "method": "walk",
+   "rarity": 20
+  },
+  {
+   "species": "magneton",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "dodrio",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "venomoth",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "arbok",
+   "method": "walk",
+   "rarity": 10
+  },
+  {
+   "species": "kadabra",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "parasect",
+   "method": "walk",
+   "rarity": 5
+  },
+  {
+   "species": "raichu",
+   "method": "walk",
+   "rarity": 4
+  },
+  {
+   "species": "ditto",
+   "method": "walk",
+   "rarity": 1
+  },
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "slowbro",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "seaking",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "kingler",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "seadra",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "rock-tunnel-b2f": [
+  {
+   "species": "zubat",
+   "method": "walk",
+   "rarity": 50
+  },
+  {
+   "species": "geodude",
+   "method": "walk",
+   "rarity": 26
+  },
+  {
+   "species": "machop",
+   "method": "walk",
+   "rarity": 15
+  },
+  {
+   "species": "onix",
+   "method": "walk",
+   "rarity": 9
+  }
+ ],
+ "pallet-town": [
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "tentacool",
+   "method": "super-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "super-rod",
+   "rarity": 50
+  },
+  {
+   "species": "bulbasaur",
+   "method": "gift",
+   "rarity": 100
+  },
+  {
+   "species": "charmander",
+   "method": "gift",
+   "rarity": 100
+  },
+  {
+   "species": "squirtle",
+   "method": "gift",
+   "rarity": 100
+  }
+ ],
+ "viridian-city": [
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "tentacool",
+   "method": "super-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "super-rod",
+   "rarity": 50
+  }
+ ],
+ "cerulean-city": [
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "psyduck",
+   "method": "super-rod",
+   "rarity": 33
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 34
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 33
+  },
+  {
+   "species": "jynx",
+   "method": "npc-trade",
+   "rarity": 100
+  }
+ ],
+ "vermilion-city": [
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 50
+  },
+  {
+   "species": "shellder",
+   "method": "super-rod",
+   "rarity": 50
+  },
+  {
+   "species": "farfetchd",
+   "method": "npc-trade",
+   "rarity": 100
+  }
+ ],
+ "celadon-city": [
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwhirl",
+   "method": "super-rod",
+   "rarity": 50
+  },
+  {
+   "species": "slowpoke",
+   "method": "super-rod",
+   "rarity": 50
+  }
+ ],
+ "cinnabar-island": [
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "staryu",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "horsea",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "shellder",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "fuchsia-city": [
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "seaking",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "goldeen",
+   "method": "super-rod",
+   "rarity": 25
+  },
+  {
+   "species": "magikarp",
+   "method": "super-rod",
+   "rarity": 25
+  }
+ ],
+ "vermilion-city-ss-anne-dock": [
+  {
+   "species": "magikarp",
+   "method": "old-rod",
+   "rarity": 100
+  },
+  {
+   "species": "goldeen",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "poliwag",
+   "method": "good-rod",
+   "rarity": 50
+  },
+  {
+   "species": "krabby",
+   "method": "super-rod",
+   "rarity": 50
+  },
+  {
+   "species": "shellder",
+   "method": "super-rod",
+   "rarity": 50
+  }
+ ],
+ "kanto-route-4-pokemon-center": [
+  {
+   "species": "magikarp",
+   "method": "gift",
+   "rarity": 100
+  }
+ ],
+ "saffron-city-fighting-dojo": [
+  {
+   "species": "hitmonlee",
+   "method": "gift",
+   "rarity": 100
+  },
+  {
+   "species": "hitmonchan",
+   "method": "gift",
+   "rarity": 100
+  }
+ ],
+ "celadon-city-celadon-mansion": [
+  {
+   "species": "eevee",
+   "method": "gift",
+   "rarity": 100
+  }
+ ],
+ "saffron-city-silph-co-7f": [
+  {
+   "species": "lapras",
+   "method": "gift",
+   "rarity": 100
+  }
+ ],
+ "kanto-route-3-pokemon-center": [
+  {
+   "species": "magikarp",
+   "method": "gift",
+   "rarity": 100
+  }
+ ],
+ "cinnabar-island-cinnabar-lab": [
+  {
+   "species": "omanyte",
+   "method": "gift",
+   "rarity": 100
+  },
+  {
+   "species": "kabuto",
+   "method": "gift",
+   "rarity": 100
+  },
+  {
+   "species": "aerodactyl",
+   "method": "gift",
+   "rarity": 100
+  },
+  {
+   "species": "electrode",
+   "method": "npc-trade",
+   "rarity": 100
+  },
+  {
+   "species": "tangela",
+   "method": "npc-trade",
+   "rarity": 100
+  },
+  {
+   "species": "seel",
+   "method": "npc-trade",
+   "rarity": 100
+  }
+ ],
+ "celadon-city-prize-corner": [
+  {
+   "species": "abra",
+   "method": "gift",
+   "rarity": 100
+  },
+  {
+   "species": "clefairy",
+   "method": "gift",
+   "rarity": 100
+  },
+  {
+   "species": "nidorina",
+   "method": "gift",
+   "rarity": 100
+  },
+  {
+   "species": "dratini",
+   "method": "gift",
+   "rarity": 100
+  },
+  {
+   "species": "scyther",
+   "method": "gift",
+   "rarity": 100
+  },
+  {
+   "species": "porygon",
+   "method": "gift",
+   "rarity": 100
+  }
+ ],
+ "kanto-route-2-north-towards-pewter-city": [
+  {
+   "species": "mr-mime",
+   "method": "npc-trade",
+   "rarity": 100
+  }
+ ],
+ "kanto-underground-path": [
+  {
+   "species": "nidoran-f",
+   "method": "npc-trade",
+   "rarity": 100
+  }
+ ]
+}
