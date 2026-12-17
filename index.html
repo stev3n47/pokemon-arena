@@ -3933,7 +3933,7 @@ function brBldHit(B, p, dmg) { // wear it down: four stages of cracks, then it c
   if (p.wear <= 0) brBldFall(B, p);
 }
 function brBldFall(B, p) { // a building gives way: walls down, loot in the rubble, anyone inside thrown out the door
-  const M = B.map; p.gone = true;
+  const M = B.map; p.gone = true; STK.forget(M, p.x, p.y); if (HD3 && HD3.forget) HD3.forget(p.x, p.y); // (the stacked view's shadows and the 3D view's chunk are made again without it)
   for (let cy = Math.floor((p.y - p.d) / ISL_C); cy <= Math.floor(p.y / ISL_C); cy++) for (let cx = Math.floor((p.x - p.w / 2) / ISL_C); cx <= Math.floor((p.x + p.w / 2) / ISL_C); cx++) { const i = cy * ISL_N + cx; if (M.sol[i] === 2) M.sol[i] = 0; }
   for (let i = 0; i < M.rooms.length; i++) { const R = M.rooms[i]; if (R.dead || Math.abs(R.dx - p.x) > p.w / 2 + 20 || Math.abs(R.dy - p.y) > 24) continue; R.dead = true;
     for (let j = 0; j < B.all.length; j++) { const t = B.all[j]; if (t.room === R && t.alive) brWarp(B, t, R, false); } }
@@ -4882,7 +4882,7 @@ function brStep(B, inp) {
     const dxZ = (t.room ? t.room.dx : t.x) - Z.cx, dyZ = (t.room ? t.room.dy : t.y) - Z.cy; // (indoors counts as where the door is)
     if (dxZ * dxZ + dyZ * dyZ > Z.r * Z.r) {
       t.hp -= dmgPerTick; if (t.self && t.hp > 0 && (B.t - (t.stormT || 0)) >= 60) { t.stormT = B.t; brTxt(B, t.x, t.y - 46, '-' + Math.round(dmgPerTick * 60), '#e070ff'); sfx('tick'); }
-      const P = t.poke; if (P && P.hp > 0 && !t.ride) { P.hp -= dmgPerTick; if (P.hp <= 0) { P.hp = 0; brFaint(B, t, null); } } // Rivals' storm hurts the Pokemon out of its ball too: nobody just sits a tank in the rain
+      const P = t.poke; if (P && P.hp > 0 && !t.ride) { P.sAcc = (P.sAcc || 0) + dmgPerTick; if (P.sAcc >= 1) { const d = Math.floor(P.sAcc); P.sAcc -= d; P.hp -= d; if (P.hp <= 0) { P.hp = 0; brFaint(B, t, null); } } } // the storm hurts the Pokemon out of its ball too, whole HP at a time (it builds up): nobody just sits a tank in the rain
       if (t.hp <= 0) {
         t.hp = 0; t.alive = false; t.elimT = 45; t.rollT = 0; t.ride = null; if (t.poke) { t.poke.cast = null; t.poke.act = null; t.poke.z = 0; }
         B.feed.push({ msg: t === B.self ? 'The storm got you' : brName(t) + ' lost to the storm', col: t === B.self ? '#ff6060' : '#c98fff', life: 240, dex: t.dex });
@@ -5597,6 +5597,7 @@ const STK = (function () {
   // ---- which model a piece of the island's scenery becomes (kept on the piece: p._s, null when it stays a 2D sprite) ----
   const MODELS = {};
   function model(p) {
+    if (p.gone) return null; // (a fallen building: rubble, drawn the 2D way)
     if (p._s !== undefined) return p._s; let S = null;
     if (p.k === 'bld') { const key = 'b:' + p.kind + p.w + 'x' + p.d + p.roof; S = MODELS[key] || (MODELS[key] = mkBld(p)); }
     else if (p.k === 'hg_tree' || /tree/.test(p.k)) { const big = (p.s || 1) >= 2, v = ((p.x * 7 + p.y * 13) >>> 3) & 3, key = 't' + big + v; S = MODELS[key] || (MODELS[key] = mkTree(101 + v * 17 + (big ? 5 : 0), big)); }
@@ -5645,6 +5646,7 @@ const STK = (function () {
   }
   // ---- shadows: the sun stays put in the world, so each 512 px chunk of the island bakes its shadows once, merged ----
   const SHC = new WeakMap();
+  function forget(M, x, y) { const all = SHC.get(M); if (!all) return; const ci = Math.floor(x / ISL_CH), cj = Math.floor(y / ISL_CH); for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) all.delete(j * ISL_NCH + i); } // (a building came down: its shadow goes)
   function shadows(g, M, x0, y0, x1, y1) {
     let all = SHC.get(M); if (!all) SHC.set(M, all = new Map());
     g.globalAlpha = 0.3;
@@ -5672,7 +5674,7 @@ const STK = (function () {
   function rowFor(row, ang) { const a = (90 - 45 * row) * Math.PI / 180, b = a + ang; return ((Math.round((Math.PI / 2 - b) / (Math.PI / 4)) % 8) + 8) % 8; }
   // the island's models, built a few at a time while there is time (the starter card, the airship)
   function prebake(M, ms) { if (M.stkDone) return; const t0 = performance.now(), P = M.props; let i = M.stkI || 0; while (i < P.length && performance.now() - t0 < ms) model(P[i++]); M.stkI = i; if (i >= P.length) M.stkDone = true; }
-  return { draw: draw, model: model, footX: footX, footY: footY, pic: pic, frame: frame, shadows: shadows, groundBegin: groundBegin, groundEnd: groundEnd, rowFor: rowFor, prebake: prebake, V: V };
+  return { draw: draw, model: model, footX: footX, footY: footY, pic: pic, frame: frame, shadows: shadows, forget: forget, groundBegin: groundBegin, groundEnd: groundEnd, rowFor: rowFor, prebake: prebake, V: V };
 })();
 function brRender(B) {
   const outNow = !B.self.alive || !!B.won; if (outNow !== !!B.outCls) { B.outCls = outNow; $('battle').classList.toggle('brout', outNow); } // touch controls step aside for the results
@@ -5740,7 +5742,10 @@ function brRender(B) {
         const pc = STK.pic(S, SA);
         const fade = me.alive && !(me.ride && me.ride.k === 'fly') && S.H > 12 && msy < ey - 2 && msy > ey - (S.H * STK.V + 8) && Math.abs(msx - ex) < pc.w * 0.42; if (fade) meHid = true;
         const amp = islSwayAmp(e), zy = e.y * 1.41421356, top = amp ? amp * (Math.sin(swT * 1.25 + e.x * 0.031 + zy * 0.017) + 0.4 * Math.sin(swT * 2.7 + zy * 0.05)) : 0, hp = S.H * STK.V, hop = GS.length ? Math.round(gsLift(e.x, e.y)) : 0;
-        ctx.globalAlpha = fade ? 0.42 : 1; ctx.setTransform(zd, 0, 0, zd, Math.round(sx * dpr), Math.round((sy - hop * z) * dpr)); STK.draw(ctx, pc, top, hp, cs, sn); ctx.globalAlpha = 1;
+        ctx.globalAlpha = fade ? 0.42 : 1; ctx.setTransform(zd, 0, 0, zd, Math.round(sx * dpr), Math.round((sy - hop * z) * dpr)); STK.draw(ctx, pc, top, hp, cs, sn);
+        if (e.stg > 0) { const hx = (Math.abs(cs) * e.w + Math.abs(sn) * e.d) / 2, fy = (Math.abs(sn) * e.w + Math.abs(cs) * e.d) / 2; ctx.strokeStyle = 'rgba(28,20,14,' + (0.3 + e.stg * 0.14).toFixed(2) + ')'; ctx.lineWidth = 1.6; // worn: cracks down its face, more with each stage
+          for (let k = 0; k < e.stg + 1; k++) { const cx0 = -hx * 0.8 + Math.abs((e.y * 7 + k * 41) % 53) / 53 * hx * 1.6, cy0 = fy - 30 - k * (hp * 0.16); ctx.beginPath(); ctx.moveTo(cx0, cy0); ctx.lineTo(cx0 + 10 - k * 5, cy0 + 14); ctx.lineTo(cx0 - 4 + k * 3, cy0 + 27); ctx.stroke(); } }
+        ctx.globalAlpha = 1;
         if (!turned) ctx.setTransform(zd, 0, 0, zd, ox, oy); continue; } }
     if (!e.e) { // scenery: tall pieces go see-through while you stand behind them
       if (turned) up(e.x, e.y);

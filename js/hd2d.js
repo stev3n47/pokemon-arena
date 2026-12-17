@@ -144,7 +144,7 @@ export function create(G) {
     const C = { g: g, src: ch, tex: tex, props: false, key: key, used: 0 };
     const bin = M.bins[key] || [], cards = [];
     for (let i = 0; i < bin.length; i++) { const p = bin[i];
-      if (p.k === 'bld') { const mdl = modelFor('bld:' + p.kind, p); g.add(mdl ? placeModel(mdl, p) : building(p)); continue; }
+      if (p.k === 'bld') { if (p.gone) continue; const mdl = modelFor('bld:' + p.kind, p); g.add(mdl ? placeModel(mdl, p) : building(p)); continue; } // (a fallen building: nothing stands there)
       const mdl = modelFor(p.k, p); if (mdl) { g.add(placeModel(mdl, p)); continue; }
       cards.push(p); }
     if (atlas()) { const m = propCards(cards); if (m) g.add(m); C.props = true; }
@@ -388,6 +388,7 @@ export function create(G) {
     quality: function (h) { if (h === hi) return; hi = h; setShadow(); },
     high: function () { return hi; },
     reset: reset, lost: function () { return lost; },
+    forget: function (x, y) { dropChunk(Math.floor(y / CH) * NCH + Math.floor(x / CH)); }, // (scenery there changed, e.g. a building came down: that chunk is built again when next in view)
     stats: function () { let q = 0, v = 0; SB.forEach(function (b) { q += b.n; if (b.mesh.visible) v++; }); return { batches: SB.size, quads: q, visible: v, chunks: CHK.size, calls: R.info.render.calls, tris: R.info.render.triangles }; },
     dispose: function () { reset(); R.dispose(); }
   };
