@@ -819,44 +819,6 @@ function owGet(dex) { // its sheet once it has loaded; null while it is on its w
 }
 const BR_OW = false; // the island's Pokemon use their Mystery Dungeon sprites, with real attack, hurt and sleep animations (since 1.25.0); true brings back the HGSS walkers
 function brSet(dex, urgent) { if (!BR_OW) return scGet(dex, urgent); const o = owGet(dex); return o === undefined ? scGet(dex, urgent) : o; } // a Pokemon on the island: its HGSS walker when they're on, or else its Mystery Dungeon sprite
-const RIV_F = ART_BASE + 'rivals/fronts/', RIV_V = '?v=1';
-const RIV_A = ART_BASE + 'rivals/anims/', RIV_ANIMS = { mv: null };
-let RIV_SHORE = null; // the mask->gid autotile tables learned from their island.json
-const RIV_NB = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]; // the bit order the tables were learned in
-function rivAnimLoad() { if (RIV_ANIMS.mv === null) { RIV_ANIMS.mv = false; getAsset(ART_BASE + 'rivals/anims.json' + RIV_V).then(function (r) { return r.json(); }).then(function (j) { RIV_ANIMS.mv = j.moves || {}; }, function () { RIV_ANIMS.mv = null; }); } // Rivals' move-animate script: 149 entries keyed by slug, each ops on a 96px pras sheet
-  if (RIV_SHORE === null) { RIV_SHORE = false; getAsset(ART_BASE + 'rivals/shore-tiles.json' + RIV_V).then(function (r) { return r.json(); }).then(function (j) { RIV_SHORE = j; }, function () { RIV_SHORE = null; }); } }
-function rivSlug(n) { return n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
-function brRivFx(B, P, mv, ax, ay) { // the authored battle anim for this move, if rivals shipped one (the shot itself still flies its own way)
-  const A = RIV_ANIMS.mv, e = A && A[rivSlug(mv.n)]; if (!e || !P) return;
-  artImg(RIV_A + e.sheet + '.png' + RIV_V); // ask for the sheet now; ops wait until it lands
-  B.vfx.push({ e: e, x0: P.x, y0: P.y - 14, x1: ax, y1: ay - 8, t0: B.t });
-}
-function brDrawVfx(B) { // the rivals' op player: type 1 lands on the target, 3 travels the flight axis, the rest sit on the caster (rivals' bh)
-  for (let i = B.vfx.length - 1; i >= 0; i--) {
-    const v = B.vfx[i], fr = Math.floor((B.t - v.t0) / 3); // their anims run at 20fps inside our 60t/s world
-    if (fr >= v.e.frames.length) { B.vfx.splice(i, 1); continue; }
-    const im = artImg(RIV_A + v.e.sheet + '.png' + RIV_V); if (!im) continue;
-    const dx = v.x1 - v.x0, dy = v.y1 - v.y0, dl = Math.hypot(dx, dy) || 1, flip = dx < 0 ? -1 : 1, aim = Math.atan2(dy, dx * flip), ux = dx / dl, uy = dy / dl, px = -uy, py = ux, n = Math.max(1, Math.floor(im.width / 96));
-    for (let k = 0; k < v.e.frames[fr].length; k++) { const o = v.e.frames[fr][k];
-      let ax, ay; if (o[0] === 3) { ax = v.x0 + ux * o[1] + px * o[2]; ay = v.y0 + uy * o[1] + py * o[2]; } else if (o[0] === 1) { ax = v.x1 + o[1] * flip; ay = v.y1 + o[2]; } else { ax = v.x0 + o[1] * flip; ay = v.y0 + o[2]; }
-      const sx = o[4] / 100 * (o[10] ? -1 : 1) * flip, sy = o[5] / 100, rot = aim + flip * (-o[6] * Math.PI / 180), col = o[3] % n;
-      ctx.save(); ctx.translate(ax, ay); if (rot) ctx.rotate(rot); ctx.scale(sx, sy); ctx.drawImage(im, col * 96, Math.floor(o[3] / n) * 96, 96, 96, -48, -48, 96, 96); ctx.restore(); } }
-}
-const PK_F = 'https://cdn.jsdelivr.net/gh/PokeAPI/sprites@master/sprites/pokemon/'; // the same DS battle fronts, for every species Rivals didn't ship
-function brFront(dex) { return dex > 0 && dex <= 151 ? artImg(RIV_F + dex + '.png' + RIV_V) : dex > 151 && dex <= 1010 && !CROSS[dex] ? artImg(PK_F + dex + '.png') : null; } // battle art for everything it exists for; the dungeon sprites carry the rest
-function brDrawFront(B, P, x, y, sc, wash) { // a battle front standing in the world: it breathes, steps and lunges procedurally since the art is one frame
-  const im = brFront(P.dex); if (!im) return false;
-  const s = 0.62 * sc * 80 / im.height; // ~50px of battle art reads like the dungeon sprite's ~46px at the same presence (PokeAPI's run 96px to Rivals' 80)
-  let ox = 0, oy = 0;
-  if (P.moving) oy = -Math.abs(Math.sin(B.t * 0.3 + P.dex)) * 2.4; // the step bounce
-  else if (P.cast || P.act) ox = P.fx * 5; // lean into what it is throwing
-  else if (P.nap > 0) { /* the nap's own zzz tells the story */ }
-  ctx.save(); ctx.translate(Math.round(x + ox), Math.round(y + oy));
-  ctx.drawImage(im, Math.round(-40 * s), Math.round(-70 * s), Math.round(80 * s), Math.round(80 * s)); // feet sit a little above the frame's bottom edge
-  if (wash) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.6; ctx.drawImage(im, Math.round(-40 * s), Math.round(-70 * s), Math.round(80 * s), Math.round(80 * s)); } // the white hit-flash
-  ctx.restore();
-  return true;
-}
 function brOw(dex) { if (BR_OW) owGet(dex); } // fetch its walker ahead of time, when the walkers are on
 const OWP = { x: 0, y: 0, sx: 1, sy: 1 }, OW_DIR = [[0, 1], [0.7, 0.7], [1, 0], [0.7, -0.7], [0, -1], [-0.7, -0.7], [-1, 0], [-0.7, 0.7]]; // each facing as a step on the ground
 function owPose(name, time, row) { // how far a walker moves (in its own pixels) and squashes to stand in for a pose
@@ -3320,17 +3282,6 @@ function hgGround() { // the HGSS ground tiles in the atlas strip (tools/hgss/bu
     hgG = o; } catch (e) { hgG = false; } // (an older atlas without the strip, or one that can't be read: the drawn colours)
   return hgG || null;
 }
-let rivG = null;
-function rivGround() { // Rivals' island sheets as pixel arrays and bitmaps, with the learned shore tables; null until they've come
-  if (rivG !== null) return rivG || null;
-  const o = artImg(ART_BASE + 'rivals/outside.png' + RIV_V), w = artImg(ART_BASE + 'rivals/water.png' + RIV_V);
-  if (!o || !w || !RIV_SHORE) return null;
-  try {
-    const px = function (im) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g2 = c.getContext('2d', { willReadFrequently: true }); g2.drawImage(im, 0, 0); return { w: im.width, d: g2.getImageData(0, 0, im.width, im.height).data, im: im }; };
-    rivG = { out: px(o), wat: px(w), shore: RIV_SHORE.shore || {}, wtrim: RIV_SHORE.wtrim || {}, fill: RIV_SHORE.fill, wd: RIV_SHORE.water_detail || [] };
-  } catch (e) { rivG = false; }
-  return rivG || null;
-}
 function islBakeChunk(M, ci, cj) {
   const B = ISL_CB, W = B + 2, N = ISL_N, c = document.createElement('canvas'); c.width = c.height = B; const g = c.getContext('2d');
   const im = g.createImageData(B, B), d = im.data, X0 = ci * ISL_CH, Y0 = cj * ISL_CH, tb = new Uint8Array(W * W);
@@ -3345,7 +3296,7 @@ function islBakeChunk(M, ci, cj) {
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) mg[j * G + i] = M.mot((X0 + i * 16) / 80, (Y0 + j * 16) / 80, 2);
   const mot = function (x, y) { const fx = x / 8, fy = y / 8, i = Math.min(G - 2, fx | 0), j = Math.min(G - 2, fy | 0), u = fx - i, v = fy - j, a = mg[j * G + i], b2 = mg[j * G + i + 1], c2 = mg[(j + 1) * G + i], d2 = mg[(j + 1) * G + i + 1]; return a + (b2 - a) * u + (c2 - a) * v + (a - b2 - c2 + d2) * u * v; };
   const wet = function (t) { return t <= TT.SHAL; }, road = function (t) { return t === TT.PATH || t === TT.TOWN || t === TT.BRIDGE; };
-  const HG = hgGround(), RV = rivGround(), hc = [0, 0, 0]; // HGSS ground, one texel to a baked pixel (a chunk starts on a whole number of every tile); Rivals' tiles take the ground when they've come
+  const HG = hgGround(), hc = [0, 0, 0]; // HGSS ground, one texel to a baked pixel (a chunk starts on a whole number of every tile)
   for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
     const k = (y + 1) * W + x + 1, t = tb[k], up = tb[k - W], dn = tb[k + W], lf = tb[k - 1], rt = tb[k + 1], wx = X0 + x * 2, wy = Y0 + y * 2;
     const pal = ISL_PAL[t], h = islHash(wx, wy, 7);
@@ -3369,18 +3320,6 @@ function islBakeChunk(M, ci, cj) {
       else { T = HG.sea; const cy = Math.floor(wy / 8), cx = Math.floor(wx / 8), hv = cx >= 0 && cy >= 0 && cx < N && cy < N ? M.hg[cy * N + cx] : 0; f = t === TT.SHAL ? 0.9 + 0.1 * clamp((hv - 56) / 41, 0, 1) : 0.56 + 0.2 * clamp(hv / 56, 0, 1); // deeper water darker, and a step down where you can no longer wade
         if (t === TT.SHAL && (up === TT.DEEP || dn === TT.DEEP || lf === TT.DEEP || rt === TT.DEEP)) f = 1.1; } // (a pale rim along the drop-off)
       const i = ((y % T.h) * T.w + (x % T.w)) * 4; hc[0] = T.d[i] * f; hc[1] = T.d[i + 1] * f; hc[2] = T.d[i + 2] * f; c = hc; tx = 1; }
-    if (!tx && RV && t !== TT.BRIDGE) { // Rivals' 16px island tiles under the same warped edges: one texel per baked pixel, the variant picked per tile
-      const F = RV.fill, hh = islHash(wx >> 4, wy >> 4, M.seed);
-      let gd = 0, f = 1;
-      if (t === TT.GRASS || t === TT.TALL) gd = hh < 0.12 ? F.forest : F.grass[(hh * 89 | 0) % F.grass.length];
-      else if (t === TT.FOREST) gd = F.forest;
-      else if (t === TT.SAND) gd = F.sand; else if (t === TT.ROCK) gd = F.rock;
-      else if (t === TT.PATH) gd = F.path; else if (t === TT.TOWN) gd = F.town;
-      else { gd = t === TT.SHAL ? F.shal : F.deep; if (hh < 0.04 && RV.wd.length) gd = RV.wd[(hh * 977 | 0) % RV.wd.length];
-        f = t === TT.SHAL ? 0.9 + 0.1 * clamp((M.hg[(wy >> 3) * N + (wx >> 3)] - 56) / 41, 0, 1) : 0.56 + 0.2 * clamp(M.hg[(wy >> 3) * N + (wx >> 3)] / 56, 0, 1); } // their flat sea, still graded by our depth
-      const S = gd >= 10131 ? RV.wat : RV.out, ix = gd >= 10131 ? gd - 10131 : gd - 1, cw = gd >= 10131 ? 16 : 8;
-      const o2 = (((ix / cw | 0) * 16 + wy % 16) * S.w + (ix % cw) * 16 + wx % 16) * 4;
-      hc[0] = S.d[o2] * f; hc[1] = S.d[o2 + 1] * f; hc[2] = S.d[o2 + 2] * f; c = hc; tx = 1; }
     if (!wet(t) && t !== TT.BRIDGE && (wet(up) || wet(dn) || wet(lf) || wet(rt))) sh = -0.22; // wet shore line
     else if (wet(t) && (!wet(up) || !wet(dn) || !wet(lf) || !wet(rt)) && !(up === TT.BRIDGE || dn === TT.BRIDGE || lf === TT.BRIDGE || rt === TT.BRIDGE)) c = [226, 242, 250]; // surf foam
     else if (t !== TT.TALL && up === TT.TALL) sh = -0.3; // tall grass throws a short shadow onto the ground below it
@@ -3389,17 +3328,6 @@ function islBakeChunk(M, ci, cj) {
     d[o] = clamp(c[0] * (1 + sh) + n, 0, 255); d[o + 1] = clamp(c[1] * (1 + sh) + n, 0, 255); d[o + 2] = clamp(c[2] * (1 + sh) + n, 0, 255); d[o + 3] = 255;
   }
   g.putImageData(im, 0, 0);
-  if (RV) { // Rivals' shoreline autotiles on the 16px grid: the mask->tile tables learned from their island
-    const wcell = function (cx, cy) { return cx < 0 || cy < 0 || cx >= N || cy >= N || M.ter[cy * N + cx] <= TT.SHAL; };
-    const wtile = function (tx2, ty2) { let n2 = 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) if (wcell(tx2 * 2 + i, ty2 * 2 + j)) n2++; return n2 >= 2; };
-    for (let ty2 = Math.floor(Y0 / 16); ty2 <= Math.floor((Y0 + ISL_CH - 1) / 16); ty2++) for (let tx2 = Math.floor(X0 / 16); tx2 <= Math.floor((X0 + ISL_CH - 1) / 16); tx2++) {
-      const wq = wtile(tx2, ty2); let m2 = 0;
-      for (let i = 0; i < 8; i++) if (wtile(tx2 + RIV_NB[i][0], ty2 + RIV_NB[i][1]) !== wq) m2 |= 1 << i;
-      if (!m2) continue;
-      const gd = wq ? RV.wtrim[m2] || RV.wtrim[m2 & 90] : RV.shore[m2] || RV.shore[m2 & 90] || RV.fill.sand;
-      if (!gd) continue;
-      const S = gd >= 10131 ? RV.wat : RV.out, ix = gd >= 10131 ? gd - 10131 : gd - 1, cw = gd >= 10131 ? 16 : 8;
-      g.drawImage(S.im, (ix % cw) * 16, (ix / cw | 0) * 16, 16, 16, (tx2 * 16 - X0) / 2, (ty2 * 16 - Y0) / 2, 8, 8); } }
   const art = !!artImg(ATL_URL);
   if (art) for (let cy = Math.floor(Y0 / 8) + 1; cy < Math.floor((Y0 + ISL_CH) / 8) - 1; cy++) for (let cx = Math.floor(X0 / 8) + 1; cx < Math.floor((X0 + ISL_CH) / 8) - 1; cx++) { // flowers, pebbles and undergrowth
     const t = M.ter[cy * N + cx], h = islHash(cx, cy, M.seed + 13); if (M.sol[cy * N + cx]) continue;
@@ -3896,7 +3824,6 @@ function brCast(B, t, mi, ax, ay) { // start a move: a short wind-up, then brFir
 function brFol(P) { return function () { return P.hp > 0 ? { x: P.x, y: P.y - P.z } : null; }; } // a Battle Royale Pokémon, for an effect to follow
 function brFire(B, t, C) {
   const P = t.poke, M = B.map, mv = C.mv, q = mv.q, k = mv.k, near = brNear(B, P.x, P.y);
-  brRivFx(B, P, mv, C.ax, C.ay);
   const dx = C.ax - P.x, dy = C.ay - (P.y - 12), d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, a = Math.atan2(uy, ux);
   P.fx = ux; P.fy = uy; P.aimT = 40; P.fireT = 14; P.fireK = k;
   if (k === 'shot' || k === 'hex' || k === 'multi') {
@@ -4702,7 +4629,7 @@ function brStart() {
   const arena = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena;
   const pool = TRAINER_IDS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   const selfDex = pool[0]; scGet(selfDex, true);
-  const M = islBuild(Math.floor(Math.random() * 2147483646) + 1), R = Math.random; rivAnimLoad();
+  const M = islBuild(Math.floor(Math.random() * 2147483646) + 1), R = Math.random;
   // everyone boards the airship; you choose your partner first (the bots bring their own), then jump when you like
   const self = brTrainer(selfDex, ISL_W / 2, ISL_W / 2); self.self = true; self.poke = null; self.party = [];
   const others = [];
@@ -4716,7 +4643,7 @@ function brStart() {
   const centers = []; for (let i = 0; i < M.props.length; i++) { const p = M.props[i]; if (p.k !== 'bld' || p.kind !== 'center') continue; let y = p.y + 14; while (y < p.y + 40 && !islFree(M, p.x, y)) y += 4; centers.push({ x: p.x, y: y, town: p.town }); }
   scGet(113, true); brOw(113); // Nurse Chansey, ready for the first Pokemon Center
   const ccIn = (M.rooms || []).filter(function (R) { return R.heal; }).map(function (R) { return { x: R.heal.x, y: R.heal.y, room: R }; }); // and the mat by the counter inside
-  BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], vfx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
+  BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
     raid: null, place: 0, outT: 0, spec: null, specOn: false, specMx: 0, touch: !matchMedia('(pointer:fine)').matches };
   { const B = BR; brShipInit(B); brLootInit(B); for (let k = 0; k < 120; k++) brWildSpawn(B, false); B.camX = B.ship.x; B.camY = B.ship.y - BR_SHIP_Z * 0.6; }
   vfx = []; parts = []; lights = []; lightsNext = []; delete hc.brMon; held.move = -1; held.moveT = 0; held.dodgeT = 0;
@@ -5057,10 +4984,10 @@ function brWake(B, x, y, vx, vy, k, dash) { // a body in the water: a crest push
   else if ((B.t + (x | 0) + (y | 0)) % 50 === 0) wvPush(x, y, 5 * k, -0.2 * k);
 }
 function brDrawMon(B, t) {
-  const P = t.poke, FIM = brFront(P.dex), set = brSet(P.dex, true); if (cries[P.dex] === undefined) cryLoad(P.dex); if (!set && !FIM) return; // on screen: fetch its sprite (and cry) ahead of the rest
+  const P = t.poke, set = brSet(P.dex, true); if (cries[P.dex] === undefined) cryLoad(P.dex); if (!set) return; // on screen: fetch its sprite (and cry) ahead of the rest
   const faintF = P.hp > 0 ? 1 : P.faintT / 30; if (faintF <= 0) return;
   const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y); if (HDREC) HDREC.foot(P.y, t.self);
-  const rd = t.ride && t.alive && t.ride.P === P, sink = !bur && !P.evo && P.z < 3 ? (rd ? (t.ride.k === 'surf' && islTerAt(B.map, P.x, P.y) <= TT.SHAL ? 7 : 0) : brHovers(P) ? 0 : islSinkPx(B.map, P.x, P.y, Math.min(10, (set ? set.h : 46) * 1.3 * (P.big || 1) * 0.28))) : 0;
+  const rd = t.ride && t.alive && t.ride.P === P, sink = !bur && !P.evo && P.z < 3 ? (rd ? (t.ride.k === 'surf' && islTerAt(B.map, P.x, P.y) <= TT.SHAL ? 7 : 0) : brHovers(P) ? 0 : islSinkPx(B.map, P.x, P.y, Math.min(10, (set.h || 30) * 1.3 * (P.big || 1) * 0.28))) : 0;
   const sy = sink + (sink && HDREC ? HDREC.sea : 0); // in the water: sunk to the waterline (in 3D the sea also lies a little below the land, and hides what is under it)
   if (!HDREC && !sink) { ctx.globalAlpha = 0.26 * faintF * Math.max(0.3, 1 - P.z / 110); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9 * Math.max(0.5, 1 - P.z / 160), 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } // (in 3D the sun casts its shadow)
   if (bur) { ctx.fillStyle = '#6a4a2a'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 13, 6, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#8a6a40'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 2, 10, 4, 0, 0, 6.2832); ctx.fill(); return; } // a mound tunnelling along
@@ -5069,15 +4996,15 @@ function brDrawMon(B, t) {
   if (P.evo) { // evolving: a white shape flickering between the old form and the new, faster and faster, then a flash
     const E = P.evo, k = E.t / E.T, s2 = brSet(E.to), nw = !!s2 && Math.sin(k * k * 80) > 0, a = 0.3 + Math.sin(B.t * 0.3) * 0.15;
     ctx.globalAlpha = a; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 14, 26 + k * 10, 30 + k * 10, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
-    const ss = nw ? s2 : set; if (ss) scDraw(ctx, ss, 'Idle', B.t, P.row, P.x, P.y, sc * (nw ? 1.08 : 1), 'rgba(255,255,255,' + Math.min(1, 0.45 + k).toFixed(2) + ')'); else brDrawFront(B, P, P.x, P.y, sc, 'rgba(255,255,255,.8)');
+    scDraw(ctx, nw ? s2 : set, 'Idle', B.t, P.row, P.x, P.y, sc * (nw ? 1.08 : 1), 'rgba(255,255,255,' + Math.min(1, 0.45 + k).toFixed(2) + ')');
     if (k > 0.9) { ctx.globalAlpha = (k - 0.9) * 10; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(P.x, P.y - 14, 40 + (k - 0.9) * 300, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
     return; }
   const fr = P.st && P.st.k === 3, par = P.st && P.st.k === 1 && (B.t >> 2) % 4 === 0;
   const wash = P.hit > 4 ? 'rgba(255,255,255,1)' : P.hit > 0 ? 'rgba(255,255,255,.45)' : fr ? 'rgba(150,220,255,.55)' : par ? 'rgba(255,230,80,.45)' : P.power > 0 && (B.t >> 3) % 2 ? 'rgba(255,120,60,.22)' : null;
   const pk = t.pfxK || (t.pfxK = 'b' + (++pfxSeq)), pstk = P.hp > 0 && near ? (P.st ? P.st.k : 0) : 0, pfast = P.hp > 0 && near && P.haste > 0 && P.moving && Math.abs(P.fx) > 0.35 ? Math.sign(P.fx) : 0;
   const pv = pfxMon(pk, pstk, pfast, set, P.an, tm, P.row, sc, P.x, P.y - P.z + hop + sy, 'back');
-  ctx.globalAlpha = faintF; if (pv > 0.5) { if (sink && !HDREC) { ctx.save(); ctx.beginPath(); ctx.rect(P.x - 160, P.y - 400, 320, 400); ctx.clip(); } if (!FIM || !brDrawFront(B, P, P.x, P.y - P.z + hop + sy, sc, wash)) { if (set) scDraw(ctx, set, P.an, tm, P.row, P.x, P.y - P.z + hop + sy, sc, wash); } if (sink && !HDREC) ctx.restore(); }
-  if (sink) { ctx.globalAlpha = faintF; islWaterline(ctx, P.x, P.y + sy - sink, rd ? 17 : clamp((set ? set.h : 46) * sc * 0.3, 6, 18)); }
+  ctx.globalAlpha = faintF; if (pv > 0.5) { if (sink && !HDREC) { ctx.save(); ctx.beginPath(); ctx.rect(P.x - 160, P.y - 400, 320, 400); ctx.clip(); } scDraw(ctx, set, P.an, tm, P.row, P.x, P.y - P.z + hop + sy, sc, wash); if (sink && !HDREC) ctx.restore(); }
+  if (sink) { ctx.globalAlpha = faintF; islWaterline(ctx, P.x, P.y + sy - sink, rd ? 17 : clamp((set.h || 30) * sc * 0.3, 6, 18)); }
   if (P.z < 4 && islTerAt(B.map, P.x, P.y) === TT.TALL) islSkirt(ctx, P.x, P.y, 26);
   pfxMon(pk, pstk, pfast, set, P.an, tm, P.row, sc, P.x, P.y - P.z + hop + sy, 'front'); const pfx = pfxOn();
   if (P.guard > 0 && !xGuard('xg' + pk, P.dex, P.x, P.y - P.z)) { const a = 0.35 + Math.sin(B.t * 0.4) * 0.12; ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#bfe6fa'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 14 - P.z, 22, 24, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = a + 0.3; ctx.strokeStyle = '#e8f8ff'; ctx.lineWidth = 2; ctx.stroke(); }
@@ -5861,7 +5788,7 @@ function brRender(B) {
   for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (Math.abs(p.x - cx) < halfW && Math.abs(p.y - cy) < halfH) drawShot(p, B.t); }
   let fxN = B.proj.length + B.fx.length + vfx.length + parts.length + (PFX ? PFX.live.length + PFX.att.size : 0);
   for (let i = 0; i < B.all.length; i++) { const P = B.all[i].poke; if (P && P.act && P.act.k === 'beam' && brNear(B, P.x, P.y)) { fxN++; drawBeam(P.x + P.act.ux * 12, P.y - 12 + P.act.uy * 12, P.act.ex, P.act.ey, P.act.w * 0.7, P.act.mv.t, B.t, P.dex, 'xb' + i); } }
-  drawVfx(); brDrawFx(B); brDrawVfx(B); drawParts();
+  drawVfx(); brDrawFx(B); drawParts();
   pfxDrawA(); if (fxN) { if (turned) ctx.setTransform(zd, 0, 0, zd, ox, oy); fxBlit(fxA); fxBlit(fxL, 'lighter', 0.7); if (turned) body(); } efkDraw(B.t); pfxDraw(); // (two full-screen draws saved when the layers are empty; turned, the layers took the turn in already and go on straight)
   // Storm: tint everything outside the safe circle, with a ring at the edge and the next circle dotted in while it is announced
   if (turned) ground();
