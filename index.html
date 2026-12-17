@@ -3712,6 +3712,8 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
     const r = brDmg(A, mv, frac, D); if (r.e === 0) { brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4'); return true; }
     const back = brBack(D.x, D.y, D.fx, D.fy, ax, ay), v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1) * (src.wild && !src.raid && !tgt.wild ? BR_WILD_DMG : 1))); // a wild Pokemon hits a trainer's a little softer
     const hp0 = D.hp; D.hp = Math.max(0, D.hp - v); D.hit = 8; D.hurtT = 14;
+    if (!src.wild) { const si = src._i !== undefined ? src._i : (src._i = B.tr.indexOf(src)); if (tgt.wild) { tgt.dmg = tgt.dmg || {}; tgt.dmg[si] = (tgt.dmg[si] || 0) + v; tgt.dmgAll = (tgt.dmgAll || 0) + v; } else { tgt.hurtBy = tgt.hurtBy || {}; tgt.hurtBy[si] = B.t; } } // who has been hitting whom: raid catch-share and kill assists both read this
+    if (tgt.raid && !tgt.downed && D.hp <= D.mhp * 0.3) { tgt.downed = 1; if (brNear(B, D.x, D.y)) { cry(D.dex, 0.8, 0.5); brTxt(B, D.x, D.y - 74, "IT'S DOWN — THROW A BALL!", '#ffd23f', true); } B.feed.push({ msg: 'The raid Pokémon is down: throw a ball!', col: '#ffd23f', life: 300 }); } // Rivals: a boss can only be caught once downed
     if (tgt.wild && !tgt.raid && !src.wild && ((D.hp <= 0 && hp0 > 1) || D.holdT > B.t)) { // a wild Pokemon holds on at 1 HP instead of fainting (and for a moment after), so weakening it never costs the catch: hit it again to knock it out
       D.hp = Math.max(1, D.hp); if (!(D.holdT > B.t)) { D.holdT = B.t + BR_HOLD_T; brTxt(B, D.x, D.y - 68, 'HOLDING ON!', '#ffd23f', true); if (src.self && !B.tipHold) { B.tipHold = true; brTip(B, D.m.name + ' is holding on: throw a ball now (' + (B.touch ? 'BALL' : 'G') + '). Hit it again to knock it out'); } } }
     if (D.hp <= 0 && D.held === 'band' && hp0 > 1 && Math.random() < 0.1) { D.hp = 1; brTxt(B, D.x, D.y - 68, 'HUNG ON!', '#ffd23f', true); if (tgt.self) B.feed.push({ msg: D.m.name + ' hung on using its Focus Band!', col: '#ffe08a', life: 180, dex: tgt.dex }); } // Focus Band
@@ -3729,6 +3731,7 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
   if (out) { tgt.stagT = 22; tgt.hit = 8; if (tgt.self || B.t % 5 === 0) brTxt(B, tgt.x, tgt.y - 48, 'STAGGER', '#ffe08a'); return true; }
   const r = brDmg(A, mv, frac, null), back = brBack(tgt.x, tgt.y, tgt.fx, tgt.fy, ax, ay), v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1)));
   tgt.hp = Math.max(0, tgt.hp - v); tgt.hit = 10; tgt.stagT = 14; brTxt(B, tgt.x, tgt.y - 40, String(v), '#ff7070', back); if (back) brTxt(B, tgt.x, tgt.y - 58, 'BACK HIT!', '#ff9a5a');
+  if (!src.wild) { const si = src._i !== undefined ? src._i : (src._i = B.tr.indexOf(src)); tgt.hurtBy = tgt.hurtBy || {}; tgt.hurtBy[si] = B.t; }
   if (tgt.self) B.shake = Math.min(16, B.shake + 7);
   if (tgt.hp <= 0) brElim(B, tgt, src);
   return true;
@@ -3756,8 +3759,9 @@ function brFaint(B, t, src) {
 }
 function brElim(B, t, src) {
   t.hp = 0; t.alive = false; t.elimT = 45; t.rollT = 0; t.ride = null; if (t.poke) { t.poke.cast = null; t.poke.act = null; t.poke.z = 0; }
-  const who = src && src !== t ? brName(src) : null;
-  B.feed.push({ msg: t.self ? (who ? who + ' eliminated you' : 'You were eliminated') : who ? who + ' eliminated ' + brName(t) : brName(t) + ' was eliminated', col: t.self ? '#ff6060' : src && src.self ? '#ffd23f' : '#8fd0ff', life: 240, dex: t.dex });
+  const who = src && src !== t ? brName(src) : null; let asN = '';
+  if (t.hurtBy) { const L = []; for (const k in t.hurtBy) { const o = B.tr[+k]; if (o && o !== src && o.alive && B.t - t.hurtBy[k] < 900) L.push(brName(o)); } if (L.length) asN = ' (assist: ' + L.join(', ') + ')'; } // anyone who hurt them in the last 15 s shares the credit
+  B.feed.push({ msg: t.self ? (who ? who + ' eliminated you' : 'You were eliminated') + asN : (who ? who + ' eliminated ' + brName(t) : brName(t) + ' was eliminated') + asN, col: t.self ? '#ff6060' : src && src.self ? '#ffd23f' : '#8fd0ff', life: 240, dex: t.dex });
   if (src && src !== t) { src.kills = (src.kills || 0) + 1; if (src.poke) brXp(B, src, brXpFor(t.poke ? t.poke.lv : 10, src.poke.lv) * 2); }
   brGone(B, t, src);
   if (brNear(B, t.x, t.y)) sfx('ko');
@@ -4220,7 +4224,9 @@ function brCatchA(t, w, id) { // the Gen 3-4 catch value: 255 is a sure catch
   const un = (!w.foe && !w.fleeT ? 2 : 1) + (P.fx * (t.x - P.x) + P.fy * (t.y - P.y) < 0 ? 1 : 0) + (t.sneak && islTerAt(BR.map, t.x, t.y) === TT.TALL ? 1 : 0); // Rivals' ambush bonus: unaware x2, +1 behind it, +1 sneaking in the grass
   return Math.min(255, (3 * M - 2 * H) * rate * BR_IT[id][3] / (3 * M) * stt * lvm * un * BR_CATCHX);
 }
-function brCatchP(t, w, id) { const a = brCatchA(t, w, id); if (a >= 255) return 1; const b = 1048560 / Math.sqrt(Math.sqrt(16711680 / Math.max(1, a))); return Math.pow(b / 65536, 4); }
+function brCatchP(t, w, id) { const a = brCatchA(t, w, id); if (a >= 255) return 1; const b = 1048560 / Math.sqrt(Math.sqrt(16711680 / Math.max(1, a))); let p = Math.pow(b / 65536, 4);
+  if (w.raid && w.downed && w.dmgAll > 0 && t._i !== undefined) p = Math.max(p, Math.min(0.99, ((w.dmg[t._i] || 0) / w.dmgAll) * BR_IT[id][3])); // Rivals: your share of the damage is the catch floor — you earn it
+  return p; }
 function brBestBall(t, w) { // the cheapest ball with a fair chance, else the best you have; the Master Ball only for a legendary or as the last ball
   let best = null; const L = ['poke', 'great', 'ultra'];
   for (let i = 0; i < L.length; i++) if (brHas(t, L[i])) { best = L[i]; if (!w || brCatchP(t, w, L[i]) >= 0.33) return L[i]; }
@@ -4273,7 +4279,9 @@ function brBallTick(B) {
   }
 }
 function brCapStart(B, w, b) { // the ball opens, the Pokemon goes in, and the shakes are rolled now (shown over the next two seconds)
-  const P = w.poke, t = b.own; let ok = false, sh = 0; const a = brCatchA(t, w, b.id);
+  const P = w.poke, t = b.own;
+  if (w.raid && !w.downed) { if (brNear(B, P.x, P.y)) { sfx('bounce'); brTxt(B, P.x, P.y - 48, "It's too strong! Knock it down first", '#ffb060', true); } return; } // Rivals: a raid boss shrugs off any ball until it is downed
+  let ok = false, sh = 0; const a = brCatchA(t, w, b.id);
   if (a >= 255) { ok = true; sh = 3; } else { const bb = 1048560 / Math.sqrt(Math.sqrt(16711680 / Math.max(1, a))); let n = 0; while (n < 4 && Math.random() * 65536 < bb) n++; ok = n === 4; sh = Math.min(3, n); }
   w.cap = { by: t, id: b.id, t: 0, sh: sh, ok: ok }; P.cast = P.act = null; P.z = 0; w.vx = w.vy = 0;
   if (brNear(B, P.x, P.y)) { sfx('ballin'); emit('magic', P.x, P.y, 12, 10, { spd: 1.4, life: 14, s: 3, ty: 0 }); }
@@ -4799,7 +4807,8 @@ function brStep(B, inp) {
   }
   brBallTick(B);
   brStorm(B);
-  if (!B.raid && Z.phase >= 2 && B.ph === 'play') brRaidSpawn(B);
+  if (!B.raid && !B.raidAnnT && Z.phase >= 2 && B.ph === 'play') { B.raidAnnT = B.t + 900; cry(144 + Math.floor(Math.random() * 3), 0.9, 0.5); B.feed.push({ msg: 'A legendary screech echoes across the island…', col: '#ffd23f', life: 300 }); } // Rivals' es: the roost is announced a moment before the bird lands
+  if (B.raidAnnT && B.t >= B.raidAnnT) { B.raidAnnT = 0; brRaidSpawn(B); }
   const dmgPerTick = Z.phase === 0 || B.won ? 0 : (Z.state === 'over' || Z.state === 'done' ? BR_OVERTIME_DPS : BR_STORM[Z.phase - 1][3]) / 60; // the storm stops once there is a winner
   for (let i = 0; i < all.length && dmgPerTick > 0; i++) {
     const t = all[i]; if (!t.alive || t.wild) continue;
