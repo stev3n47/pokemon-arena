@@ -126,3 +126,12 @@ different by design (your call whether to converge), **GAP** = rivals mechanic a
 - **Storm hits deployed Pokémon** (same dps, exempt while riding; wilds still immune).
 - **Mounts**: `brRideKind(p)` = `BR_RIDE` (fly 9, surf 3+all-water+dratini, land 13); speeds fly 1.7 / surf 1.45 / land 1.55 vs walk ~1.9·brSpd (≈ rivals' 1.29× fly ratio).
 - **Bug fixes**: `P.hpx=BR_HPX` in `brMon` (DoT was ~2.2× intended); `brBestBall` master only when no ball clears .33 on a raid; nap-distance `d2` whole-term; `l0` floored at `BR_LV0`; caught-raid full-heal removed.
+
+## Shipped — rivals-mechanics port, six parts
+
+- **P1 feel**: sudden-death `armed` no longer requires live wilds; ambush catch terms in `brCatchA` (unaware ×2, facing-away +1, sneak-in-grass +1); grass-sneak shrinks aggro sight ~3× in tall grass; expired aimed shots float "MISS"; wilds cry at low odds when you walk near.
+- **P2 raid depth**: `w.dmg` per-trainer damage ledger → raid catchable only while `w.downed`, catch floor = your damage share × ball mult (rivals' `Rf`); feed announce ~15s before the raid lands; assists credited on eliminations.
+- **P3 water**: `islFreeA`/`islMoveA` aquatic passability; `BR_HAB.water` table; `w.aqua` wilds spawn and wander in sea cells; trainers swim deep water at 0.55× (no sneak) gated `t.swims !== false`.
+- **P4 flavor**: status k=6 TOX — escalating n/16 DoT per 2s, capped n=8, never self-cures (`Toxic` translates at the BR hit site so arena keeps psn); ~5.5% of outdoor item balls are Voltorb/Electrode in disguise; Metapod/Kakuna cocoon-rest (proximity never wakes); 1/300 shinies (gold ★ tag + sparkle).
+- **P5 AI tiers**: `BR_TIER` per-bot Rookie/Ace/Veteran/Leader [aim-err, dodge, think]; `BR_TIER_MIX` makes Difficulty shape the roster; `brTdf` replaces `brDf` in bot paths; Rookies can't swim or ride (`o.swims`/`o.canRide` gates).
+- **P6 world**: destructible buildings — `brBldAt`/`brBldHit`/`brBldFall`, wear = footprint cells ×4 capped 480, 4 crack stages, collapse clears sol + drops loot + `R.dead`-seals the interior + ejects occupants; storm weather lens — `saturation`-composite desaturation outside circle, rain streaks + lightning at the wall, depth-scaled vignette.
