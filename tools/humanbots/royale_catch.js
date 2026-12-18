@@ -2,7 +2,7 @@
 // Usage: node royale_catch.js [runs=3] [minutes=4] [weaken,direct]
 // Needs the repo served locally (python3 -m http.server 8099 --bind 127.0.0.1 from the repo root) and Playwright with Chromium.
 // PAGE=other.html tests another copy of the page (e.g. the last release, from git show HEAD:index.html > other.html).
-// The walker heads for the nearest wild Pokemon it can see. 'weaken' hits it with human aim until its health bar looks low
+// The walker heads for the nearest wild Pokemon it can see, stepping sideways round anything that blocks it. 'weaken' hits it with human aim until its health bar looks low
 // (a threshold drawn between 25% and 60%), then presses G; 'direct' presses G straight away, as a new player does.
 // It sees everything a reaction time late (270-480 ms) and points the mouse where it saw the target, a little off.
 // MYLV=n starts it with a level-n Pokemon instead of the starter. Only Poke Balls are used (topped up to 5). Its own Pokemon is topped up when low, so the test is about catching, not surviving.
@@ -50,6 +50,8 @@ const RUNS = +(process.argv[2] || 3), MIN = +(process.argv[3] || 4), STYLES = (p
             let top = null; for (let i = 0; i < 4; i++) { const id = P.mv[i]; if (id === undefined || !MOVES[id].p) continue; const mv = MOVES[id], pw = mv.p * typeMul(mv.t, W.m); if (pw > 0 && (!top || pw > top.pw)) top = { mv, pw }; }
             const want = low ? 170 : top ? Math.min(150, reach(top.mv) * 0.75) : 150; // how close a person walks up before throwing or fighting (into reach of their best move)
             if (d > want + 25) { mx = dx / d; my = dy / d; } else if (!low && d < Math.min(80, want * 0.5)) { mx = -dx / d; my = -dy / d; }
+            if (stuck > 20 && !(cur.sideT > 0)) { cur.sideT = 40; cur.sideS = Math.random() < 0.5 ? 1 : -1; stuck = 0; } // blocked (a tree, a wall): step round it, as a person would
+            if (cur.sideT > 0) { cur.sideT--; const ux = mx, uy = my; mx = -uy * cur.sideS + ux * 0.3; my = ux * cur.sideS + uy * 0.3; }
             if (!inBall && B.t >= cur.next) {
               if (low) { if (d < BR_BALL_R - 10 && s.ballCd <= 0 && !B.balls.some(q => q.own === s)) { aimW = { x: sn[0] + gauss() * 14, y: sn[1] - 12 + gauss() * 14 }; cmd = 'ball'; cur.next = B.t + rt + 10; } }
               else if (!P.cast && !P.act && P.gcd <= 0 && Math.random() < 0.15) { let bi = -1, bp = -1; for (let i = 0; i < 4; i++) { const id = P.mv[i]; if (id === undefined || P.cds[i] > 0) continue; const mv = MOVES[id]; if (!mv.p || reach(mv) < d) continue; const pw = mv.p * typeMul(mv.t, W.m); if (pw > bp) { bp = pw; bi = i; } }

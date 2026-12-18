@@ -12,14 +12,18 @@ Each key is one of the game's sound names (below); its files, relative to the so
 (a little faster or slower each time, so a sound heard often does not repeat exactly). gain scales one sound (default 1).
 A sound with no file keeps the synthesised one, and so does every sound until its file has loaded.
 
-The game's sounds: pick (menus, a held item, a move learned), swap (sending a Pokemon out), recall (calling it back),
-ball (a ball opening in a 1v1 switch), bounce (a ball landing), tick (storm damage), ko (fainting), hit, heavy (a big hit),
-block (Protect), status (a status move), dash, dig, swing, charge, shot, pew, beam, boom, ult (an ultimate);
-and in the Royale: throw (a Poke Ball thrown), ballin (a wild Pokemon drawn into the ball), wobble (each shake), caught,
-breakout (it breaks free), lock and unlock (target lock), door (going in or out of a building), lvl (a level up),
-item (an item ball picked up), use (an item used), warp (a wild Pokemon teleporting away).
-Each of those falls back on an older sound until it has a file of its own. A hit or heavy hit with a file still layers its
-move type's synthesised tone over it. A move with its own Mystery Dungeon sound still plays that one.
+The game's sounds: pick (menus, a held item, a move learned), cursor (moving through a menu), deny (not allowed),
+swap (sending a Pokemon out), recall (calling it back), ball (a ball opening in a 1v1 switch), bounce (a ball landing),
+tick (a beam's damage ticks), ko (fainting), hit, heavy (a big hit), super and weak (a super effective and a not very
+effective hit), block (an attack stopped by Protect), status (a status move), st1-st6 (paralysed, asleep, frozen, burned,
+poisoned, badly poisoned), conf (confused), dash, dig, swing, charge, shot, pew, beam, boom, ult (an ultimate, a raid);
+and in the Royale: throw (a Poke Ball thrown), ballin (a wild Pokemon drawn into the ball), bounce2 (the ball's second
+bounce), wobble (each shake), caught, breakout (it breaks free), knock (knocked off a mount), lock and unlock (target lock),
+door and exit (going into and out of a building), lvl (a level up), item (an item ball picked up), heal (healed on a
+Pokemon Center mat), use (an item used), warp (a wild Pokemon teleporting away), storm (storm damage), fall (jumping
+from the airship), land (landing), crack and smash (a building cracking and coming down).
+Each of those falls back on an older sound until it has a file of its own. A hit with a file still layers its move
+type's synthesised tone over it, unless the move has its own Mystery Dungeon sound, which then plays with it.
 
 Each file becomes mono 16-bit WAV at 22,050 Hz (or 32,000 Hz with --hq), with the silence at either end cut off, the
 loudest peak at -1 dBFS, and at most 3 seconds. WAV decodes in every browser with no delay at the start, which matters
@@ -33,9 +37,10 @@ import shutil
 import subprocess
 import sys
 
-NAMES = ('pick', 'swap', 'recall', 'ball', 'bounce', 'tick', 'ko', 'hit', 'heavy', 'block', 'status', 'dash', 'dig',
-         'swing', 'charge', 'shot', 'pew', 'beam', 'boom', 'ult',
-         'throw', 'ballin', 'wobble', 'caught', 'breakout', 'lock', 'unlock', 'door', 'lvl', 'item', 'use', 'warp')
+NAMES = ('pick', 'cursor', 'deny', 'swap', 'recall', 'ball', 'bounce', 'bounce2', 'tick', 'ko', 'hit', 'heavy', 'super', 'weak',
+         'block', 'knock', 'status', 'st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'conf', 'dash', 'dig', 'swing', 'charge', 'shot', 'pew',
+         'beam', 'boom', 'ult', 'storm', 'fall', 'land', 'crack', 'smash',
+         'throw', 'ballin', 'wobble', 'caught', 'breakout', 'lock', 'unlock', 'door', 'exit', 'lvl', 'item', 'heal', 'use', 'warp')
 EXTS = ('.wav', '.ogg', '.mp3', '.flac', '.aif', '.aiff', '.m4a', '.opus')
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'assets', 'sfx')

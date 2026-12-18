@@ -3,6 +3,12 @@
   "pick": [
    "pick.wav"
   ],
+  "cursor": [
+   "pick.wav"
+  ],
+  "deny": [
+   "deny.wav"
+  ],
   "swap": [
    "swap.wav"
   ],
@@ -15,6 +21,9 @@
   "bounce": [
    "bounce.wav"
   ],
+  "bounce2": [
+   "bounce2.wav"
+  ],
   "ko": [
    "ko.wav"
   ],
@@ -22,7 +31,64 @@
    "hit.wav"
   ],
   "heavy": [
-   "heavy.wav"
+   "hit.wav"
+  ],
+  "super": [
+   "super.wav"
+  ],
+  "weak": [
+   "weak.wav"
+  ],
+  "block": [
+   "block.wav"
+  ],
+  "knock": [
+   "knock.wav"
+  ],
+  "st1": [
+   "st1.wav"
+  ],
+  "st2": [
+   "st2.wav"
+  ],
+  "st3": [
+   "st3.wav"
+  ],
+  "st4": [
+   "st4.wav"
+  ],
+  "st5": [
+   "st5.wav"
+  ],
+  "st6": [
+   "st5.wav"
+  ],
+  "conf": [
+   "conf.wav"
+  ],
+  "dig": [
+   "dig.wav"
+  ],
+  "charge": [
+   "charge.wav"
+  ],
+  "ult": [
+   "ult.wav"
+  ],
+  "storm": [
+   "storm.wav"
+  ],
+  "fall": [
+   "fall.wav"
+  ],
+  "land": [
+   "land.wav"
+  ],
+  "crack": [
+   "crack.wav"
+  ],
+  "smash": [
+   "smash.wav"
   ],
   "throw": [
    "throw.wav"
@@ -40,7 +106,7 @@
    "swap.wav"
   ],
   "lock": [
-   "pick.wav"
+   "lock.wav"
   ],
   "unlock": [
    "pick.wav"
@@ -48,11 +114,17 @@
   "door": [
    "door.wav"
   ],
+  "exit": [
+   "exit.wav"
+  ],
   "lvl": [
    "lvl.wav"
   ],
   "item": [
    "item.wav"
+  ],
+  "heal": [
+   "heal.wav"
   ],
   "use": [
    "use.wav"
@@ -63,21 +135,45 @@
  },
  "gain": {
   "pick": 0.8,
+  "cursor": 0.6,
+  "deny": 0.8,
   "swap": 0.9,
   "recall": 0.9,
   "ball": 0.9,
   "bounce": 0.8,
+  "bounce2": 0.7,
   "ko": 0.9,
   "hit": 0.7,
-  "heavy": 0.85,
+  "heavy": 0.9,
+  "super": 0.85,
+  "weak": 0.7,
+  "block": 0.7,
+  "knock": 0.8,
+  "st1": 0.75,
+  "st2": 0.75,
+  "st3": 0.75,
+  "st4": 0.75,
+  "st5": 0.75,
+  "st6": 0.75,
+  "conf": 0.75,
+  "dig": 0.8,
+  "charge": 0.7,
+  "ult": 0.75,
+  "storm": 0.7,
+  "fall": 0.8,
+  "land": 0.85,
+  "crack": 0.8,
+  "smash": 0.85,
   "throw": 0.9,
   "ballin": 0.9,
   "breakout": 0.9,
   "lock": 0.6,
   "unlock": 0.6,
   "door": 0.9,
+  "exit": 0.9,
   "lvl": 0.9,
   "item": 0.65,
+  "heal": 0.6,
   "use": 0.9,
   "warp": 0.8
  }
