@@ -144,7 +144,7 @@ export function create(G) {
     const C = { g: g, src: ch, tex: tex, props: false, key: key, used: 0 };
     const bin = M.bins[key] || [], cards = [];
     for (let i = 0; i < bin.length; i++) { const p = bin[i];
-      if (p.k === 'bld') { if (p.gone) continue; const mdl = modelFor('bld:' + p.kind, p); g.add(mdl ? placeModel(mdl, p) : building(p)); continue; } // (a fallen building: nothing stands there)
+      if (p.k === 'bld') { if (p.gone) continue; const mdl = p.lmk || (p.fl || 1) > 1 ? null : modelFor('bld:' + p.kind, p); g.add(mdl ? placeModel(mdl, p) : building(p)); continue; } // (a town's landmark, or a house of two storeys, is built from its own 2D drawing) // (a fallen building: nothing stands there)
       const mdl = modelFor(p.k, p); if (mdl) { g.add(placeModel(mdl, p)); continue; }
       cards.push(p); }
     if (atlas()) { const m = propCards(cards); if (m) g.add(m); C.props = true; }
@@ -173,7 +173,7 @@ export function create(G) {
   const solid = {}; const colMat = function (c) { return solid[c] || (solid[c] = cutMat(new MeshLambertMaterial({ color: new Color(c) }))); };
   const bldTex = {};
   function building(p) {
-    const b = G.bld(p), w = p.w, wh = b.wh, rd = b.rd, key = p.kind + p.w + 'x' + p.d + p.roof + (p.sign || ''), g = new Group();
+    const b = G.bld(p), w = p.w, wh = b.wh, rd = b.rd, key = b.key || p.kind + p.w + 'x' + p.d + p.roof + (p.sign || ''), g = new Group();
     let T = bldTex[key];
     if (!T) { // the wall cropped out of the 2D drawing, and a roof drawn to match it
       const P = b.P, Bt = P + b.H, Wt = Bt - wh, wc = document.createElement('canvas'); wc.width = w; wc.height = wh + 2;
@@ -184,7 +184,7 @@ export function create(G) {
       q.fillStyle = rL; q.fillRect(0, 0, rc.width, 3); q.fillStyle = rD; q.fillRect(0, RH - 3, rc.width, 3);
       if (p.kind === 'center') { const bx = rc.width / 2, by = RH * 0.5; q.fillStyle = '#2a2230'; q.beginPath(); q.arc(bx, by, 11, 0, 6.2832); q.fill(); q.fillStyle = '#f4f0ea'; q.beginPath(); q.arc(bx, by, 9, 0, 6.2832); q.fill(); q.fillStyle = '#e8453c'; q.beginPath(); q.arc(bx, by, 9, 3.1416, 6.2832); q.fill(); q.fillStyle = '#2a2230'; q.fillRect(bx - 9, by - 1, 18, 2); q.beginPath(); q.arc(bx, by, 3.5, 0, 6.2832); q.fill(); q.fillStyle = '#f4f0ea'; q.beginPath(); q.arc(bx, by, 2, 0, 6.2832); q.fill(); }
       if (p.kind === 'gym') { q.fillStyle = rL; for (let x = 6; x < rc.width - 8; x += 16) q.fillRect(x, 8, 8, 4); }
-      let sc = null; if (p.kind === 'mart' || p.kind === 'gym') { sc = document.createElement('canvas'); sc.width = w; sc.height = 12; sc.getContext('2d').drawImage(b.c, P, Wt - 10, w, 12, 0, 0, w, 12); }
+      let sc = null; if (p.kind === 'mart' || p.kind === 'gym' || p.sign) { sc = document.createElement('canvas'); sc.width = w; sc.height = 12; sc.getContext('2d').drawImage(b.c, P, Wt - 10, w, 12, 0, 0, w, 12); }
       const wt = pix(new CanvasTexture(wc)), rt = pix(new CanvasTexture(rc)); wt.hdKeep = rt.hdKeep = true;
       T = bldTex[key] = { wall: cutMat(new MeshLambertMaterial({ map: wt })), roof: cutMat(new MeshLambertMaterial({ map: rt })), sign: sc ? cutMat(new MeshLambertMaterial({ map: Object.assign(pix(new CanvasTexture(sc)), { hdKeep: true }), alphaTest: 0.5 })) : null, wallC: b.wall };
     }
@@ -192,7 +192,7 @@ export function create(G) {
     const box = new Mesh(new BoxGeometry(w - 2, wallsH, dz), [side, side, side, side, T.wall, side]); // +x -x +y -y +z -z
     box.position.set(p.x, wallsH / 2, p.y * S - dz / 2); box.castShadow = box.receiveShadow = true; g.add(box);
     // the roof: a ridge along x; front and back slopes hang 4 px over the walls
-    const ov = 4, rh = rd * 0.42, y0 = (wh - 4) * S, yR = (wh + rh) * S, zF = (p.y + ov) * S, zB = (p.y - rd - ov) * S, zR = (p.y - rd / 2) * S, xa = p.x - w / 2 - 3, xb = p.x + w / 2 + 3;
+    const ov = b.flat ? 1 : 4, rh = b.flat ? 3 : p.sty === 'tower' ? rd * 1.1 : rd * 0.42, y0 = (wh - 4) * S, yR = (wh + rh) * S, zF = (p.y + ov) * S, zB = (p.y - rd - ov) * S, zR = (p.y - rd / 2) * S, xa = p.x - w / 2 - 3, xb = p.x + w / 2 + 3;
     const rp = new Float32Array([xa, y0, zF, xb, y0, zF, xb, yR, zR, xa, yR, zR, xb, y0, zB, xa, y0, zB, xa, yR, zR, xb, yR, zR]);
     const ruv = new Float32Array([0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1]);
     const rg = new BufferGeometry(); rg.setAttribute('position', new BufferAttribute(rp, 3)); rg.setAttribute('uv', new BufferAttribute(ruv, 2)); rg.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); rg.computeVertexNormals();

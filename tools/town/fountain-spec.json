@@ -1,0 +1,10 @@
+{
+  "subject": "A town fountain for a top-down Pokemon fan game, drawn like the overworld objects of the Game Boy Advance and DS Pokemon games: seen from the front and a little above, so the round basin shows as a wide oval with its rim, its water surface inside and its front wall. A round light grey stone basin about 44 px wide, its rim 2 px of lighter stone, filled with blue water with a few light ripples; in the middle a small stone pedestal with a little upper bowl, and water spraying up out of it about 14 px and falling back into the basin in pale blue and white arcs. The whole fountain stands on the bottom of the canvas (row 47), on a transparent background; it is about 34 px tall in all.",
+  "frames": [
+    {"name": "fountain", "pose": "the fountain as described, the spray at its height"}
+  ],
+  "size": 48,
+  "kind": "icon",
+  "palette": "#2a2230,#ffffff,#d8dce6,#b6bcc8,#8a90a0,#555a6a,#c8e6f6,#86c3f4,#4690e2,#2b72cb,#225bb0",
+  "style": "clean pixel art like the Game Boy Advance and DS Pokemon overworlds: a dark outline (the first colour) around the object, flat colour with lighter and darker shades, light from the top-left, no gradients, no anti-aliasing, no stray single pixels"
+}
