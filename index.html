@@ -413,7 +413,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.41.0', VDATE = '18 December 2026';
+const VERSION = '1.43.0', VDATE = '18 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -3118,8 +3118,10 @@ let BR = null, brEnts = [];
 const BR_MAP_W = 8192, BR_MAP_H = 8192, BR_ROSTER = 24; // the island is 8192 px square (see ISL_W)
 // Pokemon Rivals Royale's storm: per phase [seconds the next circle is shown before it moves, seconds it takes to close,
 // radius as a share of the map, damage per second outside it]. Overtime starts at 12:00 and closes the last circle to nothing.
-const BR_STORM = [[150, 60, 0.45, 1], [60, 45, 0.28, 2], [50, 40, 0.16, 3], [40, 35, 0.08, 5], [35, 35, 0.0375, 8], [35, 50, 0.0156, 12]];
-const BR_STORM_CALM = 45, BR_OVERTIME = 720, BR_OVERTIME_LEN = 90, BR_OVERTIME_DPS = 20;
+const BR_STORM = [[150, 60, 0.45, 1], [60, 45, 0.28, 2], [50, 40, 0.16, 3], [40, 35, 0.08, 5], [35, 35, 0.0375, 8], [35, 50, 0.025, 12]]; // (the last circle was 0.0156, 128 px across: too small to dodge a move in)
+const BR_STORM_CALM = 65, BR_OVERTIME = 720, BR_OVERTIME_LEN = 90, BR_OVERTIME_DPS = 20; // calm was 45 s before 1.42.0; the slower airship takes the other 20 s, so the storm closes at the same time after landing
+const BR_SUDDEN_T = 900, BR_SUDDEN_LEN = 30; // sudden death: after 15 s with nobody able to fight, the storm closes in 30 s (it was 30 s and 90 s)
+const BR_SUPPLY = [0, 0, 4, 4, 3, 2]; // since 1.42.0: supply balls dropped inside each new circle as it is marked (storms 1-6)
 const BR_TRAINER_HP = 100; // a trainer's own health; the fighting rules are with BR COMBAT below
 // Themed Pokemon per trainer class — each trainer uses one of their canonical Gen-1 species
 const TRAINER_POKE = {
@@ -4033,7 +4035,8 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
     if (tgt.wild) { D.nap = 0; if (!src.wild) brWildRile(B, tgt, src, 600); }
     if (D.guard > 0) { if (B.t % 6 === 0) brTxt(B, D.x, D.y - 42, 'BLOCKED', '#bfe6fa'); brHitSnd(B, D, null, 'block', 20); return true; }
     const r = brDmg(A, mv, frac, D); if (r.e === 0) { brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4'); return true; }
-    const back = brBack(D.x, D.y, D.fx, D.fy, ax, ay), v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1) * (src.wild && !src.raid && !tgt.wild ? BR_WILD_DMG : 1))); // a wild Pokemon hits a trainer's a little softer
+    const back = brBack(D.x, D.y, D.fx, D.fy, ax, ay); let v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1) * (src.wild && !tgt.wild ? (src.raid ? BR_RAID_DMG : BR_WILD_DMG) : 1))); // a wild Pokemon hits a trainer's a little softer (a raid boss too, since 1.42.0)
+    if (!tgt.wild && D.hp >= D.mhp * 0.9) v = Math.min(v, Math.max(1, Math.round(D.mhp * BR_ONE_HIT))); // since 1.42.0 nothing knocks a trainer's Pokemon out in one hit from (nearly) full HP: a 4x Water Gun or a raid boss's best did
     const hp0 = D.hp; D.hp = Math.max(0, D.hp - v); D.hit = 8; D.hurtT = 14;
     if (!src.wild) { const si = src._i !== undefined ? src._i : (src._i = B.tr.indexOf(src)); if (tgt.wild) { tgt.dmg = tgt.dmg || {}; tgt.dmg[si] = (tgt.dmg[si] || 0) + v; tgt.dmgAll = (tgt.dmgAll || 0) + v; } else { tgt.hurtBy = tgt.hurtBy || {}; tgt.hurtBy[si] = B.t; } } // who has been hitting whom: raid catch-share and kill assists both read this
     if (tgt.raid && !tgt.downed && D.hp <= D.mhp * 0.3) { tgt.downed = 1; if (brNear(B, D.x, D.y)) { cry(D.dex, 0.8, 0.5); brTxt(B, D.x, D.y - 74, "IT'S DOWN — THROW A BALL!", '#ffd23f', true); } B.feed.push({ msg: 'The raid Pokémon is down: throw a ball!', col: '#ffd23f', life: 300 }); } // Rivals: a boss can only be caught once downed
@@ -4076,7 +4079,7 @@ function brFaint(B, t, src) {
   if (t.wild) { brWildDown(B, t, src); return; }
   const D = t.poke, evoTo = D.evo && D.evo.to; D.hp = 0; D.faintT = 30; D.st = null; D.conf = 0; D.cast = null; D.act = null; D.z = 0; D.guard = D.haste = D.power = 0; D.evo = null;
   if (evoTo) brEvoDone(B, t, D, evoTo); // knocked out mid-evolution (a status tick): it still evolves
-  const next = t.party.some(function (p) { return p.hp > 0; }); if (next) t.sendT = BR_SEND_T;
+  const next = t.party.some(function (p) { return p.hp > 0; }) || !!brPenBest(t); if (next) t.sendT = BR_SEND_T; // (the pen's fighter counts: it swaps in)
   if (t.self || (src && src.self) || brNear(B, D.x, D.y)) B.feed.push({ msg: t.self ? 'Your ' + D.m.name + (next ? ' fainted!' : ' fainted! You are exposed') : brName(t) + "'s " + D.m.name + ' fainted', col: t.self ? '#ff9a5a' : '#ffb060', life: 200, dex: t.dex }); // (a rival's faint far away is not news)
   if (src && src !== t && src.poke) brXp(B, src, Math.round(brXpFor(D.lv, src.poke.lv) * 1.5));
   if (brNear(B, D.x, D.y)) { cry(D.dex, 0.8, 0.2); burstParts(D.m.ty[0], D.x, D.y - 14, 12); sfx('ko'); efkPlay('burst', D.x, D.y, { z: 20, life: 24 }); pfxPlay('spawn/poof', D.x, D.y + 2); }
@@ -4255,7 +4258,7 @@ function brBldFall(B, p) { // a building gives way: walls down, loot in the rubb
 const BR_QUIET = 75 * 60; // after landing, a bot leaves trainers alone this long (unless one is right beside it): the early game is for wild Pokemon and loot
 const BR_CATCHX = 1.5, BR_HOLD_T = 45, BR_DAZE_T = 54, BR_HOME = 3; // catching (since 1.34.0): the catch value is 1.5 times the main series'; a wild Pokemon holds on at 1 HP for 3/4 s; one that breaks free is dazed for 0.9 s; a ball curves up to 3 px a tick toward the one it was thrown at
 const BR_PEN = 3; // your pen (since 1.36.0): up to 3 catches wait there while your party of 3 is full, and join it once you release one
-const BR_PARTY = 3, BR_SWAP_CD = 90, BR_SEND_T = 50, BR_ITEM_CD = 40, BR_BALL_CD = 36, BR_BALL_R = 340, BR_PICK_T = 600, BR_SHIP_T = 960, BR_FALL_T = 190, BR_SHIP_Z = 230;
+const BR_PARTY = 3, BR_SWAP_CD = 90, BR_SEND_T = 50, BR_ITEM_CD = 40, BR_BALL_CD = 36, BR_BALL_R = 340, BR_PICK_T = 600, BR_SHIP_T = 2100, BR_FALL_T = 230, BR_SHIP_Z = 230, BR_GLIDE = 4.2; // since 1.42.0 the airship takes 35 s over the island, not 16 (it was 4.2 times walking pace, about 15 s to choose a spot), and the glide reaches about 960 px, not 650
 const BR_IT_V = '?v=3', BR_IT_URL = ART_BASE + 'br_items.png' + BR_IT_V; // item sprites from PokeAPI/sprites, one 32 px cell each
 const BR_IT = { // id: [name, cell in br_items.png, kind, value]
   poke: ['Poké Ball', 0, 'ball', 1], great: ['Great Ball', 1, 'ball', 1.5], ultra: ['Ultra Ball', 2, 'ball', 2], master: ['Master Ball', 3, 'ball', 255],
@@ -4274,7 +4277,7 @@ const BR_CAP = { poke: 15, great: 10, ultra: 8, master: 1 }; // anything else: 5
 const BR_STONES = ['fire', 'water', 'thunder', 'leaf', 'moon'], BR_EVOIT = BR_STONES.concat(['cable']);
 const BR_LOOT = [ // per tier: [item, weight, least, most]; 'stone' is any of the five stones
   [['poke', 40, 2, 3], ['potion', 30, 1, 2], ['fullheal', 8, 1, 1], ['great', 10, 1, 2], ['xatk', 6, 1, 1], ['xspd', 6, 1, 1], ['vit', 3, 1, 1]],
-  [['great', 30, 2, 3], ['super', 24, 1, 2], ['revive', 14, 1, 1], ['candy', 12, 1, 1], ['poke', 12, 3, 4], ['stone', 8, 1, 1], ['tm', 6, 1, 1], ['held', 6, 1, 1], ['vit', 7, 1, 1]],
+  [['great', 30, 2, 3], ['super', 24, 1, 2], ['revive', 20, 1, 1], ['candy', 12, 1, 1], ['poke', 12, 3, 4], ['stone', 8, 1, 1], ['tm', 6, 1, 1], ['held', 6, 1, 1], ['vit', 7, 1, 1]],
   [['ultra', 26, 1, 3], ['hyper', 12, 1, 1], ['maxpot', 6, 1, 1], ['full', 5, 1, 1], ['maxrev', 12, 1, 1], ['candy', 20, 1, 2], ['stone', 16, 1, 1], ['cable', 8, 1, 1], ['tm', 10, 1, 1], ['held', 10, 1, 1], ['vit', 10, 1, 1]]]; // 'tm': any TM or HM; 'held': any held item; 'vit': any vitamin
 // Kanto evolutions: [into, level] or [into, item]
 /* BR_MOVES:BEGIN */
@@ -4336,6 +4339,7 @@ const BR_SHY = new Set([25, 29, 35, 37, 39, 50, 51, 60, 63, 64, 77, 84, 102, 104
 // after BR_HUNT_T ticks or once you are BR_HUNT_OFF away, leaves trainers alone for BR_AGG_GRACE after they land, and is at least a level
 // below the middle trainer. (Before this, a Lv 8 Spearow caught a Lv 5 starter running away and took 50-100% of its HP.)
 const BR_AGG_R = 120, BR_WARN = 45, BR_HUNT_T = 360, BR_HUNT_OFF = 230, BR_AGG_GRACE = 30 * 60, BR_GRUMPY = 0.04, BR_WILD_DMG = 0.75; // (and any wild one but a raid boss hits a trainer's Pokemon at 75%)
+const BR_RAID_DMG = 0.6, BR_ONE_HIT = 0.75; // since 1.42.0: a raid boss hits a trainer's Pokemon at 60%, and one hit takes at most 3/4 of a (nearly) full Pokemon's HP
 function brWildAgg(B, dex) { return B.zone.phase < 4 && (BR_AGG.has(dex) || (!BR_SHY.has(dex) && Math.random() < BR_GRUMPY)); } // (late in a match none attack on sight: the last circles are for trainers)
 const BR_HABW = [['tall', 0.45], ['forest', 0.13], ['rock', 0.11], ['shore', 0.13], ['water', 0.14], ['grass', 0.04]];
 function brWildBand(B) { // Rivals' curve: every wild Pokemon levels with the match clock — about L2-6 at the drop rising to L39-50 by 8:00, not by storm steps
@@ -4500,25 +4504,69 @@ function brRelease(B, t) { // V twice: let the Pokemon that is out go
   if (!(t.relT > B.t) || t.relP !== P) { t.relT = B.t + (B.touch ? 150 : 100); t.relP = P; if (t.self) brTxt(B, t.x, t.y - 62, (B.touch ? 'Hold again' : 'Press V again') + ' to release ' + P.m.name, '#ffe08a'); return; } // the second press must be for the same Pokemon
   t.relT = 0; t.relP = null; brLetGo(B, t, P);
 }
-function brRelWhy(t, P) { // why P cannot be released just now ('' if it can): the party keeps a Pokemon that can fight (the pen's can always go)
-  if (t.pen && t.pen.indexOf(P) >= 0) return ''; if (P.evo) return 'Not while it is evolving!';
-  if (!t.party.some(function (p) { return p !== P && p.hp > 0; })) return t.party.length < 2 ? "It's the only Pokémon in your party!" : 'Keep a Pokémon that can fight!';
+function brRelWhy(t, P) { // why P cannot be released just now ('' if it can). Since 1.42.0 the pen counts too: a fainted one can always go while you keep another,
+  if (P.evo) return 'Not while it is evolving!'; // and one that can fight while another (in the party or the pen) still can (before, a party of three fainted with a full pen could never change)
+  const all = t.party.concat(t.pen || []);
+  if (all.length < 2) return "It's your only Pokémon!";
+  if (P.hp > 0 && !all.some(function (p) { return p !== P && p.hp > 0; })) return 'Keep a Pokémon that can fight!';
   return '';
 }
-function brLetGo(B, t, P) { // P leaves for good, from the party or the pen; whatever it held goes back in the bag
+function brPenBest(t) { // the pen's best fighter: the highest level that can still fight (null if none can)
+  let Q = null; const pen = t.pen || []; for (let i = 0; i < pen.length; i++) { const p = pen[i]; if (p.hp > 0 && (!Q || p.lv > Q.lv || (p.lv === Q.lv && p.hp > Q.hp))) Q = p; } return Q;
+}
+function brSetFree(B, t, P) { // since 1.42.0 a released Pokemon goes back to the wild: it steps out beside you and runs off (a fainted one comes round first),
+  const M = B.map, R = t.room, out = P === t.poke && P.hp > 0 && !R; let x, y; // and it won't come back to the trainer who let it go
+  if (R) { x = R.outX; y = R.outY + 28; } else if (out) { x = P.x; y = P.y; } else { x = t.x + (t.dir === 6 ? -26 : 26); y = t.y + 6; }
+  if (!islFree(M, x, y) || !islReach(M, x, y)) { const q = islLand(M, Math.random, x, y, 64, 24); if (!q) return null; x = q.x; y = q.y; }
+  const w = brWild(B, P.dex, P.lv, Math.round(x), Math.round(y), false, false), N = w.poke;
+  if (P.vit) { N.vit = P.vit.slice(); brLevel(N, P.lv); } N.mv = P.mv.slice(); N.own = (P.own || [0, 0, 0, 0]).slice(); N.xp = P.xp; w.pref = brPref(N);
+  N.hp = P.hp > 0 ? Math.min(N.mhp, P.hp) : Math.max(1, Math.round(N.mhp * 0.25)); N.nap = 0; N.st = null; N.fx = P.fx || 0; N.fy = P.fy || 1; w.cocoon = 0; w.agg = false; w.free = t;
+  if (P.shiny) { w.shiny = 1; N.shiny = 1; }
+  if (brNear(B, N.x, N.y)) { if (!out) pfxPlay('spawn/poof', N.x, N.y + 2); cry(N.dex, 1, 0.22); brTxt(B, N.x, N.y - 46, 'BYE-BYE!', '#c5cde4', true); }
+  brWildFlee(B, w, t); w.fleeT = Math.max(w.fleeT, 140); return w;
+}
+function brLetGo(B, t, P) { // P leaves for good, from the party or the pen, and goes back to the wild; whatever it held goes back in the bag
   if (P.held) { t.bag[P.held] = (t.bag[P.held] || 0) + 1; P.held = null; }
-  if (t.self) B.feed.push({ msg: 'Bye-bye, ' + P.m.name + '!', col: '#c5cde4', life: 180, dex: t.dex });
-  const k = t.pen ? t.pen.indexOf(P) : -1; if (k >= 0) { t.pen.splice(k, 1); return; }
-  const out = P === t.poke; if (out && t.ride) brDismount(B, t, 2); t.party.splice(t.party.indexOf(P), 1);
-  if (out) { if (brNear(B, P.x, P.y)) pfxPlay('spawn/poof', P.x, P.y + 2); t.poke = null; t.act = 0; const j = t.party.findIndex(function (p) { return p.hp > 0; }); if (j >= 0) brSwap(B, t, j, true); else { t.poke = t.party[0]; t.act = 0; } }
-  else t.act = Math.max(0, t.party.indexOf(t.poke));
-  if (t.self && t.pen && t.pen.length && !B.mgr) B.feed.push({ msg: 'A party slot is free: bring one in from your pen (' + (B.touch ? 'tap POKÉMON' : 'Tab') + ')', col: '#9fe0ff', life: 220 });
+  if (t.self) B.feed.push({ msg: 'Bye-bye, ' + P.m.name + '! It went back to the wild', col: '#c5cde4', life: 200, dex: t.dex });
+  const k = t.pen ? t.pen.indexOf(P) : -1, out = P === t.poke; if (out && t.ride) brDismount(B, t, 2);
+  brSetFree(B, t, P);
+  if (k >= 0) t.pen.splice(k, 1);
+  else { t.party.splice(t.party.indexOf(P), 1);
+    if (out) { t.poke = null; t.act = 0; const j = t.party.findIndex(function (p) { return p.hp > 0; }); if (j >= 0) brSwap(B, t, j, true); }
+    else t.act = Math.max(0, t.party.indexOf(t.poke)); }
+  if (k < 0 && (!t.party.length || (!B.mgr && !t.party.some(function (p) { return p.hp > 0; })))) { const Q = brPenBest(t) || (t.pen && t.pen[0]); if (Q) brJoin(B, t, Q); } // nobody left at all, or (out in the field) nobody who can fight: the pen's best comes in by itself (on the Pokemon screen you choose)
+  if (!t.poke && t.party.length) { t.poke = t.party[0]; t.act = 0; t.poke.x = t.x + 18; t.poke.y = t.y + 4; }
+  if (t.self && t.pen && t.pen.length && t.party.length < BR_PARTY && !B.mgr) B.feed.push({ msg: 'A party slot is free: bring one in from your pen (' + (B.touch ? 'tap POKÉMON' : 'Tab') + ')', col: '#9fe0ff', life: 220 });
 }
 function brJoin(B, t, P) { // a Pokemon from your pen joins the party, once there is room
   const k = t.pen ? t.pen.indexOf(P) : -1; if (k < 0 || t.party.length >= BR_PARTY) return false;
   t.pen.splice(k, 1); t.party.push(P); P.cast = P.act = null; P.z = 0; P.faintT = 0; P.evo = null;
   if (t.self) { sfx('swap'); msndWantMv(P.mv); mfxWantMv(P.mv); B.feed.push({ msg: P.m.name + ' joined your party!', col: '#9fe0ff', life: 180, dex: t.dex }); }
-  if ((!t.poke || t.poke.hp <= 0) && P.hp > 0) brSwap(B, t, t.party.length - 1, true); else t.act = Math.max(0, t.party.indexOf(t.poke));
+  if ((!t.poke || t.poke.hp <= 0) && P.hp > 0) brSwap(B, t, t.party.length - 1, true); else if (!t.poke) { t.poke = P; t.act = t.party.length - 1; P.x = t.x + 18; P.y = t.y + 4; } else t.act = Math.max(0, t.party.indexOf(t.poke));
+  return true;
+}
+function brTrade(B, t, A, Q) { // since 1.42.0: party Pokemon A and pen Pokemon Q change places (Q null: A just moves to the pen); '' once done, else why not
+  const pen = t.pen || (t.pen = []), i = t.party.indexOf(A), k = Q ? pen.indexOf(Q) : -1;
+  if (i < 0 || (Q && k < 0)) return 'Not just now';
+  if (A.evo) return A.m.name + ' is evolving!';
+  if (!Q && pen.length >= BR_PEN) return 'Your pen is full';
+  if (!Q && t.party.length < 2) return "Your party can't be empty";
+  const out = A === t.poke, live = out && A.hp > 0;
+  if (live && (t.swapCd > 0 || A.cast || A.act)) return 'You switched a moment ago: wait a little';
+  if (out && t.ride && !brDismount(B, t, 0)) return 'Get down somewhere first';
+  A.cast = A.act = null; A.z = 0; A.guard = A.haste = A.power = 0; A.conf = 0; A.faintT = 0;
+  if (live && brNear(B, A.x, A.y)) { pfxPlay('spawn/poof', A.x, A.y + 2); sfx('recall'); }
+  if (Q) { t.party[i] = Q; pen[k] = A; Q.cast = Q.act = null; Q.z = 0; Q.faintT = 0; Q.evo = null; if (t.self) { msndWantMv(Q.mv); mfxWantMv(Q.mv); } } else { t.party.splice(i, 1); pen.push(A); }
+  if (out) { t.poke = null; t.act = 0; const j = Q && Q.hp > 0 ? i : t.party.findIndex(function (p) { return p.hp > 0; }); if (j >= 0) brSwap(B, t, j, true); else { t.poke = t.party[0]; t.act = 0; t.poke.x = t.x + 18; t.poke.y = t.y + 4; } }
+  else if (Q && Q.hp > 0 && t.poke && t.poke.hp <= 0) brSwap(B, t, i, true);
+  else t.act = Math.max(0, t.party.indexOf(t.poke));
+  return '';
+}
+function brPenIn(B, t) { // your whole party is down but the pen has a fighter: it swaps in for the one that fainted (or joins, with room)
+  const Q = brPenBest(t); if (!Q) return false; const A = t.poke && t.poke.hp <= 0 ? t.poke : t.party.find(function (p) { return p.hp <= 0; });
+  if (t.party.length < BR_PARTY) return brJoin(B, t, Q);
+  if (!A || brTrade(B, t, A, Q)) return false;
+  if (t.self) B.feed.push({ msg: Q.m.name + ' came in from your pen; ' + A.m.name + ' rests there', col: '#9fe0ff', life: 220, dex: t.dex });
   return true;
 }
 // ---- the bag ----
@@ -4590,10 +4638,10 @@ function brBestBall(t, w) { // the cheapest ball with a fair chance, else the be
 }
 function brBallTarget(B, t, ax, ay) { // the wild Pokemon you meant: the one nearest the aim point, or with no aim the nearest in reach
   let best = null, bd = 1e12;
-  for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (!w.alive || w.cap) continue; const P = w.poke, dT = (P.x - t.x) * (P.x - t.x) + (P.y - t.y) * (P.y - t.y); if (dT > (BR_BALL_R + 30) * (BR_BALL_R + 30)) continue;
+  for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (!w.alive || w.cap || w.free === t) continue; const P = w.poke, dT = (P.x - t.x) * (P.x - t.x) + (P.y - t.y) * (P.y - t.y); if (dT > (BR_BALL_R + 30) * (BR_BALL_R + 30)) continue;
     let d = dT; if (ax !== undefined) { d = (P.x - ax) * (P.x - ax) + (P.y - 12 - ay) * (P.y - 12 - ay); if (d > 80 * 80) continue; } if (d < bd) { bd = d; best = w; } }
   if (!best && ax !== undefined) { const ux = ax - t.x, uy = ay - t.y, ul = Math.hypot(ux, uy) || 1; // nothing under the cursor: the nearest one within about 30 degrees of it
-    for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (!w.alive || w.cap) continue; const P = w.poke, vx = P.x - t.x, vy = P.y - 12 - t.y, vl = Math.hypot(vx, vy) || 1;
+    for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (!w.alive || w.cap || w.free === t) continue; const P = w.poke, vx = P.x - t.x, vy = P.y - 12 - t.y, vl = Math.hypot(vx, vy) || 1;
       if (vl > BR_BALL_R + 30 || (vx * ux + vy * uy) / (vl * ul) < 0.86) continue; if (vl < bd) { bd = vl; best = w; } } }
   return best;
 }
@@ -4636,6 +4684,7 @@ function brBallTick(B) {
 function brCapStart(B, w, b) { // the ball opens, the Pokemon goes in, and the shakes are rolled now (shown over the next two seconds)
   const P = w.poke, t = b.own;
   if (w.raid && !w.downed) { if (brNear(B, P.x, P.y)) { sfx('deny'); brTxt(B, P.x, P.y - 48, "It's too strong! Knock it down first", '#ffb060', true); } return; } // Rivals: a raid boss shrugs off any ball until it is downed
+  if (w.free && w.free === t) { if (t.bag) t.bag[b.id] = (t.bag[b.id] || 0) + 1; if (brNear(B, P.x, P.y)) { sfx('deny'); brTxt(B, P.x, P.y - 48, "It won't come back to you!", '#c5cde4', true); } return; } // one you let go stays free of you (the ball comes back)
   let ok = false, sh = 0; const a = brCatchA(t, w, b.id);
   if (a >= 255) { ok = true; sh = 3; } else { const bb = 1048560 / Math.sqrt(Math.sqrt(16711680 / Math.max(1, a))); let n = 0; while (n < 4 && Math.random() * 65536 < bb) n++; ok = n === 4; sh = Math.min(3, n); }
   w.cap = { by: t, id: b.id, t: 0, sh: sh, ok: ok }; P.cast = P.act = null; P.z = 0; w.vx = w.vy = 0;
@@ -4678,7 +4727,7 @@ function brCaught(B, w, t) {
     if (t.self) B.feed.push({ msg: 'Party full: ' + R.m.name + ' was released', col: '#c5cde4', life: 200, dex: t.dex }); }
   if (brNear(B, t.x, t.y)) cry(N.dex, 1, 0.28);
   if (t.self) { B.feed.push({ msg: 'Gotcha! ' + N.m.name + ' was caught!' + (pen ? ' It waits in your pen (' + t.pen.length + '/' + BR_PEN + ')' : ''), col: '#ffd23f', life: 240, dex: t.dex }); brTxt(B, w.poke.x, w.poke.y - 50, 'GOTCHA!', '#ffd23f', true);
-    if (pen && !B.tipPen) { B.tipPen = true; brTip(B, 'Your party is full, so ' + N.m.name + ' waits in your pen. ' + (B.touch ? 'Tap POKÉMON under your party' : 'Press Tab') + ' to see your Pokémon: release one to bring it in', true); } }
+    if (pen && !B.tipPen) { B.tipPen = true; brTip(B, 'Your party is full, so ' + N.m.name + ' waits in your pen. ' + (B.touch ? 'Tap POKÉMON under your party' : 'Press Tab') + ' to see your Pokémon: SWAP it in for one of your party', true); } }
   if (w.raid) B.feed.push({ msg: brName(t) + ' caught ' + N.m.name + '!', col: '#ffd23f', life: 300, dex: t.dex });
   scGet(N.dex, !!t.self); brOw(N.dex);
   if (pen) { if (t.poke) t.act = t.party.indexOf(t.poke); } else if (!t.poke || t.poke.hp <= 0) brSwap(B, t, t.party.indexOf(N), true); else t.act = t.party.indexOf(t.poke);
@@ -4721,20 +4770,27 @@ function brMedLv(B) { // the middle standing trainer's best level, worked out on
 function brWildSpawn(B, far) { // one wild Pokemon in its habitat inside the safe circle (the next one, while it is announced); far: out of your sight
   const Z = B.zone, H = B.hab; let hab = 'tall', r = Math.random();
   for (let i = 0; i < BR_HABW.length; i++) { r -= BR_HABW[i][1]; if (r <= 0) { hab = BR_HABW[i][0]; break; } }
-  if (!H[hab].length) hab = 'tall'; if (!H[hab].length || (Z.closing ? Z.targetR : Z.r) < 90) return null;
+  if (!H[hab].length) hab = 'tall'; if (!H[hab].length || (Z.closing ? Z.targetR : Z.r) < 60) return null;
   const cx = Z.closing ? Z.tcx : Z.cx, cy = Z.closing ? Z.tcy : Z.cy, zr = Math.max(0, (Z.closing ? Z.targetR : Z.r) - 30), vx = vw / (B.zoom || 1) * 0.6 + 60, vy = vh / (B.zoom || 1) * 0.6 + 60, vR = B.self && B.self.room, cvx = vR ? vR.dx : B.camX, cvy = vR ? vR.dy : B.camY; // (indoors: what you see on the way out)
-  for (let k = 0; k < 16; k++) {
-    const c = H[hab][Math.floor(Math.random() * H[hab].length)], x = (c % ISL_N) * 8 + 4, y = Math.floor(c / ISL_N) * 8 + 4;
+  const gap = clamp(zr * 0.35, 70, 240), seen = zr < Math.max(vx, vy) * 1.1; // since 1.42.0: the gap kept round trainers shrinks with the circle, and once the circle fits on screen a wild may come out of the grass in sight
+  let cells = H[hab];
+  if (zr < ISL_W * 0.2) { const hs = [hab, 'tall', 'grass', 'forest', 'rock', 'shore']; cells = []; // a small circle: draw from the cells inside it (sixteen draws from the whole island almost never landed in a circle under 1% of it)
+    for (let j = 0; j < hs.length && !cells.length; j++) { const L = H[hs[j]]; for (let i = 0; i < L.length; i++) { const c = L[i], x = (c % ISL_N) * 8 + 4, y = Math.floor(c / ISL_N) * 8 + 4; if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= zr * zr) cells.push(c); } if (cells.length) hab = hs[j]; }
+    if (!cells.length) return null; }
+  for (let k = 0; k < 16; k++) { // (before, the 240 px gap round every trainer, the rule against spawning in view and those draws left nowhere to spawn from about 8:30: no wilds at all in the last circles)
+    const c = cells[Math.floor(Math.random() * cells.length)], x = (c % ISL_N) * 8 + 4, y = Math.floor(c / ISL_N) * 8 + 4;
     if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > zr * zr) continue;
-    if (far && Math.abs(x - cvx) < vx && Math.abs(y - cvy) < vy) continue;
+    if (far && !seen && Math.abs(x - cvx) < vx && Math.abs(y - cvy) < vy) continue;
     let crowd = false; for (let i = 0; i < B.wilds.length && !crowd; i++) { const o = B.wilds[i]; crowd = o.alive && Math.abs(o.hx - x) < 56 && Math.abs(o.hy - y) < 56; } if (crowd) continue;
-    let nearTr = false; for (let i = 0; i < B.all.length && !nearTr; i++) { const o = B.all[i]; nearTr = !o.wild && o.alive && !o.sky && !o.room && Math.abs(o.x - x) < 240 && Math.abs(o.y - y) < 240; } if (nearTr) continue; // Rivals' rule: wilds never pop up beside a trainer
+    let nearTr = false; for (let i = 0; i < B.all.length && !nearTr; i++) { const o = B.all[i]; nearTr = !o.wild && o.alive && !o.sky && !o.room && Math.abs(o.x - x) < gap && Math.abs(o.y - y) < gap; } if (nearTr) continue; // Rivals' rule: wilds never pop up beside a trainer
     const lv = brWildBand(B), cap = brMedLv(B) + (brClock(B) > 240 * 60 ? 4 : 3), l1 = Math.max(BR_LV0, Math.min(lv[1], cap)), l0 = Math.max(BR_LV0, Math.min(lv[0], l1 - 4)); let L = l1 <= l0 ? l1 : l0 + Math.floor(Math.random() * (l1 - l0 + 1)); // never far above the trainers still standing (from the drop on: the clock alone ran wilds 5-8 levels past them in minutes 2-4)
     const dc = Math.hypot(x - ISL_W / 2, y - ISL_W / 2) / (ISL_W / 2), tier = dc < 0.45 ? 2 : dc < 0.8 ? 1 : 0;
     const base = brWildPick(hab, tier); let dex = brWildForm(base, L); const ag = brWildAgg(B, dex);
     if (ag && L > brMedLv(B) - 1) { L = Math.max(2, brMedLv(B) - 1); dex = brWildForm(base, L); } // one that attacks on sight is a level below the middle trainer at most
     const w0 = brWild(B, dex, L, x, y, false, ag), pk = BR_PACK[dex];
     if (hab === 'water') w0.aqua = 1; // swims in the water it spawned in; it never comes ashore
+    if (B.zone.phase >= 4 && !w0.cocoon && Math.random() < 0.5) w0.poke.nap = Math.max(w0.poke.nap || 0, 1800 + Math.floor(Math.random() * 1800)); // late in a match half of them doze: a trainer whose team is down can still sneak up and catch one
+    if (brNear(B, x, y)) { pfxPlay('spawn/poof', x, y + 2); brTxt(B, x, y - 40, '!', '#9fe0ff', true); } // (in sight, late on: it comes out of the grass)
     if (pk && !w0.agg && !w0.aqua) { const gn = pk[0] + Math.floor(Math.random() * (pk[1] - pk[0] + 1)) - 1;
       for (let g = 0; g < gn; g++) { const px = x + (Math.random() * 2 - 1) * 26, py = y + (Math.random() * 2 - 1) * 26;
         if (islFree(B.map, px, py) && islReach(B.map, px, py) && (px - cx) * (px - cx) + (py - cy) * (py - cy) <= zr * zr) { const gL = Math.max(2, L - Math.floor(Math.random() * 3)); const gw = brWild(B, brWildForm(base, gL), gL, Math.round(px), Math.round(py), false, ag); gw.group = w0; } } } // the rest of its flock or herd, a level or two off
@@ -4810,7 +4866,7 @@ function brWildDown(B, w, src) { // a wild Pokemon fainted: experience for whoev
     const by = src && !src.wild; B.feed.push({ msg: (by ? brName(src) + ' defeated ' + D.m.name : D.m.name + ' fainted') + '! It dropped a Master Ball', col: '#ffd23f', life: 300, dex: by ? src.dex : null }); }
 }
 function brWildUpkeep(B) { // every half second: keep the wilds topped up inside the circle, send the ones the storm reaches away, wake the ones near people
-  const Z = B.zone, want = Math.round((Z.phase >= 4 ? 10 : 20) + 170 * clamp(Z.r / (ISL_W * 0.732), 0, 1)), lo = Math.min(brWildBand(B)[0], brMedLv(B)) - 3; let n = 0, cull = 2; // (want: about as many to the square mile as on the old, smaller island)
+  const Z = B.zone, want = Math.min(Math.round((Z.phase >= 4 ? 10 : 20) + 170 * clamp(Z.r / (ISL_W * 0.732), 0, 1)), 4 + Math.round(Z.r * Z.r / 12100)), lo = Math.min(brWildBand(B)[0], brMedLv(B)) - 3; let n = 0, cull = 2; // (want: about as many to the square mile as on the old, smaller island)
   for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (!w.alive) continue; n++; if (w.cap) continue; const P = w.poke;
     if ((P.x - Z.cx) * (P.x - Z.cx) + (P.y - Z.cy) * (P.y - Z.cy) > (Z.r + 30) * (Z.r + 30) && !w.raid) { w.alive = false; P.faintT = 0; P.hp = 0; if (brNear(B, P.x, P.y)) pfxPlay('spawn/poof', P.x, P.y + 2); continue; }
     if (!w.raid && !w.foe && cull > 0 && P.lv < lo && !brNear(B, P.x, P.y)) { w.alive = false; P.faintT = 0; P.hp = 0; cull--; n--; continue; } // out of sight and long outlevelled: a fresh one spawns in its place
@@ -4825,7 +4881,7 @@ function brWildUpkeep(B) { // every half second: keep the wilds topped up inside
 }
 function brRaidSpawn(B) { // a legendary bird lands inside the next circle
   const Z = B.zone, M = B.map, c = islLand(M, Math.random, Z.tcx, Z.tcy, Math.max(60, Z.targetR * 0.6), 120) || islLand(M, Math.random, Z.cx, Z.cy, Math.max(80, Z.r * 0.5), 120); if (!c) return;
-  const lv = 30, w = brWild(B, [144, 145, 146][Math.floor(Math.random() * 3)], lv, Math.round(c.x), Math.round(c.y), true); // Rivals' raid: a fixed Lv-30 legendary — a mid-match wall, not a curve-follower
+  const lv = Math.min(30, Math.max(18, brMedLv(B) + 8)), w = brWild(B, [144, 145, 146][Math.floor(Math.random() * 3)], lv, Math.round(c.x), Math.round(c.y), true); // a legendary 8 levels above the middle trainer (18 to 30): since 1.42.0, as a fixed Lv 30 it landed when trainers were Lv 11-12 and was never beaten in 8 test matches
   B.raid = w; scGet(w.dex, true); w.poke.mv = brMovesAt(w.poke.m, Math.max(lv + 10, 50)); // a legendary knows its big move (Ice Beam, Thunderbolt's kin, Flamethrower) whatever its level
   let where = '', bd = 900 * 900; for (let i = 0; i < M.towns.length; i++) { const T = M.towns[i], d2 = (T.x - c.x) * (T.x - c.x) + (T.y - c.y) * (T.y - c.y); if (d2 < bd) { bd = d2; where = ' near ' + T.name; } }
   B.feed.push({ msg: 'Raid: ' + w.poke.m.name + ' Lv ' + lv + where + '! Prize: Master Ball', col: '#ffd23f', life: 360 }); B.banner = { name: 'Raid: ' + w.poke.m.name, t: B.t }; sfx('ult'); cry(w.dex, 0.9, 0.4);
@@ -4846,7 +4902,7 @@ function brLootInit(B) { // item balls at the island's loot spots (nudged off an
 }
 function brPickup(B, t) { // walk over an item ball, or a fallen trainer's bag, to take what fits
   for (let i = B.loot.length - 1; i >= 0; i--) { const L = B.loot[i]; if (Math.abs(L.x - t.x) > 20 || Math.abs(L.y - t.y) > 16) continue;
-    if (L.guise) { B.loot.splice(i, 1); const lv2 = brWildBand(B), gL = lv2[0] + Math.floor(Math.random() * (lv2[1] - lv2[0] + 1)), w = brWild(B, brWildForm(100, gL), gL, Math.round(L.x), Math.round(L.y), false, true); brWildRile(B, w, t, 600); if (brNear(B, L.x, L.y)) { cry(100, 1.15, 0.45); brTxt(B, L.x, L.y - 40, "IT'S A VOLTORB!", '#ffb060', true); } continue; }
+    if (L.guise) { B.loot.splice(i, 1); const lv2 = brWildBand(B), gL = Math.max(BR_LV0, Math.min(lv2[0] + Math.floor(Math.random() * (lv2[1] - lv2[0] + 1)), brMedLv(B) + 1)), w = brWild(B, brWildForm(100, gL), gL, Math.round(L.x), Math.round(L.y), false, true); brWildRile(B, w, t, 600); if (brNear(B, L.x, L.y)) { cry(100, 1.15, 0.45); brTxt(B, L.x, L.y - 40, "IT'S A VOLTORB!", '#ffb060', true); } continue; }
     if (!L.items) L.items = brLootRoll(L.tier, L.kind);
     const had = Object.assign({}, t.bag), left = brGive(t, L.items), got = [];
     for (const id in L.items) { const n = (t.bag[id] || 0) - (had[id] || 0); if (n > 0) got.push([id, n]); }
@@ -4866,6 +4922,7 @@ function brgoSub() { const s = $('brgo').lastElementChild, R = st.br; if (s) s.t
 function brGone(B, t, src) { // a trainer is out: their bag falls where they stood, and your result is fixed
   for (let i = 0; i < t.party.length; i++) { const p = t.party[i]; if (p.held) { t.bag[p.held] = (t.bag[p.held] || 0) + 1; p.held = null; } } // what its Pokemon held falls with the bag
   let n = 0; const it = {}; for (const id in t.bag) if (t.bag[id] > 0) { it[id] = t.bag[id]; n++; } t.bag = {};
+  it.potion = (it.potion || 0) + 1; if (Math.random() < 0.3) it.revive = (it.revive || 0) + 1; n++; // since 1.42.0 a fallen trainer's bag always has some medicine (the bots had used theirs: 8 test matches left 1 Potion and no Revives in all their bags)
   if (n) B.loot.push({ x: t.x, y: t.y, tier: 2, kind: 'drop', items: it, drop: true, ph: Math.random() * 6.28, room: t.room || null });
   t.outAt = B.t;
   if (t.self) { let ahead = 0; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive || B.others[i].outAt === B.t) ahead++; B.place = ahead + 1; B.outT = B.t; B.spec = src && !src.wild && src.alive ? src : null; B.outBy = src && src !== t && !src.wild ? brName(src) : null; brRecord(B); }
@@ -4880,10 +4937,10 @@ function brShipInit(B) { // a straight run over the island from sea to sea; ever
   const inTown = M.towns.map(function () { return 0; });
   for (let i = 0; i < B.others.length; i++) { const t = B.others[i]; let q = null;
     for (let k = 0; k < 12 && !q; k++) { const ti = M.towns.length && R() < 0.6 ? Math.floor(R() * M.towns.length) : -1, T = ti >= 0 && inTown[ti] < 2 ? M.towns[ti] : null, p = T ? islLand(M, R, T.x, T.y, T.r, 40) : islLand(M, R);
-      if (p && off2(p) < 1100) { q = p; if (T) inTown[ti]++; } } // a parachute steers about 650 px on the way down
+      if (p && off2(p) < 900) { q = p; if (T) inTown[ti]++; } } // a parachute steers about 960 px on the way down
     if (!q) { const s0 = 0.15 + R() * 0.7; q = islLand(M, R, S.x0 + (S.x1 - S.x0) * s0, S.y0 + (S.y1 - S.y0) * s0, 760, 60) || islLand(M, R) || { x: c, y: c }; }
     const s = clamp(((q.x - S.x0) * ux + (q.y - S.y0) * uy) / L, 0.04, 0.96);
-    t.dropX = q.x; t.dropY = q.y; t.dropAt = Math.min(S.jumpBy, Math.round(s * S.T + (R() - 0.5) * 60)); }
+    t.dropX = q.x; t.dropY = q.y; t.dropAt = Math.min(S.jumpBy, Math.round(s * S.T + (R() - 0.5) * 60 * S.T / 960)); }
   for (let i = 0; i < B.tr.length; i++) { const t = B.tr[i]; t.sky = 1; t.x = S.x; t.y = S.y; t.z = BR_SHIP_Z; }
 }
 function brJump(B, t) { const S = B.ship; t.sky = 2; t.fT = 0; t.x = S.x + (Math.random() - 0.5) * 30; t.y = S.y + (Math.random() - 0.5) * 20; t.z = BR_SHIP_Z; if (t.self) { sfx('fall'); B.feed.push({ msg: 'Jump! Steer to where you want to land', col: '#9fe0ff', life: 180 }); } }
@@ -4901,9 +4958,9 @@ function brSkyStep(B, inp) { // the ship flies on; people jump (bots at their sp
       const go = t.self ? (inp.roll && B.t - B.t0 > 20) || S.t >= (S.jumpBy || S.T) : S.t >= t.dropAt || S.t >= (S.jumpBy || S.T); if (go) brJump(B, t); continue; } // (a second tap on the starter card is not a jump)
     t.fT++; const k = t.fT / BR_FALL_T; t.z = BR_SHIP_Z * Math.max(0, 1 - k) * (1 - k * 0.2);
     let ux = 0, uy = 0; if (t.self) { ux = inp.mx || 0; uy = inp.my || 0; const l = Math.hypot(ux, uy); if (l > 1) { ux /= l; uy /= l; }
-      if (ux || uy) B.dropTgt = null; else if (B.dropTgt) { const dx = B.dropTgt.x - t.x, dy = B.dropTgt.y - t.y, d = Math.hypot(dx, dy); if (d > 3.4) { ux = dx / d; uy = dy / d; } else { t.x = B.dropTgt.x; t.y = B.dropTgt.y; } } } // the keys or the stick steer; a click sets a spot to glide to
+      if (ux || uy) B.dropTgt = null; else if (B.dropTgt) { const dx = B.dropTgt.x - t.x, dy = B.dropTgt.y - t.y, d = Math.hypot(dx, dy); if (d > BR_GLIDE) { ux = dx / d; uy = dy / d; } else { t.x = B.dropTgt.x; t.y = B.dropTgt.y; } } } // the keys or the stick steer; a click sets a spot to glide to
     else { const dx = t.dropX - t.x, dy = t.dropY - t.y, d = Math.hypot(dx, dy); if (d > 4) { ux = dx / d; uy = dy / d; } }
-    const sp = 3.4; t.x = clamp(t.x + ux * sp, 40, ISL_W - 40); t.y = clamp(t.y + uy * sp, 40, ISL_W - 40); t.vx = ux * sp; t.vy = uy * sp;
+    const sp = BR_GLIDE; t.x = clamp(t.x + ux * sp, 40, ISL_W - 40); t.y = clamp(t.y + uy * sp, 40, ISL_W - 40); t.vx = ux * sp; t.vy = uy * sp;
     if (ux || uy) { if (Math.abs(ux) > Math.abs(uy)) t.dir = ux > 0 ? 2 : 6; else t.dir = uy > 0 ? 0 : 4; }
     if (t.fT >= BR_FALL_T) brLand(B, t); }
   if (B.ph === 'ship' && !B.self.sky) B.ph = 'play';
@@ -4951,7 +5008,7 @@ function brStart() {
   const ccIn = (M.rooms || []).filter(function (R) { return R.heal; }).map(function (R) { return { x: R.heal.x, y: R.heal.y, room: R }; }); // and the mat by the counter inside
   BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
     raid: null, place: 0, outT: 0, spec: null, specOn: false, specMx: 0, touch: !matchMedia('(pointer:fine)').matches };
-  { const B = BR; brShipInit(B); brLootInit(B); for (let k = 0; k < 120; k++) brWildSpawn(B, false); B.camX = B.ship.x; B.camY = B.ship.y - BR_SHIP_Z * 0.6; }
+  { const B = BR; brShipInit(B); brLootInit(B); for (let k = 0; k < 120; k++) brWildSpawn(B, false); B.camX = B.ship.x; B.camY = B.ship.y - BR_SHIP_Z * brShipCamK(B); }
   vfx = []; parts = []; lights = []; lightsNext = []; delete hc.brMon; held.move = -1; held.moveT = 0; held.dodgeT = 0;
   // Kick portrait loads for the whole roster — 26 small PNGs, non-blocking
   loadTrainerPortrait(selfDex); for (let i = 0; i < others.length; i++) loadTrainerPortrait(others[i].dex);
@@ -4977,8 +5034,16 @@ function brCamStep(B, d) { // the wheel, - or =: one step closer (d 1) or furthe
 function brWarp(B, t, R, inside) { // through a door: into room R, or back out of it
   const x = inside ? R.inX : R.outX, y = inside ? R.inY : R.outY; t.room = inside ? R : null; t.x = x; t.y = y; t.vx = t.vy = 0; t.warpT = 30; t.dir = inside ? 4 : 0; t.fx = 0; t.fy = inside ? -1 : 1; t.inT = 0; t.blk = 0; t.detT = 0; t.holdT = 0; t.destX = x; t.destY = y;
   const P = t.poke; if (P) { P.x = x + 18; P.y = y + 4; P.z = 0; P.cast = null; P.act = null; } // a move in progress (Dig too) ends at the door
-  if (t.self || (B.spec === t && !B.self.alive)) { B.camX = x; B.camY = y; B.fadeT = 12; if (t.self) sfx(inside ? 'door' : 'exit'); if (inside) B.banner = { name: R.b.name || ISL_RNAME[R.kind] || 'House', t: B.t }; }
+  if (t.self || (B.spec === t && !B.self.alive)) { B.fadeT = 16; B.zk = inside ? brRoomZk(B, R) : 1; B.zoom = brZoom(B.zk); const q = inside ? brRoomCam(B, R, x, y) : { x: x, y: y }; B.camX = q.x; B.camY = q.y; if (t.self) sfx(inside ? 'door' : 'exit'); if (inside) B.banner = { name: R.b.name || ISL_RNAME[R.kind] || 'House', t: B.t }; } // the new zoom is set under the fade (before 1.42.0 it eased in after it, a whole-pixel step at a time: on a monitor a jump of a quarter)
   if (!inside) t.noRoom = { R: R, until: B.t + 2400 }; // a bot does not walk straight back in
+}
+function brRoomZk(B, R) { // how much closer the camera is indoors: enough for the room to fill the screen, never further out than outside, and at most a fifth closer
+  const zo = clamp(Math.min(vw / 1150, vh / 680), B.touch ? 0.8 : 0.6, 1.5) * (B.uk || brCamK(B.touch)), zf = Math.min(vw / (R.w + 48), vh / (R.h + 120));
+  return clamp(zf / zo, 1, 1.2);
+}
+function brRoomCam(B, R, x, y) { // where the camera looks indoors: a room that fits the screen sits in the middle of it; a bigger one follows you, up to its walls
+  const hw = vw / (2 * B.zoom), hh = vh / (2 * B.zoom) * (B.touch ? 0.5 : 0.85), m = 24; // (what the HUD and, on a phone, the controls leave of the screen's height)
+  return { x: R.w + m * 2 <= hw * 2 ? R.x + R.w / 2 : clamp(x, R.x - m + hw, R.x + R.w + m - hw), y: R.h + m * 2 <= hh * 2 ? R.y + R.h / 2 : clamp(y, R.y - m + hh, R.y + R.h + m - hh) };
 }
 function brDoors(B, inp) { // walk up into a door to go in; walk down through the doorway to come out (bots: when they want to)
   const M = B.map; if (!M.rooms || B.ph === 'pick') return;
@@ -5007,11 +5072,14 @@ function brBotRoom(B, t) { // inside: take the item ball, then head back out (so
 }
 function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 12:00
   const Z = B.zone, M = B.map;
-  if (Z.state !== 'over' && Z.state !== 'done' && B.ph === 'play' && !B.won) { // sudden death: when nobody left has a Pokemon that can fight (or a Revive), nobody can knock anybody out, so after 30 s the storm settles it
-    let armed = false, live = 0; for (let i = 0; i < B.tr.length && !armed; i++) { const t = B.tr[i]; if (!t.alive) continue; live++; armed = !!t.sky || t.bag.revive > 0 || t.bag.maxrev > 0 || t.bag.poke > 0 || t.bag.great > 0 || t.bag.ultra > 0 || t.bag.master > 0 || t.party.some(function (p) { return p.hp > 0; }); }
+  if (Z.state !== 'over' && Z.state !== 'done' && B.ph === 'play' && !B.won) { // sudden death: when nobody left has a Pokemon that can fight (or a Revive), nobody can knock anybody out, so after 15 s the storm settles it
+    let armed = false, live = 0, prey = -1; for (let i = 0; i < B.tr.length && !armed; i++) { const t = B.tr[i]; if (!t.alive) continue; live++; armed = !!t.sky || t.bag.revive > 0 || t.bag.maxrev > 0 || t.party.some(function (p) { return p.hp > 0; }) || (t.pen || []).some(function (p) { return p.hp > 0; });
+      if (!armed && (t.bag.poke > 0 || t.bag.great > 0 || t.bag.ultra > 0 || t.bag.master > 0)) { // a ball counts only while there is something left in the circle to catch (since 1.42.0: before, holding one kept the match going to overtime)
+        if (prey < 0) { prey = 0; for (let k = 0; k < B.wilds.length; k++) { const w = B.wilds[k], P = w.poke; if (w.alive && !w.raid && !w.cap && (P.x - Z.cx) * (P.x - Z.cx) + (P.y - Z.cy) * (P.y - Z.cy) < Z.r * Z.r) { prey = 1; break; } } }
+        armed = prey > 0; } }
     Z.sdT = armed || live < 2 ? 0 : (Z.sdT || 0) + 1; }
-  const sd = Z.sdT >= 1800;
-  if (Z.state !== 'over' && Z.state !== 'done' && (brClock(B) >= BR_OVERTIME * 60 || sd)) { Z.state = 'over'; Z.closing = true; Z.sr = Z.r; Z.scx = Z.cx; Z.scy = Z.cy; Z.tcx = Z.cx; Z.tcy = Z.cy; Z.flow = islFlow(M, Z.cx, Z.cy); Z.targetR = 0; Z.left = Z.len = BR_OVERTIME_LEN * 60; B.feed.push({ msg: sd ? 'Sudden death! No Pokémon left to fight: the storm closes in' : 'Overtime! The storm closes in', col: '#ec96ff', life: 240 }); }
+  const sd = Z.sdT >= BR_SUDDEN_T;
+  if (Z.state !== 'over' && Z.state !== 'done' && (brClock(B) >= BR_OVERTIME * 60 || sd)) { Z.state = 'over'; Z.closing = true; Z.sr = Z.r; Z.scx = Z.cx; Z.scy = Z.cy; Z.tcx = Z.cx; Z.tcy = Z.cy; Z.flow = islFlow(M, Z.cx, Z.cy); Z.targetR = 0; Z.left = Z.len = (sd ? BR_SUDDEN_LEN : BR_OVERTIME_LEN) * 60; B.feed.push({ msg: sd ? 'Sudden death! No Pokémon left to fight: the storm closes in' : 'Overtime! The storm closes in', col: '#ec96ff', life: 240 }); }
   if (Z.state === 'done') return;
   if (Z.state === 'shrink' || Z.state === 'over') { const k = 1 - Z.left / Z.len, e = k * k * (3 - 2 * k); Z.r = Z.sr + (Z.targetR - Z.sr) * e; Z.cx = Z.scx + (Z.tcx - Z.scx) * e; Z.cy = Z.scy + (Z.tcy - Z.scy) * e; }
   if (--Z.left > 0) return;
@@ -5020,8 +5088,19 @@ function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 12:
     const P = BR_STORM[Z.phase]; Z.phase++; Z.state = 'wait'; Z.closing = true; Z.left = Z.len = P[0] * 60; Z.targetR = P[2] * ISL_W;
     const c = brZoneCenter(M, Z, Z.targetR); Z.tcx = c.x; Z.tcy = c.y; Z.flow = islFlow(M, c.x, c.y);
     B.feed.push({ msg: Z.phase === 1 ? 'The storm is coming. Head for the circle' : 'Storm ' + Z.phase + ' marked on the map', col: '#ec96ff', life: 200 });
+    brSupply(B, BR_SUPPLY[Z.phase - 1] || 0);
   } else if (Z.state === 'wait') { Z.state = 'shrink'; Z.sr = Z.r; Z.scx = Z.cx; Z.scy = Z.cy; Z.left = Z.len = BR_STORM[Z.phase - 1][1] * 60; B.feed.push({ msg: 'The storm is closing in', col: '#ec96ff', life: 180 }); }
   else { Z.state = 'hold'; Z.closing = false; Z.left = Z.len = 999999; }
+}
+function brSupply(B, n) { // since 1.42.0: supply balls drop inside the next circle (from storm 3 on), each with a Revive and Center medicine, so a late team that is down can get back up
+  const Z = B.zone, M = B.map, put = []; if (!n || B.ph !== 'play') return; // (before, nothing refilled: by 8:30 the circle held no item balls, no wilds and no Pokemon Center)
+  for (let k = 0; k < 80 && put.length < n; k++) { const q = islLand(M, Math.random, Z.tcx, Z.tcy, Math.max(40, Z.targetR * 0.75), 40); if (!q || !islReach(M, q.x, q.y)) continue;
+    if ((q.x - Z.tcx) * (q.x - Z.tcx) + (q.y - Z.tcy) * (q.y - Z.tcy) > Z.targetR * Z.targetR * 0.7) continue;
+    if (put.some(function (p) { return (p.x - q.x) * (p.x - q.x) + (p.y - q.y) * (p.y - q.y) < 110 * 110; })) continue;
+    let open = true; for (let dx = -36; dx <= 36 && open; dx += 12) for (let dy = -24; dy <= 120 && open; dy += 12) if (islSol(M, q.x + dx, q.y + dy)) open = false; // in the open: not just behind a house or a tree, whose roof or crown would hide it
+    if (open || k >= 60) put.push(q); }
+  for (let i = 0; i < put.length; i++) { const it = brLootRoll(1, 'center'); it.revive = (it.revive || 0) + 1; B.loot.push({ x: Math.round(put[i].x), y: Math.round(put[i].y), tier: 1, kind: 'center', items: it, ph: Math.random() * 6.28, sup: B.t }); }
+  if (put.length) B.feed.push({ msg: 'Supplies dropped inside the circle: Revives and medicine', col: '#9fe0ff', life: 240 });
 }
 function brZoneCenter(M, Z, nr) { // a land spot for the next circle, chosen so the new circle sits wholly inside the current one
   const room = Math.max(0, Z.r - nr);
@@ -5143,7 +5222,7 @@ function brStep(B, inp) {
     if (t.elimT > 0) t.elimT--; if (t.hit > 0) t.hit--;
     if (!t.alive) continue;
     if (t.stagT > 0) t.stagT--; if (t.rideCd > 0) t.rideCd--; if (t.rollCd > 0) t.rollCd--; if (t.pcCd > 0) t.pcCd--; if (t.swapCd > 0) t.swapCd--; if (t.itemCd > 0) t.itemCd--; if (t.ballCd > 0) t.ballCd--;
-    if (t.sendT > 0 && --t.sendT === 0) { const j = t.party.findIndex(function (p) { return p.hp > 0; }); if (j >= 0) brSwap(B, t, j, true); }
+    if (t.sendT > 0 && --t.sendT === 0) { const j = t.party.findIndex(function (p) { return p.hp > 0; }); if (j >= 0) brSwap(B, t, j, true); else brPenIn(B, t); }
     const P = t.poke; if (!P) continue;
     if (t.ride && (t.ride.P !== P || P.hp <= 0 || P.evo || t.room)) brDismount(B, t, P.hp <= 0 ? 1 : 2); // it fainted, or something took its place: off you come
     brMonTick(B, t);
@@ -5197,7 +5276,8 @@ function brStep(B, inp) {
     }
   }
   if (B.t % 30 === 15) for (let i = 0; i < B.tr.length; i++) { const t = B.tr[i]; if (!t.alive || t.sky || B.t - (t.fightT || -1e9) < BR_REST_T) continue; // resting in its ball, out of a fight for a while: 3% a second
-    for (let k = 0; k < t.party.length; k++) { const p = t.party[k]; if (p !== t.poke && p.hp > 0 && p.hp < p.mhp) p.hp = Math.min(p.mhp, p.hp + Math.max(1, Math.round(p.mhp * 0.015))); } }
+    for (let k = 0; k < t.party.length; k++) { const p = t.party[k]; if (p !== t.poke && p.hp > 0 && p.hp < p.mhp) p.hp = Math.min(p.mhp, p.hp + Math.max(1, Math.round(p.mhp * 0.015))); }
+    const dxZ = (t.room ? t.room.dx : t.x) - Z.cx, dyZ = (t.room ? t.room.dy : t.y) - Z.cy; if (t.hp > 0 && t.hp < t.mhp && dxZ * dxZ + dyZ * dyZ < Z.r * Z.r) t.hp = Math.min(t.mhp, t.hp + 0.5); } // since 1.42.0 you get your own breath back too: 1 HP a second inside the circle (before, only a Pokemon Center healed a trainer)
   if (B.t % 6 === 0) for (let i = 0; i < all.length; i++) { // Pokemon Centers: two seconds on the mat heals your Pokemon (or gets it back up) and patches you up
     const t = all[i]; if (!t.alive || !t.poke || t.wild) continue; const P = t.poke; let at = false;
     for (let c = 0; c < B.centers.length && !at; c++) { const C = B.centers[c]; at = (t.x - C.x) * (t.x - C.x) + (t.y - C.y) * (t.y - C.y) < 30 * 30; }
@@ -5233,9 +5313,10 @@ function brStep(B, inp) {
   }
   let fx = s.x, fy = s.y; // the camera: the airship, you on the way down, you, or whoever you are watching
   const pull = !s.alive && !B.specOn && !B.won && B.outT > 0; // just knocked out: the camera pulls back over the island, between you and whoever did it, and the result comes up over it
-  if (s.sky === 1) { fx = B.ship.x; fy = B.ship.y - BR_SHIP_Z * 0.6; } else if (s.sky === 2) fy = s.y - s.z * 0.6; else if (pull) { if (B.spec) { fx = (s.x + B.spec.x) / 2; fy = (s.y + B.spec.y) / 2; } } else if (!s.alive && B.spec) { fx = B.spec.x; fy = B.spec.y; }
-  const vr = pull ? null : (!s.alive && B.spec ? B.spec : s).room, zk = pull ? 0.55 / (B.uk || 1) : s.sky === 1 ? 0.62 : s.sky === 2 ? 0.62 + 0.38 * clamp(1 - s.z / BR_SHIP_Z, 0, 1) : vr ? 1.3 : 1; B.zk += (zk - B.zk) * (pull ? 0.035 : 0.08); if (Math.abs(B.zk - zk) < 0.004) B.zk = zk; // (indoors: closer)
+  if (s.sky === 1) { fx = B.ship.x; fy = B.ship.y - BR_SHIP_Z * brShipCamK(B); } else if (s.sky === 2) fy = s.y - s.z * 0.6; else if (pull) { if (B.spec) { fx = (s.x + B.spec.x) / 2; fy = (s.y + B.spec.y) / 2; } } else if (!s.alive && B.spec) { fx = B.spec.x; fy = B.spec.y; }
+  const vr = pull ? null : (!s.alive && B.spec ? B.spec : s).room, zk = pull ? 0.55 / (B.uk || 1) : s.sky === 1 ? 0.62 : s.sky === 2 ? 0.62 + 0.38 * clamp(1 - s.z / BR_SHIP_Z, 0, 1) : vr ? brRoomZk(B, vr) : 1; B.zk += (zk - B.zk) * (pull ? 0.035 : 0.08); if (Math.abs(B.zk - zk) < 0.004) B.zk = zk; // (indoors: the room fills the screen, set at the door: see brWarp)
   { const ut = brCamK(B.touch); B.uk = B.uk ? B.uk + (ut - B.uk) * 0.16 : ut; B.ukGo = Math.abs(B.uk - ut) > 0.006; if (!B.ukGo) B.uk = ut; } // the camera distance eases to a new setting
+  if (vr) { const q = brRoomCam(B, vr, fx, fy); fx = q.x; fy = q.y; } // indoors: the room is framed, not you at its door
   B.camX += (fx - B.camX) * 0.14; B.camY += (fy - B.camY) * 0.14;
   const hw = vw / (2 * B.zoom), hh = vh / (2 * B.zoom);
   if (!vr) { B.camX = clamp(B.camX, Math.min(hw, ISL_W / 2), Math.max(ISL_W - hw, ISL_W / 2)); B.camY = clamp(B.camY, Math.min(hh, ISL_W / 2), Math.max(ISL_W - hh, ISL_W / 2)); }
@@ -5389,7 +5470,7 @@ function brBtns(B) { // on touch screens the 1v1 move buttons come back, labelle
 function brStar(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.5708 + i * 0.6283, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
 function brDrawLoot(B, x0, y0, x1, y1, put) { // item balls (Poke, Great or Ultra Ball by tier) and fallen trainers' bags, flat on the ground; put: the stacked view's camera is turned (each stands up where it lies)
   for (let i = 0; i < B.loot.length; i++) { const L = B.loot[i]; if (L.x < x0 || L.x > x1 || L.y < y0 || L.y > y1 || (L.room || null) !== B.vr) continue; if (put) put(L.x, L.y);
-    const bob = Math.sin(B.t * 0.06 + L.ph) * 1.2 - (GS.length ? gsLift(L.x, L.y) * 1.6 : 0); // (a ground shock passing bounces it)
+    const bob = Math.sin(B.t * 0.06 + L.ph) * 1.2 - (GS.length ? gsLift(L.x, L.y) * 1.6 : 0) - (L.sup !== undefined && B.t - L.sup < 45 ? Math.pow(45 - (B.t - L.sup), 2) * 0.12 : 0); // (a ground shock passing bounces it; a supply ball falls in from the sky)
     ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(L.x, L.y + 1, L.drop ? 13 : 9, 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
     if (L.drop) { const ids = Object.keys(L.items || {}).slice(0, 3), a = 0.4 + Math.sin(B.t * 0.1 + L.ph) * 0.2;
       ctx.globalAlpha = a; ctx.strokeStyle = '#d9a8ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(L.x, L.y, 17, 7, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
@@ -5431,7 +5512,7 @@ function brWildTag(B, w, L) { // a wild Pokemon's level under its feet; its heal
     L(P.x, hy); ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(P.x, hy, r, 0, 6.2832); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.font = '900 ' + Math.round(14 * pu) + 'px system-ui,sans-serif'; ctx.fillText('!', P.x, hy + 5 * pu); ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 2.5; L(P.x, by); }
   if (P.hp < P.mhp || w.foe) { const BW = 24, f = P.hp / P.mhp; ctx.fillStyle = 'rgba(16,22,48,.85)'; ctx.fillRect(P.x - BW / 2 - 1, by + 9, BW + 2, 5); ctx.fillStyle = hpCol(f); ctx.fillRect(P.x - BW / 2, by + 10, BW * Math.max(0, f), 3); }
-  { const s = B.self; if (s && s.alive && !s.sky && !w.cap && P.hp > 0 && (P.x - s.x) * (P.x - s.x) + (P.y - s.y) * (P.y - s.y) < (BR_BALL_R + 30) * (BR_BALL_R + 30)) { const id = brBestBall(s, w); // your chance with the ball G would throw
+  { const s = B.self; if (s && s.alive && !s.sky && !w.cap && w.free !== s && P.hp > 0 && (P.x - s.x) * (P.x - s.x) + (P.y - s.y) * (P.y - s.y) < (BR_BALL_R + 30) * (BR_BALL_R + 30)) { const id = brBestBall(s, w); // your chance with the ball G would throw
       if (id) { const c = brCatchP(s, w, id), pc = Math.round(c * 100) + '%', cy = by + (P.hp < P.mhp || w.foe ? 21 : 15), col = c >= 0.6 ? '#7fe08a' : c >= 0.3 ? '#ffd23f' : '#ff8a7a', tw = ctx.measureText(pc).width, x0 = P.x - (tw + 10) / 2;
         ctx.fillStyle = 'rgba(10,14,30,.85)'; ctx.beginPath(); ctx.arc(x0 + 3.5, cy - 3, 4.5, 0, 6.2832); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x0 + 3.5, cy - 3, 3.5, Math.PI, 6.2832); ctx.fill(); ctx.fillStyle = '#f4f6ff'; ctx.beginPath(); ctx.arc(x0 + 3.5, cy - 3, 3.5, 0, Math.PI); ctx.fill();
         ctx.textAlign = 'left'; ctx.strokeText(pc, x0 + 10, cy); ctx.fillStyle = col; ctx.fillText(pc, x0 + 10, cy); ctx.textAlign = 'center'; } } }
@@ -5440,28 +5521,196 @@ function brWildTag(B, w, L) { // a wild Pokemon's level under its feet; its heal
   if (P.nap) { ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,30,.8)'; ctx.fillStyle = '#e8eeff'; for (let k = 0; k < 2; k++) { const q = ((B.t + k * 40 + P.dex * 7) % 80) / 80; ctx.font = '900 ' + (k ? 13 : 10) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.globalAlpha = Math.sin(q * Math.PI); ctx.strokeText(k ? 'Z' : 'z', P.x + 10 + q * 8, P.y - 30 - q * 14); ctx.fillText(k ? 'Z' : 'z', P.x + 10 + q * 8, P.y - 30 - q * 14); } ctx.globalAlpha = 1; }
   ctx.textAlign = 'left';
 }
-function brDrawShip(B, K) { // a Poke Ball airship, seen from above, its shadow on the ground far below (K: the stacked view's camera is turned)
-  const S = B.ship; if (!S || S.t > S.T + 280 || hdNow) return; const x = S.x, y = S.y - BR_SHIP_Z; // (the 3D view flies its own)
-  if (K) K.ground(); ctx.save(); ctx.translate(S.x + 40, S.y + 14); ctx.rotate(S.a); ctx.globalAlpha = 0.2; ctx.fillStyle = '#0a1020'; ctx.beginPath(); ctx.ellipse(0, 0, 118, 40, 0, 0, 6.2832); ctx.fill(); ctx.restore();
-  if (K) K.up(S.x, S.y); ctx.save(); ctx.translate(x, y); ctx.rotate(S.a + (K ? K.a : 0));
-  ctx.fillStyle = '#2a2230'; for (let s = -1; s <= 1; s += 2) { ctx.beginPath(); ctx.moveTo(-78, s * 14); ctx.lineTo(-132, s * 46); ctx.lineTo(-122, s * 10); ctx.closePath(); ctx.fill(); }
-  ctx.fillStyle = '#c0372e'; for (let s = -1; s <= 1; s += 2) { ctx.beginPath(); ctx.moveTo(-82, s * 15); ctx.lineTo(-126, s * 41); ctx.lineTo(-118, s * 12); ctx.closePath(); ctx.fill(); }
-  ctx.fillStyle = '#2a2230'; ctx.beginPath(); ctx.ellipse(0, 0, 118, 46, 0, 0, 6.2832); ctx.fill();
-  ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 114, 42, 0, 0, 6.2832); ctx.clip();
-  ctx.fillStyle = '#e8453c'; ctx.fillRect(-120, -46, 240, 46); ctx.fillStyle = '#f4f0ea'; ctx.fillRect(-120, 0, 240, 46);
-  ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.beginPath(); ctx.ellipse(10, -26, 80, 10, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.12)'; ctx.beginPath(); ctx.ellipse(0, 34, 110, 12, 0, 0, 6.2832); ctx.fill();
-  ctx.fillStyle = '#2a2230'; ctx.fillRect(-120, -3, 240, 6); ctx.restore();
-  ctx.fillStyle = '#2a2230'; ctx.beginPath(); ctx.arc(18, 0, 13, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#f4f0ea'; ctx.beginPath(); ctx.arc(18, 0, 9, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#2a2230'; ctx.beginPath(); ctx.arc(18, 0, 4, 0, 6.2832); ctx.fill();
-  ctx.globalAlpha = 0.45; ctx.fillStyle = '#d8dde8'; ctx.beginPath(); ctx.ellipse(-124, 0, 4, 20, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; // the propeller, a blur
-  ctx.strokeStyle = '#2a2230'; ctx.lineWidth = 3; const pa = B.t * 0.9; ctx.beginPath(); ctx.moveTo(-124, Math.sin(pa) * 18); ctx.lineTo(-124, -Math.sin(pa) * 18); ctx.stroke();
-  ctx.restore();
+// sprite-gen's drawing of the airship (pixel-draw, 48 px, one palette for both views; tools/airship/grid.txt): seen from above and from its left side, the nose to
+// the right. The stacked view builds its voxel model from these two (STK's mkShip). Keys: r/R red, w/W white, k black band, g/G metal, b windows, y hatch, p propeller, o outline.
+const BR_SHIP_GRID = {
+  top: [
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '.................o..............................',
+    '................opo.............................',
+    '................opoooooo........................',
+    '................opGgggrro.......................',
+    '................opGgggrro.......................',
+    '................opGgggrro.......................',
+    '................opoooooo........................',
+    '....ooo.........opo..G..........................',
+    '....orro.........o...G..........................',
+    '....orrro............G..........................',
+    '....orrrro...........G..........................',
+    '....owwwwwo..........G..........................',
+    '....orrrrrro.........G.ooooooo..................',
+    '....orrrrrrrooooooooooowwkkrrrooooooooooo.......',
+    '....orrrrwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRro......',
+    '....orrwwwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRrro.....',
+    '....owwwwwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRrrro....',
+    '....owwwwwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRrrro....',
+    '....oRRRRRRRwwWwwwwwWwwwwkkrrrrrrrRrrrrRrrro....',
+    '....oRRRRRRRwwWwwwwwWwwwwkkrrrrrrrRrrrrRrrro....',
+    '....owwwwwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRrrro....',
+    '....owwwwwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRrrro....',
+    '....orrwwwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRrro.....',
+    '....orrrrwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRro......',
+    '....orrrrrrrooooooooooowwkkrrrooooooooooo.......',
+    '....orrrrrro.........G.ooooooo..................',
+    '....owwwwwo..........G..........................',
+    '....orrrro...........G..........................',
+    '....orrro............G..........................',
+    '....orro.........o...G..........................',
+    '....ooo.........opo..G..........................',
+    '................opoooooo........................',
+    '................opGgggrro.......................',
+    '................opGgggrro.......................',
+    '................opGgggrro.......................',
+    '................opoooooo........................',
+    '................opo.............................',
+    '.................o..............................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................'],
+  side: [
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '....oo..........................................',
+    '....oro.........................................',
+    '....orro........................................',
+    '....orrro.......................................',
+    '....orrrro......................................',
+    '....owwwwwo.....................................',
+    '....orrrrrro....................................',
+    '....orrrrrro...........ooooooo..................',
+    '....orrrrrrrooooooooooowwkkrrrooooooooooo.......',
+    '....orrrrwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRro......',
+    '....orrwwwwwwwWwwwwwWwwwwkkkrrrrrrRrrrrRrro.....',
+    '....owwwwwwwwwWwwwwwWwwwkwwwkrrrrrRrrrrRrrro....',
+    '....owwwwwwwwwWwwGwwWwwwkwwwkrrrrrRrrrrRrrro....',
+    '....oRRRRRRRwwWwGpGwWwwwkwwwkrrrrrRrrrrRrrro....',
+    '....oRRRRRRRwwWwGpGGGGGGwkkkrrrrrrRrrrrRrrro....',
+    '....owwwwwwwwwWwGpGgggrrGkkrrrrrrrRrrrrRrrro....',
+    '....owwwwwwwwwWwGpGgggrrGkkrrrrrrrRrrrrRrrro....',
+    '....orrwwwwwwwWwGpGgggrrGkkrrrrrrrRrrrrRrro.....',
+    '....orrrrwwwwwWwGpGGGGGGwkkrrrrrrrRrrrrRro......',
+    '....orrrrrrrooooopooooowwkkrrrooooooooooo.......',
+    '....orrrrrro.....o.....ooooooo..................',
+    '....orrrrrro.....ooooooooooooooo................',
+    '....owwwwwo......oykkGgggggggggo................',
+    '....orrrro.......okkyGgbgbgbgbgo................',
+    '....orrro........okyyGgggggggggo................',
+    '....orro.........ooooooooooooooo................',
+    '....oro.........................................',
+    '....oo..........................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................'] };
+// The airship (since 1.42.0): pixel art in the pixel-draw way (a palette of shades and a grid of pixels, a dark outline, 2-3 shades
+// a material, light from the top-left, no stray pixels), our own design: a Poke Ball blimp seen from above, engine pods, tail fins
+// and a drop hatch. It is drawn pixel by pixel at the ship's heading, not turned as a picture, so its edges stay clean at any angle
+// and the light stays at the screen's top-left. One art pixel is BR_SHIP_PX world pixels; 4 frames turn the propellers.
+const BR_SHIP_PX = 2, BR_SHIP_ART = 72; // (the art is 144 pixels square around the ship's middle)
+const BR_SHIP_PAL = [ // per material: outline, dark, base, light, highlight
+  [[74, 16, 32], [163, 36, 46], [224, 68, 58], [255, 112, 88], [255, 194, 168]], // 0 red
+  [[60, 64, 88], [154, 160, 184], [214, 216, 228], [246, 246, 250], [255, 255, 255]], // 1 white
+  [[18, 14, 24], [30, 24, 38], [44, 36, 54], [65, 54, 78], [90, 76, 106]], // 2 the black band
+  [[30, 34, 48], [75, 83, 104], [122, 132, 156], [169, 178, 198], [223, 229, 240]], // 3 metal
+  [[42, 34, 48], [200, 160, 32], [255, 210, 63], [255, 230, 128], [255, 242, 176]], // 4 hatch yellow
+  [[207, 214, 228], [207, 214, 228], [207, 214, 228], [207, 214, 228], [207, 214, 228]]]; // 5 propeller blur
+function brShipR(u) { // the envelope's radius along its length (nose at +60, a longer taper to the tail at -62)
+  if (u >= 0) { const k = u / 60; return k >= 1 ? 0 : 20 * Math.sqrt(1 - k * k); }
+  const k = -u / 62; return k >= 1 ? 0 : 20 * Math.pow(1 - Math.pow(k, 1.7), 0.62);
+}
+function brShipRaster(a, f) { // the ship's pixels at heading a (screen radians), propeller frame f: { cv, sh } (sh: its shadow)
+  const R = BR_SHIP_ART, W = R * 2, ca = Math.cos(a), sa = Math.sin(a), Lx = -0.4672, Ly = -0.6073, Lz = 0.7007; // the light, from the top-left
+  const Lu = Lx * ca + Ly * sa, Lv = -Lx * sa + Ly * ca; // ... in the ship's own frame (u along it, v across)
+  const mat = new Int8Array(W * W).fill(-1), tone = new Int8Array(W * W), lay = new Int8Array(W * W).fill(99);
+  const uB = 6, PU = -12, PV = 32, pl = [6, 4, 1, 4][f & 3], tl = [7, 4, 1, 4][(f + 1) & 3];
+  const shade = function (nu, nv, nz) { const q = (nu * Lu + nv * Lv + nz * Lz) / (Math.hypot(nu, nv, nz) || 1); return q > 0.95 ? 4 : q > 0.74 ? 3 : q > 0.36 ? 2 : 1; };
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) {
+    const px = x - R + 0.5, py = y - R + 0.5, u = px * ca + py * sa, v = -px * sa + py * ca, av = Math.abs(v), i = y * W + x, r = brShipR(u), onPod = Math.abs(av - PV) <= 6.5;
+    let m = -1, t = 0, L = 99; // L, the layer: 0 blades, 1 their blur, 2 the upright fin, 3 decals, 4 envelope, 5 pods, 6 struts, 7 flat fins
+    if (Math.abs(u - (PU - 10.5)) < 0.8 && onPod) { if (Math.abs(av - PV) <= pl) { m = 3; L = 0; } else if (((y + x + f) & 1) === 0) { m = 5; t = 2; L = 1; } }
+    else if (Math.abs(u + 65.5) < 0.9 && av <= 8) { if (av <= tl) { m = 3; L = 0; } else if (((y + x + f) & 1) === 0) { m = 5; t = 2; L = 1; } }
+    else if (av <= 1.6 && u >= -63.5 && u <= -43) { m = 0; t = 3; L = 2; }
+    else if (r > 0 && av < r && Math.hypot(u - uB, v) <= 7) { const d = Math.hypot(u - uB, v); m = d <= 3.2 ? 2 : 1; t = d <= 3.2 ? 1 : Math.max(3, shade(-(u - uB) * 0.1, -v / r, 1)); if (d <= 1.5) { m = 1; t = 4; } L = 3; } // the Poke Ball button
+    else if (r > 0 && av < r && u >= -34 && u <= -21 && av <= 5.6) { m = ((Math.floor(u - v) % 6) + 6) % 6 < 3 ? 4 : 2; t = 2; L = 3; } // the drop hatch
+    else if (r > 0 && av < r) { const dr = brShipR(u + 0.5) - brShipR(u - 0.5), cp = v / r; t = shade(-dr, cp, Math.sqrt(Math.max(0, 1 - cp * cp))); m = u > uB + 3 ? 0 : u >= uB - 3 ? 2 : 1; L = 4;
+      const su = u + Lu * 3.2, sv = v + Lv * 3.2; if (Math.abs(sv) <= 1.6 && su >= -63.5 && su <= -43 && av > 1.6) t = Math.max(1, t - 1); // the upright fin's shadow
+      if (m !== 2 && t < 4) for (const k of [-44, -24, 28, 44]) if (Math.abs(u - k) < 0.55) t = Math.max(1, t - 1); // seams between the gas cells
+      if (u > 57.5 && Math.hypot(u - 60, v) < 3.2) { m = 3; t = shade(u - 60, v, 2); } } // the nose cap
+    else if (onPod && u >= PU - 9.6 && u <= PU + 9.6) { const cu = Math.max(PU - 5, Math.min(PU + 5, u)), du = u - cu, dv = av - PV; if (du * du + dv * dv <= 21.2) { m = u > PU + 6 ? 0 : 3; t = shade(du, v > 0 ? dv : -dv, Math.sqrt(Math.max(0, 21.2 - du * du - dv * dv))); L = 5; } }
+    if (m < 0 && Math.abs(u - PU) <= 1.6 && av >= r - 2 && av <= PV - 3) { m = 3; t = 1; L = 6; }
+    if (m < 0 && u <= -40 - (av / 31) * 12 && u >= -62 + av / 31 && av <= 31) { m = av >= 21 && av <= 24 ? 1 : 0; t = 2; L = 7; } // the flat tail fins, a white stripe across each
+    if (m >= 0) { mat[i] = m; tone[i] = t; lay[i] = L; } }
+  const out = new Uint8Array(W * W); // the outline: an edge pixel of a part (beside nothing, or a part beneath it)
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (mat[i] < 0 || lay[i] <= 1) continue;
+    const nb = [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < W - 1 ? i + W : -1];
+    for (let k = 0; k < 4; k++) { const j = nb[k]; if (j < 0 || mat[j] < 0 || lay[j] <= 1 || lay[j] > lay[i]) { out[i] = 1; break; } } }
+  for (let y = 1; y < W - 1; y++) for (let x = 1; x < W - 1; x++) { const i = y * W + x; if (mat[i] < 0 || out[i] || lay[i] !== 4) continue; // no stray single pixels on the envelope
+    const a1 = tone[i - 1]; if (a1 !== tone[i] && a1 === tone[i + 1] && a1 === tone[i - W] && a1 === tone[i + W] && mat[i - 1] === mat[i] && mat[i + 1] === mat[i] && mat[i - W] === mat[i] && mat[i + W] === mat[i] && !out[i - 1] && !out[i + 1] && !out[i - W] && !out[i + W]) tone[i] = a1; }
+  const mk = function () { const c = document.createElement('canvas'); c.width = c.height = W; return c; }, cv = mk(), shc = mk(), g = cv.getContext('2d'), gs = shc.getContext('2d'), im = g.createImageData(W, W), is = gs.createImageData(W, W);
+  for (let i = 0; i < W * W; i++) { if (mat[i] < 0) continue; const c = BR_SHIP_PAL[mat[i]][out[i] ? 0 : tone[i]], o = i * 4;
+    im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = mat[i] === 5 ? 150 : 255; if (lay[i] > 1) { is.data[o] = 10; is.data[o + 1] = 16; is.data[o + 2] = 32; is.data[o + 3] = 255; } }
+  g.putImageData(im, 0, 0); gs.putImageData(is, 0, 0); return { cv: cv, sh: shc };
+}
+function brShipFr(B, a, f) { // frame f at heading a, drawn the first time it is wanted, kept while the heading holds (to 2 degrees: the stacked view's camera turns it)
+  const k = Math.round(a * 28.6479), C = B.shipArt || (B.shipArt = {}); let E = C[k];
+  if (!E) { const keys = Object.keys(C); if (keys.length > 3) delete C[keys[0]]; E = C[k] = []; }
+  return E[f] || (E[f] = brShipRaster(k / 28.6479, f));
+}
+function brShipCamK(B) { return B.touch ? 1.1 : 0.6; } // how far up towards the airship the camera looks while you ride it (on a phone the HUD fills the top: the ship sits a little below the middle)
+function brDrawShipStk(B, S, K) { // the stacked view's airship (since 1.43.0): the voxel model (STK.ship), like the trees; its shadow on the ground where the island's sun puts it
+  const M = STK.ship(S.a), V = STK.V, sm = ctx.imageSmoothingEnabled, hz = BR_SHIP_Z; // (it flies with its middle BR_SHIP_Z px up, as the flat view's does) ctx.imageSmoothingEnabled = false;
+  K.ground(); ctx.globalAlpha = 0.3; ctx.save(); ctx.translate(S.x + STK.SH[0] * hz, S.y + STK.SH[1] * hz); ctx.rotate(S.a); ctx.drawImage(M.foot, -M.W * V / 2, -M.D * V / 2, M.W * V, M.D * V); ctx.restore(); ctx.globalAlpha = 1;
+  const a = S.a + K.a, ca = Math.cos(a), sa = Math.sin(a), pc = STK.shipPic(M, a, K.rest ? 2 : 1), zc = M.zc, PV = M.PV, pz = zc + M.PW;
+  const pt = function (u, v, z) { return [(u * ca - v * sa) * V, (u * sa + v * ca - z) * V]; }, gy = function (u, v) { return u * sa + v * ca; }; // (gy: how far down the screen a spot of it is, on the ground: further down is nearer)
+  const prop = function (u, v, r) { const p = pt(u, v, pz), e1x = -sa * r * V, e1y = ca * r * V, e2y = -r * V, sp = B.t * 0.75; // a propeller turning: a disc across the ship (v) and up (z), three blades
+    ctx.fillStyle = 'rgba(214,222,238,.32)'; ctx.beginPath(); for (let k = 0; k < 16; k++) { const q = k * 0.3927; ctx.lineTo(p[0] + Math.cos(q) * e1x, p[1] + Math.cos(q) * e1y + Math.sin(q) * e2y); } ctx.fill();
+    ctx.strokeStyle = 'rgba(40,44,60,.75)'; ctx.lineWidth = 1.6; ctx.beginPath(); for (let k = 0; k < 3; k++) { const q = sp + k * 2.0944; ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + Math.cos(q) * e1x * 0.95, p[1] + Math.cos(q) * e1y * 0.95 + Math.sin(q) * e2y * 0.95); } ctx.stroke(); };
+  const props = [[-21.6, -PV, 10.8, -9, -PV], [-21.6, PV, 10.8, -9, PV]]; // each (where the drawing has it, at the back of a pod): where it is, its size, and the pod it is on
+  const far = function (q) { return gy(q[0], q[1]) < gy(q[3], q[4]) || gy(q[3], q[4]) < -14; }; // (behind its own pod, or on the far side of the ship: drawn before it, so the ship covers it)
+  K.at(S.x, S.y, BR_SHIP_Z - zc * V); for (let i = 0; i < props.length; i++) if (far(props[i])) prop(props[i][0], props[i][1], props[i][2]);
+  ctx.drawImage(pc.c, -pc.ax, -pc.ay, pc.w, pc.h); for (let i = 0; i < props.length; i++) if (!far(props[i])) prop(props[i][0], props[i][1], props[i][2]);
+  const lit = function (u, v, z, col, on) { if (!on) return; const p = pt(u, v, z); // a running light
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], 9, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillRect(p[0] - 2, p[1] - 2, 4, 4); };
+  lit(-58, -34, zc, '#ff4a4a', true); lit(-58, 34, zc, '#4aff7a', true); lit(-60, 0, zc + 41, '#ffffff', B.t % 50 < 4); lit(40, 0, zc + 20, '#ff5a40', B.t % 80 < 40); // red to port and green to starboard at the fin tips, a white strobe atop the tail fin, a beacon on top up front
+  if (K.plain) K.plain(); ctx.imageSmoothingEnabled = sm;
+}
+function brDrawShip(B, K) { // the airship, its shadow on the ground far below (K: the stacked view's camera)
+  const S = B.ship; if (!S || S.t > S.T + 280 || hdNow) return; if (K && K.stk) { brDrawShipStk(B, S, K); return; } const x = S.x, y = S.y - BR_SHIP_Z, P = BR_SHIP_PX, H = BR_SHIP_ART * P; // (the 3D view flies its own)
+  const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  if (K) K.ground(); ctx.globalAlpha = 0.22; ctx.drawImage(brShipFr(B, S.a, 0).sh, S.x + 40 - H, S.y + 14 - H, H * 2, H * 2); ctx.globalAlpha = 1; // its shape on the ground
+  const a = S.a + (K ? K.a : 0), ca = Math.cos(a), sa = Math.sin(a);
+  if (K) K.up(S.x, S.y); ctx.save(); ctx.translate(x, y); ctx.drawImage(brShipFr(B, a, (B.t >> 1) & 3).cv, -H, -H, H * 2, H * 2);
+  const lit = function (u, v, col, on) { if (!on) return; const lx = (u * ca - v * sa) * P, ly = (u * sa + v * ca) * P; // a running light, at (u, v) on the ship
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(lx, ly, 9, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillRect(lx - P, ly - P, P * 2, P * 2); };
+  lit(-57, -29, '#ff4a4a', true); lit(-57, 29, '#4aff7a', true); lit(-64, 0, '#ffffff', B.t % 50 < 4); lit(40, 0, '#ff5a40', B.t % 80 < 40); // red to port, green to starboard, a white strobe at the tail, a beacon up front
+  ctx.restore(); ctx.imageSmoothingEnabled = sm;
 }
 function brDrawSky(B, cx, cy, halfW, halfH, put, gnd) { // trainers coming down under their parachutes (put: the stacked view's camera is turned)
   for (let i = 0; i < B.tr.length; i++) { const t = B.tr[i]; if (t.sky !== 2 || Math.abs(t.x - cx) > halfW || Math.abs(t.y - t.z - cy) > halfH + 80) continue; if (put) put(t.x, t.y);
     const set = scGet(t.dex), tr = TRAINER[t.dex] || {}, sy = t.y - t.z, sw = Math.sin(B.t * 0.08 + t.dex) * 0.12, k = t.z / BR_SHIP_Z;
     ctx.globalAlpha = 0.32 * (1 - k * 0.6); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10 * (1 - k * 0.5), 4 * (1 - k * 0.5), 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
     if (t.self) { if (gnd) gnd(); ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.ellipse(t.x, t.y, 30, 11, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; // where you will land
-      const reach = Math.max(0, BR_FALL_T - t.fT) * 3.4; if (reach > 40) { ctx.globalAlpha = 0.28 * Math.min(1, (reach - 40) / 120); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([3, 9]); ctx.beginPath(); ctx.arc(t.x, t.y, reach, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } // how far you can still glide
+      const reach = Math.max(0, BR_FALL_T - t.fT) * BR_GLIDE; if (reach > 40) { ctx.globalAlpha = 0.28 * Math.min(1, (reach - 40) / 120); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.setLineDash([3, 9]); ctx.beginPath(); ctx.arc(t.x, t.y, reach, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } // how far you can still glide
       const T = B.dropTgt; if (T) { let dx = T.x - t.x, dy = T.y - t.y; const d = Math.hypot(dx, dy); if (d > reach && d > 0) { dx *= reach / d; dy *= reach / d; } const gx = t.x + dx, gy = t.y + dy, pu = 1 + 0.1 * Math.sin(B.t * 0.2); // the spot you clicked, and the glide to it
         if (d > 6) { ctx.globalAlpha = 0.9; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(16,20,36,.6)'; ctx.setLineDash([7, 6]); ctx.lineDashOffset = -B.t * 0.6; ctx.beginPath(); ctx.moveTo(t.x, t.y); ctx.lineTo(gx, gy); ctx.stroke(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#ffffff'; ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0; }
         ctx.globalAlpha = 1; for (let k = 0; k < 2; k++) { ctx.lineWidth = k ? 2 : 4.5; ctx.strokeStyle = k ? (d > reach + 4 ? '#ff9a7a' : '#ffffff') : 'rgba(16,20,36,.65)'; ctx.beginPath(); ctx.ellipse(gx, gy, 16 * pu, 7 * pu, 0, 0, 6.2832); ctx.stroke(); ctx.beginPath();
@@ -5516,18 +5765,42 @@ function brBagHud(B, X, Y, cols, rows, S) { // what you carry: click or tap an i
     if (useMouse && mouseAim && mouseAim.x >= x && mouseAim.x <= x + S && mouseAim.y >= y && mouseAim.y <= y + S) tip = [hd ? 'Give ' + BR_HELD[ic][0] + ' to ' + (s.poke ? s.poke.m.name : 'your Pokémon') + ': ' + BR_HELD[ic][2] : tm ? tms.slice(0, 3).map(function (k) { return BR_IT[k][0]; }).join(', ') + (tms.length > 3 ? ' +' + (tms.length - 3) : '') : vt ? BR_IT[ic][0] + ': ' + brItDesc(ic) + (vits.length > 1 ? ' (then ' + vits.filter(function (k) { return k !== ic; }).map(function (k) { return BR_IT[k][0]; }).join(', ') + ')' : '') : BR_IT[id][0] + ': ' + brItDesc(id), x + S / 2, y - 6]; }
   if (tip) { ctx.font = '800 11px system-ui,sans-serif'; const tw = ctx.measureText(tip[0]).width + 14, tx = clamp(tip[1] - tw / 2, 4, vw - tw - 4); hudRound(ctx, tx, tip[2] - 20, tw, 18, 6); ctx.fillStyle = 'rgba(8,12,24,.94)'; ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillText(tip[0], tx + 7, tip[2] - 7); } // (kept on screen)
 }
-// ===== THE POKEMON SCREEN (since 1.36.0): your party and your pen; use an item on any of them, send one out, bring one in, release one =====
+// ===== THE POKEMON SCREEN (since 1.36.0): your party and your pen; use an item on any of them, send one out, bring one in, swap, release one =====
 // Tab or I opens it (or the ball beside your party HUD); the match waits while it is open. The pen holds up to BR_PEN catches made
-// while your party is full: one joins the party only once you release a party Pokemon. Items used here need no wait between them.
+// while your party is full. Since 1.42.0 SWAP (X) trades a pen Pokemon for a party one (or moves one to a free slot), a released one
+// goes back to the wild, and a whole party down with a fighter in the pen is never stuck. Items used here need no wait between them.
 function brMgrOpen(B) { const s = B.self; if (!s.alive || s.sky || B.ph !== 'play' || B.won || paused || B.mgr) return;
   held.up = held.dn = held.lf = held.rt = 0; held.basic = false; held.brCmd = null; held.moveT = 0; held.dodgeT = 0; held.basicT = 0; brAimReset();
-  B.mgr = { sel: Math.max(0, s.party.indexOf(s.poke)), rel: null, msg: null, pg: 0, last: null }; sfx('pick'); }
+  B.mgr = { sel: Math.max(0, s.party.indexOf(s.poke)), rel: null, swap: null, msg: null, pg: 0, last: null }; sfx('pick');
+  if (!s.party.some(function (p) { return p.hp > 0; }) && brPenBest(s)) { const Q = brPenBest(s); B.mgr.sel = 3 + s.pen.indexOf(Q); brMgrMsg(B, s.party.length < BR_PARTY ? 'Bring ' + Q.m.name + ' into your party' : 'Your party has fainted: SWAP ' + Q.m.name + ' in for one of them', '#ffe08a'); } }
 function brMgrClose(B) { if (!B || !B.mgr) return; B.mgr = null; last = performance.now(); }
 function brMgrList(s) { const q = s.pen || []; return [s.party[0], s.party[1], s.party[2], q[0], q[1], q[2]]; } // slots 0-2: the party, 3-5: the pen
 function brMgrSel(B) { const L = brMgrList(B.self); if (!L[B.mgr.sel]) B.mgr.sel = Math.max(0, L.findIndex(Boolean)); return L[B.mgr.sel] || null; }
 function brMgrMsg(B, t, c) { B.mgr.msg = { t: t, c: c || '#e8eeff', until: performance.now() + 2800 }; }
-function brMgrPick(B, i) { const L = brMgrList(B.self); if (!L[i]) return; if (B.mgr.sel !== i) { B.mgr.sel = i; B.mgr.rel = null; B.mgr.pg = 0; sfx('cursor'); } }
+function brMgrPick(B, i, go) { const M = B.mgr, L = brMgrList(B.self); // go: a tap or a number key (with a swap waiting, a Pokemon or a free slot on the other side completes it)
+  if (go && M.swap && brMgrSwapOk(B, i)) { brMgrSwapTo(B, i); return; }
+  if (!L[i]) return; if (go && M.swap && L[i] !== M.swap) M.swap = null; // (one on the same side: the swap is off, and that one is chosen)
+  if (M.sel !== i) { M.sel = i; M.rel = null; M.pg = 0; sfx('cursor'); } }
 function brMgrStep(B, d) { const L = brMgrList(B.self); for (let k = 1; k <= 6; k++) { const i = (B.mgr.sel + d * k + 60) % 6; if (L[i]) { brMgrPick(B, i); return; } } }
+function brMgrSwapOk(B, i) { // with a swap waiting, can slot i take it? (a Pokemon on the other side, or a free slot there)
+  const s = B.self, A = B.mgr.swap; if (!A) return false; const fromPen = s.party.indexOf(A) < 0, L = brMgrList(s);
+  if ((i >= 3) === !fromPen) return !!L[i] || (fromPen ? s.party.length < BR_PARTY : (s.pen || []).length < BR_PEN && s.party.length > 1); return false; }
+function brMgrSwap(B) { // SWAP (X): choose this one to change places with one on the other side
+  const s = B.self, M = B.mgr, P = brMgrSel(B); if (!P) return; if (M.swap === P) { M.swap = null; brMgrMsg(B, 'Swap cancelled', '#c5cde4'); sfx('cursor'); return; }
+  const inPen = s.party.indexOf(P) < 0, pen = s.pen || [];
+  if (P.evo) { brMgrMsg(B, P.m.name + ' is evolving!', '#ffb0a0'); sfx('deny'); return; }
+  if (!inPen && !pen.length) { const why = brTrade(B, s, P, null); if (why) { brMgrMsg(B, why, '#ffb0a0'); sfx('deny'); return; } sfx('swap'); M.sel = 3 + s.pen.indexOf(P); M.rel = null; brMgrMsg(B, P.m.name + ' went to your pen', '#9fe0ff'); return; } // an empty pen: straight in
+  if (inPen && !s.party.length) { brMgrMain(B); return; }
+  M.swap = P; M.rel = null; sfx('pick'); brMgrMsg(B, 'Now ' + (B.touch ? 'tap' : 'click') + (inPen ? ' a party Pokémon' + (B.touch ? '' : ' (or press 1-3)') + ' to swap ' + P.m.name + ' in' : ' a pen Pokémon' + (B.touch ? '' : ' (or press 4-6)') + ' to swap with ' + P.m.name), '#ffe08a'); }
+function brMgrSwapTo(B, i) { // the swap goes through with slot i
+  const s = B.self, M = B.mgr, A = M.swap, L = brMgrList(s), T = L[i] || null; M.swap = null; if (!A) return;
+  const fromPen = s.party.indexOf(A) < 0, PA = fromPen ? T : A, Q = fromPen ? A : T; let why;
+  if (!PA) why = brJoin(B, s, Q) ? '' : 'Your party is full';
+  else why = brTrade(B, s, PA, Q);
+  if (why) { brMgrMsg(B, why, '#ffb0a0'); sfx('deny'); return; }
+  sfx('swap'); M.rel = null; M.pg = 0;
+  if (Q) { M.sel = Math.max(0, s.party.indexOf(Q)); brMgrMsg(B, Q.m.name + ' joined your party' + (PA ? '; ' + PA.m.name + ' waits in your pen' : '!'), '#9fe0ff'); }
+  else { M.sel = 3 + s.pen.indexOf(PA); brMgrMsg(B, PA.m.name + ' went to your pen', '#9fe0ff'); } }
 function brUseWhy(B, t, id, P) { // why item id would do nothing for P ('' if it would help), for the Pokemon screen
   const K = BR_IT[id][2], v = BR_IT[id][3], nm = P.m.name;
   if (P.evo) return nm + ' is evolving';
@@ -5550,25 +5823,27 @@ function brMgrUse(B, id) { const s = B.self, P = brMgrSel(B); if (!P || !brHas(s
   if (K !== 'held' && K !== 'tm') sfx('use'); }
 function brMgrTake(B) { const s = B.self, P = brMgrSel(B); if (!P || !P.held) return; const id = P.held; if ((s.bag[id] || 0) >= (BR_CAP[id] || 5)) { brMgrMsg(B, 'Your bag has a ' + BR_IT[id][0] + ' already', '#ffb0a0'); return; }
   s.bag[id] = (s.bag[id] || 0) + 1; P.held = null; P.heldT = 0; sfx('pick'); brMgrMsg(B, 'Took the ' + BR_IT[id][0] + ' from ' + P.m.name, '#b8f0c8'); }
-function brMgrMain(B) { // the big button: send out (party) or bring in (pen)
-  const s = B.self, P = brMgrSel(B); if (!P) return; const i = s.party.indexOf(P);
-  if (i < 0) { if (s.party.length >= BR_PARTY) { brMgrMsg(B, 'Your party is full: release one of it first', '#ffb0a0'); sfx('deny'); return; } brJoin(B, s, P); B.mgr.sel = s.party.indexOf(P); B.mgr.rel = null; brMgrMsg(B, P.m.name + ' joined your party!', '#9fe0ff'); return; }
+function brMgrMain(B) { // the big button: send out (party) or bring in (pen; a full party: swap it in for one)
+  const s = B.self, M = B.mgr; if (M.swap && brMgrSwapOk(B, M.sel)) { brMgrSwapTo(B, M.sel); return; } M.swap = null;
+  const P = brMgrSel(B); if (!P) return; const i = s.party.indexOf(P);
+  if (i < 0) { if (s.party.length >= BR_PARTY) { brMgrSwap(B); return; } brJoin(B, s, P); M.sel = s.party.indexOf(P); M.rel = null; brMgrMsg(B, P.m.name + ' joined your party!', '#9fe0ff'); return; }
   if (P === s.poke) { brMgrMsg(B, P.m.name + ' is out already', '#c5cde4'); return; }
   if (P.hp <= 0) { brMgrMsg(B, P.m.name + ' has fainted', '#ffb0a0'); sfx('deny'); return; }
   if (brSwap(B, s, i, !(s.poke && s.poke.hp > 0))) { brMgrMsg(B, 'Go! ' + P.m.name + '!', '#9fe0ff'); } else { brMgrMsg(B, s.swapCd > 0 ? 'You switched a moment ago: wait a little' : 'Not just now', '#ffb0a0'); sfx('deny'); } }
-function brMgrRelease(B) { const s = B.self, P = brMgrSel(B); if (!P) return; const why = brRelWhy(s, P); if (why) { brMgrMsg(B, why, '#ffb0a0'); sfx('deny'); return; }
-  if (B.mgr.rel !== P) { B.mgr.rel = P; brMgrMsg(B, (B.touch ? 'Tap' : 'Click') + ' RELEASE again to let ' + P.m.name + ' go', '#ffe08a'); return; }
+function brMgrRelease(B) { const s = B.self, P = brMgrSel(B); if (!P) return; B.mgr.swap = null; const why = brRelWhy(s, P); if (why) { brMgrMsg(B, why, '#ffb0a0'); sfx('deny'); return; }
+  if (B.mgr.rel !== P) { B.mgr.rel = P; brMgrMsg(B, (B.touch ? 'Tap' : 'Click') + ' RELEASE again to let ' + P.m.name + ' go back to the wild', '#ffe08a'); return; }
   B.mgr.rel = null; const nm = P.m.name; brLetGo(B, s, P); brMgrSel(B); sfx('recall');
-  brMgrMsg(B, 'Bye-bye, ' + nm + '!' + (s.pen && s.pen.length && s.party.length < BR_PARTY ? ' A party slot is free: choose one from your pen' : ''), '#c5cde4'); }
+  brMgrMsg(B, 'Bye-bye, ' + nm + '! Back to the wild.' + (s.pen && s.pen.length && s.party.length < BR_PARTY ? ' Bring one in from your pen' : ''), '#c5cde4'); }
 function brMgrKey(B, k) { // keys while the screen is open
-  if (k === 'tab' || k === 'i' || k === 'escape') brMgrClose(B);
+  if (k === 'escape' && B.mgr.swap) { B.mgr.swap = null; brMgrMsg(B, 'Swap cancelled', '#c5cde4'); }
+  else if (k === 'tab' || k === 'i' || k === 'escape') brMgrClose(B);
   else if (k === 'w' || k === 'arrowup' || k === 'a' || k === 'arrowleft') brMgrStep(B, -1); else if (k === 's' || k === 'arrowdown' || k === 'd' || k === 'arrowright') brMgrStep(B, 1);
-  else if (/^[1-6]$/.test(k)) brMgrPick(B, +k - 1); else if (k === 'enter') brMgrMain(B); else if (k === 'v' || k === 'delete') brMgrRelease(B); }
+  else if (/^[1-6]$/.test(k)) brMgrPick(B, +k - 1, true); else if (k === 'enter') brMgrMain(B); else if (k === 'x') brMgrSwap(B); else if (k === 'v' || k === 'delete') brMgrRelease(B); }
 function brMgrCard(B, P, x, y, w, h, i, compact, T) { // one Pokemon in the list (or an empty slot)
-  const s = B.self, M = B.mgr, sel = M.sel === i && !!P, out = !!P && P === s.poke;
-  hudRound(ctx, x, y, w, h, 9); ctx.fillStyle = !P ? 'rgba(255,255,255,.03)' : sel ? 'rgba(44,58,108,.95)' : 'rgba(22,30,58,.92)'; ctx.fill();
-  if (!P) { ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(200,210,240,.22)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); ctx.font = '800 9px system-ui,sans-serif'; ctx.fillStyle = 'rgba(200,210,240,.38)'; ctx.textAlign = 'center'; ctx.fillText(i < 3 ? 'EMPTY' : 'FREE', x + w / 2, y + h / 2 + 3); ctx.textAlign = 'left'; return; }
-  ctx.strokeStyle = sel ? '#ffd23f' : out ? 'rgba(255,210,63,.45)' : 'rgba(200,210,240,.12)'; ctx.lineWidth = sel ? 2 : 1.2; ctx.stroke();
+  const s = B.self, M = B.mgr, sel = M.sel === i && !!P, out = !!P && P === s.poke, tgt = !!M.swap && brMgrSwapOk(B, i), pulse = 0.55 + 0.45 * Math.sin(T * 0.15); // tgt: a swap is waiting and this slot can take it
+  hudRound(ctx, x, y, w, h, 9); ctx.fillStyle = tgt ? 'rgba(60,96,150,.55)' : !P ? 'rgba(255,255,255,.03)' : sel ? 'rgba(44,58,108,.95)' : 'rgba(22,30,58,.92)'; ctx.fill();
+  if (!P) { ctx.setLineDash([4, 4]); ctx.strokeStyle = tgt ? 'rgba(159,224,255,' + pulse + ')' : 'rgba(200,210,240,.22)'; ctx.lineWidth = tgt ? 2 : 1.5; ctx.stroke(); ctx.setLineDash([]); ctx.font = '800 9px system-ui,sans-serif'; ctx.fillStyle = tgt ? '#9fe0ff' : 'rgba(200,210,240,.38)'; ctx.textAlign = 'center'; ctx.fillText(tgt ? 'MOVE HERE' : i < 3 ? 'EMPTY' : 'FREE', x + w / 2, y + h / 2 + 3); ctx.textAlign = 'left'; return; }
+  ctx.strokeStyle = tgt ? 'rgba(159,224,255,' + pulse + ')' : M.swap === P ? '#9fe0ff' : sel ? '#ffd23f' : out ? 'rgba(255,210,63,.45)' : 'rgba(200,210,240,.12)'; ctx.lineWidth = sel || tgt || M.swap === P ? 2 : 1.2; ctx.stroke();
   const set = scGet(P.dex, true), alive = P.hp > 0, bx = compact ? x + 4 : x + 4, by = compact ? y + 4 : y + 4, bw = compact ? 36 : h - 8, bh = compact ? 32 : h - 8;
   if (set) { const a = set.an.Idle || set.an.Walk, k = a ? clamp(Math.min(bw, bh) * 0.92 / Math.max(a.fw, a.fh) * 1.25, 0.5, 1.4) : 1; ctx.save(); hudRound(ctx, bx, by, bw, bh, 7); ctx.clip(); ctx.globalAlpha = alive ? 1 : 0.4; scDraw(ctx, set, alive ? 'Idle' : 'Sleep', T + i * 17, 0, bx + bw / 2, by + bh * 0.62 + set.foot * k, k); ctx.restore(); ctx.globalAlpha = 1; }
   const tx = compact ? x + 44 : x + bw + 12, room = x + w - tx - (P.held ? 18 : 6); let nm = P.m.name, fs = compact ? 10 : 12;
@@ -5592,7 +5867,7 @@ function brDrawMgr(B, touch, narrow) {
   if (!tall) { const tw = ctx.measureText('YOUR POKÉMON').width; ctx.font = '800 10px system-ui,sans-serif'; ctx.fillStyle = '#9aa6c8'; ctx.fillText('THE MATCH WAITS WHILE THIS IS OPEN', X + 18 + tw + 14, Y + 35); }
   { const cw = touch ? 92 : 112, cx = X + W - cw - 14; hudRound(ctx, cx, Y + 14, cw, 30, 9); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.font = '900 11px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(touch ? 'CLOSE' : 'CLOSE · TAB', cx + cw / 2, Y + 33); ctx.textAlign = 'left'; U(cx, Y + 14, cw, 30, function () { const S0 = BR; if (S0) brMgrClose(S0); }); }
   const lab = function (txt, sub, x, y) { ctx.font = '900 11px system-ui,sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText(txt, x, y); if (sub) { const w0 = ctx.measureText(txt).width; ctx.font = '700 9px system-ui,sans-serif'; ctx.fillStyle = '#8f9abd'; ctx.fillText(sub, x + w0 + 8, y); } };
-  const L = brMgrList(s), card = function (i, x, y, w, h, cp) { brMgrCard(B, L[i], x, y, w, h, i, cp, T); if (L[i]) U(x, y, w, h, function () { const S0 = BR; if (S0 && S0.mgr) brMgrPick(S0, i); }); };
+  const L = brMgrList(s), card = function (i, x, y, w, h, cp) { brMgrCard(B, L[i], x, y, w, h, i, cp, T); if (L[i] || (M.swap && brMgrSwapOk(B, i))) U(x, y, w, h, function () { const S0 = BR; if (S0 && S0.mgr) brMgrPick(S0, i, true); }); };
   let RX, RY, RW, RH;
   if (!tall) { const LX = X + 16, LW = 262;
     lab('PARTY ' + s.party.length + '/' + BR_PARTY, touch ? '' : '1-3', LX, Y + 66); for (let i = 0; i < 3; i++) card(i, LX, Y + 74 + i * 54, LW, 48, false);
@@ -5636,13 +5911,20 @@ function brDrawMgr(B, touch, narrow) {
     U(x, y, S, S, function () { const S0 = BR; if (S0 && S0.mgr) brMgrUse(S0, id); });
     if (useMouse && mouseAim) { const mx = mouseAim.x / sc, my = mouseAim.y / sc; if (mx >= x && mx <= x + S && my >= y && my <= y + S) tip = [BR_IT[id][0] + (K === 'tm' ? ' · ' + MOVES[BR_TMS[BR_IT[id][3]][1]].n : '') + ': ' + (why || (K === 'held' ? BR_HELD[id][2] : brItDesc(id))), why ? '#ffb0a0' : '#e8eeff']; } }
   // a line for what just happened (or what the pointer is over), then the buttons
-  const AY = RY + RH - 50, msg = M.msg && M.msg.until > now ? M.msg : null, line = tip || (msg ? [msg.t, msg.c] : [inPen ? (s.party.length < BR_PARTY ? 'There is room in your party: bring ' + P.m.name + ' in' : 'Release one of your party to make room for ' + P.m.name) : (touch ? 'Tap' : 'Click') + ' an item to use it on ' + P.m.name, '#8f9abd']);
+  const partyDown = !s.party.some(function (p) { return p.hp > 0; }), penFit = brPenBest(s);
+  const AY = RY + RH - 50, msg = M.msg && M.msg.until > now ? M.msg : null, line = tip || (msg ? [msg.t, msg.c] : M.swap ? [(touch ? 'Tap' : 'Click') + (s.party.indexOf(M.swap) < 0 ? ' a party Pokémon (or a free slot) to swap ' + M.swap.m.name + ' in' : ' a pen Pokémon (or a free slot) for ' + M.swap.m.name), '#ffe08a'] :
+    [inPen ? (s.party.length < BR_PARTY ? 'There is room in your party: bring ' + P.m.name + ' in' : 'SWAP ' + P.m.name + ' in for one of your party') : partyDown && penFit ? 'Your party has fainted: SWAP ' + penFit.m.name + ' in from your pen' : (touch ? 'Tap' : 'Click') + ' an item to use it on ' + P.m.name, partyDown && penFit && !inPen ? '#ffe08a' : '#8f9abd']);
   { let t0 = line[0]; ctx.font = '700 11px system-ui,sans-serif'; while (t0.length > 8 && ctx.measureText(t0).width > RW - 24) t0 = t0.slice(0, -2); if (t0 !== line[0]) t0 += '…'; ctx.fillStyle = line[1]; ctx.fillText(t0, RX + 12, AY - 10); }
-  const bw = (RW - 20 - 8) / 2, canMain = inPen ? s.party.length < BR_PARTY : P !== s.poke && alive, mainLb = inPen ? 'JOIN PARTY' : P === s.poke ? 'OUT NOW' : 'SEND OUT', relWhy = brRelWhy(s, P), armed = M.rel === P;
-  hudRound(ctx, RX + 10, AY, bw, 40, 10); ctx.fillStyle = canMain ? '#ffd23f' : 'rgba(255,255,255,.06)'; ctx.fill(); ctx.font = '900 13px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = canMain ? '#16203a' : '#6f7899'; ctx.fillText(mainLb + (touch || !canMain ? '' : ' · ENTER'), RX + 10 + bw / 2, AY + 25);
+  // three buttons (since 1.42.0): send out or bring in, swap between party and pen, and release
+  const full = s.party.length >= BR_PARTY, bw = (RW - 20 - 12) / 3, canMain = inPen ? true : P !== s.poke && alive, mainLb = inPen ? (full ? 'SWAP IN' : 'JOIN PARTY') : P === s.poke ? 'OUT NOW' : 'SEND OUT', relWhy = brRelWhy(s, P), armed = M.rel === P;
+  const swArm = M.swap === P, canSw = !P.evo && (inPen || (s.pen || []).length > 0 || s.party.length > 1), swLb = swArm ? 'CANCEL' : !inPen && !(s.pen || []).length ? 'TO PEN' : 'SWAP', bf = '900 12px system-ui,sans-serif';
+  hudRound(ctx, RX + 10, AY, bw, 40, 10); ctx.fillStyle = canMain ? '#ffd23f' : 'rgba(255,255,255,.06)'; ctx.fill(); ctx.font = bf; ctx.textAlign = 'center'; ctx.fillStyle = canMain ? '#16203a' : '#6f7899'; ctx.fillText(mainLb, RX + 10 + bw / 2, AY + (touch || !canMain ? 25 : 21)); if (!touch && canMain) { ctx.font = '800 8px system-ui,sans-serif'; ctx.fillText('ENTER', RX + 10 + bw / 2, AY + 33); }
   U(RX + 10, AY, bw, 40, function () { const S0 = BR; if (S0 && S0.mgr) brMgrMain(S0); });
-  const rx = RX + 18 + bw; hudRound(ctx, rx, AY, bw, 40, 10); ctx.fillStyle = armed ? '#e8484a' : relWhy ? 'rgba(255,255,255,.04)' : 'rgba(232,72,74,.16)'; ctx.fill(); ctx.strokeStyle = relWhy ? 'rgba(255,255,255,.1)' : '#e8484a'; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.fillStyle = armed ? '#ffffff' : relWhy ? '#6f7899' : '#ff9a9a'; ctx.fillText(armed ? 'SURE? RELEASE' : 'RELEASE' + (touch || relWhy ? '' : ' · V'), rx + bw / 2, AY + 25); ctx.textAlign = 'left';
+  const sx = RX + 16 + bw; hudRound(ctx, sx, AY, bw, 40, 10); ctx.fillStyle = swArm ? '#9fe0ff' : canSw ? 'rgba(159,224,255,.16)' : 'rgba(255,255,255,.04)'; ctx.fill(); ctx.strokeStyle = canSw ? '#9fe0ff' : 'rgba(255,255,255,.1)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.font = bf; ctx.fillStyle = swArm ? '#16203a' : canSw ? '#bfeaff' : '#6f7899'; ctx.fillText(swLb, sx + bw / 2, AY + (touch || !canSw ? 25 : 21)); if (!touch && canSw) { ctx.font = '800 8px system-ui,sans-serif'; ctx.fillText(swArm ? 'ESC' : 'X', sx + bw / 2, AY + 33); }
+  U(sx, AY, bw, 40, function () { const S0 = BR; if (S0 && S0.mgr) brMgrSwap(S0); });
+  const rx = RX + 22 + bw * 2; hudRound(ctx, rx, AY, bw, 40, 10); ctx.fillStyle = armed ? '#e8484a' : relWhy ? 'rgba(255,255,255,.04)' : 'rgba(232,72,74,.16)'; ctx.fill(); ctx.strokeStyle = relWhy ? 'rgba(255,255,255,.1)' : '#e8484a'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.font = bf; ctx.fillStyle = armed ? '#ffffff' : relWhy ? '#6f7899' : '#ff9a9a'; ctx.fillText(armed ? 'SURE?' : 'RELEASE', rx + bw / 2, AY + (touch || relWhy ? 25 : 21)); if (!touch && !relWhy) { ctx.font = '800 8px system-ui,sans-serif'; ctx.fillText(armed ? 'V AGAIN' : 'V', rx + bw / 2, AY + 33); } ctx.textAlign = 'left';
   U(rx, AY, bw, 40, function () { const S0 = BR; if (S0 && S0.mgr) brMgrRelease(S0); });
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textAlign = 'left'; ctx.globalAlpha = 1;
 }
@@ -5796,16 +6078,16 @@ const STK = (function () {
   Vox.prototype.disk = function (cx, cy, z, r, m, fn) { for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r + 1); y++) for (let x = Math.floor(cx - r - 1); x <= Math.ceil(cx + r + 1); x++) { const dx = x + 0.5 - cx, dy = y + 0.5 - cy, rr = fn ? fn(Math.atan2(dy, dx), r) : r; if (dx * dx + dy * dy <= rr * rr) this.set(x, y, z, m); } };
   // ---- the light, baked: each voxel gets a step of its material's ramp from the faces it shows ----
   const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-  function bake(M, seed) {
-    const W = M.W, D = M.D, H = M.H, rnd = hash(seed || 1), slices = [], top = [];
-    for (let z = 0; z < H; z++) {
-      const c = document.createElement('canvas'); c.width = W; c.height = D; const g = c.getContext('2d'), id = g.createImageData(W, D), px = id.data; let any = false;
+  function bake(M, seed, L) { // (L: where the sun is in the model's own frame, when that is not the world's: the airship)
+    const W = M.W, D = M.D, H = M.H, rnd = hash(seed || 1), slices = [], SU = L || SUN, id = new ImageData(W, D), px = id.data; // (one image reused for every layer, each kept cropped to what it holds)
+    for (let z = 0; z < H; z++) { let x0 = W, x1 = -1, y0 = D, y1 = -1;
       for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) {
-        const v = M.a[M.i(x, y, z)]; if (!v) continue; any = true; const mt = M.mats[v - 1];
+        const v = M.a[M.i(x, y, z)]; if (!v) continue; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; const mt = M.mats[v - 1];
         let nx = 0, ny = 0, nz = 0, open = 0; for (let k = 0; k < 6; k++) { const d = DIRS[k]; if (!M.get(x + d[0], y + d[1], z + d[2])) { nx += d[0]; ny += d[1]; nz += d[2]; open++; } }
         let s;
         if (!open) s = 0.15; // inside: never seen
-        else { const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const d = Math.max(0, nx * SUN[0] + ny * SUN[1] + nz * SUN[2]);
+        else { const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const q = M.nf && M.nf(x, y, z); if (q) { nx = q[0]; ny = q[1]; nz = q[2]; } // (a smooth body can say its own normal: no stair-step bands)
+          const d = Math.max(0, nx * SU[0] + ny * SU[1] + nz * SU[2]);
           let occ = 0; for (let dz = 1; dz <= 3; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (M.get(x + dx, y + dy, z + dz) && M.get(x + dx, y + dy, z + dz) !== 255) occ++; // what hangs over it
           s = 0.18 + 0.78 * d - 0.022 * occ + (nz > 0.5 ? 0.06 : 0);
           s = s * (1 - mt.flat) + 0.62 * mt.flat; }
@@ -5813,8 +6095,11 @@ const STK = (function () {
         const r = mt.r, k = Math.max(0, Math.min(r.length - 1, Math.round(s * (r.length - 1)))), col = r[k], o = (y * W + x) * 4;
         px[o] = col[0]; px[o + 1] = col[1]; px[o + 2] = col[2]; px[o + 3] = 255;
       }
-      g.putImageData(id, 0, 0); slices.push(any ? c : null);
+      if (x1 < 0) { slices.push(null); continue; }
+      const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').putImageData(id, -x0, -y0); c._x = x0; c._y = y0; slices.push(c); // (where it sits in the layer: _x, _y)
+      for (let y = y0; y <= y1; y++) px.fill(0, (y * W + x0) * 4, (y * W + x1 + 1) * 4);
     }
+    if (M.noShadow) return { W: W, D: D, H: H, slices: slices, pics: [] }; // (the airship casts its own, from above)
     // the shadow it casts, in world directions (voxels): every voxel throws a point SH * z away from its foot
     const sw = Math.ceil(W + H * Math.abs(SH[0])) + 2, sd = Math.ceil(D + H * Math.abs(SH[1])) + 2, ox = SH[0] < 0 ? Math.ceil(H * -SH[0]) + 1 : 1, oy = SH[1] < 0 ? Math.ceil(H * -SH[1]) + 1 : 1;
     const sc = document.createElement('canvas'); sc.width = sw; sc.height = sd; const sg = sc.getContext('2d'), sid = sg.createImageData(sw, sd), sp = sid.data;
@@ -5900,6 +6185,71 @@ const STK = (function () {
     }
     return bake(M, W * 31 + D);
   }
+  // ---- the airship (since 1.43.0): a voxel model like the trees, painted from sprite-gen's drawing of it (BR_SHIP_GRID, a view from above
+  // and one from the side), the paint picked by which of the two sees that bit of the ship. Its heading holds for the whole flight, so it is baked
+  // once a match with the sun turned into its own frame: lit from the same side as the island. u runs nose-wards, v to starboard, z up; one voxel is V px.
+  let SHIP = null;
+  function mkShip(a) {
+    const T = BR_SHIP_GRID.top, Sd = BR_SHIP_GRID.side, s = 3.075, W = 128, D = 108, H = 88, cu = 64, cv = 54, zc = 44, M = new Vox(W, D, H), part = new Int8Array(W * D * H);
+    const col = function (u) { return Math.floor(4 + (u + 63) / s); }, rT = function (v) { return Math.floor(24 + v / s); }, rS = function (w) { return Math.floor(21 - w / s); }; // (where a spot of it is in each view: the drawing's 40 px from tail to nose are 123 voxels)
+    const key = function (F, r, c) { return r >= 0 && r < 48 && c >= 0 && c < 48 ? F[r].charAt(c) : '.'; };
+    const mt = {
+      red: M.mat('red', [[104, 20, 34], [150, 32, 44], [200, 52, 52], [228, 72, 68], [248, 108, 92], [255, 150, 124]], { noise: 0.03 }),
+      white: M.mat('white', [[108, 114, 142], [156, 162, 186], [200, 204, 220], [230, 232, 240], [246, 246, 250], [255, 255, 255]], { noise: 0.03 }),
+      black: M.mat('black', [[20, 18, 24], [30, 28, 36], [46, 42, 54], [64, 60, 76]]),
+      metal: M.mat('metal', [[52, 58, 72], [86, 94, 110], [122, 130, 146], [150, 158, 174], [190, 196, 208]], { noise: 0.03 }),
+      dark: M.mat('dark', [[30, 32, 44], [48, 52, 66], [72, 78, 94]]),
+      glass: M.mat('glass', [[60, 110, 150], [110, 178, 220], [143, 208, 244], [206, 240, 255]], { flat: 0.45, lift: 0.1 }),
+      gold: M.mat('gold', [[150, 110, 20], [204, 162, 30], [244, 204, 44], [255, 230, 120]]) };
+    const MK = { r: ['red', 0], R: ['red', -1], w: ['white', 0], W: ['white', -1], k: ['black', 0], G: ['dark', 0], g: ['metal', 0], b: ['glass', 0], y: ['gold', 0], o: ['metal', 0], p: ['metal', 0] }; // (the drawing's keys; its outline is the edge of whatever it rings)
+    const put = function (x, y, z, k, p, t) { const q = MK[k] || MK.w; if (!M.in(x, y, z)) return; M.set(x, y, z, mt[q[0]], q[1] + (t || 0)); part[M.i(x, y, z)] = p || 0; };
+    const env = function (u) { // the envelope's radius along it, off the drawing: a fat cylinder, a collar round its middle, a round nose, a short cone at the tail
+      if (u > 60 || u < -63) return 0; if (u > 44) { const t = (u - 44) / 16; return 18.45 * Math.sqrt(Math.max(0, 1 - t * t)); }
+      if (u >= -4.6 && u <= 17) return u < -3.6 || u > 16 ? 20.5 : 21.5; if (u >= -38) return 18.45;
+      const P = [[-38, 18.45], [-40.5, 15.4], [-46, 15.4], [-50.5, 12.3], [-57, 9.2], [-61, 6], [-63, 0]]; for (let i = 1; i < P.length; i++) if (u >= P[i][0]) { const f = (u - P[i][0]) / (P[i - 1][0] - P[i][0]); return P[i][1] + (P[i - 1][1] - P[i][1]) * f; } return 0; };
+    const OK = 'rRwWk', along = function (c) { for (let d = 0; d < 3; d++) { const k = key(T, 21, c + (c > 24 ? -d : d)); if (OK.indexOf(k) >= 0) return k; } return 'w'; }; // (the paint along the ship at a column: its middle row from above, the outline stepped over)
+    const paint = function (u, v, w, d) { const c = col(u), up = w / d >= 0.45; let r = up ? rT(v) : rS(w), k = key(up ? T : Sd, r, c); // seen from above, or from the side
+      if (c <= 11 && k === 'R') k = 'w'; // (the top fin seen edge-on: a fin of its own here)
+      if (!up && c >= 16 && c <= 23 && r >= 20 && r <= 26) k = '.'; // (the near pod, drawn over the side)
+      return OK.indexOf(k) < 0 ? along(c) : k; }; // (anything else: the paint along the ship there)
+    const FIN = 'rRwo', fin = function (F, rf, cf) { // is a fin here (rf, cf: where in the view, in its pixels), its edges smoothed between the drawing's pixels; and its paint
+      const r0 = Math.floor(rf - 0.5), c0 = Math.floor(cf - 0.5), fr = rf - 0.5 - r0, fc = cf - 0.5 - c0, m = function (r, c) { return FIN.indexOf(key(F, r, c)) >= 0 ? 1 : 0; };
+      const o = (m(r0, c0) * (1 - fc) + m(r0, c0 + 1) * fc) * (1 - fr) + (m(r0 + 1, c0) * (1 - fc) + m(r0 + 1, c0 + 1) * fc) * fr; if (o < 0.5) return null;
+      return key(F, Math.floor(rf), Math.floor(cf)) === 'w' ? 'w' : 'r'; };
+    for (let x = 0; x < W; x++) { const u = x + 0.5 - cu, r = env(u), ri = r + 2.5; if (r <= 0) continue;
+      for (let y = Math.max(0, Math.floor(cv - ri)); y < Math.min(D, Math.ceil(cv + ri)); y++) { const v = y + 0.5 - cv;
+        for (let z = Math.max(0, Math.floor(zc - ri)); z < Math.min(H, Math.ceil(zc + ri)); z++) { const w = z + 0.5 - zc, d = Math.sqrt(v * v + w * w); if (d > ri) continue;
+          if (d > r) { const bu = u - 6.2, bw = w - 4.6, bd = Math.sqrt(bu * bu + bw * bw); if (Math.abs(v) > 18 && bd <= 6.2 && d <= r + (bd <= 4.6 ? 2 : 1)) put(x, y, z, bd <= 4.6 ? 'w' : 'k', 0, bd <= 4.6 ? 1 : 0); continue; } // a Poke Ball button on each side of the band, standing out of it
+          put(x, y, z, paint(u, v, w, d), 1); } } }
+    for (let x = 0; x < W; x++) { const u = x + 0.5 - cu, cf = 4 + (u + 63) / s, e = env(u) - 0.5; if (cf >= 12.5) continue; // the tail: four swept fins where the drawing has them (the flat pair from above, the upright pair from the side), 6 voxels thick
+      for (let z = zc - 3; z < zc + 3; z++) for (let y = 0; y < D; y++) { const v = y + 0.5 - cv; if (Math.abs(v) <= e || M.a[M.i(x, y, z)]) continue; const k = fin(T, 24 + v / s, cf); if (k) put(x, y, z, k); }
+      for (let y = cv - 3; y < cv + 3; y++) for (let z = 0; z < H; z++) { const w = z + 0.5 - zc; if (Math.abs(w) <= e || M.a[M.i(x, y, z)]) continue; const k = fin(Sd, 21 - w / s, cf); if (k) put(x, y, z, k); } }
+    const PV = 44.6, PW = -7.7, PR = 7.7; // the engine pods (each a short capsule: dark at the back, grey, a red nose), the propellers' hubs, their struts
+    for (let sd = -1; sd <= 1; sd += 2) { const yc = cv + sd * PV, zp = zc + PW;
+      for (let x = 0; x < W; x++) { const u = x + 0.5 - cu, c = col(u); if (u < -24 || u > 2) continue; const cq = Math.max(-12.3, Math.min(-6.1, u)), du = u - cq;
+        for (let y = Math.floor(yc - PR - 1); y <= Math.ceil(yc + PR + 1); y++) { const dv = y + 0.5 - yc;
+          for (let z = Math.floor(zp - PR - 1); z <= Math.ceil(zp + PR + 1); z++) { const dw = z + 0.5 - zp;
+            if (du * du + dv * dv + dw * dw <= PR * PR) put(x, y, z, c <= 18 ? 'G' : c >= 22 ? 'r' : 'g', sd > 0 ? 3 : 2);
+            else if (u > -23 && u < -19.5 && Math.abs(dv) < 2 && Math.abs(dw) < 2) put(x, y, z, 'G'); } }
+        if (c === 21) for (let y = 0; y < D; y++) { const v = y + 0.5 - cv; if (sd * v > env(u) - 1 && sd * v < PV - PR + 1) for (let z = Math.floor(zp - 1); z <= Math.floor(zp); z++) put(x, y, z, 'G'); } } }
+    for (let x = 0; x < W; x++) { const u = x + 0.5 - cu, c = col(u); if (c < 17 || c > 31) continue; // the cabin under the collar, painted as the side view has it: a striped hatch at the back, four windows
+      for (let y = cv - 9; y < cv + 9; y++) { const v = y + 0.5 - cv, av = Math.abs(v), top = -Math.sqrt(Math.max(0, env(u) * env(u) - v * v)) + 0.5;
+        for (let z = 0; z < zc; z++) { const w = z + 0.5 - zc; if (w < -36.9 || w > top || M.a[M.i(x, y, z)]) continue; if (av > 7.5 && (w < -35 || c === 17 || c === 31)) continue; // (its corners rounded off)
+          let k = key(Sd, rS(w), c); if (k === '.' || k === 'o') k = 'g'; if (k === 'b' && av < 8) k = 'g'; put(x, y, z, k); } } } // (the windows are in its sides)
+    M.nf = function (x, y, z) { const i = M.i(x, y, z), p = part[i]; if (!p) return null; const u = x + 0.5 - cu, v = y + 0.5 - cv, w = z + 0.5 - zc;
+      if (p === 1) { const dr = env(u + 0.5) - env(u - 0.5), d = Math.sqrt(v * v + w * w) || 1, nx = -dr, ny = v / d, nz = w / d, l = Math.sqrt(nx * nx + ny * ny + nz * nz); return [nx / l, ny / l, nz / l]; }
+      const sd = p === 3 ? 1 : -1, cq = Math.max(-12.3, Math.min(-6.1, u)), nx = u - cq, ny = v - sd * PV, nz = w - PW, l = Math.hypot(nx, ny, nz) || 1; return [nx / l, ny / l, nz / l]; };
+    M.noShadow = true; const ca = Math.cos(a), sa = Math.sin(a), S = bake(M, 41, [SUN[0] * ca + SUN[1] * sa, -SUN[0] * sa + SUN[1] * ca, SUN[2]]); // (the sun, turned into the ship's frame)
+    const f = document.createElement('canvas'); f.width = W; f.height = D; const fg = f.getContext('2d'); // its outline seen from above, for its shadow on the ground
+    for (let z = 0; z < H; z++) { const sl = S.slices[z]; if (sl) fg.drawImage(sl, sl._x, sl._y); } fg.globalCompositeOperation = 'source-in'; fg.fillStyle = 'rgb(18,26,52)'; fg.fillRect(0, 0, W, D);
+    S.foot = f; S.a = a; S.zc = zc; S.PV = PV; S.PW = PW; S.sp = new Map(); return S;
+  }
+  function ship(a) { if (!SHIP || SHIP.a !== a) { const t = performance.now(); SHIP = mkShip(a); SHIP.ms = performance.now() - t; } return SHIP; }
+  function shipPic(S, ang, R) { // its picture for a heading on screen, R pixels a voxel: sharp to 2 degrees where the camera rests, coarse to 6 while it turns; a few kept
+    const q = R < 2 ? Math.round(ang / 0.1047198) * 3 : Math.round(ang / 0.0349066), k = q * 4 + R; let P = S.sp.get(k); if (P) return P;
+    if (R < 2) { const F = S.sp.get(Math.round(ang / 0.0349066) * 4 + 2); if (F) return F; } // (a sharp one already there does)
+    const t = performance.now(); P = build(S, q * 0.0349066, R, null); P.ms = performance.now() - t; if (S.sp.size >= 8) S.sp.delete(S.sp.keys().next().value); S.sp.set(k, P); return P;
+  }
   // ---- which model a piece of the island's scenery becomes (kept on the piece: p._s, null when it stays a 2D sprite) ----
   const MODELS = {};
   function model(p) {
@@ -5924,7 +6274,7 @@ const STK = (function () {
     const cs = Math.cos(a), sn = Math.sin(a), hw = S.W * R / 2, hd = S.D * R / 2, rx = Math.abs(cs) * hw + Math.abs(sn) * hd, ry = Math.abs(sn) * hw + Math.abs(cs) * hd;
     const W = Math.ceil(rx * 2) + 4, H = Math.ceil(ry * 2 + S.H * R) + 4, ax = W / 2, ay = H - Math.ceil(ry) - 2;
     if (!scr) scr = document.createElement('canvas'); scr.width = W; scr.height = H; const g = scr.getContext('2d'); g.imageSmoothingEnabled = false; // (a resize also clears it)
-    for (let z = 0; z < S.H; z++) { const sl = S.slices[z]; if (!sl) continue; for (let k = 0; k < R; k++) { g.setTransform(cs, sn, -sn, cs, ax, ay - z * R - k); g.drawImage(sl, -hw, -hd, S.W * R, S.D * R); } } // each layer turned, one voxel higher up the screen than the last
+    for (let z = 0; z < S.H; z++) { const sl = S.slices[z]; if (!sl) continue; for (let k = 0; k < R; k++) { g.setTransform(cs, sn, -sn, cs, ax, ay - z * R - k); g.drawImage(sl, -hw + sl._x * R, -hd + sl._y * R, sl.width * R, sl.height * R); } } // each layer turned, one voxel higher up the screen than the last
     g.setTransform(1, 0, 0, 1, 0, 0);
     const o = old ? old.c : document.createElement('canvas'); o.width = W; o.height = H; const og = o.getContext('2d'); // a dark one-pixel outline, so it stands off the ground
     og.drawImage(scr, -1, 0); og.drawImage(scr, 1, 0); og.drawImage(scr, 0, -1); og.drawImage(scr, 0, 1); og.globalCompositeOperation = 'source-in'; og.fillStyle = 'rgba(24,26,30,.62)'; og.fillRect(0, 0, W, H); og.globalCompositeOperation = 'source-over'; og.drawImage(scr, 0, 0);
@@ -5980,7 +6330,7 @@ const STK = (function () {
   function rowFor(row, ang) { const a = (90 - 45 * row) * Math.PI / 180, b = a + ang; return ((Math.round((Math.PI / 2 - b) / (Math.PI / 4)) % 8) + 8) % 8; }
   // the island's models, built a few at a time while there is time (the starter card, the airship)
   function prebake(M, ms) { if (M.stkDone) return; const t0 = performance.now(), P = M.props; let i = M.stkI || 0; while (i < P.length && performance.now() - t0 < ms) model(P[i++]); M.stkI = i; if (i >= P.length) M.stkDone = true; }
-  return { draw: draw, model: model, footX: footX, footY: footY, pic: pic, frame: frame, shadows: shadows, forget: forget, groundBegin: groundBegin, groundEnd: groundEnd, rowFor: rowFor, prebake: prebake, V: V };
+  return { draw: draw, model: model, footX: footX, footY: footY, pic: pic, frame: frame, shadows: shadows, forget: forget, groundBegin: groundBegin, groundEnd: groundEnd, rowFor: rowFor, prebake: prebake, V: V, SH: SH, ship: ship, shipPic: shipPic };
 })();
 function brRender(B) {
   const outNow = !B.self.alive || !!B.won; if (outNow !== !!B.outCls) { B.outCls = outNow; $('battle').classList.toggle('brout', outNow); } // touch controls step aside for the results
@@ -5990,7 +6340,7 @@ function brRender(B) {
   const VR = B.vr = (!B.self.alive && B.spec ? B.spec : B.self).room || null; // the room on screen, if any
   const H3 = hdNow = !VR && hdReady(); if (H3 !== hdShown) { hdShown = H3; if (HD3) HD3.canvas.style.display = H3 ? '' : 'none'; } // the 3D view (not indoors)
   const TL = H3 && st.tilt ? HD3.tiltK : 0, z = TL ? zt * TL : zt; if (!!TL !== hdTilted) { hdTilted = !!TL; hdW.style.display = TL ? '' : 'none'; if (!TL) B.tw = null; } // tilted: this 2D layer is drawn zoomed out (it then covers the far ground) and warped onto the ground
-  const SO = !H3 && !!st.stk, SA = SO && !VR ? B.ca || 0 : 0, turned = SA !== 0; B.sa = SA; if (SO) { STK.frame(B.ca || 0, B.caT || 0); if (B.ph !== 'play' || B.self.sky) STK.prebake(M, 8); } // the stacked view, and how far its camera is turned (indoors: never)
+  const SO = !H3 && !!st.stk, SA = SO && !VR ? B.ca || 0 : 0, turned = SA !== 0; B.sa = SA; if (SO) { STK.frame(B.ca || 0, B.caT || 0); if (B.ph !== 'play' || B.self.sky) STK.prebake(M, 8); if (B.ship && B.ph === 'pick') STK.ship(B.ship.a); } // the stacked view, and how far its camera is turned (indoors: never)
   const DG = Math.hypot(vw, vh) / 2, cx = B.camX + shkX, cy = B.camY + shkY, halfW = (turned ? DG : vw / 2) / z + 40, halfH = (turned ? DG : vh / 2) / z + 40, x0 = cx - halfW, x1 = cx + halfW, y0 = cy - halfH, y1 = cy + halfH; // (turned: the whole circle the screen sweeps)
   const ox = Math.round((vw / 2 - cx * z) * dpr), oy = Math.round((vh * 0.5 - cy * z) * dpr);
   const cs = Math.cos(SA), sn = Math.sin(SA), zd = z * dpr, gE = (vw / 2 - z * (cs * cx - sn * cy)) * dpr, gF = (vh * 0.5 - z * (sn * cx + cs * cy)) * dpr; // (unturned, all three below are the plain world transform)
@@ -6125,7 +6475,8 @@ function brRender(B) {
         if (L.a > 0.55) { ctx.strokeStyle = 'rgba(250,250,255,' + (L.a * 0.85).toFixed(3) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); let bx = L.x, by = L.y - 150; ctx.moveTo(bx, by); for (let k = 0; k < 6; k++) { bx += (Math.random() - 0.5) * 38; by += 25; ctx.lineTo(bx, by); } ctx.stroke(); } } }
     const gr = ctx.createRadialGradient(B.camX, B.camY, Math.min(vw, vh) * 0.3, B.camX, B.camY, Math.max(vw, vh) * 0.75);
     gr.addColorStop(0, 'rgba(10,6,24,0)'); gr.addColorStop(1, 'rgba(10,6,24,' + (0.45 * dep).toFixed(3) + ')'); ctx.fillStyle = gr; ctx.fillRect(x0 - 100, y0 - 100, vw + 200, vh + 200); } }
-  brDrawSky(B, cx, cy, halfW, halfH, turned ? up : null, turned ? ground : null); brDrawShip(B, turned ? { up: up, ground: ground, a: SA } : null); // high above everything: people on parachutes, and the airship
+  brDrawSky(B, cx, cy, halfW, halfH, turned ? up : null, turned ? ground : null); brDrawShip(B, SO ? { stk: true, ground: ground, a: SA, rest: B.ca === B.caT, plain: turned ? null : function () { ctx.setTransform(zd, 0, 0, zd, ox, oy); },
+    at: function (x, y, h) { const dx = x - cx, dy = y - cy; ctx.setTransform(zd, 0, 0, zd, Math.round((vw / 2 + z * (cs * dx - sn * dy)) * dpr), Math.round((vh * 0.5 + z * (sn * dx + cs * dy - h)) * dpr)); } } : null); // high above everything: people on parachutes, and the airship
   // nameplates and health bars sit above the trees and the storm so they always read. With the camera in close they grow
   // less than the world does (lk): each one is drawn about its own anchor (ax, ay), so it stays where it belongs
   const lk = brLabK(B), lab = function (x, y, ax, ay) { if (turned) up(x, y); else ctx.setTransform(zd, 0, 0, zd, ox, oy); if (lk !== 1) { ctx.translate(ax, ay); ctx.scale(lk, lk); ctx.translate(-ax, -ay); } };
@@ -6194,7 +6545,7 @@ function brRender(B) {
       if (mp.conf > 0) { const cx = tx + (mp.st ? 34 : 0); hudRound(ctx, cx, py + 19, 30, 11, 4); ctx.fillStyle = STAT_CNF.c; ctx.fill(); ctx.fillStyle = '#16203a'; ctx.font = '800 8px system-ui,sans-serif'; ctx.fillText(STAT_CNF.n, cx + 6, py + 27.5); }
       const pkf = mp.hp / mp.mhp, bw = W - 84;
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(X + 72, py + 35, bw, 11); ctx.fillStyle = hpCol(pkf); ctx.fillRect(X + 73, py + 36, (bw - 2) * Math.max(0, pkf), 9);
-      ctx.font = '800 9px system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(mp.hp > 0 ? 'HP ' + mp.hp + ' / ' + mp.mhp : brHas(me, 'revive') || brHas(me, 'maxrev') ? (touch ? 'FAINTED · tap HEAL to revive' : 'FAINTED · press R to revive') : me.sendT > 0 ? 'FAINTED · the next one is coming' : me.party.some(function (p) { return p.hp > 0; }) ? 'FAINTED · ' + (touch ? 'tap' : 'Q/E or click') + ' a Pokémon below' : 'FAINTED · catch one, or find a Pokémon Center', X + 77, py + 44);
+      ctx.font = '800 9px system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(mp.hp > 0 ? 'HP ' + mp.hp + ' / ' + mp.mhp : brHas(me, 'revive') || brHas(me, 'maxrev') ? (touch ? 'FAINTED · tap HEAL to revive' : 'FAINTED · press R to revive') : me.sendT > 0 ? 'FAINTED · the next one is coming' : me.party.some(function (p) { return p.hp > 0; }) ? 'FAINTED · ' + (touch ? 'tap' : 'Q/E or click') + ' a Pokémon below' : brPenBest(me) ? 'FAINTED · swap one in from your pen (' + (touch ? 'tap POKÉMON' : 'Tab') + ')' : 'FAINTED · catch one, or find a Pokémon Center', X + 77, py + 44);
       const lo = mp.lv * mp.lv * mp.lv, hi = (mp.lv + 1) * (mp.lv + 1) * (mp.lv + 1), xf = mp.lv >= BR_LVMAX ? 1 : (mp.xp - lo) / (hi - lo);
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(X + 72, py + 51, bw, 5); ctx.fillStyle = '#5ab8ff'; ctx.fillRect(X + 73, py + 52, (bw - 2) * clamp(xf, 0, 1), 3);
       ctx.font = '700 8px system-ui,sans-serif'; ctx.fillStyle = '#9fc8ff'; ctx.fillText('EXP', X + 72, py + 64);
@@ -6298,7 +6649,7 @@ function brRender(B) {
     ctx.lineWidth = 4; ctx.strokeStyle = '#16203a'; ctx.strokeText(nm, cw / 2, by + 35); ctx.fillStyle = '#f4f6ff'; ctx.fillText(nm, cw / 2, by + 35);
     ctx.textAlign = 'left'; ctx.globalAlpha = 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-  if (B.fadeT > 0) { ctx.globalAlpha = B.fadeT / 12; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; B.fadeT--; } // through a door
+  if (B.fadeT > 0) { ctx.globalAlpha = Math.min(1, B.fadeT / 12); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, vw, vh); ctx.globalAlpha = 1; B.fadeT--; } // through a door
   if (B.learn && B.learn.length && me.alive && !me.sky && !B.won) { brLearnCard(B, touch, narrow, !!st.left); B.tipT = 0; } // a move on offer takes the tip spot (the tip waits)
   else if (B.tips && B.tips.length && me.alive && !me.sky && !B.won && B.uaT > B.t - 100) { if (B.tipT) B.tipT++; } // UNDER ATTACK has the tip spot: the tip waits
   else if (B.tips && B.tips.length && me.alive && !me.sky && !B.won) { if (!B.tipT) B.tipT = B.t; const k = (B.t - B.tipT) / 330; // tips: one at a time, about five seconds each
