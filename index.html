@@ -413,7 +413,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.42.0', VDATE = '18 December 2026';
+const VERSION = '1.43.0', VDATE = '18 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -5008,7 +5008,7 @@ function brStart() {
   const ccIn = (M.rooms || []).filter(function (R) { return R.heal; }).map(function (R) { return { x: R.heal.x, y: R.heal.y, room: R }; }); // and the mat by the counter inside
   BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
     raid: null, place: 0, outT: 0, spec: null, specOn: false, specMx: 0, touch: !matchMedia('(pointer:fine)').matches };
-  { const B = BR; brShipInit(B); brLootInit(B); for (let k = 0; k < 120; k++) brWildSpawn(B, false); B.camX = B.ship.x; B.camY = B.ship.y - BR_SHIP_Z * 0.6; }
+  { const B = BR; brShipInit(B); brLootInit(B); for (let k = 0; k < 120; k++) brWildSpawn(B, false); B.camX = B.ship.x; B.camY = B.ship.y - BR_SHIP_Z * brShipCamK(B); }
   vfx = []; parts = []; lights = []; lightsNext = []; delete hc.brMon; held.move = -1; held.moveT = 0; held.dodgeT = 0;
   // Kick portrait loads for the whole roster — 26 small PNGs, non-blocking
   loadTrainerPortrait(selfDex); for (let i = 0; i < others.length; i++) loadTrainerPortrait(others[i].dex);
@@ -5313,7 +5313,7 @@ function brStep(B, inp) {
   }
   let fx = s.x, fy = s.y; // the camera: the airship, you on the way down, you, or whoever you are watching
   const pull = !s.alive && !B.specOn && !B.won && B.outT > 0; // just knocked out: the camera pulls back over the island, between you and whoever did it, and the result comes up over it
-  if (s.sky === 1) { fx = B.ship.x; fy = B.ship.y - BR_SHIP_Z * 0.6; } else if (s.sky === 2) fy = s.y - s.z * 0.6; else if (pull) { if (B.spec) { fx = (s.x + B.spec.x) / 2; fy = (s.y + B.spec.y) / 2; } } else if (!s.alive && B.spec) { fx = B.spec.x; fy = B.spec.y; }
+  if (s.sky === 1) { fx = B.ship.x; fy = B.ship.y - BR_SHIP_Z * brShipCamK(B); } else if (s.sky === 2) fy = s.y - s.z * 0.6; else if (pull) { if (B.spec) { fx = (s.x + B.spec.x) / 2; fy = (s.y + B.spec.y) / 2; } } else if (!s.alive && B.spec) { fx = B.spec.x; fy = B.spec.y; }
   const vr = pull ? null : (!s.alive && B.spec ? B.spec : s).room, zk = pull ? 0.55 / (B.uk || 1) : s.sky === 1 ? 0.62 : s.sky === 2 ? 0.62 + 0.38 * clamp(1 - s.z / BR_SHIP_Z, 0, 1) : vr ? brRoomZk(B, vr) : 1; B.zk += (zk - B.zk) * (pull ? 0.035 : 0.08); if (Math.abs(B.zk - zk) < 0.004) B.zk = zk; // (indoors: the room fills the screen, set at the door: see brWarp)
   { const ut = brCamK(B.touch); B.uk = B.uk ? B.uk + (ut - B.uk) * 0.16 : ut; B.ukGo = Math.abs(B.uk - ut) > 0.006; if (!B.ukGo) B.uk = ut; } // the camera distance eases to a new setting
   if (vr) { const q = brRoomCam(B, vr, fx, fy); fx = q.x; fy = q.y; } // indoors: the room is framed, not you at its door
@@ -5521,6 +5521,107 @@ function brWildTag(B, w, L) { // a wild Pokemon's level under its feet; its heal
   if (P.nap) { ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,30,.8)'; ctx.fillStyle = '#e8eeff'; for (let k = 0; k < 2; k++) { const q = ((B.t + k * 40 + P.dex * 7) % 80) / 80; ctx.font = '900 ' + (k ? 13 : 10) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.globalAlpha = Math.sin(q * Math.PI); ctx.strokeText(k ? 'Z' : 'z', P.x + 10 + q * 8, P.y - 30 - q * 14); ctx.fillText(k ? 'Z' : 'z', P.x + 10 + q * 8, P.y - 30 - q * 14); } ctx.globalAlpha = 1; }
   ctx.textAlign = 'left';
 }
+// sprite-gen's drawing of the airship (pixel-draw, 48 px, one palette for both views; tools/airship/grid.txt): seen from above and from its left side, the nose to
+// the right. The stacked view builds its voxel model from these two (STK's mkShip). Keys: r/R red, w/W white, k black band, g/G metal, b windows, y hatch, p propeller, o outline.
+const BR_SHIP_GRID = {
+  top: [
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '.................o..............................',
+    '................opo.............................',
+    '................opoooooo........................',
+    '................opGgggrro.......................',
+    '................opGgggrro.......................',
+    '................opGgggrro.......................',
+    '................opoooooo........................',
+    '....ooo.........opo..G..........................',
+    '....orro.........o...G..........................',
+    '....orrro............G..........................',
+    '....orrrro...........G..........................',
+    '....owwwwwo..........G..........................',
+    '....orrrrrro.........G.ooooooo..................',
+    '....orrrrrrrooooooooooowwkkrrrooooooooooo.......',
+    '....orrrrwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRro......',
+    '....orrwwwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRrro.....',
+    '....owwwwwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRrrro....',
+    '....owwwwwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRrrro....',
+    '....oRRRRRRRwwWwwwwwWwwwwkkrrrrrrrRrrrrRrrro....',
+    '....oRRRRRRRwwWwwwwwWwwwwkkrrrrrrrRrrrrRrrro....',
+    '....owwwwwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRrrro....',
+    '....owwwwwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRrrro....',
+    '....orrwwwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRrro.....',
+    '....orrrrwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRro......',
+    '....orrrrrrrooooooooooowwkkrrrooooooooooo.......',
+    '....orrrrrro.........G.ooooooo..................',
+    '....owwwwwo..........G..........................',
+    '....orrrro...........G..........................',
+    '....orrro............G..........................',
+    '....orro.........o...G..........................',
+    '....ooo.........opo..G..........................',
+    '................opoooooo........................',
+    '................opGgggrro.......................',
+    '................opGgggrro.......................',
+    '................opGgggrro.......................',
+    '................opoooooo........................',
+    '................opo.............................',
+    '.................o..............................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................'],
+  side: [
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '....oo..........................................',
+    '....oro.........................................',
+    '....orro........................................',
+    '....orrro.......................................',
+    '....orrrro......................................',
+    '....owwwwwo.....................................',
+    '....orrrrrro....................................',
+    '....orrrrrro...........ooooooo..................',
+    '....orrrrrrrooooooooooowwkkrrrooooooooooo.......',
+    '....orrrrwwwwwWwwwwwWwwwwkkrrrrrrrRrrrrRro......',
+    '....orrwwwwwwwWwwwwwWwwwwkkkrrrrrrRrrrrRrro.....',
+    '....owwwwwwwwwWwwwwwWwwwkwwwkrrrrrRrrrrRrrro....',
+    '....owwwwwwwwwWwwGwwWwwwkwwwkrrrrrRrrrrRrrro....',
+    '....oRRRRRRRwwWwGpGwWwwwkwwwkrrrrrRrrrrRrrro....',
+    '....oRRRRRRRwwWwGpGGGGGGwkkkrrrrrrRrrrrRrrro....',
+    '....owwwwwwwwwWwGpGgggrrGkkrrrrrrrRrrrrRrrro....',
+    '....owwwwwwwwwWwGpGgggrrGkkrrrrrrrRrrrrRrrro....',
+    '....orrwwwwwwwWwGpGgggrrGkkrrrrrrrRrrrrRrro.....',
+    '....orrrrwwwwwWwGpGGGGGGwkkrrrrrrrRrrrrRro......',
+    '....orrrrrrrooooopooooowwkkrrrooooooooooo.......',
+    '....orrrrrro.....o.....ooooooo..................',
+    '....orrrrrro.....ooooooooooooooo................',
+    '....owwwwwo......oykkGgggggggggo................',
+    '....orrrro.......okkyGgbgbgbgbgo................',
+    '....orrro........okyyGgggggggggo................',
+    '....orro.........ooooooooooooooo................',
+    '....oro.........................................',
+    '....oo..........................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................',
+    '................................................'] };
 // The airship (since 1.42.0): pixel art in the pixel-draw way (a palette of shades and a grid of pixels, a dark outline, 2-3 shades
 // a material, light from the top-left, no stray pixels), our own design: a Poke Ball blimp seen from above, engine pods, tail fins
 // and a drop hatch. It is drawn pixel by pixel at the ship's heading, not turned as a picture, so its edges stay clean at any angle
@@ -5575,8 +5676,26 @@ function brShipFr(B, a, f) { // frame f at heading a, drawn the first time it is
   if (!E) { const keys = Object.keys(C); if (keys.length > 3) delete C[keys[0]]; E = C[k] = []; }
   return E[f] || (E[f] = brShipRaster(k / 28.6479, f));
 }
-function brDrawShip(B, K) { // the airship, its shadow on the ground far below (K: the stacked view's camera is turned)
-  const S = B.ship; if (!S || S.t > S.T + 280 || hdNow) return; const x = S.x, y = S.y - BR_SHIP_Z, P = BR_SHIP_PX, H = BR_SHIP_ART * P; // (the 3D view flies its own)
+function brShipCamK(B) { return B.touch ? 1.1 : 0.6; } // how far up towards the airship the camera looks while you ride it (on a phone the HUD fills the top: the ship sits a little below the middle)
+function brDrawShipStk(B, S, K) { // the stacked view's airship (since 1.43.0): the voxel model (STK.ship), like the trees; its shadow on the ground where the island's sun puts it
+  const M = STK.ship(S.a), V = STK.V, sm = ctx.imageSmoothingEnabled, hz = BR_SHIP_Z; // (it flies with its middle BR_SHIP_Z px up, as the flat view's does) ctx.imageSmoothingEnabled = false;
+  K.ground(); ctx.globalAlpha = 0.3; ctx.save(); ctx.translate(S.x + STK.SH[0] * hz, S.y + STK.SH[1] * hz); ctx.rotate(S.a); ctx.drawImage(M.foot, -M.W * V / 2, -M.D * V / 2, M.W * V, M.D * V); ctx.restore(); ctx.globalAlpha = 1;
+  const a = S.a + K.a, ca = Math.cos(a), sa = Math.sin(a), pc = STK.shipPic(M, a, K.rest ? 2 : 1), zc = M.zc, PV = M.PV, pz = zc + M.PW;
+  const pt = function (u, v, z) { return [(u * ca - v * sa) * V, (u * sa + v * ca - z) * V]; }, gy = function (u, v) { return u * sa + v * ca; }; // (gy: how far down the screen a spot of it is, on the ground: further down is nearer)
+  const prop = function (u, v, r) { const p = pt(u, v, pz), e1x = -sa * r * V, e1y = ca * r * V, e2y = -r * V, sp = B.t * 0.75; // a propeller turning: a disc across the ship (v) and up (z), three blades
+    ctx.fillStyle = 'rgba(214,222,238,.32)'; ctx.beginPath(); for (let k = 0; k < 16; k++) { const q = k * 0.3927; ctx.lineTo(p[0] + Math.cos(q) * e1x, p[1] + Math.cos(q) * e1y + Math.sin(q) * e2y); } ctx.fill();
+    ctx.strokeStyle = 'rgba(40,44,60,.75)'; ctx.lineWidth = 1.6; ctx.beginPath(); for (let k = 0; k < 3; k++) { const q = sp + k * 2.0944; ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + Math.cos(q) * e1x * 0.95, p[1] + Math.cos(q) * e1y * 0.95 + Math.sin(q) * e2y * 0.95); } ctx.stroke(); };
+  const props = [[-21.6, -PV, 10.8, -9, -PV], [-21.6, PV, 10.8, -9, PV]]; // each (where the drawing has it, at the back of a pod): where it is, its size, and the pod it is on
+  const far = function (q) { return gy(q[0], q[1]) < gy(q[3], q[4]) || gy(q[3], q[4]) < -14; }; // (behind its own pod, or on the far side of the ship: drawn before it, so the ship covers it)
+  K.at(S.x, S.y, BR_SHIP_Z - zc * V); for (let i = 0; i < props.length; i++) if (far(props[i])) prop(props[i][0], props[i][1], props[i][2]);
+  ctx.drawImage(pc.c, -pc.ax, -pc.ay, pc.w, pc.h); for (let i = 0; i < props.length; i++) if (!far(props[i])) prop(props[i][0], props[i][1], props[i][2]);
+  const lit = function (u, v, z, col, on) { if (!on) return; const p = pt(u, v, z); // a running light
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p[0], p[1], 9, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.fillRect(p[0] - 2, p[1] - 2, 4, 4); };
+  lit(-58, -34, zc, '#ff4a4a', true); lit(-58, 34, zc, '#4aff7a', true); lit(-60, 0, zc + 41, '#ffffff', B.t % 50 < 4); lit(40, 0, zc + 20, '#ff5a40', B.t % 80 < 40); // red to port and green to starboard at the fin tips, a white strobe atop the tail fin, a beacon on top up front
+  if (K.plain) K.plain(); ctx.imageSmoothingEnabled = sm;
+}
+function brDrawShip(B, K) { // the airship, its shadow on the ground far below (K: the stacked view's camera)
+  const S = B.ship; if (!S || S.t > S.T + 280 || hdNow) return; if (K && K.stk) { brDrawShipStk(B, S, K); return; } const x = S.x, y = S.y - BR_SHIP_Z, P = BR_SHIP_PX, H = BR_SHIP_ART * P; // (the 3D view flies its own)
   const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   if (K) K.ground(); ctx.globalAlpha = 0.22; ctx.drawImage(brShipFr(B, S.a, 0).sh, S.x + 40 - H, S.y + 14 - H, H * 2, H * 2); ctx.globalAlpha = 1; // its shape on the ground
   const a = S.a + (K ? K.a : 0), ca = Math.cos(a), sa = Math.sin(a);
@@ -5959,16 +6078,16 @@ const STK = (function () {
   Vox.prototype.disk = function (cx, cy, z, r, m, fn) { for (let y = Math.floor(cy - r - 1); y <= Math.ceil(cy + r + 1); y++) for (let x = Math.floor(cx - r - 1); x <= Math.ceil(cx + r + 1); x++) { const dx = x + 0.5 - cx, dy = y + 0.5 - cy, rr = fn ? fn(Math.atan2(dy, dx), r) : r; if (dx * dx + dy * dy <= rr * rr) this.set(x, y, z, m); } };
   // ---- the light, baked: each voxel gets a step of its material's ramp from the faces it shows ----
   const DIRS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
-  function bake(M, seed) {
-    const W = M.W, D = M.D, H = M.H, rnd = hash(seed || 1), slices = [], top = [];
-    for (let z = 0; z < H; z++) {
-      const c = document.createElement('canvas'); c.width = W; c.height = D; const g = c.getContext('2d'), id = g.createImageData(W, D), px = id.data; let any = false;
+  function bake(M, seed, L) { // (L: where the sun is in the model's own frame, when that is not the world's: the airship)
+    const W = M.W, D = M.D, H = M.H, rnd = hash(seed || 1), slices = [], SU = L || SUN, id = new ImageData(W, D), px = id.data; // (one image reused for every layer, each kept cropped to what it holds)
+    for (let z = 0; z < H; z++) { let x0 = W, x1 = -1, y0 = D, y1 = -1;
       for (let y = 0; y < D; y++) for (let x = 0; x < W; x++) {
-        const v = M.a[M.i(x, y, z)]; if (!v) continue; any = true; const mt = M.mats[v - 1];
+        const v = M.a[M.i(x, y, z)]; if (!v) continue; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; const mt = M.mats[v - 1];
         let nx = 0, ny = 0, nz = 0, open = 0; for (let k = 0; k < 6; k++) { const d = DIRS[k]; if (!M.get(x + d[0], y + d[1], z + d[2])) { nx += d[0]; ny += d[1]; nz += d[2]; open++; } }
         let s;
         if (!open) s = 0.15; // inside: never seen
-        else { const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const d = Math.max(0, nx * SUN[0] + ny * SUN[1] + nz * SUN[2]);
+        else { const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const q = M.nf && M.nf(x, y, z); if (q) { nx = q[0]; ny = q[1]; nz = q[2]; } // (a smooth body can say its own normal: no stair-step bands)
+          const d = Math.max(0, nx * SU[0] + ny * SU[1] + nz * SU[2]);
           let occ = 0; for (let dz = 1; dz <= 3; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (M.get(x + dx, y + dy, z + dz) && M.get(x + dx, y + dy, z + dz) !== 255) occ++; // what hangs over it
           s = 0.18 + 0.78 * d - 0.022 * occ + (nz > 0.5 ? 0.06 : 0);
           s = s * (1 - mt.flat) + 0.62 * mt.flat; }
@@ -5976,8 +6095,11 @@ const STK = (function () {
         const r = mt.r, k = Math.max(0, Math.min(r.length - 1, Math.round(s * (r.length - 1)))), col = r[k], o = (y * W + x) * 4;
         px[o] = col[0]; px[o + 1] = col[1]; px[o + 2] = col[2]; px[o + 3] = 255;
       }
-      g.putImageData(id, 0, 0); slices.push(any ? c : null);
+      if (x1 < 0) { slices.push(null); continue; }
+      const c = document.createElement('canvas'); c.width = x1 - x0 + 1; c.height = y1 - y0 + 1; c.getContext('2d').putImageData(id, -x0, -y0); c._x = x0; c._y = y0; slices.push(c); // (where it sits in the layer: _x, _y)
+      for (let y = y0; y <= y1; y++) px.fill(0, (y * W + x0) * 4, (y * W + x1 + 1) * 4);
     }
+    if (M.noShadow) return { W: W, D: D, H: H, slices: slices, pics: [] }; // (the airship casts its own, from above)
     // the shadow it casts, in world directions (voxels): every voxel throws a point SH * z away from its foot
     const sw = Math.ceil(W + H * Math.abs(SH[0])) + 2, sd = Math.ceil(D + H * Math.abs(SH[1])) + 2, ox = SH[0] < 0 ? Math.ceil(H * -SH[0]) + 1 : 1, oy = SH[1] < 0 ? Math.ceil(H * -SH[1]) + 1 : 1;
     const sc = document.createElement('canvas'); sc.width = sw; sc.height = sd; const sg = sc.getContext('2d'), sid = sg.createImageData(sw, sd), sp = sid.data;
@@ -6063,6 +6185,71 @@ const STK = (function () {
     }
     return bake(M, W * 31 + D);
   }
+  // ---- the airship (since 1.43.0): a voxel model like the trees, painted from sprite-gen's drawing of it (BR_SHIP_GRID, a view from above
+  // and one from the side), the paint picked by which of the two sees that bit of the ship. Its heading holds for the whole flight, so it is baked
+  // once a match with the sun turned into its own frame: lit from the same side as the island. u runs nose-wards, v to starboard, z up; one voxel is V px.
+  let SHIP = null;
+  function mkShip(a) {
+    const T = BR_SHIP_GRID.top, Sd = BR_SHIP_GRID.side, s = 3.075, W = 128, D = 108, H = 88, cu = 64, cv = 54, zc = 44, M = new Vox(W, D, H), part = new Int8Array(W * D * H);
+    const col = function (u) { return Math.floor(4 + (u + 63) / s); }, rT = function (v) { return Math.floor(24 + v / s); }, rS = function (w) { return Math.floor(21 - w / s); }; // (where a spot of it is in each view: the drawing's 40 px from tail to nose are 123 voxels)
+    const key = function (F, r, c) { return r >= 0 && r < 48 && c >= 0 && c < 48 ? F[r].charAt(c) : '.'; };
+    const mt = {
+      red: M.mat('red', [[104, 20, 34], [150, 32, 44], [200, 52, 52], [228, 72, 68], [248, 108, 92], [255, 150, 124]], { noise: 0.03 }),
+      white: M.mat('white', [[108, 114, 142], [156, 162, 186], [200, 204, 220], [230, 232, 240], [246, 246, 250], [255, 255, 255]], { noise: 0.03 }),
+      black: M.mat('black', [[20, 18, 24], [30, 28, 36], [46, 42, 54], [64, 60, 76]]),
+      metal: M.mat('metal', [[52, 58, 72], [86, 94, 110], [122, 130, 146], [150, 158, 174], [190, 196, 208]], { noise: 0.03 }),
+      dark: M.mat('dark', [[30, 32, 44], [48, 52, 66], [72, 78, 94]]),
+      glass: M.mat('glass', [[60, 110, 150], [110, 178, 220], [143, 208, 244], [206, 240, 255]], { flat: 0.45, lift: 0.1 }),
+      gold: M.mat('gold', [[150, 110, 20], [204, 162, 30], [244, 204, 44], [255, 230, 120]]) };
+    const MK = { r: ['red', 0], R: ['red', -1], w: ['white', 0], W: ['white', -1], k: ['black', 0], G: ['dark', 0], g: ['metal', 0], b: ['glass', 0], y: ['gold', 0], o: ['metal', 0], p: ['metal', 0] }; // (the drawing's keys; its outline is the edge of whatever it rings)
+    const put = function (x, y, z, k, p, t) { const q = MK[k] || MK.w; if (!M.in(x, y, z)) return; M.set(x, y, z, mt[q[0]], q[1] + (t || 0)); part[M.i(x, y, z)] = p || 0; };
+    const env = function (u) { // the envelope's radius along it, off the drawing: a fat cylinder, a collar round its middle, a round nose, a short cone at the tail
+      if (u > 60 || u < -63) return 0; if (u > 44) { const t = (u - 44) / 16; return 18.45 * Math.sqrt(Math.max(0, 1 - t * t)); }
+      if (u >= -4.6 && u <= 17) return u < -3.6 || u > 16 ? 20.5 : 21.5; if (u >= -38) return 18.45;
+      const P = [[-38, 18.45], [-40.5, 15.4], [-46, 15.4], [-50.5, 12.3], [-57, 9.2], [-61, 6], [-63, 0]]; for (let i = 1; i < P.length; i++) if (u >= P[i][0]) { const f = (u - P[i][0]) / (P[i - 1][0] - P[i][0]); return P[i][1] + (P[i - 1][1] - P[i][1]) * f; } return 0; };
+    const OK = 'rRwWk', along = function (c) { for (let d = 0; d < 3; d++) { const k = key(T, 21, c + (c > 24 ? -d : d)); if (OK.indexOf(k) >= 0) return k; } return 'w'; }; // (the paint along the ship at a column: its middle row from above, the outline stepped over)
+    const paint = function (u, v, w, d) { const c = col(u), up = w / d >= 0.45; let r = up ? rT(v) : rS(w), k = key(up ? T : Sd, r, c); // seen from above, or from the side
+      if (c <= 11 && k === 'R') k = 'w'; // (the top fin seen edge-on: a fin of its own here)
+      if (!up && c >= 16 && c <= 23 && r >= 20 && r <= 26) k = '.'; // (the near pod, drawn over the side)
+      return OK.indexOf(k) < 0 ? along(c) : k; }; // (anything else: the paint along the ship there)
+    const FIN = 'rRwo', fin = function (F, rf, cf) { // is a fin here (rf, cf: where in the view, in its pixels), its edges smoothed between the drawing's pixels; and its paint
+      const r0 = Math.floor(rf - 0.5), c0 = Math.floor(cf - 0.5), fr = rf - 0.5 - r0, fc = cf - 0.5 - c0, m = function (r, c) { return FIN.indexOf(key(F, r, c)) >= 0 ? 1 : 0; };
+      const o = (m(r0, c0) * (1 - fc) + m(r0, c0 + 1) * fc) * (1 - fr) + (m(r0 + 1, c0) * (1 - fc) + m(r0 + 1, c0 + 1) * fc) * fr; if (o < 0.5) return null;
+      return key(F, Math.floor(rf), Math.floor(cf)) === 'w' ? 'w' : 'r'; };
+    for (let x = 0; x < W; x++) { const u = x + 0.5 - cu, r = env(u), ri = r + 2.5; if (r <= 0) continue;
+      for (let y = Math.max(0, Math.floor(cv - ri)); y < Math.min(D, Math.ceil(cv + ri)); y++) { const v = y + 0.5 - cv;
+        for (let z = Math.max(0, Math.floor(zc - ri)); z < Math.min(H, Math.ceil(zc + ri)); z++) { const w = z + 0.5 - zc, d = Math.sqrt(v * v + w * w); if (d > ri) continue;
+          if (d > r) { const bu = u - 6.2, bw = w - 4.6, bd = Math.sqrt(bu * bu + bw * bw); if (Math.abs(v) > 18 && bd <= 6.2 && d <= r + (bd <= 4.6 ? 2 : 1)) put(x, y, z, bd <= 4.6 ? 'w' : 'k', 0, bd <= 4.6 ? 1 : 0); continue; } // a Poke Ball button on each side of the band, standing out of it
+          put(x, y, z, paint(u, v, w, d), 1); } } }
+    for (let x = 0; x < W; x++) { const u = x + 0.5 - cu, cf = 4 + (u + 63) / s, e = env(u) - 0.5; if (cf >= 12.5) continue; // the tail: four swept fins where the drawing has them (the flat pair from above, the upright pair from the side), 6 voxels thick
+      for (let z = zc - 3; z < zc + 3; z++) for (let y = 0; y < D; y++) { const v = y + 0.5 - cv; if (Math.abs(v) <= e || M.a[M.i(x, y, z)]) continue; const k = fin(T, 24 + v / s, cf); if (k) put(x, y, z, k); }
+      for (let y = cv - 3; y < cv + 3; y++) for (let z = 0; z < H; z++) { const w = z + 0.5 - zc; if (Math.abs(w) <= e || M.a[M.i(x, y, z)]) continue; const k = fin(Sd, 21 - w / s, cf); if (k) put(x, y, z, k); } }
+    const PV = 44.6, PW = -7.7, PR = 7.7; // the engine pods (each a short capsule: dark at the back, grey, a red nose), the propellers' hubs, their struts
+    for (let sd = -1; sd <= 1; sd += 2) { const yc = cv + sd * PV, zp = zc + PW;
+      for (let x = 0; x < W; x++) { const u = x + 0.5 - cu, c = col(u); if (u < -24 || u > 2) continue; const cq = Math.max(-12.3, Math.min(-6.1, u)), du = u - cq;
+        for (let y = Math.floor(yc - PR - 1); y <= Math.ceil(yc + PR + 1); y++) { const dv = y + 0.5 - yc;
+          for (let z = Math.floor(zp - PR - 1); z <= Math.ceil(zp + PR + 1); z++) { const dw = z + 0.5 - zp;
+            if (du * du + dv * dv + dw * dw <= PR * PR) put(x, y, z, c <= 18 ? 'G' : c >= 22 ? 'r' : 'g', sd > 0 ? 3 : 2);
+            else if (u > -23 && u < -19.5 && Math.abs(dv) < 2 && Math.abs(dw) < 2) put(x, y, z, 'G'); } }
+        if (c === 21) for (let y = 0; y < D; y++) { const v = y + 0.5 - cv; if (sd * v > env(u) - 1 && sd * v < PV - PR + 1) for (let z = Math.floor(zp - 1); z <= Math.floor(zp); z++) put(x, y, z, 'G'); } } }
+    for (let x = 0; x < W; x++) { const u = x + 0.5 - cu, c = col(u); if (c < 17 || c > 31) continue; // the cabin under the collar, painted as the side view has it: a striped hatch at the back, four windows
+      for (let y = cv - 9; y < cv + 9; y++) { const v = y + 0.5 - cv, av = Math.abs(v), top = -Math.sqrt(Math.max(0, env(u) * env(u) - v * v)) + 0.5;
+        for (let z = 0; z < zc; z++) { const w = z + 0.5 - zc; if (w < -36.9 || w > top || M.a[M.i(x, y, z)]) continue; if (av > 7.5 && (w < -35 || c === 17 || c === 31)) continue; // (its corners rounded off)
+          let k = key(Sd, rS(w), c); if (k === '.' || k === 'o') k = 'g'; if (k === 'b' && av < 8) k = 'g'; put(x, y, z, k); } } } // (the windows are in its sides)
+    M.nf = function (x, y, z) { const i = M.i(x, y, z), p = part[i]; if (!p) return null; const u = x + 0.5 - cu, v = y + 0.5 - cv, w = z + 0.5 - zc;
+      if (p === 1) { const dr = env(u + 0.5) - env(u - 0.5), d = Math.sqrt(v * v + w * w) || 1, nx = -dr, ny = v / d, nz = w / d, l = Math.sqrt(nx * nx + ny * ny + nz * nz); return [nx / l, ny / l, nz / l]; }
+      const sd = p === 3 ? 1 : -1, cq = Math.max(-12.3, Math.min(-6.1, u)), nx = u - cq, ny = v - sd * PV, nz = w - PW, l = Math.hypot(nx, ny, nz) || 1; return [nx / l, ny / l, nz / l]; };
+    M.noShadow = true; const ca = Math.cos(a), sa = Math.sin(a), S = bake(M, 41, [SUN[0] * ca + SUN[1] * sa, -SUN[0] * sa + SUN[1] * ca, SUN[2]]); // (the sun, turned into the ship's frame)
+    const f = document.createElement('canvas'); f.width = W; f.height = D; const fg = f.getContext('2d'); // its outline seen from above, for its shadow on the ground
+    for (let z = 0; z < H; z++) { const sl = S.slices[z]; if (sl) fg.drawImage(sl, sl._x, sl._y); } fg.globalCompositeOperation = 'source-in'; fg.fillStyle = 'rgb(18,26,52)'; fg.fillRect(0, 0, W, D);
+    S.foot = f; S.a = a; S.zc = zc; S.PV = PV; S.PW = PW; S.sp = new Map(); return S;
+  }
+  function ship(a) { if (!SHIP || SHIP.a !== a) { const t = performance.now(); SHIP = mkShip(a); SHIP.ms = performance.now() - t; } return SHIP; }
+  function shipPic(S, ang, R) { // its picture for a heading on screen, R pixels a voxel: sharp to 2 degrees where the camera rests, coarse to 6 while it turns; a few kept
+    const q = R < 2 ? Math.round(ang / 0.1047198) * 3 : Math.round(ang / 0.0349066), k = q * 4 + R; let P = S.sp.get(k); if (P) return P;
+    if (R < 2) { const F = S.sp.get(Math.round(ang / 0.0349066) * 4 + 2); if (F) return F; } // (a sharp one already there does)
+    const t = performance.now(); P = build(S, q * 0.0349066, R, null); P.ms = performance.now() - t; if (S.sp.size >= 8) S.sp.delete(S.sp.keys().next().value); S.sp.set(k, P); return P;
+  }
   // ---- which model a piece of the island's scenery becomes (kept on the piece: p._s, null when it stays a 2D sprite) ----
   const MODELS = {};
   function model(p) {
@@ -6087,7 +6274,7 @@ const STK = (function () {
     const cs = Math.cos(a), sn = Math.sin(a), hw = S.W * R / 2, hd = S.D * R / 2, rx = Math.abs(cs) * hw + Math.abs(sn) * hd, ry = Math.abs(sn) * hw + Math.abs(cs) * hd;
     const W = Math.ceil(rx * 2) + 4, H = Math.ceil(ry * 2 + S.H * R) + 4, ax = W / 2, ay = H - Math.ceil(ry) - 2;
     if (!scr) scr = document.createElement('canvas'); scr.width = W; scr.height = H; const g = scr.getContext('2d'); g.imageSmoothingEnabled = false; // (a resize also clears it)
-    for (let z = 0; z < S.H; z++) { const sl = S.slices[z]; if (!sl) continue; for (let k = 0; k < R; k++) { g.setTransform(cs, sn, -sn, cs, ax, ay - z * R - k); g.drawImage(sl, -hw, -hd, S.W * R, S.D * R); } } // each layer turned, one voxel higher up the screen than the last
+    for (let z = 0; z < S.H; z++) { const sl = S.slices[z]; if (!sl) continue; for (let k = 0; k < R; k++) { g.setTransform(cs, sn, -sn, cs, ax, ay - z * R - k); g.drawImage(sl, -hw + sl._x * R, -hd + sl._y * R, sl.width * R, sl.height * R); } } // each layer turned, one voxel higher up the screen than the last
     g.setTransform(1, 0, 0, 1, 0, 0);
     const o = old ? old.c : document.createElement('canvas'); o.width = W; o.height = H; const og = o.getContext('2d'); // a dark one-pixel outline, so it stands off the ground
     og.drawImage(scr, -1, 0); og.drawImage(scr, 1, 0); og.drawImage(scr, 0, -1); og.drawImage(scr, 0, 1); og.globalCompositeOperation = 'source-in'; og.fillStyle = 'rgba(24,26,30,.62)'; og.fillRect(0, 0, W, H); og.globalCompositeOperation = 'source-over'; og.drawImage(scr, 0, 0);
@@ -6143,7 +6330,7 @@ const STK = (function () {
   function rowFor(row, ang) { const a = (90 - 45 * row) * Math.PI / 180, b = a + ang; return ((Math.round((Math.PI / 2 - b) / (Math.PI / 4)) % 8) + 8) % 8; }
   // the island's models, built a few at a time while there is time (the starter card, the airship)
   function prebake(M, ms) { if (M.stkDone) return; const t0 = performance.now(), P = M.props; let i = M.stkI || 0; while (i < P.length && performance.now() - t0 < ms) model(P[i++]); M.stkI = i; if (i >= P.length) M.stkDone = true; }
-  return { draw: draw, model: model, footX: footX, footY: footY, pic: pic, frame: frame, shadows: shadows, forget: forget, groundBegin: groundBegin, groundEnd: groundEnd, rowFor: rowFor, prebake: prebake, V: V };
+  return { draw: draw, model: model, footX: footX, footY: footY, pic: pic, frame: frame, shadows: shadows, forget: forget, groundBegin: groundBegin, groundEnd: groundEnd, rowFor: rowFor, prebake: prebake, V: V, SH: SH, ship: ship, shipPic: shipPic };
 })();
 function brRender(B) {
   const outNow = !B.self.alive || !!B.won; if (outNow !== !!B.outCls) { B.outCls = outNow; $('battle').classList.toggle('brout', outNow); } // touch controls step aside for the results
@@ -6153,7 +6340,7 @@ function brRender(B) {
   const VR = B.vr = (!B.self.alive && B.spec ? B.spec : B.self).room || null; // the room on screen, if any
   const H3 = hdNow = !VR && hdReady(); if (H3 !== hdShown) { hdShown = H3; if (HD3) HD3.canvas.style.display = H3 ? '' : 'none'; } // the 3D view (not indoors)
   const TL = H3 && st.tilt ? HD3.tiltK : 0, z = TL ? zt * TL : zt; if (!!TL !== hdTilted) { hdTilted = !!TL; hdW.style.display = TL ? '' : 'none'; if (!TL) B.tw = null; } // tilted: this 2D layer is drawn zoomed out (it then covers the far ground) and warped onto the ground
-  const SO = !H3 && !!st.stk, SA = SO && !VR ? B.ca || 0 : 0, turned = SA !== 0; B.sa = SA; if (SO) { STK.frame(B.ca || 0, B.caT || 0); if (B.ph !== 'play' || B.self.sky) STK.prebake(M, 8); } // the stacked view, and how far its camera is turned (indoors: never)
+  const SO = !H3 && !!st.stk, SA = SO && !VR ? B.ca || 0 : 0, turned = SA !== 0; B.sa = SA; if (SO) { STK.frame(B.ca || 0, B.caT || 0); if (B.ph !== 'play' || B.self.sky) STK.prebake(M, 8); if (B.ship && B.ph === 'pick') STK.ship(B.ship.a); } // the stacked view, and how far its camera is turned (indoors: never)
   const DG = Math.hypot(vw, vh) / 2, cx = B.camX + shkX, cy = B.camY + shkY, halfW = (turned ? DG : vw / 2) / z + 40, halfH = (turned ? DG : vh / 2) / z + 40, x0 = cx - halfW, x1 = cx + halfW, y0 = cy - halfH, y1 = cy + halfH; // (turned: the whole circle the screen sweeps)
   const ox = Math.round((vw / 2 - cx * z) * dpr), oy = Math.round((vh * 0.5 - cy * z) * dpr);
   const cs = Math.cos(SA), sn = Math.sin(SA), zd = z * dpr, gE = (vw / 2 - z * (cs * cx - sn * cy)) * dpr, gF = (vh * 0.5 - z * (sn * cx + cs * cy)) * dpr; // (unturned, all three below are the plain world transform)
@@ -6288,7 +6475,8 @@ function brRender(B) {
         if (L.a > 0.55) { ctx.strokeStyle = 'rgba(250,250,255,' + (L.a * 0.85).toFixed(3) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); let bx = L.x, by = L.y - 150; ctx.moveTo(bx, by); for (let k = 0; k < 6; k++) { bx += (Math.random() - 0.5) * 38; by += 25; ctx.lineTo(bx, by); } ctx.stroke(); } } }
     const gr = ctx.createRadialGradient(B.camX, B.camY, Math.min(vw, vh) * 0.3, B.camX, B.camY, Math.max(vw, vh) * 0.75);
     gr.addColorStop(0, 'rgba(10,6,24,0)'); gr.addColorStop(1, 'rgba(10,6,24,' + (0.45 * dep).toFixed(3) + ')'); ctx.fillStyle = gr; ctx.fillRect(x0 - 100, y0 - 100, vw + 200, vh + 200); } }
-  brDrawSky(B, cx, cy, halfW, halfH, turned ? up : null, turned ? ground : null); brDrawShip(B, turned ? { up: up, ground: ground, a: SA } : null); // high above everything: people on parachutes, and the airship
+  brDrawSky(B, cx, cy, halfW, halfH, turned ? up : null, turned ? ground : null); brDrawShip(B, SO ? { stk: true, ground: ground, a: SA, rest: B.ca === B.caT, plain: turned ? null : function () { ctx.setTransform(zd, 0, 0, zd, ox, oy); },
+    at: function (x, y, h) { const dx = x - cx, dy = y - cy; ctx.setTransform(zd, 0, 0, zd, Math.round((vw / 2 + z * (cs * dx - sn * dy)) * dpr), Math.round((vh * 0.5 + z * (sn * dx + cs * dy - h)) * dpr)); } } : null); // high above everything: people on parachutes, and the airship
   // nameplates and health bars sit above the trees and the storm so they always read. With the camera in close they grow
   // less than the world does (lk): each one is drawn about its own anchor (ax, ay), so it stays where it belongs
   const lk = brLabK(B), lab = function (x, y, ax, ay) { if (turned) up(x, y); else ctx.setTransform(zd, 0, 0, zd, ox, oy); if (lk !== 1) { ctx.translate(ax, ay); ctx.scale(lk, lk); ctx.translate(-ax, -ay); } };
