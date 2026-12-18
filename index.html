@@ -413,7 +413,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.43.0', VDATE = '18 December 2026';
+const VERSION = '1.44.0', VDATE = '18 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -3116,13 +3116,15 @@ function netClock() { if (!NET) return ' · offline'; if (NET.role === 'guest' &
 // economy, evolution during the match, Kanto landmarks, Articuno-style legendary raid. All reuse this surface.
 let BR = null, brEnts = [];
 const BR_MAP_W = 8192, BR_MAP_H = 8192, BR_ROSTER = 24; // the island is 8192 px square (see ISL_W)
-// Pokemon Rivals Royale's storm: per phase [seconds the next circle is shown before it moves, seconds it takes to close,
-// radius as a share of the map, damage per second outside it]. Overtime starts at 12:00 and closes the last circle to nothing.
-const BR_STORM = [[150, 60, 0.45, 1], [60, 45, 0.28, 2], [50, 40, 0.16, 3], [40, 35, 0.08, 5], [35, 35, 0.0375, 8], [35, 50, 0.025, 12]]; // (the last circle was 0.0156, 128 px across: too small to dodge a move in)
-const BR_STORM_CALM = 65, BR_OVERTIME = 720, BR_OVERTIME_LEN = 90, BR_OVERTIME_DPS = 20; // calm was 45 s before 1.42.0; the slower airship takes the other 20 s, so the storm closes at the same time after landing
+// The storm: per phase [seconds the next circle is shown before it moves, seconds it takes to close, radius as a share of
+// the map, damage per second outside it]. Overtime starts at 14:30 and closes the last circle to nothing by 16:00.
+// (Since 1.44.0 a match runs about 15 minutes, not 12: every wait and close is longer, the circles and damage are as before.)
+const BR_STORM = [[195, 75, 0.45, 1], [80, 55, 0.28, 2], [70, 50, 0.16, 3], [50, 45, 0.08, 5], [45, 40, 0.0375, 8], [40, 55, 0.025, 12]]; // (the last circle was 0.0156, 128 px across: too small to dodge a move in)
+const BR_STORM_CALM = 65, BR_OVERTIME = 870, BR_OVERTIME_LEN = 90, BR_OVERTIME_DPS = 20; // calm was 45 s before 1.42.0; the slower airship takes the other 20 s, so the storm closes at the same time after landing
+const BR_CLOCK_K = BR_OVERTIME / 720; // how much longer a match is than the 12-minute one the wild levels were tuned on
 const BR_SUDDEN_T = 900, BR_SUDDEN_LEN = 30; // sudden death: after 15 s with nobody able to fight, the storm closes in 30 s (it was 30 s and 90 s)
 const BR_SUPPLY = [0, 0, 4, 4, 3, 2]; // since 1.42.0: supply balls dropped inside each new circle as it is marked (storms 1-6)
-const BR_TRAINER_HP = 100; // a trainer's own health; the fighting rules are with BR COMBAT below
+const BR_TRAINER_HP = 100, BR_TR_ONE = 45; // a trainer's own health, and the most one hit can take (since 1.44.0: with 100-power moves now learned within a match, a 120-power beam in the back took 82); the fighting rules are with BR COMBAT below
 // Themed Pokemon per trainer class — each trainer uses one of their canonical Gen-1 species
 const TRAINER_POKE = {
   30001: [19, 23, 32, 27],          // Youngster — small vermin
@@ -4057,7 +4059,7 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
   }
   if (tgt.self) brUnderAttack(B, A, src);
   if (out) { tgt.stagT = 22; tgt.hit = 8; if (tgt.self || B.t % 5 === 0) brTxt(B, tgt.x, tgt.y - 48, 'STAGGER', '#ffe08a'); brHitSnd(B, tgt, null, 'weak', 12); return true; }
-  const r = brDmg(A, mv, frac, null), back = brBack(tgt.x, tgt.y, tgt.fx, tgt.fy, ax, ay), v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1)));
+  const r = brDmg(A, mv, frac, null), back = brBack(tgt.x, tgt.y, tgt.fx, tgt.fy, ax, ay), v = Math.min(BR_TR_ONE, Math.max(1, Math.round(r.v * (back ? 1.5 : 1))));
   tgt.hp = Math.max(0, tgt.hp - v); tgt.hit = 10; tgt.stagT = 14; brTxt(B, tgt.x, tgt.y - 40, String(v), '#ff7070', back); brHitSnd(B, tgt, mv, 'hit', 8); if (brNear(B, tgt.x, tgt.y) && !pfxX(A.dex)) dfxHit(mv, tgt.x, tgt.y - 18, Math.atan2(tgt.y - ay, tgt.x - ax), false, tgt, mv.k === 'beam' ? 10 : 0); if (back) brTxt(B, tgt.x, tgt.y - 58, 'BACK HIT!', '#ff9a5a');
   if (!src.wild) { const si = src._i !== undefined ? src._i : (src._i = B.tr.indexOf(src)); tgt.hurtBy = tgt.hurtBy || {}; tgt.hurtBy[si] = B.t; }
   if (tgt.self) B.shake = Math.min(16, B.shake + 7);
@@ -4342,14 +4344,14 @@ const BR_AGG_R = 120, BR_WARN = 45, BR_HUNT_T = 360, BR_HUNT_OFF = 230, BR_AGG_G
 const BR_RAID_DMG = 0.6, BR_ONE_HIT = 0.75; // since 1.42.0: a raid boss hits a trainer's Pokemon at 60%, and one hit takes at most 3/4 of a (nearly) full Pokemon's HP
 function brWildAgg(B, dex) { return B.zone.phase < 4 && (BR_AGG.has(dex) || (!BR_SHY.has(dex) && Math.random() < BR_GRUMPY)); } // (late in a match none attack on sight: the last circles are for trainers)
 const BR_HABW = [['tall', 0.45], ['forest', 0.13], ['rock', 0.11], ['shore', 0.13], ['water', 0.14], ['grass', 0.04]];
-function brWildBand(B) { // Rivals' curve: every wild Pokemon levels with the match clock — about L2-6 at the drop rising to L39-50 by 8:00, not by storm steps
-  const t = Math.round(4 + 44 * Math.min(1, brClock(B) / 60 / 480)), n = Math.max(2, Math.round(t * 0.2));
+function brWildBand(B) { // Rivals' curve: every wild Pokemon levels with the match clock — about L2-6 at the drop rising to L39-50 by 9:40, not by storm steps
+  const t = Math.round(4 + 44 * Math.min(1, brClock(B) / 60 / (480 * BR_CLOCK_K))), n = Math.max(2, Math.round(t * 0.2));
   return [Math.max(BR_LV0, t - n), Math.min(50, t + n)];
 }
 // species that show up in a group, as [min,max] — and each pack member is just one spawn chance, so the table weight is
 // divided by the average pack size first (else a flock would crowd the table the way Rivals' Jg-normalisation prevents)
 const BR_PACK = { 16: [2, 4], 17: [1, 2], 21: [2, 3], 22: [1, 2], 83: [2, 3], 84: [2, 4], 77: [2, 3], 78: [1, 2], 128: [2, 4] };
-const BR_STARTERS = [1, 4, 7, 74, 63, 147]; // the Kanto three, and Geodude, Abra and Dratini
+const BR_STARTERS = [1, 4, 7, 74, 63, 147]; // the classic six: the Kanto three, and Geodude, Abra and Dratini (offered when no fair set can be drawn)
 const BR_RIDE = { 6: 'fly', 17: 'fly', 18: 'fly', 22: 'fly', 142: 'fly', 149: 'fly', 144: 'fly', 145: 'fly', 146: 'fly', // Rivals' rosters: 9 fliers
   131: 'surf', 130: 'surf', 9: 'surf', // Lapras, Gyarados, Blastoise — and every Water type plus the Dratini line below
   59: 'land', 78: 'land', 128: 'land', 111: 'land', 112: 'land', 85: 'land', 143: 'land', 95: 'land', 67: 'land', 68: 'land', 3: 'land', 34: 'land', 31: 'land' }; // ...plus 13 land mounts (Arcanine to Nidoqueen)
@@ -4363,12 +4365,56 @@ function brIcon(g, id, x, y, s) { // an item sprite centred on (x, y)
   g.drawImage(im, c * 32, 0, 32, 32, x - 16 * s, y - 16 * s, 32 * s, 32 * s);
 }
 function brClock(B) { return B.t - (B.t0 || 0); } // ticks since the airship set off
+const BR_XPX = 1.35; // experience for everything, on top of the formula
 function brXpFor(Lw, L) { return Math.round((2.4 * Lw * Lw + 24) * Math.pow((2 * Lw + 10) / (Lw + L + 10), 2.5)); } // Gen 5's scaled formula: less for beating something far below you
 function brRate(m) { const b = m.bst; return b <= 300 ? 255 : b <= 360 ? 190 : b <= 430 ? 120 : b <= 500 ? 75 : b <= 580 ? 45 : 25; } // catch rate, from how strong the species is
 function brHas(t, id) { return !!(t.bag && t.bag[id] > 0); }
-function brEvoLv(P) { const E = BR_EVO[P.dex]; if (!E) return 0; for (let i = 0; i < E.length; i++) if (typeof E[i][1] === 'number' && P.lv >= E[i][1] && BYDEX[E[i][0]]) return E[i][0]; return 0; }
+// ---- the Royale's pace (since 1.44.0): a 15-minute match is not a playthrough ----
+// Evolutions and level-up moves come at 70% of the games' levels (Charmeleon at 11, Charizard at 25). A Pokemon that needs a
+// stone or a Link Cable in the games also evolves by level here, at what would be 34 or 38 in the games (the item still does it
+// at once); Eevee still needs a stone, to choose which.
+const BR_PACE = 0.7, BR_EVO_FB = { cable: 38, fire: 34, water: 34, thunder: 34, leaf: 34, moon: 34 };
+function brPaceLv(L) { return L <= 1 ? 1 : Math.max(2, Math.round(L * BR_PACE)); }
+function brEvoNext(dex) { const E = BR_EVO[dex]; if (!E) return null; // [what it becomes, the level it does at] by level, or null
+  for (let i = 0; i < E.length; i++) { const e = E[i][1], L = typeof e === 'number' ? e : E.length > 1 ? 0 : BR_EVO_FB[e] || 0; if (L && BYDEX[E[i][0]]) return [E[i][0], Math.max(BR_LV0 + 2, Math.round(L * BR_PACE))]; }
+  return null; }
+(function () { // a species learns each move at the earliest level any stage of its line does (Blastoise's Hydro Pump at Squirtle's 47, not 68), at the Royale's pace
+  const pre = {}, src = {}; for (const f in BR_EVO) BR_EVO[f].forEach(function (e) { pre[e[0]] = +f; }); for (const d in BR_LEARN) src[d] = BR_LEARN[d];
+  for (const d in src) { const at = {}, ord = []; for (let x = +d, k = 0; x && k < 3; x = pre[x], k++) { const L = src[x]; if (L) for (let i = 0; i < L.length; i += 2) { const id = L[i + 1]; if (!(id in at)) { at[id] = L[i]; ord.push(id); } else if (L[i] < at[id]) at[id] = L[i]; } }
+    const r = []; ord.map(function (id, i) { return [brPaceLv(at[id]), i, id]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).forEach(function (e) { r.push(e[0], e[2]); }); BR_LEARN[d] = r; }
+})();
+function brEvoLv(P) { const e = brEvoNext(P.dex); return e && P.lv >= e[1] ? e[0] : 0; }
 function brEvoItem(P, id) { const E = BR_EVO[P.dex]; if (!E || P.evo) return 0; for (let i = 0; i < E.length; i++) if (E[i][1] === id && BYDEX[E[i][0]]) return E[i][0]; return 0; }
-function brWildForm(dex, L) { for (let k = 0; k < 3; k++) { const E = BR_EVO[dex]; if (!E || typeof E[0][1] !== 'number' || L < E[0][1] || !BYDEX[E[0][0]]) break; dex = E[0][0]; } return dex; }
+function brWildForm(dex, L) { for (let k = 0; k < 3; k++) { const e = brEvoNext(dex); if (!e || L < e[1]) break; dex = e[0]; } return dex; }
+// ---- the six partners on offer (since 1.44.0): drawn from the match's seed, and checked to be a fair set, else the classic six ----
+const BR_START_NO = [10, 13, 46, 129, 133]; // Caterpie and Weedle (weak at the end), Paras (weak all match), Magikarp (Splash until Lv 14), Eevee (a stone decides what it becomes)
+const BR_START_LV = [5, 7, 8, 10, 12, 14, 16, 18, 21, 24, 29, 33, 40, 46, 50]; // the middle trainer's level each minute of a match (in tests), which the strength score averages over
+const BR_START_BAND = [380, 432]; // the strength a line needs to be offered: its average base stat total over a match (the classic six score 383-430)
+const BR_START_HIT = [35, 75]; // and it must learn an attack of its own type this strong by this level (Clefable, Arbok and Golduck never pass 55 in a match)
+function brStartHit(dex) { let best = 0; for (let L = BR_LV0; L <= BR_START_HIT[0]; L++) { const f = brWildForm(dex, L), m = BYDEX[f], E = BR_LEARN[f] || []; // the strongest same-type attack its line learns by then
+    for (let i = 0; i < E.length; i += 2) { const M = MOVES[E[i + 1]]; if (E[i] <= L && M.p > best && m.ty.indexOf(M.t) >= 0) best = M.p; } } return best; }
+function brStartScore(dex) { let s = 0; for (let i = 0; i < BR_START_LV.length; i++) s += BYDEX[brWildForm(dex, BR_START_LV[i])].bst; return Math.round(s / BR_START_LV.length); }
+let brStartPool = null;
+function brStartPoolGet() { // first stages that evolve within a match, are about as strong as the others over one, and learn a strong attack of their own type
+  if (brStartPool) return brStartPool; const pre = {}; for (const f in BR_EVO) BR_EVO[f].forEach(function (e) { pre[e[0]] = 1; }); brStartPool = [];
+  for (let d = 1; d <= 151; d++) if (BYDEX[d] && !pre[d] && brEvoNext(d) && BR_LEARN[d] && BR_START_NO.indexOf(d) < 0) { const v = brStartScore(d); if (v >= BR_START_BAND[0] && v <= BR_START_BAND[1] && brStartHit(d) >= BR_START_HIT[1]) brStartPool.push(d); }
+  return brStartPool; }
+function brStartFair(L) { // no type shared by any two of the six, and at most two that carry you from the start (the bots bring their own Pokemon, so what matters is that each is as good a pick as the others)
+  const ty = {}; let ride = 0;
+  for (let i = 0; i < L.length; i++) { const m = BYDEX[L[i]]; for (let j = 0; j < m.ty.length; j++) { if (ty[m.ty[j]]) return false; ty[m.ty[j]] = 1; } if (brRideKind({ dex: L[i], m: m })) ride++; }
+  return ride <= 2; }
+function brStartOffer(seed) { // the same seed always offers the same six
+  const R = islRng((seed ^ 0x51a7e5) >>> 0), P = brStartPoolGet(), n = {}; P.forEach(function (d) { n[BYDEX[d].ty[0]] = (n[BYDEX[d].ty[0]] || 0) + 1; });
+  for (let k = 0; k < 400 && P.length >= 6; k++) { // a shuffle weighted by how many share its first type (only one of the eight Water types fits in a set, so each is drawn more often to make up for it)
+    const pool = P.map(function (d) { return [Math.pow(R(), 1 / n[BYDEX[d].ty[0]]), d]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).map(function (e) { return e[1]; });
+    const L = []; for (let i = 0; i < pool.length && L.length < 6; i++) if (brStartFair(L.concat([pool[i]]))) L.push(pool[i]); // take them in that order, skipping any that would break a rule
+    if (L.length === 6) return L.sort(function (a, b) { return a - b; }); }
+  return BR_STARTERS.slice(); }
+function brStartLine(dex) { // the card's line: what it becomes and when, and when it starts carrying you ("→ Charizard at 25 · flies")
+  let d = dex, lv = BR_LV0, ride = null, rLv = 0;
+  for (let k = 0; k < 4; k++) { const kd = brRideKind({ dex: d, m: BYDEX[d] }); if (kd && !ride) { ride = kd; rLv = lv; } const e = k < 3 && brEvoNext(d); if (!e) break; d = e[0]; lv = e[1]; }
+  return (d !== dex ? '→ ' + BYDEX[d].name + ' at ' + lv : BYDEX[d].name) + (ride ? ' · ' + { fly: 'flies', surf: 'surfs', land: 'rides' }[ride] + (rLv <= BR_LV0 ? ' now' : rLv === lv ? '' : ' at ' + rLv) : ''); }
+let brSeedQ = Math.floor(+QS.get('seed')) || 0; // ?seed=N plays that island and that offer (the first match only; PLAY AGAIN draws a new one)
 // ---- experience, levels and evolution ----
 function brGain(B, t, P, n) { // n experience for one Pokemon; levels it up and starts an evolution it has earned
   if (!P || P.hp <= 0 || P.lv >= BR_LVMAX || n <= 0) return; P.xp += n; let up = false; const lv0 = P.lv;
@@ -4413,7 +4459,7 @@ function brLearnTick(B, s) { // the offer on screen waits about 15 s (not while 
 }
 function brXp(B, t, n) { // the Pokemon out gets it all, the rest of the party half (Exp. Share)
   if (!t || t.wild || !t.party) return;
-  for (let i = 0; i < t.party.length; i++) { const P = t.party[i]; if (P.hp > 0) brGain(B, t, P, Math.round((P === t.poke ? n : n * 0.5) * (P.held === 'egg' ? 1.5 : 1))); } // (a Lucky Egg: half again)
+  n *= BR_XPX; for (let i = 0; i < t.party.length; i++) { const P = t.party[i]; if (P.hp > 0) brGain(B, t, P, Math.round((P === t.poke ? n : n * 0.5) * (P.held === 'egg' ? 1.5 : 1))); } // (a Lucky Egg: half again)
 }
 function brFoeNear(B, t, R) { // a rival trainer (or a wild Pokemon after this one) within R
   const P = t.poke, x = P ? P.x : t.x, y = P ? P.y : t.y;
@@ -4428,11 +4474,12 @@ function brEvolve(B, t, P, to, now) { // now: no animation (a Pokemon resting in
   return true;
 }
 function brEvoDone(B, t, P, to) {
-  const from = P.m.name; P.evo = null; P.dex = to; P.m = BYDEX[to]; brLevel(P, P.lv); P.an = ''; // the cooldowns carry on: evolving is no free reset
+  const from = P.m.name, od = P.dex; P.evo = null; P.dex = to; P.m = BYDEX[to]; brLevel(P, P.lv); P.an = ''; // the cooldowns carry on: evolving is no free reset
   if (t.poke === P) t.pref = brPref(P);
   if (P === t.poke && brNear(B, P.x, P.y)) { cry(P.dex, 1, 0.32); pfxPlay('ui/confetti', P.x, P.y - 4, { opt: { seed: 7 } }); efkPlay('burst', P.x, P.y, { z: 20, life: 26 }); sfx('ult'); brTxt(B, P.x, P.y - 64, P.m.name.toUpperCase() + '!', '#ffe08a', true); if (t.self) B.shake = Math.min(14, B.shake + 6); }
   if (t.self) B.feed.push({ msg: from + ' evolved into ' + P.m.name + '!', col: '#ffe08a', life: 260, dex: t.dex });
-  { const L = BR_LEARN[P.dex]; if (L) for (let i = 0; i < L.length; i += 2) if (L[i] === P.lv) brOffer(B, t, P, L[i + 1]); } // what the new form learns at this very level (Butterfree's Confusion, Charizard's Wing Attack)
+  { const L = BR_LEARN[P.dex], O = BR_LEARN[od] || [], had = {}; for (let i = 0; i < O.length; i += 2) if (O[i] <= P.lv) had[O[i + 1]] = 1; // what the new form knows by now that the old one could not learn (Butterfree's Confusion, Charizard's Heat Wave and Wing Attack)
+    if (L) for (let i = 0; i < L.length; i += 2) if (L[i] <= P.lv && !had[L[i + 1]]) brOffer(B, t, P, L[i + 1]); }
   const nx = P.hp > 0 && brEvoLv(P); if (nx) brEvolve(B, t, P, nx, P !== t.poke); // a big jump in level can be worth two stages
 }
 // ---- the party ----
@@ -4783,7 +4830,7 @@ function brWildSpawn(B, far) { // one wild Pokemon in its habitat inside the saf
     if (far && !seen && Math.abs(x - cvx) < vx && Math.abs(y - cvy) < vy) continue;
     let crowd = false; for (let i = 0; i < B.wilds.length && !crowd; i++) { const o = B.wilds[i]; crowd = o.alive && Math.abs(o.hx - x) < 56 && Math.abs(o.hy - y) < 56; } if (crowd) continue;
     let nearTr = false; for (let i = 0; i < B.all.length && !nearTr; i++) { const o = B.all[i]; nearTr = !o.wild && o.alive && !o.sky && !o.room && Math.abs(o.x - x) < gap && Math.abs(o.y - y) < gap; } if (nearTr) continue; // Rivals' rule: wilds never pop up beside a trainer
-    const lv = brWildBand(B), cap = brMedLv(B) + (brClock(B) > 240 * 60 ? 4 : 3), l1 = Math.max(BR_LV0, Math.min(lv[1], cap)), l0 = Math.max(BR_LV0, Math.min(lv[0], l1 - 4)); let L = l1 <= l0 ? l1 : l0 + Math.floor(Math.random() * (l1 - l0 + 1)); // never far above the trainers still standing (from the drop on: the clock alone ran wilds 5-8 levels past them in minutes 2-4)
+    const lv = brWildBand(B), cap = brMedLv(B) + (brClock(B) > 240 * 60 * BR_CLOCK_K ? 4 : 3), l1 = Math.max(BR_LV0, Math.min(lv[1], cap)), l0 = Math.max(BR_LV0, Math.min(lv[0], l1 - 4)); let L = l1 <= l0 ? l1 : l0 + Math.floor(Math.random() * (l1 - l0 + 1)); // never far above the trainers still standing (from the drop on: the clock alone ran wilds 5-8 levels past them in minutes 2-4)
     const dc = Math.hypot(x - ISL_W / 2, y - ISL_W / 2) / (ISL_W / 2), tier = dc < 0.45 ? 2 : dc < 0.8 ? 1 : 0;
     const base = brWildPick(hab, tier); let dex = brWildForm(base, L); const ag = brWildAgg(B, dex);
     if (ag && L > brMedLv(B) - 1) { L = Math.max(2, brMedLv(B) - 1); dex = brWildForm(base, L); } // one that attacks on sight is a level below the middle trainer at most
@@ -4966,7 +5013,7 @@ function brSkyStep(B, inp) { // the ship flies on; people jump (bots at their sp
   if (B.ph === 'ship' && !B.self.sky) B.ph = 'play';
 }
 function brPickStarter(B, i) { // your partner for the match
-  if (B.ph !== 'pick') return; const s = B.self, dex = BR_STARTERS[i] || BR_STARTERS[Math.floor(Math.random() * BR_STARTERS.length)];
+  if (B.ph !== 'pick') return; const s = B.self, O = B.offer || BR_STARTERS, dex = O[i] || O[Math.floor(Math.random() * O.length)];
   s.poke = brMon(dex, BR_LV0, s.x + 18, s.y + 2); s.party = [s.poke]; s.act = 0; s.pref = brPref(s.poke); scGet(dex, true);
   B.ph = 'ship'; B.t0 = B.t; sfx('pick'); cry(dex, 1, 0.3); msndWantMv(s.poke.mv); mfxWantMv(s.poke.mv); B.feed.push({ msg: s.poke.m.name + ', I choose you!', col: '#ffd23f', life: 200, dex: s.dex });
 }
@@ -4986,13 +5033,14 @@ function brBtn(B, x, y, w, h, label, on, f, sc) { // a canvas button; sc: the sc
 }
 function brStart() {
   if (BR) return; // guard against double-enter from a stuck click
-  brAimReset(); BR_STARTERS.concat([144, 145, 146]).forEach(function (d) { cryLoad(d); }); // the first cries a match needs: the pick card and the raid birds
+  const seed = brSeedQ > 0 ? brSeedQ % 2147483647 || 1 : Math.floor(Math.random() * 2147483646) + 1, offer = brStartOffer(seed); brSeedQ = 0; // one number makes the island and the six partners on offer
+  brAimReset(); offer.concat([144, 145, 146]).forEach(function (d) { cryLoad(d); }); // the first cries a match needs: the pick card and the raid birds
   if (S) { cancelAnimationFrame(raf); S = null; } // bail from any current 1v1
-  efkLoad(); efkStop(); pfxLoad(); pfxStop(); artImg(BR_IT_URL); for (let i = 0; i < BR_STARTERS.length; i++) { scGet(BR_STARTERS[i], true); brOw(BR_STARTERS[i]); }
+  efkLoad(); efkStop(); pfxLoad(); pfxStop(); artImg(BR_IT_URL); for (let i = 0; i < offer.length; i++) { scGet(offer[i], true); brOw(offer[i]); }
   const arena = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena;
   const pool = TRAINER_IDS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   const selfDex = pool[0]; scGet(selfDex, true);
-  const M = islBuild(Math.floor(Math.random() * 2147483646) + 1), R = Math.random;
+  const M = islBuild(seed), R = Math.random;
   // everyone boards the airship; you choose your partner first (the bots bring their own), then jump when you like
   const self = brTrainer(selfDex, ISL_W / 2, ISL_W / 2); self.self = true; self.poke = null; self.party = [];
   const others = [];
@@ -5006,7 +5054,7 @@ function brStart() {
   const centers = []; for (let i = 0; i < M.props.length; i++) { const p = M.props[i]; if (p.k !== 'bld' || p.kind !== 'center') continue; let y = p.y + 14; while (y < p.y + 40 && !islFree(M, p.x, y)) y += 4; centers.push({ x: p.x, y: y, town: p.town }); }
   scGet(113, true); brOw(113); // Nurse Chansey, ready for the first Pokemon Center
   const ccIn = (M.rooms || []).filter(function (R) { return R.heal; }).map(function (R) { return { x: R.heal.x, y: R.heal.y, room: R }; }); // and the mat by the counter inside
-  BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
+  BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, seed: seed, offer: offer, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
     raid: null, place: 0, outT: 0, spec: null, specOn: false, specMx: 0, touch: !matchMedia('(pointer:fine)').matches };
   { const B = BR; brShipInit(B); brLootInit(B); for (let k = 0; k < 120; k++) brWildSpawn(B, false); B.camX = B.ship.x; B.camY = B.ship.y - BR_SHIP_Z * brShipCamK(B); }
   vfx = []; parts = []; lights = []; lightsNext = []; delete hc.brMon; held.move = -1; held.moveT = 0; held.dodgeT = 0;
@@ -5070,7 +5118,7 @@ function brBotRoom(B, t) { // inside: take the item ball, then head back out (so
   if (t.inT < 900) for (let k = 0; k < B.loot.length; k++) { const q = B.loot[k]; if (q.room === R && brFits(t, q)) { L = q; break; } }
   t.goOut = !L; t.destX = L ? L.x : R.ex; t.destY = L ? L.y : R.fy1 + 6; t.holdT = 0;
 }
-function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 12:00
+function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 14:30
   const Z = B.zone, M = B.map;
   if (Z.state !== 'over' && Z.state !== 'done' && B.ph === 'play' && !B.won) { // sudden death: when nobody left has a Pokemon that can fight (or a Revive), nobody can knock anybody out, so after 15 s the storm settles it
     let armed = false, live = 0, prey = -1; for (let i = 0; i < B.tr.length && !armed; i++) { const t = B.tr[i]; if (!t.alive) continue; live++; armed = !!t.sky || t.bag.revive > 0 || t.bag.maxrev > 0 || t.party.some(function (p) { return p.hp > 0; }) || (t.pen || []).some(function (p) { return p.hp > 0; });
@@ -5125,7 +5173,7 @@ function brCenterFor(B, t, zx, zy, zr) { // the nearest Pokemon Center inside th
 function brFits(t, L) { if (!L.items) return true; for (const id in L.items) if ((t.bag[id] || 0) < (BR_CAP[id] || 5)) return true; return false; } // is there anything in this item ball t has room for?
 function brStep(B, inp) {
   B.t++; B.navN = 0;
-  if (B.ph === 'pick') { if (inp.move >= 0 && inp.move < BR_STARTERS.length) brPickStarter(B, inp.move); held.moveT = 0; held.dodgeT = 0; return; } // the world waits until you choose
+  if (B.ph === 'pick') { if (inp.move >= 0 && inp.move < B.offer.length) brPickStarter(B, inp.move); held.moveT = 0; held.dodgeT = 0; return; } // the world waits until you choose
   const s = B.self, M = B.map, Z = B.zone, all = B.all;
   if (B.ship && B.ship.t < B.ship.T + 300) brSkyStep(B, inp);
   if (inp.cmd && s.alive && !s.sky && !B.won) { const c = inp.cmd; if (c === 'prev' || c === 'next') brCycle(B, s, c === 'next' ? 1 : -1); else if (c === 'ball') brThrowSmart(B, s, null, true); else if (c === 'heal') brHealSmart(B, s); else if (c === 'use') brUseSmart(B, s); else if (c === 'rel') brRelease(B, s); else if (c === 'lock') brLock(B, s, inp.at); else if (c === 'ride') brRide(B, s);
@@ -5931,14 +5979,15 @@ function brDrawMgr(B, touch, narrow) {
 function brDrawPick(B) { // choose your partner, before the airship sets off
   const me = B.self, tr = TRAINER[me.dex] || {}, touch = B.touch;
   ctx.fillStyle = 'rgba(8,12,24,.6)'; ctx.fillRect(0, 0, vw, vh);
-  const W = 560, H = 408, sc = Math.min(1, (vw - 16) / W, (vh - 16) / H); ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+  const W = 560, H = 440, sc = Math.min(1, (vw - 16) / W, (vh - 16) / H); ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
   const X = (vw / sc - W) / 2, Y = (vh / sc - H) / 2;
   hudRound(ctx, X, Y, W, H, 18); ctx.fillStyle = 'rgba(14,20,40,.96)'; ctx.fill(); hudRound(ctx, X, Y, W, 8, 18); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fill();
   drawPortraitCircle(ctx, me.dex, X + 48, Y + 52, 28);
   ctx.textAlign = 'left'; ctx.font = '700 11px system-ui,sans-serif'; ctx.fillStyle = '#9aa6c8'; ctx.fillText('YOU ARE ' + (tr.name || 'Trainer').toUpperCase() + ' · 24 TRAINERS, ONE WINNER', X + 88, Y + 40);
   ctx.font = '900 26px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('Choose your partner', X + 88, Y + 70);
-  const cols = 3, cw = 164, ch = 130, gx = 12, gy = 10, cx0 = X + (W - (cols * cw + (cols - 1) * gx)) / 2, cy0 = Y + 90; // two rows of three
-  for (let i = 0; i < BR_STARTERS.length; i++) { const dex = BR_STARTERS[i], m = BYDEX[dex], x = cx0 + (i % cols) * (cw + gx), y = cy0 + Math.floor(i / cols) * (ch + gy), set = scGet(dex, true);
+  ctx.font = '700 9px system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#5d6a8c'; ctx.fillText('ISLAND ' + B.seed, X + W - 18, Y + 28); ctx.textAlign = 'left'; // (the seed: ?seed= plays it again)
+  const cols = 3, cw = 164, ch = 146, gx = 12, gy = 10, cx0 = X + (W - (cols * cw + (cols - 1) * gx)) / 2, cy0 = Y + 90; // two rows of three
+  for (let i = 0; i < B.offer.length; i++) { const dex = B.offer[i], m = BYDEX[dex], x = cx0 + (i % cols) * (cw + gx), y = cy0 + Math.floor(i / cols) * (ch + gy), set = scGet(dex, true);
     const hov = useMouse && mouseAim && mouseAim.x / sc >= x && mouseAim.x / sc <= x + cw && mouseAim.y / sc >= y && mouseAim.y / sc <= y + ch;
     hudRound(ctx, x, y, cw, ch, 14); ctx.fillStyle = hov ? 'rgba(255,255,255,.15)' : 'rgba(255,255,255,.06)'; ctx.fill(); ctx.strokeStyle = hov ? '#ffd23f' : TCOL[m.ty[0]]; ctx.lineWidth = 2; ctx.stroke();
     ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x + cw / 2, y + 76, 26, 7, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
@@ -5946,6 +5995,7 @@ function brDrawPick(B) { // choose your partner, before the airship sets off
     ctx.font = '900 16px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(m.name, x + cw / 2, y + 100);
     ctx.font = '800 9px system-ui,sans-serif'; let tw = 0; const lbs = m.ty.map(function (ty) { return TY[ty].toUpperCase(); }); lbs.forEach(function (l) { tw += ctx.measureText(l).width + 14; }); let tx = x + cw / 2 - (tw - 4) / 2; ctx.textAlign = 'left';
     for (let j = 0; j < m.ty.length; j++) { const w = ctx.measureText(lbs[j]).width + 10; hudRound(ctx, tx, y + 108, w, 13, 4); ctx.fillStyle = TCOL[m.ty[j]]; ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillText(lbs[j], tx + 5, y + 118); tx += w + 4; }
+    { const ln = brStartLine(dex); let f = 11; ctx.textAlign = 'center'; do { ctx.font = '700 ' + f + 'px system-ui,sans-serif'; } while (ctx.measureText(ln).width > cw - 14 && --f > 8); ctx.fillStyle = '#c5cde4'; ctx.fillText(ln, x + cw / 2, y + 137); ctx.textAlign = 'left'; } // what it becomes, and when it carries you
     if (!touch) { hudRound(ctx, x + 8, y + 8, 20, 20, 5); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill(); ctx.font = '900 12px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(String(i + 1), x + 18, y + 23); ctx.textAlign = 'left'; }
     brUi(B, x * sc, y * sc, cw * sc, ch * sc, function () { if (BR && BR.t > 20) brPickStarter(BR, i); }); // (not the second half of a double click on PLAY AGAIN)
   }

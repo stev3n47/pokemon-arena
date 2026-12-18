@@ -1,6 +1,6 @@
 # Moving the Royale to its own repo
 
-A plan, written 18 December 2026 against 1.43.0. Nothing here has been done yet. The numbers come from `node tools/royale_deps.js`, which can be run again at any step to see what still crosses between the two games.
+A plan, written 18 December 2026 against 1.43.0, with the decisions made the same day (below). Nothing else here has been done yet. The numbers come from `node tools/royale_deps.js`, which can be run again at any step to see what still crosses between the two games.
 
 ## Where things stand
 
@@ -37,47 +37,51 @@ A plan, written 18 December 2026 against 1.43.0. Nothing here has been done yet.
 | **B. A shared core repo** | Move the shared code to a third repo both games load | One copy of the shared code | Three repos to keep in step; the most work up front |
 | **C. Split the file, then move** (recommended) | First cut `index.html` into script files in this repo, with a clean line between core, Battle and Royale; then move the Royale's files, and keep core in step with a sync | Every step keeps both games working and testable where they are today; the boundary is checked before anything moves | More work than A before the new repo exists |
 
-If Battle is mostly finished and won't get much more work, **A** is the sensible choice: there is little to keep in step. If both games will keep growing, **C**.
+If Battle is mostly finished and won't get much more work, **A** is the sensible choice: there is little to keep in step. If both games will keep growing, **C**. Battle will keep getting work, so it is **C**.
 
 ## The steps (way C)
 
-1. **Decide** the questions below.
-2. **Split the script into files, changing nothing else (1.44.0).**
+1. **Decide** the questions below. Done (see Decisions).
+2. **Split the script into files, changing nothing else (1.45.0).**
    - `index.html` keeps the HTML and CSS and loads, in today's order:
      - `js/core/` for data, rules, assets, sprites, sound, effects, the canvas, input and the loop;
      - `js/battle/`;
      - `js/royale/`.
    - These stay plain scripts with no build step: top-level `const`, `let` and `function` names are shared between plain scripts on one page, so keeping the order is all that keeps the code working.
    - Check every mode (Battle, ladder, draft, online, Royale in all three views) on desktop and on a phone. Run the human-speed bots and a full-match sim.
-3. **Close the 29 reach-ins (1.45.0).**
+3. **Close the 29 reach-ins (1.46.0).**
    - Give each game a small set of hooks the core calls (keys, pause, start, what to draw), so core code never names a Royale function or checks `BR` itself.
    - The menu gets its ROYALE button from the Royale's file.
    - Afterwards, `tools/royale_deps.js` should show the rest reaching into the Royale nowhere.
-4. **Make the new repo** (its name and visibility are your call; see below). It gets:
+4. **Make the new repo** (public; its name is still to be chosen). It starts fresh, with no history (see Decisions). It gets:
    - `js/core/` and `js/royale/`, plus `js/hd2d.js`;
    - the Royale's assets, tools and tests;
    - a new `index.html` that opens on a Royale lobby (play, settings, how to play);
    - `docs/ASSETS.md` and `docs/HOSTING.md` cut down to what it uses, with every credit kept;
-   - its own `VERSION` and its own save key, which reads the old `pokemon-arena-v1` settings once so returning players keep them.
+   - its own `VERSION` and its own save key, which reads the old `pokemon-arena-v1` settings once so returning players keep them;
+   - a README that describes it as its own game (see Decisions, 5).
 5. **Keep core in one place.**
    - Core stays at home in this repo, and the new repo takes it with `git subtree` (or a small sync script that copies a tagged core and notes the commit).
    - The rule: a core change lands here first, then syncs.
-6. **Run both side by side.** For one release, the arena's ROYALE button opens the new site. Check it on the phone.
+6. **Run both side by side.** For one release both sites have the Royale. Play the new one on desktop and on the phone, and check that nothing is missing (see Decisions, 3).
 7. **Remove the Royale from this repo.**
-   - Delete its code and its own assets, tools and tests here.
+   - Delete its code and its own assets, tools and tests here. The arena's ROYALE button goes too, with no link in its place.
    - Update `README.md`, `docs/ASSETS.md` and `docs/HOSTING.md`.
-   - Leave a ROYALE link in the menu if you want the arena to keep pointing at it.
 
-## Decisions needed
+## Decisions (18 December 2026)
 
-1. **Will Battle keep getting work?** If not, way A instead of C.
-2. **The new repo's name, and public or private.** This repo is public and served by GitHub Pages. Pages on a private repo needs a paid GitHub plan. The name and the README should be the game's own, not borrowed from another game.
-3. **History or a fresh start.** A fresh start is small and simple, with a note pointing back here for history. `git filter-repo` can keep the history of just the moved files, but that rewrites history and takes longer.
-4. **Linked from the arena, or fully separate.**
+1. **Battle will keep getting work**, so way C: one shared core, kept in this repo and synced to the new one.
+2. **The new repo is public.** Its name isn't chosen yet. The name and the README should be the game's own, not borrowed from another game.
+3. **A fresh start is fine, as long as nothing is lost.** The new repo begins with no history; this repo keeps all of it, and the new repo's first commit names the commit here it was copied from. Before the Royale is removed here (step 7), check that nothing is lost:
+   - every file the new site loads is in the new repo: load each mode and view with the browser's network log open, and look for a failed request;
+   - every credit and licence note in `docs/ASSETS.md` and `docs/HOSTING.md` for what it uses is carried over;
+   - the Royale's tools and tests run there (`tools/humanbots/royale_*.js`, the full-match sim);
+   - a returning player keeps their settings (the one-time read of `pokemon-arena-v1`).
+4. **No link from the arena to the new game.** The two sites stand apart.
 5. **What stays behind:**
    - `assets/roster/` and `cross/`, which are Battle's;
    - `research_notes/Pokemon Rivals Royale/`, which is notes on another game, which we keep out of our own work;
-   - the README's "modelled on Pokémon Rivals Royale" line. A game in its own repo should describe itself in its own terms, and the code comments that quote Rivals' numbers (the wild level curve, the rosters) can be reworded as our own design notes as they move.
+   - the "modelled on Pokémon Rivals Royale" framing. The format of a Pokémon battle royale came from there, but the game has grown into its own, and the new README should lead with what is ours: an island generated for each match and a seeded, fair set of partners; FireRed/LeafGreen learnsets with move cards, TMs, held items, vitamins and evolution in the match; wild Pokémon with tempers, sneaking and catching; walkable buildings; Pokémon you ride, fly or surf on; the pen and party screen; supply drops and the legendary raid; the stacked-sprite and 3D views, reactive water and the voxel airship. This README's line was reworded in 1.44.0. The code comments that quote Rivals' numbers (the wild level curve, the rosters) can be reworded as our own design notes as they move.
 
 ## Risks
 
