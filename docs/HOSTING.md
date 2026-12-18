@@ -8,8 +8,9 @@ Notes from December 2026 (checked 14 December, version 1.20.0) on where the game
 - Sprites, portraits and credits load live from `raw.githubusercontent.com/PMDCollab/SpriteCollab`.
 - Pokémon cries load live from `raw.githubusercontent.com/PokeAPI/cries`.
 - Move sounds load live from `raw.githubusercontent.com/audinowho/DumpAsset` (`Content/Sound/Battle/`). Which sound each move plays comes from PMD Origins' own move data and is built into `index.html` as the `MSND` table: 310 of the game's 388 moves have one. A battle's sounds download two at a time after its sprites; until one arrives, the synthesized sound plays.
-- Move animations load live from `raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack` (`PBS/Animations/` and `Graphics/Battle animations/`). The pack has its own animation for 75 of the game's 388 moves (`ESS_F` in `index.html`). `ESS_A` maps 303 more moves to a close match from the pack, often with a hue shift or tint drawn by the game (for example Ice Punch plays Fire Punch tinted blue), so 378 moves have one. The other ten use the game's own drawn effects: Hyper Beam and Solar Beam, and the eight moves added for the Royale's movesets (Supersonic, Confuse Ray, Rock Throw, Low Kick, Poison Sting, Mud-Slap, Lick and Absorb). A battle fetches only the animations of the six Pokémon in it. Animations aimed at a whole side of the field and full-screen backdrops are skipped, because they do not fit a top-down arena.
-- Effect sprites (orbs, rocks, leaves, contact hits, lightning, and the Poké Ball thrown when a Pokémon is sent out or recalled) load live from `raw.githubusercontent.com/smogon/pokemon-showdown-client` (`play.pokemonshowdown.com/fx/`).
+- Move effects load live from `raw.githubusercontent.com/audinowho/DumpAsset` (`Content/Particle/<name>.dir` and `Content/Beam/<name>.beam`, each a PNG behind an 8-byte header). Which effects each move plays comes from PMD Origins' own move data and is built into `index.html` as the `MFX` table: 330 files, 295 of the game's 388 moves with their own. A battle's effect files download three at a time after its sprites (and a Royale partner's as it joins your party); until one arrives, the drawn effect plays. With MOVE ART: CLASSIC in Settings none are fetched.
+- With MOVE ART: CLASSIC, move animations load live from `raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack` (`PBS/Animations/` and `Graphics/Battle animations/`). The pack has its own animation for 75 of the game's 388 moves (`ESS_F` in `index.html`). `ESS_A` maps 303 more moves to a close match from the pack, often with a hue shift or tint drawn by the game (for example Ice Punch plays Fire Punch tinted blue), so 378 moves have one. The other ten use the game's own drawn effects: Hyper Beam and Solar Beam, and the eight moves added for the Royale's movesets (Supersonic, Confuse Ray, Rock Throw, Low Kick, Poison Sting, Mud-Slap, Lick and Absorb). A battle fetches only the animations of the six Pokémon in it. Animations aimed at a whole side of the field and full-screen backdrops are skipped, because they do not fit a top-down arena.
+- Effect sprites (orbs, rocks, leaves, contact hits, lightning, and the Poké Ball thrown when a Pokémon is sent out or recalled) load live from `raw.githubusercontent.com/smogon/pokemon-showdown-client` (`play.pokemonshowdown.com/fx/`). With MOVE ART: MYSTERY DUNGEON (the default) the shot sprites and hit pops stand down; the Poké Ball is always used.
 - The Royale's trainer portraits load live from `play.pokemonshowdown.com/sprites/trainers/<name>.png`. Unlike the other sources this address is fixed in the code (no `?` override). A failed portrait just shows the trainer's initial.
 - The Royale's 26 trainer overworld sprites (Gen 4: HeartGold/SoulSilver and Platinum) are stored in `trainers/`, in the same layout as a SpriteCollab folder (`trainers/sprite/<id>/`, ids from 30001); see [trainers/README.md](../trainers/README.md).
 - The 115 crossover fighters (Goku, Sonic, Mega Man, Ryu and the rest: 71 Jump Ultimate Stars characters, 28 from Street Fighter Alpha 3, 11 from Sonic Battle and 5 Mega Man ones) are the one exception to live sprites: their sheets, portraits and credits are in `cross/` in this repo (about 4.5 MB, 1035 files), in the same layout as a SpriteCollab folder (`cross/sprite/<id>/`, `cross/portrait/<id>/Normal.png`, ids from 20001). `tools/cross/build.py` cuts them from the ripped sheets in `assets/roster/` and writes the fighters' roster rows into `index.html`; see the README. A battle fetches only the fighters in it (about 20 to 80 KB each), with a hash of the files on the address (`CROSS_V`) so a rebuilt sheet replaces the cached copy. They have no cries.
@@ -59,10 +60,10 @@ Notes from December 2026 (checked 14 December, version 1.20.0) on where the game
 
 ## Self-hosting the assets
 
-Copying the sprites, cries and move sounds into the project removes the per-visitor limit and makes loading faster. The game already accepts a custom location for each:
+Copying the sprites, cries, move sounds and move effects into the project removes the per-visitor limit and makes loading faster. The game already accepts a custom location for each:
 
 ```
-index.html?sc=<sprite base URL>&cry=<cry base URL>&mv=<move sound base URL>&sd=<Showdown fx base URL>&ess=<Essentials pack base URL>&art=<atlas base URL>
+index.html?sc=<sprite base URL>&cry=<cry base URL>&mv=<move sound base URL>&mfx=<move effect base URL>&sd=<Showdown fx base URL>&ess=<Essentials pack base URL>&art=<atlas base URL>
 ```
 
 Each base URL must end with `/`. The `art` base serves both the atlases and `music/`.
@@ -92,6 +93,8 @@ Under the cry base (`N` is the Pokédex number, no padding):
 N.ogg
 ```
 
+Under the move effect base (DumpAsset's `Content/`), `Particle/<name>.dir`, or `Beam/<name>.beam` for the entries written `<name>:b:…`, for each of the 330 names in `MFX_F` in `index.html` (names are URL-encoded when requested).
+
 Under the move sound base, one `<name>.ogg` for each of the 249 names in `MSND_F` in `index.html` (for example `DUN_Shock_Wave.ogg`; one name, `DUN_Drill Peck`, contains a space).
 
 Sprites and cries come to roughly 10 to 11 files for each of the 963 Pokémon, so about 10,000 to 11,000 files. This is an estimate, not a measured count. Do not clone the whole SpriteCollab repo into the project: it contains every animation and form and is far larger than what the game uses.
@@ -108,7 +111,7 @@ Check each provider's current limits before moving; they change.
 
 - Today the site is one HTML file that points at other people's archives. With the files in this repo, this project becomes the one hosting them.
 - The fan-drawn SpriteCollab sprites are shared under CC BY-NC 4.0: copying is allowed with credit and no commercial use. Keep the credits screen.
-- Sprites credited to CHUNSOFT, all the cries and the PMD move sounds are official game assets that no licence covers. Many Essentials and Showdown effect graphics are also taken from the official games. Hosting them directly is a larger exposure than linking to them, and is the usual cause of takedown notices for fan projects.
+- Sprites credited to CHUNSOFT, all the cries and the PMD move sounds and move effects are official game assets that no licence covers. Many Essentials and Showdown effect graphics are also taken from the official games. Hosting them directly is a larger exposure than linking to them, and is the usual cause of takedown notices for fan projects.
 - The project must stay non-commercial either way.
 
 ## Recommendation
