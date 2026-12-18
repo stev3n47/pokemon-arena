@@ -413,7 +413,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.44.0', VDATE = '18 December 2026';
+const VERSION = '1.45.0', VDATE = '18 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -3392,7 +3392,7 @@ const GRD = (function () {
     [2, ['.w...n.', 'wyw.nyn', '.w2..n2', '...p...', '..pqp..', '...p2..']], [1, ['.n....', 'nyn...', '.n2.w.', '...wyw', '....w2']]];
   ST[F] = [[4, ['l.', '.o']], [3, ['o.', 'lm']], [3, ['..l', '.l.', 'l..']], [2, ['.4.', '434', '.2.']], [2, ['m.', '.l', 'o.']], [1, ['.t.', 'tst', '.2.']]];
   ST[PA] = [[5, ['5.', '42']], [3, ['.5', '42', '1.']], [2, ['54.', '321']], [2, ['4', '2']]];
-  ST[SAND] = [[3, ['s.', 'st']], [2, ['.s.', 'sts', '.2.']], [3, ['5', '2']], [1, ['t.t', '.t.', 't.t']]];
+  ST[SAND] = [[3, ['s.', 'st']], [2, ['.s.', 'sts', '.2.']], [3, ['5', '2']], [1, ['..t..', 'ttttt', '.ttt.', '.t.t.']]]; // (shells, pebbles and a starfish)
   ST[RK] = [[4, ['.5.', '543', '.21']], [4, ['54', '31']], [2, ['5.4', '3.2', '.1.']], [2, ['4', '1']]];
   function plate(H, bx, by) { // [the gap between the nearest two plate centres (small on a crack), the plate's own hash, whether the crack lies below or right]
     const gx = Math.floor(bx / 11), gy = Math.floor(by / 9); let d1 = 1e9, d2 = 1e9, h1 = 0, dx1 = 0, dy1 = 0;
@@ -3426,7 +3426,7 @@ const GRD = (function () {
       } else if (cl === 1) { // ----- bare ground: sand, dirt paths, rock, paving
         const m = o.mot(x, y);
         if (t === SAND) { const w0 = fs(wx * 0.045) * 3 + m * 5, s = fs(wy * 0.3 + w0), s2 = fs((wy + 2) * 0.3 + w0);
-          n = s > 0.92 ? 2 : s2 > 0.92 ? 4 : 3; if (H(bx, by, 9) > 0.997) n = 5; } // (ripples: a shaded trough under a lit crest)
+          n = s > 0.92 ? 2 : s2 > 0.92 ? 4 : 3; if (n !== 3 && fs(wx * 0.06 + fs(wy * 0.045) * 2.5 + m * 3) < -0.15) n = 3; if (H(bx, by, 9) > 0.997) n = 5; } // (ripples: a shaded trough under a lit crest, broken into lengths so they don't run the whole beach like a map's contours)
         else if (t === PA) { n = m > 0.64 ? 3.5 : m < 0.36 ? 2.5 : 3; if (H(bx, by, 9) < 0.03) n = Math.max(1, n - 1); }
         else if (t === RK) { const v = plate(H, bx, by), v2 = plate(H, bx - 1, by - 1); n = v[0] < 1.1 ? 1 : v2[0] < 1.1 ? 4 : v[0] < 2.2 && v[2] ? 2.5 : v[1] < 0.3 ? 2.5 : v[1] > 0.75 ? 3.5 : 3; } // (plates split by cracks, each crack lit on its far lip)
         else { // paving: stones 7 x 5 texels, each course half a stone along; lit top and left, shaded bottom and right, a dark joint
@@ -3441,9 +3441,9 @@ const GRD = (function () {
         if (wd && !(g1 && ramp !== RQ[t])) { ramp = RQ[t]; n = wd === 1 ? 1 : Math.min(n, 2); } // (wet by the water)
       } else if (cl === 0) { // ----- the sea
         const hv = o.hv(wx, wy), m = o.mot(x, y);
-        n = t === S ? 3 : hv < 35 ? 0 : hv < 75 ? 1 : 2;
+        const dz = ([0, 0.5, 0.75, 0.25][(bx & 1) | ((by & 1) << 1)] - 0.375) * 6; n = t === S ? 3 : hv + dz < 35 ? 0 : hv + dz < 75 ? 1 : 2; // (a checker where one depth meets the next)
         if (t === S && (up === D || dn === D || lf === D || rt === D)) n = 4; // (a pale rim along the drop-off)
-        if (m > 0.52 && fs(wy * 0.17 + fs(wx * 0.027) * 4) > 0.95) n = Math.min(5, n + 1); else if (H(bx, by, 10) < 0.002) n = 5; // (glints)
+        if (m > 0.52 && fs(wy * 0.17 + fs(wx * 0.027) * 4) > 0.95) n = Math.min(5, n + 1); // (a slow swell; the crests and their sparkles are drawn over it: islCrests)
         const land = function (q) { return CL[q] === 1 || CL[q] === 2; }, br = up === BR || dn === BR || lf === BR || rt === BR;
         if (!br && (land(up) || land(dn) || land(lf) || land(rt))) col = KQ.f; // (foam on the shore)
         else if (!br && (land(up2) || land(tq[k + 2 * W]) || land(tq[k - 2]) || land(tq[k + 2]))) n = 5;
@@ -3663,12 +3663,84 @@ function islPrebake(M) { // while nobody can see the ground move (the starter ca
   for (let key = 0; key < ISL_NCH * ISL_NCH; key++) { const ch = M.chunks[key]; if (!ch || (art && !ch.art)) { M.chunks[key] = islBakeChunk(M, key % ISL_NCH, Math.floor(key / ISL_NCH)); return; } }
   if (art) M.allBaked = true;
 }
+// ---- the surf (since 1.45.0): sprite-gen's drawing of a wave breaking (pixel-draw: an effect of six 16 px frames, redrawn by hand
+// thicker, the break a band of foam, since its own lines were too faint to read at play size; tools/surf/grid.txt), in place of the
+// white curves drawn before. Keys: a-b foam whites, c-e the sea's light blues. Each surf spot plays it through once in the half of
+// its cycle it shows, at 2 world px a pixel, turned to face the nearest land and rolling a few px in towards it.
+const ISL_SURF_GRID = { pal: {'a': '#ffffff', 'b': '#eef8ff', 'c': '#c8e6f6', 'd': '#86c3f4', 'e': '#4690e2'}, f: [ // birth, rise, peak, break, fade, gone
+    ['................','................','................','................','................','................','................','......cccc......','....ccddddcc....','...dd......dd...','................','................','................','................','................','................'],
+    ['................','................','................','................','................','................','......bbbb......','....bbccccbb....','...cdd....ddc...','..dd........dd..','................','................','................','................','................','................'],
+    ['................','................','................','................','................','......aaaa......','....aabbbbaa....','...abccddccba...','..acdd....ddca..','..dd........dd..','................','................','................','................','................','................'],
+    ['................','................','................','.....a....a.....','...aab.aabaaa...','..abbbbbbbbbbba.','..bccbcbbccbcb..','...c..d.c..c....','................','................','................','................','................','................','................','................'],
+    ['................','................','................','....b......b....','..bbcb.bcbbcb...','..cc.ccc.cc.cc..','...c....c....c..','................','................','................','................','................','................','................','................','................'],
+    ['................','................','................','................','..c..c.c...c.c..','....c....c...c..','................','................','................','................','................','................','................','................','................','................']] };
+let islSurfArt = null;
+function islSurfFrames() { // the six frames side by side, each turned four ways (a row each: the land to the north, east, south, west)
+  if (islSurfArt) return islSurfArt;
+  const F = ISL_SURF_GRID.f, P = ISL_SURF_GRID.pal, cv = document.createElement('canvas'), one = document.createElement('canvas'); cv.width = 16 * F.length; cv.height = 64; one.width = one.height = 16;
+  const g = cv.getContext('2d'), og = one.getContext('2d'); g.imageSmoothingEnabled = false;
+  F.forEach(function (rows, f) { og.clearRect(0, 0, 16, 16); rows.forEach(function (r, y) { for (let x = 0; x < 16; x++) { const k = r.charAt(x); if (k !== '.') { og.fillStyle = P[k]; og.fillRect(x, y, 1, 1); } } });
+    for (let d = 0; d < 4; d++) { g.save(); g.translate(f * 16 + 8, d * 16 + 8); g.rotate(d * Math.PI / 2); g.drawImage(one, -8, -8); g.restore(); } });
+  return (islSurfArt = cv);
+}
 function islWaves(g, M, t, x0, y0, x1, y1) { // surf that rolls up the beach
-  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2;
-  for (let i = 0; i < M.waves.length; i++) { const w = M.waves[i]; if (w.x < x0 || w.x > x1 || w.y < y0 || w.y > y1) continue;
-    const k = (t * 0.02 + w.ph) % 6.2832, a = Math.max(0, Math.sin(k)); if (a < 0.05) continue;
-    g.globalAlpha = a * 0.8; g.beginPath(); g.moveTo(w.x - 6 - a * 3, w.y + a * 2); g.quadraticCurveTo(w.x, w.y - 3 - a * 2, w.x + 6 + a * 3, w.y + a * 2); g.stroke(); }
-  g.globalAlpha = 1;
+  const A = islSurfFrames(), n = ISL_SURF_GRID.f.length, land = function (q) { return q === TT.SAND || q === TT.GRASS; };
+  for (let i = 0; i < M.waves.length; i++) { const w = M.waves[i]; if (w.x < x0 - 16 || w.x > x1 + 16 || w.y < y0 - 16 || w.y > y1 + 16) continue;
+    const k = (t * 0.02 + w.ph) % 6.2832; if (k >= 3.1416) continue; const u = k / 3.1416, f = Math.min(n - 1, Math.floor(u * n)); // (the same cycle as before: shown for half of it)
+    if (w.d === undefined) w.d = land(islTerAt(M, w.x, w.y - 10)) ? 0 : land(islTerAt(M, w.x + 10, w.y)) ? 1 : land(islTerAt(M, w.x, w.y + 10)) ? 2 : land(islTerAt(M, w.x - 10, w.y)) ? 3 : 0; // (which way the land is)
+    const r = Math.round(u * 4); g.drawImage(A, f * 16, w.d * 16, 16, 16, Math.round(w.x - 16 + [0, r, 0, -r][w.d]), Math.round(w.y - 16 + [-r, 0, r, 0][w.d]), 32, 32); }
+}
+// ---- the sea's crests (since 1.45.0): sprite-gen's drawing of the open sea (pixel-draw: a 32 px tile in four frames, in our sea's own
+// colours; tools/sea/grid.txt) cut into its crests, which are scattered over the water and drawn over the baked ground, each crest
+// on a frame of its own, in the shades of the water it lies on. The tile itself repeats every 64 world px in a grid you can see, so
+// only its crests are used. Keys: a-f the sea's six tones from GRD (d the water the crests lie on), g a sparkle. Frames f1-f4: a
+// swell rolling to the right, one loop.
+const ISL_SEA_GRID = [
+  ['dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddeeeeddddddddddddddddddddddddd','ddddccdddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddeeedddddddddd','ddddddddddddddddddddcddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddeeeedddddddddddddddddd','ddddddddddccdddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddeeeeddd','ddddddddddddddddddddddddddccdddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddddddeeeddddddddddddddd','dddddddddddddddcdddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','deeeeddddddddddddddddddddddddddd','ddccdddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd'],
+  ['dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddeefeeddddddddddddddddddddddd','dddddcccdddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddddddddddddeeeedddddddd','dddddddddddddddddddddccddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddeeeeeddddddddddddddddd','dddddddddddcccdddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddddddddddddddddddeefeed','dddddddddddddddddddddddddddcccdd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddeeeeddddddddddddd','ddddddddddddddddccdddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddeeeeeddddddddddddddddddddddddd','dddcccdddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd'],
+  ['dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddeeegeeedddddddddddddddddddd','ddddddcccccddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddeeeeeeddddd','ddddddddddddddddddddddccccdddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddeeeeeeedddddddddddddd','ddddddddddddcccccddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','eeddddddddddddddddddddddddddeege','cdddddddddddddddddddddddddddcccc','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddddddddeeeeeedddddddddd','dddddddddddddddddccccddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddeeeeeeedddddddddddddddddddddd','ddddcccccddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd'],
+  ['dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddeeedeedddddddddddddddddddd','dddddddcdddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddddddddddddddeeedeedddd','dddddddddddddddddddddddcdddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddddeeedeedddddddddddddd','dddddddddddddcdddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','eeddddddddddddddddddddddddddeeed','dddddddddddddddddddddddddddddcdd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddeeedeeddddddddd','ddddddddddddddddddcddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddeeedeedddddddddddddddddddddd','dddddcdddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd']];
+let islCrestArt = null;
+function islCrestsArt() { // the crests, cut out of the tile (on a torus: one may run over its edge), and painted for each of the four shades of water under them
+  if (islCrestArt) return islCrestArt;
+  const F = ISL_SEA_GRID, N = 32, md = function (v) { return ((v % N) + N) % N; }, on = function (x, y) { for (let f = 0; f < 4; f++) if (F[f][y].charAt(x) !== 'd') return true; return false; }, seen = new Uint8Array(N * N), C = [];
+  for (let y0 = 0; y0 < N; y0++) for (let x0 = 0; x0 < N; x0++) { if (seen[y0 * N + x0] || !on(x0, y0)) continue;
+    const px = [], q = [[x0, y0]]; seen[y0 * N + x0] = 1;
+    while (q.length) { const p = q.pop(); px.push(p);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = p[0] + dx, y = p[1] + dy, i = md(y) * N + md(x); if (!seen[i] && on(md(x), md(y))) { seen[i] = 1; q.push([x, y]); } } }
+    let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (const p of px) { ax = Math.min(ax, p[0]); ay = Math.min(ay, p[1]); bx = Math.max(bx, p[0]); by = Math.max(by, p[1]); }
+    C.push({ px: px, x: ax, y: ay, w: bx - ax + 1, h: by - ay + 1 }); }
+  let cw = 1, ch = 1; for (const c of C) { cw = Math.max(cw, c.w); ch = Math.max(ch, c.h); }
+  const cv = document.createElement('canvas'); cv.width = cw * C.length * 4; cv.height = ch * 4; const g = cv.getContext('2d'), id = g.createImageData(cv.width, cv.height), d = id.data, S = GRD.R.sea;
+  for (let b = 0; b < 4; b++) C.forEach(function (c, k) { for (let f = 0; f < 4; f++) for (const p of c.px) { const key = F[f][md(p[1])].charAt(md(p[0])); if (key === 'd') continue; // a row for each shade (0 the deepest .. 3 the shallows), a cell for each crest and frame
+    let col = GRD.K.f; if (key !== 'g') { const dl = 'abcdef'.indexOf(key) - 3, t = Math.max(0, Math.min(5, b + dl + (dl > 0 && b < 3 ? 1 : 0))); if (t === b) continue; col = S[t * 2]; } // (tones above or below the water's own, never off the ramp; on deep water a crest is a tone brighter again, or it barely shows)
+    const o = ((b * ch + p[1] - c.y) * cv.width + (k * 4 + f) * cw + p[0] - c.x) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255; } });
+  g.putImageData(id, 0, 0);
+  return (islCrestArt = { cv: cv, C: C, cw: cw, ch: ch });
+}
+function islDepthAt(M, wx, wy) { // the sea's depth (0..255) at a world point, smoothed between cells as the bake has it
+  const N = ISL_N, fx = wx / 8 - 0.5, fy = wy / 8 - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), u = fx - x0, v = fy - y0, at = function (cx, cy) { return cx < 0 || cy < 0 || cx >= N || cy >= N ? 0 : M.hg[cy * N + cx]; };
+  const a = at(x0, y0), b = at(x0 + 1, y0), c = at(x0, y0 + 1), d = at(x0 + 1, y0 + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const ISL_CRW = 30, ISL_CRH = 22; // the crests' jittered grid (world px): one to a cell at most, about four in five on open sea and fewer in the shallows
+function islCrestsAt(M, ci, cj) { // the crests on one chunk, found once: only where the crest and a margin round it lie on one kind of water
+  const key = cj * ISL_NCH + ci; if (!M.crest) M.crest = {}; if (M.crest[key]) return M.crest[key];
+  const A = islCrestsArt(), out = [], X0 = ci * ISL_CH, Y0 = cj * ISL_CH;
+  for (let gy = Math.floor(Y0 / ISL_CRH); gy * ISL_CRH < Y0 + ISL_CH; gy++) for (let gx = Math.floor(X0 / ISL_CRW); gx * ISL_CRW < X0 + ISL_CH; gx++) {
+    const k = Math.floor(islHash(gx, gy, 41) * A.C.length), c = A.C[k], w = c.w * 2, h = c.h * 2, x = gx * ISL_CRW + Math.floor(islHash(gx, gy, 42) * (ISL_CRW - w)), y = gy * ISL_CRH + Math.floor(islHash(gx, gy, 43) * (ISL_CRH - h));
+    if (x < X0 || y < Y0 || x >= X0 + ISL_CH || y >= Y0 + ISL_CH) continue; // (a crest belongs to the chunk its corner is in)
+    const kind = islWaterAt(M, x + w / 2, y + h / 2); if (!kind || islHash(gx, gy, 44) > (kind === 1 ? 0.8 : 0.4)) continue;
+    let ok = true; for (let j = 0; j <= 2 && ok; j++) for (let i = 0; i <= 3; i++) if (islWaterAt(M, x - 8 + i * (w + 16) / 3, y - 8 + j * (h + 16) / 2) !== kind) { ok = false; break; }
+    if (!ok) continue;
+    const hv = kind === 1 ? islDepthAt(M, x + w / 2, y + h / 2) : 0; out.push(x, y, k, Math.floor(islHash(gx, gy, 45) * 4), kind === 2 ? 3 : hv < 35 ? 0 : hv < 75 ? 1 : 2); }
+  return (M.crest[key] = out);
+}
+function islCrests(g, M, t, x0, y0, x1, y1) { // (2D and stacked) the crests in view, over the baked ground; a frame of the loop lasts 14 ticks
+  const A = islCrestsArt(), fr = Math.floor(t / 14);
+  for (let cj = Math.max(0, Math.floor((y0 - 16) / ISL_CH)); cj <= Math.min(ISL_NCH - 1, Math.floor(y1 / ISL_CH)); cj++) for (let ci = Math.max(0, Math.floor((x0 - 32) / ISL_CH)); ci <= Math.min(ISL_NCH - 1, Math.floor(x1 / ISL_CH)); ci++) {
+    const L = islCrestsAt(M, ci, cj);
+    for (let n = 0; n < L.length; n += 5) { const x = L[n], y = L[n + 1]; if (x > x1 || y > y1 || x < x0 - 32 || y < y0 - 16) continue; const k = L[n + 2], c = A.C[k];
+      g.drawImage(A.cv, (k * 4 + ((fr + L[n + 3]) & 3)) * A.cw, L[n + 4] * A.ch, c.w, c.h, x, y, c.w * 2, c.h * 2); } }
 }
 // ===== REACTIVE WATER (since 1.29.0): ripples and wakes on the water in view, in crisp pixels. Looks only: nothing in a match reads it =====
 // A heightfield on a coarse grid (a cell is WV_C world px: 2x2 ground texels) over the view and a margin round it. Each cell is
@@ -6135,7 +6207,7 @@ const STK = (function () {
         const v = M.a[M.i(x, y, z)]; if (!v) continue; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; const mt = M.mats[v - 1];
         let nx = 0, ny = 0, nz = 0, open = 0; for (let k = 0; k < 6; k++) { const d = DIRS[k]; if (!M.get(x + d[0], y + d[1], z + d[2])) { nx += d[0]; ny += d[1]; nz += d[2]; open++; } }
         let s;
-        if (!open) s = 0.15; // inside: never seen
+        if (!open && !M.lit) s = 0.15; // inside: never seen (a boulder lights them as the face they lie under: the stacked view shows a row of them between layers)
         else { const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const q = M.nf && M.nf(x, y, z); if (q) { nx = q[0]; ny = q[1]; nz = q[2]; } // (a smooth body can say its own normal: no stair-step bands)
           const d = Math.max(0, nx * SU[0] + ny * SU[1] + nz * SU[2]);
           let occ = 0; for (let dz = 1; dz <= 3; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (M.get(x + dx, y + dy, z + dz) && M.get(x + dx, y + dy, z + dz) !== 255) occ++; // what hangs over it
@@ -6175,11 +6247,18 @@ const STK = (function () {
     for (let z = H - 3; z < H; z++) M.disk(c, c, z, (H - z) * 0.9, leaf);
     return bake(M, seed);
   }
-  function mkRock(seed, s) { // a lumpy mound, faceted
-    const r0 = 7.5 * s, W = Math.ceil(r0 * 2 + 3), H = Math.round(9 * s), M = new Vox(W, W, H), rnd = hash(seed), c = W / 2, m = M.mat('rock', R.rock, { noise: 0.1 });
-    const bumps = []; for (let i = 0; i < 6; i++) bumps.push([rnd() * 6.28, 0.12 + rnd() * 0.14]);
-    for (let z = 0; z < H; z++) { const f = z / H, r = r0 * Math.pow(1 - Math.pow(f, 1.4), 0.75);
-      M.disk(c, c, z, r, m, function (a, rr) { let k = 1; for (let i = 0; i < bumps.length; i++) k += bumps[i][1] * Math.max(0, Math.cos(a - bumps[i][0])) - 0.05; return rr * k; }); }
+  function mkRock(seed, s) { // a boulder cut into flat faces: half an egg trimmed by a few planes, each face lit as one (stacked discs lit layer by layer read as a beehive), a crack or two over the top
+    const r0 = 7.5 * s, W = Math.ceil(r0 * 2 + 3), H = Math.round(8.5 * s), M = new Vox(W, W, H), rnd = hash(seed), c = W / 2, m = M.mat('rock', R.rock, { noise: 0.05 });
+    const ax = 0.86 + rnd() * 0.14, ay = 0.86 + rnd() * 0.14, P = [], nP = 8 + Math.floor(rnd() * 3), a0 = rnd() * 6.2832;
+    for (let i = 0; i < nP; i++) { const a = a0 + i * 2.39996 + (rnd() - 0.5) * 0.5, el = i === 0 ? 1.4 : i < 3 ? 0.8 + rnd() * 0.3 : 0.35 + rnd() * 0.45; // (the first cut is the top's flat; then two high shoulders, then the sides)
+      const n = [Math.cos(a) * Math.cos(el), Math.sin(a) * Math.cos(el), Math.sin(el)]; P.push([n[0], n[1], n[2], i === 0 ? 0.8 + rnd() * 0.08 : 0.74 + rnd() * 0.16]); }
+    const at = function (x, y, z) { const u = (x + 0.5 - c) / (r0 * ax), v = (y + 0.5 - c) / (r0 * ay), w = (z + 0.5) / H; // (in the egg's own units; returns how far out of it, and which face is nearest)
+      let e = Math.sqrt(u * u + v * v + w * w) - 1, k = -1; for (let i = 0; i < P.length; i++) { const p = P[i], d = p[0] * u + p[1] * v + p[2] * w - p[3]; if (d > e) { e = d; k = i; } } return [e, k, u, v, w]; };
+    const cr = []; for (let i = 0; i < 1 + Math.floor(rnd() * 2); i++) { const a = rnd() * 3.1416; cr.push([Math.cos(a), Math.sin(a), (rnd() - 0.5) * 0.5]); } // the cracks: lines over the top
+    for (let z = 0; z < H; z++) for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const q = at(x, y, z); if (q[0] > 0) continue;
+      let t = 0; if (q[0] > -0.14 && q[4] > 0.35) for (let i = 0; i < cr.length; i++) { const d = Math.abs(q[2] * cr[i][1] - q[3] * cr[i][0] - cr[i][2]); if (d < 0.05) t = -3; else if (d < 0.11 && q[2] * cr[i][1] - q[3] * cr[i][0] - cr[i][2] > 0 && t === 0) t = 1; } // (dark in the crack, lit on its far lip)
+      M.set(x, y, z, m, t); }
+    M.lit = true; M.nf = function (x, y, z) { const q = at(x, y, z), k = q[1]; let n = k < 0 ? [q[2] / (r0 * ax), q[3] / (r0 * ay), q[4] / H] : [P[k][0] / (r0 * ax), P[k][1] / (r0 * ay), P[k][2] / H]; const l = Math.hypot(n[0], n[1], n[2]) || 1; return [n[0] / l, n[1] / l, n[2] / l]; };
     return bake(M, seed);
   }
   function mkTuft(seed) { const M = new Vox(7, 6, 4), rnd = hash(seed), m = M.mat('tuft', R.tuft, { noise: 0.25, lift: 0.1 });
@@ -6403,7 +6482,7 @@ function brRender(B) {
   const G = turned ? STK.groundBegin(cs, sn, zd, cx, cy) : ctx; // (turned, the ground goes through a buffer, so its pixels stay square)
   if (H3) { islGround(null, M, x0, y0, x1, y1 + 300); HD3.begin(); } else islGround(G, M, x0, y0, x1, y1, turned ? Math.max(1, Math.round(zd)) / zd : 0); if (B.ph !== 'play' || B.self.sky) islPrebake(M);
   if (GS.length && !H3 && !VR && !turned) gsFloor(ctx, function (g, a, b, c, d) { islGround(g, M, a, b, c, d); }); // big hits heave the ground (in 3D: HD3.shock below)
-  if (!H3) islWaves(G, M, B.t, x0, y0, x1, y1); // (in 3D the sea's own shader moves the surf)
+  if (!H3) { islCrests(G, M, B.t, x0, y0, x1, y1); islWaves(G, M, B.t, x0, y0, x1, y1); } // the sea's crests and the surf (in 3D the sea's own shader moves them)
   const wq = turned ? Math.max(vw, vh) / (2 * z) + 40 : 0, wvOn = turned ? brWater(B, VR, cx - wq, cy - wq, cx + wq, cy + wq) : brWater(B, VR, x0, y0, x1, y1); if (wvOn && !H3) wvDraw(G); // ripples and wakes (in 3D, on the sea: HD3.water below)
   if (wvOn && !turned) brDrawFloats(B, H3); // lily pads, leaves and driftwood
   if (SO && !VR) STK.shadows(G, M, x0, y0, x1, y1); // the stacks' shadows
