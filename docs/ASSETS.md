@@ -19,8 +19,8 @@ Because the sprites, cries and move sounds are loaded live from other people's p
 ```
 index.html ──loads live──► PMD SpriteCollab (sprites, portraits)      raw.githubusercontent.com
            │              PokéAPI cries (Pokémon cries)
-           │              PMD Origins DumpAsset (move sounds)
-           │              Essentials Gen 9 pack (move animations)
+           │              PMD Origins DumpAsset (move sounds, move effects)
+           │              Essentials Gen 9 pack (move animations, MOVE ART: CLASSIC)
            │              Pokémon Showdown client (effect sprites)
            │              play.pokemonshowdown.com (Royale trainer portraits)
            ├─loads from this repo──► assets/  trainers/  cross/
@@ -41,8 +41,9 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 | Pokémon sprite sheets, portraits and credit lines (963 Pokémon) | Every Pokémon in every mode, except the Royale's Pokémon on the island, which walk as HGSS sprites (below). PMD-style 8-direction chibi art, Gen 1–9 species | [PMD Sprite Collab](https://github.com/PMDCollab/SpriteCollab) (`sprite/NNNN/*-Anim.png`, `portrait/NNNN/Normal.png`) | CC BY-NC 4.0 for the fan art; entries credited CHUNSOFT are official Mystery Dungeon sprites |
 | Pokémon cries | Cries in battle and in the Royale (come out, caught, evolve, faint, raid lands) | [PokéAPI cries](https://github.com/PokeAPI/cries) (`cries/pokemon/latest/N.ogg`) | Official game audio, Nintendo / Creatures / GAME FREAK |
 | Move sounds | The hit and cast sound of 310 of the 388 moves; the rest are synthesized | [PMD Origins asset archive](https://github.com/audinowho/DumpAsset) (`Content/Sound/Battle/`); which sound each move plays is PMD Origins' own data, built into `index.html` as `MSND` | Official game audio |
-| Move animations | 378 of 388 moves: 75 have their own animation, 303 borrow a close match, often recoloured | [Pokémon Essentials Gen 9 animation pack](https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack) | Many graphics come from the official games |
-| Effect sprites (orbs, rocks, leaves, hits, lightning, the thrown Poké Ball) | Move effects, sending out and recalling | [Pokémon Showdown client](https://github.com/smogon/pokemon-showdown-client) (`play.pokemonshowdown.com/fx/`) | Mostly taken from the official games |
+| Move effects | The cast, flight, stream, beam, strike, blast and hit effects of 295 of the 388 moves, as PMD Origins plays them; shots, beams, blasts and sprays without their own borrow one from a move of the same type. 87 contact moves show PMD's hit spark alone | [PMD Origins asset archive](https://github.com/audinowho/DumpAsset) (`Content/Particle/*.dir`, `Content/Beam/*.beam`: 330 files); which effects each move plays is PMD Origins' own data (`Data/Skill/`), built into `index.html` as `MFX` by `tools/pmdfx/build_mfx.py` | Official game graphics (Pokémon Mystery Dungeon) |
+| Move animations (MOVE ART: CLASSIC) | 378 of 388 moves: 75 have their own animation, 303 borrow a close match, often recoloured | [Pokémon Essentials Gen 9 animation pack](https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack) | Many graphics come from the official games |
+| Effect sprites (orbs, rocks, leaves, hits, lightning, the thrown Poké Ball) | Move effects with MOVE ART: CLASSIC; sending out and recalling always | [Pokémon Showdown client](https://github.com/smogon/pokemon-showdown-client) (`play.pokemonshowdown.com/fx/`) | Mostly taken from the official games |
 | Trainer portraits | The Royale's trainer cards, drawn in a ring on the HUD and results card (a letter is shown if one fails to load) | `play.pokemonshowdown.com/sprites/trainers/<name>.png`. The address is fixed in the code, not overridable | Official art |
 
 ### Stored in this repo
@@ -96,6 +97,7 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 | `tools/build_br_items.py` | `assets/br_items.png` |
 | `tools/efk_export.py` | `assets/efk/` |
 | `tools/pixelfx_bundle.mjs` | `assets/vendor/pixelfx/pixelfx.min.js` |
+| `tools/pmdfx/build_mfx.py` | The `MFX_F` and `MFX` tables in `index.html` (which Mystery Dungeon effects each move plays, and the size and facings of each file), from a checkout of [audinowho/DumpAsset](https://github.com/audinowho/DumpAsset) holding `Data/Skill`, `Content/Particle` and `Content/Beam` (`python3 -I tools/pmdfx/build_mfx.py --dump <checkout>`; `--check` prints it without writing; standard library only). The graphics are not copied |
 | `tools/three_bundle.mjs` | `assets/vendor/three/three.hd2d.min.js`, with only the Three.js parts `js/hd2d.js` imports (run it from a folder with `three@0.187.0` and `esbuild` installed, after changing that import list) |
 | `tools/models/import_models.py` (+ `tools/models/map.json`) | `assets/models/*.glb` and `models.json` from ripped .dae, .obj, .gltf or .glb files (needs `pip install trimesh pycollada`) |
 | `tools/sfx/import_sfx.py` (+ `tools/sfx/map.json`) | `assets/sfx/*.wav` and `sfx.json` from ripped .wav, .ogg, .mp3 or .flac files (needs ffmpeg) |
@@ -118,7 +120,8 @@ The in-game Credits sheet (Settings → Credits) and the README credit every sou
 
 ## Known gaps
 
-- Eight moves the Royale added (Supersonic, Confuse Ray, Rock Throw, Low Kick, Poison Sting, Mud-Slap, Lick, Absorb) have no Essentials animation and no PMD Origins sound, so they use the game's drawn effect and a synthesized sound. Hyper Beam and Solar Beam have the same drawn effect by design.
+- Eight moves the Royale added (Supersonic, Confuse Ray, Rock Throw, Low Kick, Poison Sting, Mud-Slap, Lick, Absorb) have no Essentials animation and no PMD Origins sound, so with MOVE ART: CLASSIC they use the game's drawn effect, and they always use a synthesized sound. Hyper Beam and Solar Beam have the same drawn effect by design in CLASSIC.
+- Mystery Dungeon effects: six newer moves (Upper Hand, Alluring Voice, Supercell Slam, Psychic Noise, Ivy Cudgel, Tera Starstorm) are not in PMD Origins, and PMD has nothing for some parts of moves (Aeroblast's beam, Earthquake's quake), so the drawn effect plays there. PMD Origins' emitters also decide how long some effects stay and how fast they fly, which the game does not read: a still image is held for 24 frames, a short flicker loops for at least 10, and a beam's pieces cross it in at most 24.
 - The HGSS walking sheets are unused since 1.25.0. Only #1 to #151 have them, because the Royale only has those (veekun's pack goes up to #493), and the HGSS walk has no attack, hurt or sleep frames, so with `BR_OW` on those poses are made up by moving and squashing the walk.
 - The crossover fighters have no cries.
 - The two trainer sheets cannot be downloaded by script, so rebuilding `trainers/` needs them fetched by hand.
