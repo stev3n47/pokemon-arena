@@ -1,0 +1,34 @@
+{
+  "subject": "A small wave of surf breaking on the water near a beach, seen from straight above, for a top-down Pokemon-style island game. The wave is a shallow arc bulging upward (towards the beach, which is off the top of the canvas), lying on transparent background so it can be laid over the game's own water: white foam on its upper (leading) edge, pale blue water just behind it. It runs across the middle of the canvas, about 12 px wide and 2 to 4 px tall. No beach, no sand, no water background, no outline.",
+  "frames": [
+    {
+      "name": "birth",
+      "pose": "a thin, short line of pale blue swell, about 6 px wide, gently bowed upward, no white yet"
+    },
+    {
+      "name": "rise",
+      "pose": "the swell wider (about 10 px) and a little more bowed, its upper edge turning white in the middle"
+    },
+    {
+      "name": "peak",
+      "pose": "the full wave, about 12 px wide: a solid white crest along the top edge of the arc, a pale blue band under it, the arc at its most bowed"
+    },
+    {
+      "name": "break",
+      "pose": "the crest has broken into lacy foam a pixel higher up the canvas: a broken white line with gaps, a few loose foam pixels behind it, the blue band gone"
+    },
+    {
+      "name": "fade",
+      "pose": "only a few scattered pale foam pixels left where the crest was, thinning out"
+    },
+    {
+      "name": "gone",
+      "pose": "almost nothing: two or three faint pale blue pixels"
+    }
+  ],
+  "size": 16,
+  "kind": "effect",
+  "duration_ms": 130,
+  "palette": "#ffffff,#eef8ff,#c8e6f6,#86c3f4,#4690e2",
+  "style": "clean pixel art surf for a 2D Pokemon game seen from above, like the shore foam in the Game Boy Advance and DS games: flat colour, no gradients, no anti-aliasing, no outline"
+}

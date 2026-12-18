@@ -1,0 +1,14 @@
+{
+  "subject": "Small street furniture for the towns of a top-down Pokemon fan game, drawn like the overworld objects of the Game Boy Advance and DS Pokemon games: seen from the front and a little above, so each object shows its front face and a thin strip of its top. Each frame is a different object, standing on the bottom of the canvas (its base touching row 31), centred left to right, on a transparent background. All five share one scale: a person would be about 28 px tall.",
+  "frames": [
+    {"name": "mailbox", "pose": "a house's mailbox: a small red box with a rounded top and a little flag on its side, on a short brown wooden post; about 10 px wide and 18 px tall"},
+    {"name": "signpost", "pose": "a wooden town sign: a wide light-brown board with a darker frame, on two short posts; the board blank (no letters, just two faint lines where writing would be); about 24 px wide and 18 px tall"},
+    {"name": "lamp", "pose": "a dark iron street lamp: a thin post with a small square base, a lantern on top with pale yellow glass and a little dark cap; about 8 px wide and 30 px tall"},
+    {"name": "bench", "pose": "a park bench seen from the front: a backrest of two wooden slats and a seat of wooden slats on dark iron legs; about 26 px wide and 14 px tall"},
+    {"name": "planter", "pose": "a stone planter box full of flowers: a light grey stone box with a darker rim, red, yellow and white flowers and green leaves on top; about 22 px wide and 13 px tall"}
+  ],
+  "size": 32,
+  "kind": "icon",
+  "palette": "#2a2230,#ffffff,#d8dce6,#8a90a0,#555a6a,#e8453c,#3f74d0,#284c94,#f3c544,#bd8a55,#875a34,#4a2f1c,#57a257,#2f6c47,#86c3f4,#2b72cb",
+  "style": "clean pixel art like the Game Boy Advance and DS Pokemon overworlds: a dark outline (the first colour) around each object, flat colour with one lighter and one darker shade per material, light from the top-left, no gradients, no anti-aliasing, no stray single pixels"
+}

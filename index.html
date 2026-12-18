@@ -413,11 +413,11 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.43.0', VDATE = '18 December 2026';
+const VERSION = '1.46.0', VDATE = '18 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
-const ART_BASE = QS.get('art') || 'assets/', ART_V = '?v=3'; // bump ART_V when the 1v1's assets change so the 30-day cache lets go (the Royale's item sheet has its own BR_IT_V)
+const ART_BASE = QS.get('art') || 'assets/', ART_V = '?v=4'; // bump ART_V when the 1v1's assets change so the 30-day cache lets go (the Royale's item sheet has its own BR_IT_V)
 const IMGS = {};
 function artImg(url) { // the picture once it has arrived, otherwise null (and it is asked for)
   let e = IMGS[url];
@@ -432,7 +432,7 @@ function artWhen(url, f) { const im = artImg(url); if (im) f(); else if (IMGS[ur
 function sdImg(n) { return artImg(SD_BASE + n + '.png'); }
 const ATL_URL = ART_BASE + 'arena.png' + ART_V, KM_URL = ART_BASE + 'vfx.png' + ART_V, CRIT_URL = ART_BASE + 'critters.png' + ART_V, ITEM_URL = ART_BASE + 'items.png' + ART_V;
 function itemIcon(g, k, x, y, s) { const im = artImg(ITEM_URL); if (!im || ICON[k] === undefined) return false; g.drawImage(im, ICON[k] * 32, 0, 32, 32, Math.round(x - 16 * s), Math.round(y - 16 * s), 32 * s, 32 * s); return true; }
-const ATL = {"cp_tree1":[0,0,113,139],"cp_tree2":[114,0,96,136],"cp_tree3":[211,0,79,120],"cp_slab":[291,0,96,96],"cp_pillar":[388,0,32,77],"cp_statue":[421,0,37,73],"cp_tablet":[459,0,26,66],"cp_pillar2":[0,140,32,57],"cp_ring":[33,140,55,49],"cp_chest_open":[89,140,32,49],"cp_crate":[122,140,32,46],"cp_bigrock":[155,140,57,42],"cp_bush2":[213,140,47,42],"cp_crate2":[261,140,26,39],"sv_tree1":[288,140,32,38],"sv_tree2":[321,140,32,38],"sv_tree3":[354,140,32,38],"sv_tree4":[387,140,32,38],"cp_lantern":[420,140,22,38],"cp_barrel":[443,140,28,36],"cp_bush3":[472,140,40,35],"cp_vase":[0,198,21,34],"cp_bush1":[22,198,38,32],"cp_st1":[61,198,32,32],"cp_st2":[94,198,32,32],"cp_st3":[127,198,32,32],"cp_st4":[160,198,32,32],"cp_chest":[193,198,32,31],"sv_tree5":[226,198,26,28],"cp_rk2":[253,198,27,27],"cp_bush4":[281,198,27,25],"sv_rk4":[309,198,28,23],"sv_rk3":[338,198,24,22],"cp_rk1":[363,198,27,22],"sv_rk2":[391,198,24,19],"cp_rk3":[416,198,24,19],"cp_rubble":[441,198,31,19],"sv_rk1":[473,198,21,18],"sv_wave":[0,233,224,16],"sv_bush":[225,233,14,14],"sv_fl1":[240,233,14,13],"sv_fl2":[255,233,14,13],"sv_fl3":[270,233,14,13],"sv_fl4":[285,233,14,13],"sv_fl5":[300,233,14,13],"sv_pb1":[315,233,13,12],"sv_pb2":[329,233,13,12],"cp_g4":[343,233,17,11],"cp_g2":[361,233,16,10],"cp_g3":[378,233,15,10],"cp_g1":[394,233,17,9],"hg_tree":[65,250,42,43],"hg_rock":[273,250,30,30],"hg_tuft":[370,250,13,11],"hg_fl1":[304,250,15,16],"hg_fl2":[320,250,15,16],"hg_g_grass":[108,250,32,32],"hg_g_grass2":[336,250,16,16],"hg_g_tall":[353,250,16,16],"hg_g_path":[141,250,32,32],"hg_g_beach":[174,250,32,32],"hg_g_rock":[207,250,32,32],"hg_g_town":[0,250,64,64],"hg_g_sea":[240,250,32,32]};
+const ATL = {"cp_tree1":[0,0,113,139],"cp_tree2":[114,0,96,136],"cp_tree3":[211,0,79,120],"cp_slab":[291,0,96,96],"cp_pillar":[388,0,32,77],"cp_statue":[421,0,37,73],"cp_tablet":[459,0,26,66],"cp_pillar2":[0,140,32,57],"cp_ring":[33,140,55,49],"cp_chest_open":[89,140,32,49],"cp_crate":[122,140,32,46],"cp_bigrock":[155,140,57,42],"cp_bush2":[213,140,47,42],"cp_crate2":[261,140,26,39],"sv_tree1":[288,140,32,38],"sv_tree2":[321,140,32,38],"sv_tree3":[354,140,32,38],"sv_tree4":[387,140,32,38],"cp_lantern":[420,140,22,38],"cp_barrel":[443,140,28,36],"cp_bush3":[472,140,40,35],"cp_vase":[0,198,21,34],"cp_bush1":[22,198,38,32],"cp_st1":[61,198,32,32],"cp_st2":[94,198,32,32],"cp_st3":[127,198,32,32],"cp_st4":[160,198,32,32],"cp_chest":[193,198,32,31],"sv_tree5":[226,198,26,28],"cp_rk2":[253,198,27,27],"cp_bush4":[281,198,27,25],"sv_rk4":[309,198,28,23],"sv_rk3":[338,198,24,22],"cp_rk1":[363,198,27,22],"sv_rk2":[391,198,24,19],"cp_rk3":[416,198,24,19],"cp_rubble":[441,198,31,19],"sv_rk1":[473,198,21,18],"sv_wave":[0,233,224,16],"sv_bush":[225,233,14,14],"sv_fl1":[240,233,14,13],"sv_fl2":[255,233,14,13],"sv_fl3":[270,233,14,13],"sv_fl4":[285,233,14,13],"sv_fl5":[300,233,14,13],"sv_pb1":[315,233,13,12],"sv_pb2":[329,233,13,12],"cp_g4":[343,233,17,11],"cp_g2":[361,233,16,10],"cp_g3":[378,233,15,10],"cp_g1":[394,233,17,9],"hg_tree":[65,250,42,43],"hg_rock":[273,250,30,30],"hg_tuft":[370,250,13,11],"hg_fl1":[304,250,15,16],"hg_fl2":[320,250,15,16],"hg_g_grass":[108,250,32,32],"hg_g_grass2":[336,250,16,16],"hg_g_tall":[353,250,16,16],"hg_g_path":[141,250,32,32],"hg_g_beach":[174,250,32,32],"hg_g_rock":[207,250,32,32],"hg_g_town":[0,250,64,64],"hg_g_sea":[240,250,32,32],"tw_mail":[0,315,14,19],"tw_sign":[15,315,24,18],"tw_lamp":[40,315,8,30],"tw_bench":[49,315,26,14],"tw_plant":[76,315,22,15],"tw_fount":[99,315,44,34],"tw_fw":[144,315,16,14],"tw_fb":[161,315,16,13],"tw_fs":[178,315,16,12],"tw_fh":[195,315,16,14]};
 // draw atlas piece n with its bottom centre at (x, y); Serene Village is 16 px art and Cainos 32 px, so the first is drawn twice as big
 // The Volcano and Ice arenas reuse the same atlas pieces, recoloured here once per piece: basalt and charred wood with
 // embers for the volcano, snow-capped stone and snow-laden trees for the ice. Each colour follows the piece's own shading.
@@ -3116,13 +3116,15 @@ function netClock() { if (!NET) return ' · offline'; if (NET.role === 'guest' &
 // economy, evolution during the match, Kanto landmarks, Articuno-style legendary raid. All reuse this surface.
 let BR = null, brEnts = [];
 const BR_MAP_W = 8192, BR_MAP_H = 8192, BR_ROSTER = 24; // the island is 8192 px square (see ISL_W)
-// Pokemon Rivals Royale's storm: per phase [seconds the next circle is shown before it moves, seconds it takes to close,
-// radius as a share of the map, damage per second outside it]. Overtime starts at 12:00 and closes the last circle to nothing.
-const BR_STORM = [[150, 60, 0.45, 1], [60, 45, 0.28, 2], [50, 40, 0.16, 3], [40, 35, 0.08, 5], [35, 35, 0.0375, 8], [35, 50, 0.025, 12]]; // (the last circle was 0.0156, 128 px across: too small to dodge a move in)
-const BR_STORM_CALM = 65, BR_OVERTIME = 720, BR_OVERTIME_LEN = 90, BR_OVERTIME_DPS = 20; // calm was 45 s before 1.42.0; the slower airship takes the other 20 s, so the storm closes at the same time after landing
+// The storm: per phase [seconds the next circle is shown before it moves, seconds it takes to close, radius as a share of
+// the map, damage per second outside it]. Overtime starts at 14:30 and closes the last circle to nothing by 16:00.
+// (Since 1.44.0 a match runs about 15 minutes, not 12: every wait and close is longer, the circles and damage are as before.)
+const BR_STORM = [[195, 75, 0.45, 1], [80, 55, 0.28, 2], [70, 50, 0.16, 3], [50, 45, 0.08, 5], [45, 40, 0.0375, 8], [40, 55, 0.025, 12]]; // (the last circle was 0.0156, 128 px across: too small to dodge a move in)
+const BR_STORM_CALM = 65, BR_OVERTIME = 870, BR_OVERTIME_LEN = 90, BR_OVERTIME_DPS = 20; // calm was 45 s before 1.42.0; the slower airship takes the other 20 s, so the storm closes at the same time after landing
+const BR_CLOCK_K = BR_OVERTIME / 720; // how much longer a match is than the 12-minute one the wild levels were tuned on
 const BR_SUDDEN_T = 900, BR_SUDDEN_LEN = 30; // sudden death: after 15 s with nobody able to fight, the storm closes in 30 s (it was 30 s and 90 s)
 const BR_SUPPLY = [0, 0, 4, 4, 3, 2]; // since 1.42.0: supply balls dropped inside each new circle as it is marked (storms 1-6)
-const BR_TRAINER_HP = 100; // a trainer's own health; the fighting rules are with BR COMBAT below
+const BR_TRAINER_HP = 100, BR_TR_ONE = 45; // a trainer's own health, and the most one hit can take (since 1.44.0: with 100-power moves now learned within a match, a 120-power beam in the back took 82); the fighting rules are with BR COMBAT below
 // Themed Pokemon per trainer class — each trainer uses one of their canonical Gen-1 species
 const TRAINER_POKE = {
   30001: [19, 23, 32, 27],          // Youngster — small vermin
@@ -3216,6 +3218,28 @@ const ISL_TOWNS = ['Pallet Town', 'Viridian City', 'Pewter City', 'Cerulean City
 const ISL_LM = { ruins: ['Mt. Moon', 'Rock Tunnel', 'Victory Road', 'Cerulean Cave'], dock: ['S.S. Anne Dock', "Bill's Cottage", 'Seafoam Shore', 'Vermilion Pier'], camp: ['Viridian Forest', 'Safari Zone', 'Rocket Camp', 'Route 2 Camp'], hall: ['Fighting Dojo', 'Power Plant', 'Silph Co.', 'Pokémon Lab'] }; // landmarks between the towns, by the ground they stand on
 const ISL_HALL = { 'Fighting Dojo': ['DOJO', '#b0563a'], 'Power Plant': ['POWER', '#c8a02a'], 'Silph Co.': ['SILPH', '#5a6a8a'], 'Pokémon Lab': ['LAB', '#4a8a6a'] }; // a lone hall's sign and roof
 const ISL_ROOFS = ['#d0584c', '#4a7ed0', '#5aa654', '#d48a3a', '#8a5ec0', '#c85a8c'];
+// Each town takes after its namesake in the games (since 1.46.0): sz 0 a village, 1 a town, 2 a city; its roads paved (TT.TOWN, in paving
+// style pave: 0 grey cobbles, 1 sandstone, 2 slate, 3 blue cobbles, 4 brick, 5 pale tiles, 6 dark volcanic stone) or a dirt path; what
+// stands in its square (sq); its front yards' fence (fw white pickets, fb a wooden rail, fs a stone wall, fh a hedge); its roofs, its
+// houses' walls, the flowers in its beds (GRD's K colours), how many houses have two floors (two), mailboxes, street lamps, boulders,
+// water (a canal, a pond, a harbour basin), the Gym's roof, and its landmark: a building of its own (lm: its look, sign, name, roof,
+// wall, width and depth in cells, floors), entered like a house.
+const ISL_THEME_DEF = { sz: 1, road: 'town', pave: 0, sq: 'statue', fence: 'fw', roofs: ISL_ROOFS, wall: '#efe4cc', fl: 'wyp', two: 0.2, mail: 1, lm: null };
+const ISL_THEME = {
+  'Pallet Town': { sz: 0, road: 'path', pave: 0, sq: 'garden', fence: 'fw', roofs: ['#d0584c', '#4a7ed0', '#5aa654'], wall: '#f6f0e2', fl: 'ryw', two: 0.1, mail: 1, lm: { sty: 'lab', sign: 'LAB', name: 'Research Lab', roof: '#8a94a6', wall: '#f8f8f4', w: 16, d: 8 } },
+  'Viridian City': { sz: 1, road: 'town', pave: 1, sq: 'tree', fence: 'fh', roofs: ['#5aa654', '#3f8a5a', '#d48a3a', '#4a7ed0'], wall: '#efe4cc', fl: 'yw', two: 0.25, mail: 1, gym: '#5a7a5a', lm: { sty: 'school', sign: 'SCHOOL', name: 'Trainer School', roof: '#3f8a5a', w: 16, d: 8, fl: 2 } },
+  'Pewter City': { sz: 1, road: 'town', pave: 2, sq: 'statue', fence: 'fs', roofs: ['#7c6f62', '#6b7583', '#a0583c'], wall: '#ddd6ca', fl: 'wy', two: 0.2, rocks: 1, gym: '#7c6f62', lm: { sty: 'museum', sign: 'MUSEUM', name: 'Museum', roof: '#6b7583', wall: '#e6e1d6', w: 18, d: 9 } },
+  'Cerulean City': { sz: 2, road: 'town', pave: 3, sq: 'fountain', fence: 'fw', roofs: ['#3f74d0', '#2f8fb0', '#5a6ad0', '#4ab0c8'], wall: '#eef2f6', fl: 'bw', two: 0.35, water: 'canal', mail: 1, gym: '#3f74d0', lm: { sty: 'shop', sign: 'BIKES', name: 'Bike Shop', roof: '#2f8fb0', w: 13, d: 7 } },
+  'Vermilion City': { sz: 2, road: 'town', pave: 4, sq: 'fountain', fence: 'fb', roofs: ['#e07a3a', '#d0584c', '#c8843a'], wall: '#f4e6cc', fl: 'rn', two: 0.35, water: 'harbor', lamp: 1, gym: '#c8843a', lm: { sty: 'dock', sign: 'HARBOR', name: 'Harbor Office', roof: '#a0583c', w: 18, d: 8 } },
+  'Lavender Town': { sz: 0, road: 'path', pave: 2, sq: 'tablet', fence: 'fs', roofs: ['#8a5ec0', '#6a4aa0', '#a070c8'], wall: '#ece4f0', fl: 'vw', two: 0.1, mail: 1, gym: '#6a4aa0', lm: { sty: 'tower', sign: 'TOWER', name: 'Pokémon Tower', roof: '#6a4aa0', wall: '#e4dcec', w: 10, d: 8, fl: 4 } },
+  'Celadon City': { sz: 2, road: 'town', pave: 5, sq: 'fountain', fence: 'fh', roofs: ['#3f9a7a', '#5aa654', '#4a7ed0', '#e0a03a'], wall: '#f4f0e6', fl: 'rpy', two: 0.4, lamp: 1, gym: '#3f9a7a', lm: { sty: 'dept', sign: 'DEPT. STORE', name: 'Department Store', roof: '#4a8a6a', wall: '#eef0f2', w: 18, d: 9, fl: 4 } },
+  'Saffron City': { sz: 2, road: 'town', pave: 2, sq: 'statue', fence: 'fh', roofs: ['#e0b040', '#7c8296', '#c8843a', '#5a6a8a'], wall: '#e6e2da', fl: 'yn', two: 0.45, lamp: 1, gym: '#c8a02a', lm: { sty: 'station', sign: 'STATION', name: 'Magnet Train Station', roof: '#7c8296', wall: '#eceae4', w: 18, d: 9, fl: 2 } },
+  'Fuchsia City': { sz: 1, road: 'path', pave: 0, sq: 'tree', fence: 'fb', roofs: ['#c85a8c', '#a0583c', '#d0709c'], wall: '#f6e8de', fl: 'prw', two: 0.15, water: 'pond', mail: 1, gym: '#c85a8c', lm: { sty: 'gate', sign: 'SAFARI', name: 'Safari Zone Gate', roof: '#5a8a3a', wall: '#e8dcc0', w: 16, d: 8 } },
+  'Cinnabar Island': { sz: 1, road: 'town', pave: 6, sq: 'none', fence: 'fs', roofs: ['#c8443a', '#8a3a30', '#e07a3a'], wall: '#f0e2d2', fl: 'rn', two: 0.2, rocks: 1, gym: '#c8443a', lm: { sty: 'mansion', sign: '', name: 'Old Mansion', roof: '#5a4a4a', wall: '#d8cfc4', w: 18, d: 9, fl: 2 } }
+};
+const ISL_FLAT = { lab: 1, dept: 1, station: 1, shop: 1 }; // (landmarks with a flat roof)
+function islInTown(towns, cx, cy) { for (let k = 0; k < towns.length; k++) { const T = towns[k]; if (!T.small && Math.abs(T.cx - cx) <= T.rx + 4 && cy - T.cy >= -T.ry - 4 && cy - T.cy <= T.ry + 4 + ISL_TSOUTH) return true; } return false; }
+const ISL_TSOUTH = 7; // (a town's lawn reaches this many cells further south than north: room for the south row's tall fronts, and for the trees along its south edge, drawn standing up, to stand clear of its lane)
 function islRng(seed) { let a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function islHash(x, y, s) { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); n ^= n >>> 16; return (n >>> 0) / 4294967296; }
 function islNoise(seed) {
@@ -3248,7 +3272,10 @@ function islMake(seed) {
   }
   const at = function (cx, cy) { return cx < 0 || cy < 0 || cx >= N || cy >= N ? TT.DEEP : ter[cy * N + cx]; };
   const dry = function (t) { return t >= TT.SAND; };
-  // ---- towns: spread over the interior, each a paved plaza ringed by buildings ----
+  // ---- towns (since 1.46.0 laid out like the towns of the games): a main road through the middle crossed by a north-south road, a
+  // square where they meet, a row of buildings either side facing south onto a road or a lane, front yards with fences, flower beds
+  // and mailboxes, and a ring of trees round the edge with a gap where each road leaves. Each town takes after its namesake
+  // (ISL_THEME): its size, paving, roofs, walls, fences, flowers, square and one landmark building of its own. ----
   const names = ISL_TOWNS.slice(); for (let i = names.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = names[i]; names[i] = names[j]; names[j] = t; }
   const towns = [], hubGap = function (cx, cy) { let g = 1e9; for (let k = 0; k < towns.length; k++) g = Math.min(g, Math.hypot(towns[k].cx - cx, towns[k].cy - cy)); return g; };
   const dryBox = function (cx, cy, hx, hy) { for (let oy = -hy; oy <= hy; oy += 4) for (let ox = -hx; ox <= hx; ox += 4) if (!dry(at(cx + ox, cy + oy))) return false; return true; };
@@ -3257,7 +3284,10 @@ function islMake(seed) {
     for (let tries = 0, got = 0; tries < 900 && got < 28; tries++) { const cx = edge + Math.floor(rnd() * (N - 2 * edge)), cy = edge + Math.floor(rnd() * (N - 2 * edge)); if (H[cy * N + cx] < hmin || !dryBox(cx, cy, hx, hy)) continue; const g = hubGap(cx, cy); if (g < gmin) continue; got++; const sc = Math.min(g, 330) + rnd() * 40; if (sc > bs) { bs = sc; best = { cx: cx, cy: cy }; } }
     return best;
   };
-  for (let n = 0; n < 10; n++) { const q = place(0.8, 26, 22, 118, 40); if (!q) break; towns.push({ cx: q.cx, cy: q.cy, x: q.cx * C + C / 2, y: q.cy * C + C / 2, name: names[towns.length], rx: 15 + Math.floor(rnd() * 4), ry: 10 + Math.floor(rnd() * 3), r: 0 }); }
+  const TSZ = [[33, 16, 5], [37, 17, 6], [46, 17, 7]], SX = ISL_TSOUTH; // a village, a town, a city: half its width and height inside the trees, and the square's half size (cells)
+  for (let n = 0; n < 10; n++) { const nm = names[towns.length], th = ISL_THEME[nm] || ISL_THEME_DEF; let sz = th.sz, q = null;
+    for (; sz >= 0 && !q; sz--) q = place(0.8, TSZ[sz][0] + 5, TSZ[sz][1] + 5 + SX, 118, 50); sz++; if (!q) break; // (a smaller town where a big one won't fit)
+    towns.push({ cx: q.cx, cy: q.cy, x: q.cx * C + C / 2, y: q.cy * C + C / 2, name: nm, th: th, sz: sz, rx: TSZ[sz][0], ry: TSZ[sz][1], sq: TSZ[sz][2], r: 0 }); }
   const nTown = towns.length;
   // ---- landmarks in the gaps: small named places with good loot (ruins in the rocks, a dock on the shore, a camp in the woods, a lone hall) ----
   const lmUsed = {};
@@ -3267,56 +3297,127 @@ function islMake(seed) {
     if (!left.length) for (const k in ISL_LM) { left = ISL_LM[k].filter(function (s) { return !lmUsed[s]; }); if (left.length) { lm = k; break; } }
     if (!left.length) break; const nm = left[Math.floor(rnd() * left.length)]; lmUsed[nm] = 1;
     towns.push({ cx: q.cx, cy: q.cy, x: q.cx * C + C / 2, y: q.cy * C + C / 2, name: nm, rx: 7 + Math.floor(rnd() * 3), ry: 5 + Math.floor(rnd() * 2), r: 0, small: true, lm: lm }); }
-  towns.forEach(function (T) { T.r = (Math.max(T.rx, T.ry) + (T.small ? 8 : 14)) * C; });
-  // ---- routes: minimum spanning tree over the towns, 4-5 cells wide, bridges over water ----
+  towns.forEach(function (T) { T.r = (Math.max(T.rx, T.ry) + (T.small ? 8 : 5)) * C; });
+  // ---- routes: minimum spanning tree over the towns, 4-5 cells wide, bridges over water; a route meets a town at the end of one of its roads ----
   const edges = [], inT = [0];
   while (inT.length < towns.length) { let best = null, bd = 1e9; for (const a of inT) for (let b = 0; b < towns.length; b++) { if (inT.indexOf(b) >= 0) continue; const d = Math.hypot(towns[a].cx - towns[b].cx, towns[a].cy - towns[b].cy); if (d < bd) { bd = d; best = [a, b]; } } edges.push(best); inT.push(best[1]); }
   if (nTown > 3) { const a = Math.floor(rnd() * nTown), b = (a + 2 + Math.floor(rnd() * (nTown - 3))) % nTown; edges.push([a, b]); } // one loop so the map isn't a pure tree
   const paint = function (cx, cy, rr, fn) { const r2 = rr * rr; for (let oy = -Math.ceil(rr); oy <= rr; oy++) for (let ox = -Math.ceil(rr); ox <= rr; ox++) { if (ox * ox + oy * oy > r2) continue; const x = cx + ox, y = cy + oy; if (x >= 0 && y >= 0 && x < N && y < N) fn(y * N + x); } };
+  const gate = function (A, B) { if (A.small) return [A.cx, A.cy]; const dx = B.cx - A.cx, dy = B.cy - A.cy; return Math.abs(dx) * A.ry > Math.abs(dy) * A.rx ? [A.cx + Math.sign(dx) * (A.rx + 5), A.cy] : [A.cx, A.cy + (dy > 0 ? A.ry + 5 + SX : -A.ry - 5)]; }; // (the road end facing the other place)
   edges.forEach(function (e, ei) {
-    const A = towns[e[0]], B = towns[e[1]], len = Math.hypot(B.cx - A.cx, B.cy - A.cy), nx = -(B.cy - A.cy) / len, ny = (B.cx - A.cx) / len, steps = Math.ceil(len), rr = A.small || B.small ? 1.6 : 2.3; // (a footpath out to a landmark)
-    for (let s = 0; s <= steps; s++) { const k = s / steps, bend = (nP(k * 3 + ei * 7.7, ei * 3.1, 2) - 0.5) * 70 * Math.sin(Math.PI * k), px = Math.round(A.cx + (B.cx - A.cx) * k + nx * bend), py = Math.round(A.cy + (B.cy - A.cy) * k + ny * bend);
+    const A = towns[e[0]], B = towns[e[1]], a = gate(A, B), b = gate(B, A), len = Math.max(1, Math.hypot(b[0] - a[0], b[1] - a[1])), nx = -(b[1] - a[1]) / len, ny = (b[0] - a[0]) / len, steps = Math.ceil(len), rr = A.small || B.small ? 1.6 : 2.3; // (a footpath out to a landmark)
+    for (let s = 0; s <= steps; s++) { const k = s / steps, bend = (nP(k * 3 + ei * 7.7, ei * 3.1, 2) - 0.5) * 70 * Math.sin(Math.PI * k), px = Math.round(a[0] + (b[0] - a[0]) * k + nx * bend), py = Math.round(a[1] + (b[1] - a[1]) * k + ny * bend);
       paint(px, py, rr, function (i) { const t = ter[i]; ter[i] = t <= TT.SHAL ? TT.BRIDGE : t === TT.TOWN ? t : TT.PATH; }); }
   });
-  towns.forEach(function (T) { // plaza
-    for (let oy = -T.ry - 2; oy <= T.ry + 2; oy++) for (let ox = -T.rx - 2; ox <= T.rx + 2; ox++) { const e = (ox * ox) / (T.rx * T.rx) + (oy * oy) / (T.ry * T.ry), x = T.cx + ox, y = T.cy + oy; if (e <= 1 + (islHash(x, y, seed) - 0.5) * 0.12) ter[y * N + x] = T.lm === 'dock' || T.lm === 'camp' ? TT.PATH : TT.TOWN; else if (e < 1.5 && ter[y * N + x] !== TT.PATH && dry(ter[y * N + x])) ter[y * N + x] = TT.GRASS; }
+  const tsty = new Uint8Array(N * N), deco = []; // (each town cell's paving style + 1; the flower beds, in cells)
+  const inTown = function (T, ox, oy) { const ax = Math.max(0, Math.abs(ox) - (T.rx - 2)), ay = Math.max(0, Math.abs(oy) - (T.ry - 2) - (oy > 0 ? SX : 0)); return ax * ax + ay * ay <= 25; }; // (a rounded box: half size rx + 3 by ry + 3, SX more to the south, corners rounded off)
+  towns.forEach(function (T) {
+    if (T.small) { // a landmark's yard
+      for (let oy = -T.ry - 2; oy <= T.ry + 2; oy++) for (let ox = -T.rx - 2; ox <= T.rx + 2; ox++) { const e = (ox * ox) / (T.rx * T.rx) + (oy * oy) / (T.ry * T.ry), x = T.cx + ox, y = T.cy + oy; if (e <= 1 + (islHash(x, y, seed) - 0.5) * 0.12) ter[y * N + x] = T.lm === 'dock' || T.lm === 'camp' ? TT.PATH : TT.TOWN; else if (e < 1.5 && ter[y * N + x] !== TT.PATH && dry(ter[y * N + x])) ter[y * N + x] = TT.GRASS; }
+      return; }
+    const th = T.th, road = th.road === 'path' ? TT.PATH : TT.TOWN, st = th.pave + 1, set = function (x, y, t) { if (x >= 0 && y >= 0 && x < N && y < N) { ter[y * N + x] = t; if (t === TT.TOWN) tsty[y * N + x] = st; } };
+    for (let oy = -T.ry - 4; oy <= T.ry + 4 + SX; oy++) for (let ox = -T.rx - 4; ox <= T.rx + 4; ox++) if (inTown(T, ox, oy)) set(T.cx + ox, T.cy + oy, TT.GRASS); // a lawn
+    for (let x = T.cx - T.rx - 4; x <= T.cx + T.rx + 4; x++) for (let y = T.cy - 1; y <= T.cy + 1; y++) set(x, y, road); // the main road, out to the routes
+    for (let y = T.cy - T.ry - 4; y <= T.cy + T.ry + 4 + SX; y++) for (let x = T.cx - 1; x <= T.cx + 1; x++) set(x, y, road); // the road across it
+    T.lane = T.cy + T.ry + 1; for (let x = T.cx - T.rx + 1; x <= T.cx + T.rx - 1; x++) for (let y = T.lane; y <= T.lane + 2; y++) set(x, y, road); // the lane along the south row
+    const sq = T.sq; for (let oy = -sq; oy <= sq; oy++) for (let ox = -sq - 1; ox <= sq + 1; ox++) { const e = (ox * ox) / ((sq + 1) * (sq + 1)) + (oy * oy) / (sq * sq); if (e <= 1.05) set(T.cx + ox, T.cy + oy, th.sq === 'garden' ? (e > 0.45 ? TT.PATH : TT.GRASS) : TT.TOWN); } // the square (a village's: a path round a flower bed)
+    if (th.sq === 'garden' || th.sq === 'tree') deco.push({ x0: T.cx - 2, y0: T.cy - 2, x1: T.cx + 2, y1: T.cy + 1, c: th.fl, round: true });
+    if (th.water === 'canal') { const y0 = T.cy - T.ry + 1; for (let x = T.cx - T.rx - 3; x <= T.cx + T.rx + 3; x++) for (let y = y0; y < y0 + 3; y++) if (inTown(T, x - T.cx, y - T.cy)) set(x, y, Math.abs(x - T.cx) <= 1 ? TT.BRIDGE : TT.SHAL); } // a canal across the top, the road over it on a bridge
   });
   for (let i = 0; i < N * N; i++) if (ter[i] === TT.DEEP) sol[i] = 1; // (shallow water is wadeable: only deep water needs a Pokemon to carry you)
-  // ---- buildings around each plaza ----
+  // ---- buildings ----
   const props = [], loot = [];
   const free = function (x0, y0, x1, y1, allowPath) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (x < 0 || y < 0 || x >= N || y >= N) return false; const t = ter[y * N + x]; if (sol[y * N + x] || !dry(t) || (!allowPath && (t === TT.PATH || t === TT.BRIDGE || t === TT.TOWN))) return false; } return true; };
   const block = function (x0, y0, x1, y1, v) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (x >= 0 && y >= 0 && x < N && y < N) sol[y * N + x] = v; };
+  const thing = function (k, cx, cy, w, s, extra) { if (!free(cx - (w >> 1), cy, cx + ((w - 1) >> 1), cy, true)) return false; block(cx - (w >> 1), cy, cx + ((w - 1) >> 1), cy, 2); props.push(Object.assign({ x: cx * C + (w % 2 ? C / 2 : 0), y: (cy + 1) * C, k: k, s: s || 1, sol: true }, extra || {})); return true; }; // (a piece of street furniture w cells wide, its foot on row cy)
+  const BW = { center: [12, 7], mart: [10, 6], gym: [15, 8] }; // (width, depth in cells)
   towns.forEach(function (T, ti) {
-    const kinds = T.small ? (T.lm === 'hall' ? ['gym'] : T.lm === 'ruins' ? [] : ['house']) : ['center', 'mart'].concat(ti % 2 === 0 ? ['gym'] : []), n = T.small ? kinds.length : 6 + Math.floor(rnd() * 2), a0 = T.small ? -1.5708 : rnd() * 6.2832, HL = T.small && ISL_HALL[T.name];
-    for (let b = 0; b < n; b++) {
-      const kind = kinds[b] || 'house', wc = kind === 'gym' ? 14 : kind === 'house' ? 8 + Math.floor(rnd() * 3) : 11, dc = kind === 'gym' ? 8 : kind === 'house' ? 5 + Math.floor(rnd() * 2) : 6;
-      const a1 = a0 + b * 6.2832 / n + (rnd() - 0.5) * 0.25, dist = 1.0 + 0.32 * rnd(); let bx = 0, by = 0, x0 = 0, y0 = 0, x1 = 0, y1 = 0, ok = false;
-      for (let j = 0; j < (T.small ? 6 : 1) && !ok; j++) { const ang = a1 + [0, 0.7, -0.7, 1.5708, -1.5708, 3.1416][j]; // a landmark's one building: behind the plaza if there is room, else round the side
-        bx = Math.round(T.cx + Math.cos(ang) * (T.rx + wc / 2 + 2) * dist); by = Math.round(T.cy + Math.sin(ang) * (T.ry + dc / 2 + 2) * dist);
-        x0 = bx - (wc >> 1); y0 = by - dc + 1; x1 = x0 + wc - 1; y1 = by; ok = free(x0 - 1, y0 - 3, x1 + 1, y1 + 2, true); }
-      if (!ok) continue;
-      block(x0, y0, x1, y1, 2);
-      for (let y = y1 + 1; y <= y1 + 3; y++) for (let x = bx - 1; x <= bx + 1; x++) if (ter[y * N + x] !== TT.TOWN) ter[y * N + x] = TT.PATH; // doorstep path to the plaza
-      props.push({ x: bx * C + (wc % 2 ? C / 2 : 0), y: (y1 + 1) * C, k: 'bld', kind: kind, w: wc * C, d: dc * C, roof: HL ? HL[1] : kind === 'center' ? '#d8453c' : kind === 'mart' ? '#3f74d0' : kind === 'gym' ? '#7c8296' : ISL_ROOFS[Math.floor(rnd() * ISL_ROOFS.length)], town: ti, sol: true, sign: HL ? HL[0] : null, name: T.small ? T.name : null });
-      loot.push({ x: bx * C, y: (y1 + 2) * C + 6, tier: kind === 'gym' ? 2 : kind === 'house' ? (T.small ? 1 : 0) : 1, town: ti, kind: kind, bi: props.length - 1 });
-    }
-    if (T.small) { // a landmark: ruins get a statue in a ring of pillars, a dock or a camp a stack of crates, a hall a pair of lanterns; two or three item balls, better than a town's
+    if (T.small) { // a landmark: its one building, then ruins get a statue in a ring of pillars, a dock or a camp a stack of crates, a hall a pair of lanterns; two or three item balls, better than a town's
+      const kinds = T.lm === 'hall' ? ['gym'] : T.lm === 'ruins' ? [] : ['house'], HL = ISL_HALL[T.name];
+      for (let b = 0; b < kinds.length; b++) { const kind = kinds[b], wc = kind === 'gym' ? 14 : 8 + Math.floor(rnd() * 3), dc = kind === 'gym' ? 8 : 5 + Math.floor(rnd() * 2);
+        const a1 = -1.5708 + (rnd() - 0.5) * 0.25, dist = 1.0 + 0.32 * rnd(); let bx = 0, by = 0, x0 = 0, y0 = 0, x1 = 0, y1 = 0, ok = false;
+        for (let j = 0; j < 6 && !ok; j++) { const ang = a1 + [0, 0.7, -0.7, 1.5708, -1.5708, 3.1416][j]; // (behind the yard if there is room, else round the side)
+          bx = Math.round(T.cx + Math.cos(ang) * (T.rx + wc / 2 + 2) * dist); by = Math.round(T.cy + Math.sin(ang) * (T.ry + dc / 2 + 2) * dist);
+          x0 = bx - (wc >> 1); y0 = by - dc + 1; x1 = x0 + wc - 1; y1 = by; ok = free(x0 - 1, y0 - 3, x1 + 1, y1 + 2, true); }
+        if (!ok) continue;
+        block(x0, y0, x1, y1, 2); for (let y = y1 + 1; y <= y1 + 3; y++) for (let x = bx - 1; x <= bx + 1; x++) if (ter[y * N + x] !== TT.TOWN) ter[y * N + x] = TT.PATH; // (a doorstep path to the yard)
+        props.push({ x: bx * C + (wc % 2 ? C / 2 : 0), y: (y1 + 1) * C, k: 'bld', kind: kind, w: wc * C, d: dc * C, roof: HL ? HL[1] : kind === 'gym' ? '#7c8296' : ISL_ROOFS[Math.floor(rnd() * ISL_ROOFS.length)], town: ti, sol: true, sign: HL ? HL[0] : null, name: T.name });
+        loot.push({ x: bx * C, y: (y1 + 2) * C + 6, tier: kind === 'gym' ? 2 : 1, town: ti, kind: kind, bi: props.length - 1 }); }
       const ring = T.lm === 'ruins' ? 6 : 4, b0 = rnd() * 6.2832;
       if (T.lm === 'ruins') { block(T.cx - 2, T.cy - 1, T.cx + 1, T.cy, 2); props.push({ x: T.x, y: T.y + C, k: 'cp_statue', s: 1, sol: true }); }
       for (let k = 0; k < ring; k++) { const a = b0 + k * 6.2832 / ring, lx = Math.round(T.cx + Math.cos(a) * (T.rx - 1)), ly = Math.round(T.cy + Math.sin(a) * (T.ry - 0.5)); if (T.lm === 'hall' && k > 1) break; if (!free(lx - 1, ly, lx + 1, ly, true)) continue; block(lx - 1, ly, lx + 1, ly, 2);
         props.push({ x: lx * C + C / 2, y: (ly + 1) * C, k: T.lm === 'ruins' ? (k % 2 ? 'cp_pillar2' : 'cp_pillar') : T.lm === 'hall' ? 'cp_lantern' : ['cp_crate', 'cp_barrel', 'cp_crate2', 'cp_chest'][k % 4], s: 1, sol: true }); }
       const nl = T.lm === 'ruins' ? 3 : 2; for (let k = 0; k < nl; k++) { const a = b0 + (k + 0.5) * 6.2832 / nl; loot.push({ x: T.x + Math.cos(a) * (T.rx - 3.5) * C, y: T.y + 4 + Math.sin(a) * (T.ry - 2) * C, tier: k === 0 || rnd() < 0.35 ? 2 : 1, town: ti, kind: 'lm' }); }
       return; }
-    // plaza centerpiece + a couple of loot spots + lanterns
-    block(T.cx - 2, T.cy - 1, T.cx + 1, T.cy, 2); props.push({ x: T.x, y: T.y + C, k: 'cp_statue', s: 1, sol: true });
-    for (let k = 0; k < 2; k++) loot.push({ x: T.x + (k ? 1 : -1) * (T.rx - 4) * C, y: T.y + (rnd() - 0.5) * T.ry * C, tier: 0, town: ti });
-    for (let k = 0; k < 4; k++) { const a = k * 1.5708 + 0.785, lx = Math.round(T.cx + Math.cos(a) * (T.rx - 2)), ly = Math.round(T.cy + Math.sin(a) * (T.ry - 2)); if (!sol[ly * N + lx]) { sol[ly * N + lx] = 2; props.push({ x: lx * C + C / 2, y: (ly + 1) * C, k: 'cp_lantern', s: 1, sol: true }); } }
-    for (let k = 0; k < 5; k++) { const lx = Math.round(T.cx + (rnd() - 0.5) * T.rx * 1.6), ly = Math.round(T.cy + (rnd() - 0.5) * T.ry * 1.6); if (free(lx - 1, ly, lx + 1, ly, true) && Math.hypot(lx - T.cx, ly - T.cy) > 4) { block(lx - 1, ly, lx + 1, ly, 2); props.push({ x: lx * C + C / 2, y: (ly + 1) * C, k: rnd() < 0.5 ? 'cp_barrel' : 'cp_crate2', s: 1, sol: true }); } }
+    const th = T.th, cx = T.cx, cy = T.cy, sq = T.sq, road = th.road === 'path' ? TT.PATH : TT.TOWN, st = th.pave + 1;
+    const pave = function (x, y) { if (x >= 0 && y >= 0 && x < N && y < N && !sol[y * N + x] && ter[y * N + x] === TT.GRASS) { ter[y * N + x] = road; if (road === TT.TOWN) tsty[y * N + x] = st; } };
+    const roofs = th.roofs.slice(); for (let i = roofs.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), t = roofs[i]; roofs[i] = roofs[j]; roofs[j] = t; } let nr = 0;
+    // what stands in each half of each row, from the square outwards: the Center and the Mart on the main road, the Gym (every
+    // other town) and the landmark on the lane, houses after them as far as there is room; a pond or the harbour may take a house's place
+    const gs = rnd() < 0.5 ? 2 : 3, half = [['center'], ['mart'], [], []]; if (ti % 2 === 0) half[gs].push('gym'); if (th.lm) half[5 - gs].push('lm'); // (the Gym, every other town, and the landmark on opposite sides of the lane)
+    if (th.lm && (th.lm.fl || 1) >= 3) { half[1] = ['lm']; half[5 - gs] = ['mart']; } // (a landmark three storeys high or more stands in the north row, where its height rises over the lawn, not over the main road; the Mart takes its place)
+    const hw = function (h) { let n = 0; half[h].forEach(function (k) { n += (k === 'lm' ? th.lm.w : BW[k][0]) + 2; }); return n + rnd() * 0.5; };
+    let wet = -1; if (th.water === 'pond' || th.water === 'harbor') { let lo = 1e9; for (let h = 0; h < 4; h++) { const n = hw(h); if (n < lo) { lo = n; wet = h; } } } // (the water goes where there is most room left)
+    for (let h = 0; h < 4; h++) { const south = h >= 2, dir = h % 2 ? 1 : -1, q = half[h].slice(); let at0 = cx + dir * (sq + 2), n = 0;
+      while (n < 6) { const k = q.length ? q.shift() : (h === wet ? 'water' : 'house'); n++; if (k === 'water') wet = -1;
+        const lmk = k === 'lm' ? th.lm : null, kind = lmk ? 'house' : k, two = kind === 'house' && !lmk && rnd() < th.two;
+        let wc = lmk ? lmk.w : BW[kind] ? BW[kind][0] : k === 'water' ? (th.water === 'harbor' ? 14 : 10) : 9 + Math.floor(rnd() * 2), dc = lmk ? lmk.d : BW[kind] ? BW[kind][1] : 6;
+        const yard = kind === 'house' && !lmk, gap = 2, far = at0 + dir * (wc + gap);
+        if (Math.abs(far - cx) > T.rx - 1) { if (q.length || k !== 'house') continue; break; } // (no room: the next one in line may be smaller)
+        const x0 = dir > 0 ? at0 + 1 : far + gap, x1 = x0 + wc - 1, bx = x0 + (wc >> 1); // (east: the next free column on; west: ending a column short of at0)
+        const front = south ? T.lane - (yard ? 4 : 2) : cy - (yard ? 5 : 3), y1 = front, y0 = y1 - dc + 1, path = south ? T.lane - 1 : cy - 2;
+        at0 = far;
+        if (k === 'water') { // a pond, or the harbour's basin with a pier, crates and barrels on its quay
+          const hx = (x0 + x1) / 2, hy = (y0 + path) / 2 + 0.5, rx = wc / 2, ry = (path - y0) / 2 + 0.5, basin = th.water === 'harbor';
+          for (let y = y0; y <= path; y++) for (let x = x0; x <= x1; x++) { const u = (x + 0.5 - hx) / rx, v = (y + 0.5 - hy) / ry, e = basin ? Math.max(Math.abs(u), Math.abs(v)) : u * u + v * v; if (e > 1) continue; ter[y * N + x] = e > (basin ? 0.7 : 0.45) ? TT.SHAL : TT.DEEP; sol[y * N + x] = ter[y * N + x] === TT.DEEP ? 1 : 0; tsty[y * N + x] = 0; }
+          if (basin) { for (let y = Math.round(hy); y <= path; y++) for (let x = Math.round(hx) - 1; x <= Math.round(hx) + 1; x++) { ter[y * N + x] = TT.BRIDGE; sol[y * N + x] = 0; } // (the pier)
+            [[x0 - 1, y0 - 1, 'cp_crate'], [x1 + 1, y0 - 1, 'cp_barrel'], [x0 - 1, y0 + 1, 'cp_barrel'], [x1 + 1, y0 + 1, 'cp_crate2']].forEach(function (c) { thing(c[2], c[0], c[1], 2); }); }
+          continue; }
+        if (!free(x0, y0 - 1, x1, path, true)) continue;
+        block(x0, y0, x1, y1, 2);
+        for (let y = y1 + 1; y <= path; y++) for (let x = bx - 1; x <= bx + 1; x++) pave(x, y); // (the path from the door)
+        if (!yard) for (let y = y1 + 1; y <= path; y++) for (let x = x0; x <= x1; x++) pave(x, y); // (a public building's forecourt)
+        const roof = lmk ? lmk.roof : kind === 'center' ? '#d8453c' : kind === 'mart' ? '#3f74d0' : kind === 'gym' ? (th.gym || '#7c8296') : roofs[nr++ % roofs.length];
+        props.push({ x: bx * C + (wc % 2 ? C / 2 : 0), y: (y1 + 1) * C, k: 'bld', kind: kind, w: wc * C, d: dc * C, roof: roof, town: ti, sol: true, sign: lmk ? lmk.sign || null : null, name: lmk ? lmk.name : null,
+          sty: lmk ? lmk.sty : null, fl: lmk ? lmk.fl || 1 : two ? 2 : 1, wall: lmk ? lmk.wall || th.wall : kind === 'house' ? th.wall : null, flc: th.fl, lmk: !!lmk, flat: !!(lmk && ISL_FLAT[lmk.sty]) });
+        loot.push({ x: bx * C, y: (y1 + 2) * C + 6, tier: kind === 'gym' ? 2 : kind === 'house' && !lmk ? 0 : 1, town: ti, kind: kind, bi: props.length - 1 });
+        if (yard) { // the front yard: flowers under the windows, a fence along the road with a gap at the path, a mailbox by the gate
+          deco.push({ x0: x0, y0: y1 + 1, x1: x1, y1: y1 + 1, c: th.fl, skip: [bx - 1, bx + 1] });
+          if (th.fence) for (let x = x0 - 1; x + 1 <= x1 + 1; x += 2) { if (x + 1 >= bx - 1 && x <= bx + 1) continue; thing('tw_' + th.fence, x + 1, path, 2); } // (two cells a piece)
+          if (th.mail) thing('tw_mail', bx + 2, y1 + 2, 1);
+        } else if (kind === 'gym' || lmk) { thing(th.lamp ? 'tw_lamp' : 'tw_plant', x0 - 1, path, 1); thing(th.lamp ? 'tw_lamp' : 'tw_plant', x1 + 1, path, 1); } // (a lamp or a planter each side of a big door)
+        // beside it, in the gap before the next one: a tree (or a boulder), or a bed of flowers
+        const sx = dir > 0 ? x1 + 2 : x0 - 1, r = rnd();
+        if (r < 0.5) { if (free(sx - 1, y1 - 1, sx, y1, false)) { block(sx - 1, y1 - 1, sx, y1, 2); props.push({ x: sx * C, y: (y1 + 1) * C, k: th.rocks && rnd() < 0.5 ? 'hg_rock' : 'sv_bush', s: th.rocks ? 0.8 : 1.5, sol: true }); } }
+        else if (r < 0.8) deco.push({ x0: sx - 1, y0: y1 - 2, x1: sx, y1: y1, c: th.fl });
+      }
+    }
+    // the square's middle, by the town's character
+    const mid = th.sq; if (mid === 'fountain') { block(cx - 3, cy - 1, cx + 2, cy, 2); props.push({ x: T.x, y: (cy + 1) * C, k: 'tw_fount', s: 1, sol: true }); for (const d of [-1, 1]) { thing('tw_bench', cx + d * (sq - 1), cy + sq - 2, 3); thing('tw_plant', cx + d * (sq - 1), cy - sq + 2, 2); } }
+    else if (mid === 'statue') { block(cx - 2, cy - 1, cx + 1, cy, 2); props.push({ x: T.x, y: (cy + 1) * C, k: 'cp_statue', s: 1, sol: true }); for (const d of [-1, 1]) { thing('tw_plant', cx + d * (sq - 1), cy - sq + 2, 2); thing('tw_plant', cx + d * (sq - 1), cy + sq - 2, 2); } }
+    else if (mid === 'tree') { block(cx - 1, cy - 1, cx + 1, cy, 2); props.push({ x: T.x, y: (cy + 1) * C, k: 'hg_tree', s: 2, sol: true, tall: true }); }
+    else if (mid === 'tablet') { thing('cp_tablet', cx, cy, 3); thing('cp_lantern', cx - 4, cy, 3); thing('cp_lantern', cx + 4, cy, 3); }
+    else if (mid === 'garden') thing('tw_sign', cx, cy + sq - 1, 3);
+    else { thing('tw_plant', cx - 3, cy - 2, 2); thing('tw_plant', cx + 3, cy - 2, 2); }
+    for (let k = 0; k < 2; k++) loot.push({ x: T.x + (k ? 1 : -1) * (sq - 2) * C, y: T.y + 2 * C, tier: 0, town: ti });
+    // street lamps down the main road, signs at its ends, and the ring of trees round the town
+    if (th.lamp) for (let x = cx - T.rx + 2; x <= cx + T.rx - 2; x += 7) { if (Math.abs(x - cx) <= sq + 2) continue; thing('tw_lamp', x, cy + 2, 1); }
+    for (const d of [-1, 1]) thing('tw_sign', cx + d * (T.rx + 1), cy - 3, 3);
+    for (let oy = -T.ry - 4; oy <= T.ry + 4 + SX; oy++) for (let ox = -T.rx - 4; ox <= T.rx + 4; ox++) {
+      if (!inTown(T, ox, oy) || inTown(T, ox + (ox > 0 ? 2 : -2), oy) && inTown(T, ox, oy + (oy > 0 ? 2 : -2))) continue; // (the edge of the lawn)
+      if ((ox + 400) % 3 || (oy + 400) % 2) continue; const x = cx + ox, y = cy + oy; if (Math.abs(ox) <= 3 || Math.abs(oy) <= 3) continue; // (gaps where the roads leave)
+      if (!free(x - 1, y - 1, x, y, false)) continue; block(x - 1, y - 1, x, y, 2);
+      props.push({ x: x * C, y: (y + 1) * C, k: th.rocks && islHash(x, y, seed + 7) < 0.3 ? 'hg_rock' : 'hg_tree', s: 1.25, sol: true, tall: true }); }
+    // the open lawn left over (behind the north row, round the edges): a few trees and beds of flowers
+    for (let k = 0, got = 0; k < 60 && got < 10 + T.sz * 4; k++) { const ox = Math.round((rnd() * 2 - 1) * (T.rx - 1)), oy = Math.round(-T.ry + rnd() * (2 * T.ry + SX)), x = cx + ox, y = cy + oy;
+      if (!inTown(T, ox, oy) || !free(x - 3, y - 3, x + 3, y + 2, false)) continue; got++;
+      if (rnd() < 0.45) { block(x - 1, y - 1, x, y, 2); props.push({ x: x * C, y: (y + 1) * C, k: 'hg_tree', s: 1.25, sol: true, tall: true }); }
+      else deco.push({ x0: x - 1 - (rnd() < 0.5 ? 1 : 0), y0: y - 1, x1: x + 1, y1: y, c: th.fl }); }
   });
   // ---- nature: trees, rocks, bushes on a jittered 3-cell lattice ----
   for (let gy = 1; gy < N - 2; gy += 3) for (let gx = 1; gx < N - 2; gx += 3) {
     const cx = gx + Math.floor(rnd() * 3), cy = gy + Math.floor(rnd() * 3), t = ter[cy * N + cx], r = rnd(), x = cx * C + C / 2, y = (cy + 1) * C;
-    let nearTown = false; for (const T of towns) if (Math.abs(T.cx - cx) < T.rx + 9 && Math.abs(T.cy - cy) < T.ry + 9) { nearTown = true; break; }
+    let nearTown = false; for (const T of towns) { const m = T.small ? 9 : 5; if (Math.abs(T.cx - cx) < T.rx + m && cy - T.cy > -T.ry - m && cy - T.cy < T.ry + m + (T.small ? 0 : SX)) { nearTown = true; break; } } // (a town's own trees ring it)
     if (nearTown) continue;
     if (t === TT.FOREST && r < 0.58) {
       if (rnd() < 0.09 && free(cx - 1, cy - 1, cx + 1, cy, false)) { block(cx - 1, cy - 1, cx + 1, cy, 2); rnd(); props.push({ x: x, y: y, k: 'hg_tree', s: 2, sol: true, tall: true }); } // (HGSS trees; the rnd() calls stay so an island's seed still makes the same island)
@@ -3332,8 +3433,8 @@ function islMake(seed) {
   for (let k = 0; k < 60; k++) { const cx = Math.floor(rnd() * N), cy = Math.floor(rnd() * N), t = ter[cy * N + cx]; if ((t === TT.FOREST || t === TT.ROCK || t === TT.TALL) && !sol[cy * N + cx]) loot.push({ x: cx * C + C / 2, y: cy * C + C / 2, tier: rnd() < 0.15 ? 2 : rnd() < 0.4 ? 1 : 0, town: -1 }); }
   // shoreline wave spots for the animated surf
   const waves = [];
-  for (let cy = 1; cy < N - 1; cy++) for (let cx = 1; cx < N - 1; cx++) { const t = ter[cy * N + cx]; if (t !== TT.SHAL) continue; let sand = false; for (let o = 0; o < 4 && !sand; o++) { const u = at(cx + [1, -1, 0, 0][o], cy + [0, 0, 1, -1][o]); if (u === TT.SAND || u === TT.GRASS) sand = true; } if (sand && islHash(cx, cy, seed + 5) < 0.3) waves.push({ x: cx * C + C / 2, y: cy * C + C / 2, ph: islHash(cy, cx, seed) * 6.28 }); }
-  return { seed: seed, N: N, C: C, ter: ter, sol: sol, hg: hg, towns: towns, props: props, loot: loot, waves: waves };
+  for (let cy = 1; cy < N - 1; cy++) for (let cx = 1; cx < N - 1; cx++) { const t = ter[cy * N + cx]; if (t !== TT.SHAL) continue; let sand = false; for (let o = 0; o < 4 && !sand; o++) { const u = at(cx + [1, -1, 0, 0][o], cy + [0, 0, 1, -1][o]); if (u === TT.SAND || u === TT.GRASS) sand = true; } if (sand && !islInTown(towns, cx, cy) && islHash(cx, cy, seed + 5) < 0.3) waves.push({ x: cx * C + C / 2, y: cy * C + C / 2, ph: islHash(cy, cx, seed) * 6.28 }); }
+  return { seed: seed, N: N, C: C, ter: ter, sol: sol, hg: hg, towns: towns, props: props, loot: loot, waves: waves, tsty: tsty, deco: deco };
 }
 // ---- island runtime: collision, baked ground chunks, buildings, props, minimap ----
 const ISL_CH = 512, ISL_CB = 256, ISL_NCH = ISL_W / ISL_CH; // ground is baked in 512 px chunks at half resolution, drawn at 2x like the arenas
@@ -3356,16 +3457,27 @@ const GRD = (function () {
     rock: rp(['#4a423c', '#63584f', '#7c6f62', '#968776', '#afa08b', '#c9bba3']),
     stone: rp(['#4f5866', '#6b7583', '#87919e', '#a2abb6', '#bbc3cb', '#d5dbe0']),
     sea: rp(['#123478', '#1a4693', '#225bb0', '#2b72cb', '#4690e2', '#86c3f4']),
-    wood: rp(['#4a2f1c', '#6a4428', '#875a34', '#a47244', '#bd8a55', '#d6a66c'])
+    wood: rp(['#4a2f1c', '#6a4428', '#875a34', '#a47244', '#bd8a55', '#d6a66c']),
+    // a town's paving (since 1.46.0), by its style (ISL_THEME's pave; stone above is style 0)
+    sandst: rp(['#7f6a4f', '#9c8461', '#b79e76', '#ccb58b', '#dfcba4', '#efe1c2']),
+    slate: rp(['#363d4a', '#47505e', '#5a6472', '#6e7987', '#87919f', '#a3adb9']),
+    bluec: rp(['#3b5070', '#4d6688', '#627ea0', '#7a97b8', '#97b0cd', '#b9cde2']),
+    brick: rp(['#55281f', '#76382a', '#954a36', '#af5c42', '#c4785a', '#d9997d']),
+    tile: rp(['#787d84', '#93989f', '#adb1b7', '#c3c6cb', '#d6d8db', '#e7e8ea']),
+    lava: rp(['#2b2022', '#402e2c', '#563b35', '#6c4940', '#835c4d', '#9d735f'])
   };
   const K = { w: hx('#f7f4ec'), y: hx('#f3c544'), p: hx('#ee8db0'), q: hx('#fff1a6'), b: hx('#88b0ec'), r: hx('#e0574f'), l: hx('#6e5a32'), o: hx('#857538'), m: hx('#4d6330'),
-    s: hx('#f3e7d2'), t: hx('#d9a789'), f: hx('#eef8ff'), g: hx('#c8e6f6'), n: hx('#f2944e') };
+    s: hx('#f3e7d2'), t: hx('#d9a789'), f: hx('#eef8ff'), g: hx('#c8e6f6'), n: hx('#f2944e'), v: hx('#b48ce4') };
   const D = 0, S = 1, SAND = 2, G = 3, TL = 4, F = 5, RK = 6, PA = 7, TW = 8, BR = 9; // (TT's numbers)
   const pk = function (c) { return ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0; }; // (a colour as one 32-bit word of ImageData: ABGR on little-endian machines)
   const SN = new Float32Array(4096); for (let i = 0; i < 4096; i++) SN[i] = Math.sin(i * Math.PI / 2048);
   const fs = function (a) { return SN[(a * 651.8986469) & 4095]; }; // (a sine from a table: plenty for wobbles and ripples)
   const CL = [0, 0, 1, 2, 2, 2, 1, 1, 1, 3]; // 0 water, 1 bare ground, 2 grass, 3 bridge
   const RP = [R.sea, R.sea, R.sand, R.grass, R.tall, R.forest, R.rock, R.dirt, R.stone, R.wood], RQ = RP.map(function (r) { return Uint32Array.from(r.map(pk)); }), KQ = {};
+  const TWQ = [R.stone, R.sandst, R.slate, R.bluec, R.brick, R.tile, R.lava].map(function (r) { return Uint32Array.from(r.map(pk)); }); // (a town's paving, by style)
+  const course = function (H, bx, by, sw, sh, off, sd) { // a course of stones sw x sh texels, each course off along: lit top and left, shaded bottom and right, a dark joint
+    const ry = Math.floor(by / sh), oy = by - ry * sh, sx = bx + (ry & 1) * off, rx = Math.floor(sx / sw), ox = sx - rx * sw, hs = H(rx, ry, sd);
+    const b = hs < 0.3 ? 2 : hs > 0.85 ? 4 : 3; return ox === sw - 1 || oy === sh - 1 ? 1 : oy === 0 || ox === 0 ? Math.min(5, b + 1) : oy === sh - 2 || ox === sw - 2 ? b - 1 : b; };
   for (const k in K) KQ[k] = pk(K[k]);
   // tall grass: clumps of blades on a jittered grid of 6 x 4 texels, overlapping, the nearer (lower) clump in front; between them the
   // dark at the roots. A clump stands only where its root is tall grass, so blade tips poke up over the ground above a patch.
@@ -3390,7 +3502,7 @@ const GRD = (function () {
     [2, ['.w...n.', 'wyw.nyn', '.w2..n2', '...p...', '..pqp..', '...p2..']], [1, ['.n....', 'nyn...', '.n2.w.', '...wyw', '....w2']]];
   ST[F] = [[4, ['l.', '.o']], [3, ['o.', 'lm']], [3, ['..l', '.l.', 'l..']], [2, ['.4.', '434', '.2.']], [2, ['m.', '.l', 'o.']], [1, ['.t.', 'tst', '.2.']]];
   ST[PA] = [[5, ['5.', '42']], [3, ['.5', '42', '1.']], [2, ['54.', '321']], [2, ['4', '2']]];
-  ST[SAND] = [[3, ['s.', 'st']], [2, ['.s.', 'sts', '.2.']], [3, ['5', '2']], [1, ['t.t', '.t.', 't.t']]];
+  ST[SAND] = [[3, ['s.', 'st']], [2, ['.s.', 'sts', '.2.']], [3, ['5', '2']], [1, ['..t..', 'ttttt', '.ttt.', '.t.t.']]]; // (shells, pebbles and a starfish)
   ST[RK] = [[4, ['.5.', '543', '.21']], [4, ['54', '31']], [2, ['5.4', '3.2', '.1.']], [2, ['4', '1']]];
   function plate(H, bx, by) { // [the gap between the nearest two plate centres (small on a crack), the plate's own hash, whether the crack lies below or right]
     const gx = Math.floor(bx / 11), gy = Math.floor(by / 9); let d1 = 1e9, d2 = 1e9, h1 = 0, dx1 = 0, dy1 = 0;
@@ -3424,12 +3536,16 @@ const GRD = (function () {
       } else if (cl === 1) { // ----- bare ground: sand, dirt paths, rock, paving
         const m = o.mot(x, y);
         if (t === SAND) { const w0 = fs(wx * 0.045) * 3 + m * 5, s = fs(wy * 0.3 + w0), s2 = fs((wy + 2) * 0.3 + w0);
-          n = s > 0.92 ? 2 : s2 > 0.92 ? 4 : 3; if (H(bx, by, 9) > 0.997) n = 5; } // (ripples: a shaded trough under a lit crest)
+          n = s > 0.92 ? 2 : s2 > 0.92 ? 4 : 3; if (n !== 3 && fs(wx * 0.06 + fs(wy * 0.045) * 2.5 + m * 3) < -0.15) n = 3; if (H(bx, by, 9) > 0.997) n = 5; } // (ripples: a shaded trough under a lit crest, broken into lengths so they don't run the whole beach like a map's contours)
         else if (t === PA) { n = m > 0.64 ? 3.5 : m < 0.36 ? 2.5 : 3; if (H(bx, by, 9) < 0.03) n = Math.max(1, n - 1); }
         else if (t === RK) { const v = plate(H, bx, by), v2 = plate(H, bx - 1, by - 1); n = v[0] < 1.1 ? 1 : v2[0] < 1.1 ? 4 : v[0] < 2.2 && v[2] ? 2.5 : v[1] < 0.3 ? 2.5 : v[1] > 0.75 ? 3.5 : 3; } // (plates split by cracks, each crack lit on its far lip)
-        else { // paving: stones 7 x 5 texels, each course half a stone along; lit top and left, shaded bottom and right, a dark joint
-          const ry = Math.floor(by / 5), oy = by - ry * 5, sx = bx + (ry & 1) * 3, rx = Math.floor(sx / 7), ox = sx - rx * 7, hs = H(rx, ry, 4);
-          const b = hs < 0.3 ? 2 : hs > 0.85 ? 4 : 3; n = ox === 6 || oy === 4 ? 1 : oy === 0 || ox === 0 ? Math.min(5, b + 1) : oy === 3 || ox === 5 ? b - 1 : b; }
+        else { // paving, in the town's style: grey cobbles 7 x 5 texels (each course half a stone along), sandstone slabs, slate, small blue
+          // cobbles, bricks, pale tiles in a checker, dark volcanic stones split like the rocks
+          const sv = o.sty ? o.sty(bx, by) : 0; ramp = TWQ[sv > 0 ? sv - 1 : 0];
+          if (sv <= 1) n = course(H, bx, by, 7, 5, 3, 4); else if (sv === 2) n = course(H, bx, by, 11, 7, 5, 24); else if (sv === 3) n = course(H, bx, by, 10, 6, 3, 25);
+          else if (sv === 4) n = course(H, bx, by, 5, 4, 2, 26); else if (sv === 5) n = course(H, bx, by, 6, 3, 3, 27);
+          else if (sv === 6) { const ox = bx % 6, oy = by % 6; n = ox === 5 || oy === 5 ? 1.5 : ox === 0 || oy === 0 ? 4 : ((bx / 6 | 0) + (by / 6 | 0)) & 1 ? 3.5 : 3; }
+          else { const v = plate(H, bx, by), v2 = plate(H, bx - 1, by - 1); n = v[0] < 1.1 ? 0.5 : v2[0] < 1.1 ? 3.5 : v[1] < 0.35 ? 2 : v[1] > 0.7 ? 3 : 2.5; } }
         const g1 = CL[dn] === 2 ? dn : 0, gu = CL[up] === 2, gu2 = CL[up2] === 2;
         if (g1 && H(bx, by, 11) < 0.5) { ramp = RQ[g1]; n = 4; } // (blade tips of the grass below poke up over the ground)
         else if (gu) n = Math.max(0, n - 2); else if (gu2) n = Math.max(0, n - 1); // (the grass above throws a short shadow)
@@ -3439,9 +3555,9 @@ const GRD = (function () {
         if (wd && !(g1 && ramp !== RQ[t])) { ramp = RQ[t]; n = wd === 1 ? 1 : Math.min(n, 2); } // (wet by the water)
       } else if (cl === 0) { // ----- the sea
         const hv = o.hv(wx, wy), m = o.mot(x, y);
-        n = t === S ? 3 : hv < 35 ? 0 : hv < 75 ? 1 : 2;
+        const dz = ([0, 0.5, 0.75, 0.25][(bx & 1) | ((by & 1) << 1)] - 0.375) * 6; n = t === S ? 3 : hv + dz < 35 ? 0 : hv + dz < 75 ? 1 : 2; // (a checker where one depth meets the next)
         if (t === S && (up === D || dn === D || lf === D || rt === D)) n = 4; // (a pale rim along the drop-off)
-        if (m > 0.52 && fs(wy * 0.17 + fs(wx * 0.027) * 4) > 0.95) n = Math.min(5, n + 1); else if (H(bx, by, 10) < 0.002) n = 5; // (glints)
+        if (m > 0.52 && fs(wy * 0.17 + fs(wx * 0.027) * 4) > 0.95) n = Math.min(5, n + 1); // (a slow swell; the crests and their sparkles are drawn over it: islCrests)
         const land = function (q) { return CL[q] === 1 || CL[q] === 2; }, br = up === BR || dn === BR || lf === BR || rt === BR;
         if (!br && (land(up) || land(dn) || land(lf) || land(rt))) col = KQ.f; // (foam on the shore)
         else if (!br && (land(up2) || land(tq[k + 2 * W]) || land(tq[k - 2]) || land(tq[k + 2]))) n = 5;
@@ -3462,6 +3578,15 @@ const GRD = (function () {
       for (let j = 0; j < sh; j++) { const yy = ay + j - by0; if (yy < 0 || yy >= B) continue; const row = rows[j];
         for (let i = 0; i < sw; i++) { const xx = ax + i - bx0, ch = row.charCodeAt(i); if (xx < 0 || xx >= B || ch === 46) continue;
           const c = ch >= 48 && ch <= 53 ? ramp[(ch - 48) * 2] : KQ[row[i]]; if (c) d[yy * B + xx] = c; } }
+    }
+    // flower beds (since 1.46.0: a town's front yards and gardens): a flower every 4 texels, each row half a flower along, on darker grass
+    const FB = ['.c..', 'cqc.', '.cl.', '..l.'];
+    if (o.deco) for (let q = 0; q < o.deco.length; q++) { const e = o.deco[q], cs = e.c || 'wyp', ex0 = e.x0 * 4, ey0 = e.y0 * 4, ex1 = e.x1 * 4 + 3, ey1 = e.y1 * 4 + 3, mx = (ex0 + ex1 + 1) / 2, my = (ey0 + ey1 + 1) / 2;
+      for (let by = Math.max(ey0, by0); by <= Math.min(ey1, by0 + B - 1); by++) for (let bx = Math.max(ex0, bx0); bx <= Math.min(ex1, bx0 + B - 1); bx++) {
+        if (e.skip && (bx >> 2) >= e.skip[0] && (bx >> 2) <= e.skip[1]) continue; if (o.ter(bx, by) !== G) continue;
+        if (e.round) { const u = (bx + 0.5 - mx) / ((ex1 - ex0 + 1) / 2), v = (by + 0.5 - my) / ((ey1 - ey0 + 1) / 2); if (u * u + v * v > 1) continue; }
+        const iy = by >> 2, ix = (bx + (iy & 1) * 2) >> 2, ch = FB[by & 3].charAt((bx + (iy & 1) * 2) & 3), pc = cs.charAt((ix * 7 + iy * 3) % cs.length);
+        d[(by - by0) * B + bx - bx0] = ch === 'c' ? KQ[pc] : ch === 'q' ? (pc === 'y' ? KQ.n : KQ.q) : ch === 'l' ? RQ[G][2] : RQ[G][4]; }
     }
   }
   return { R: R, K: K, paint: paint, fs: fs, ramp: function (t) { return RP[t]; } };
@@ -3493,7 +3618,7 @@ function islWetDepth(M) { // how many cells out from the beach each shallow cell
 }
 function islSol(M, x, y) { const cx = Math.floor(x / ISL_C), cy = Math.floor(y / ISL_C); if (cx >= ISL_N && M.rsol) { const rx = cx - ISL_RX; return rx >= 0 && rx < ISL_RN && cy >= 0 && cy < ISL_RH ? M.rsol[cy * ISL_RN + rx] : 1; } return cx < 0 || cy < 0 || cx >= ISL_N || cy >= ISL_N ? 1 : M.sol[cy * ISL_N + cx]; } // (past the east edge: the rooms)
 // ---- building interiors: every door leads to a room in "room space", a strip east of the island, out of sight of it ----
-const ISL_RX = ISL_N + 128, ISL_RN = 512, ISL_RH = 480, ISL_RSW = 64, ISL_RSH = 48; // (map cells) where room space starts, its size, and one slot per building
+const ISL_RX = ISL_N + 128, ISL_RN = 512, ISL_RH = 624, ISL_RSW = 64, ISL_RSH = 48; // (map cells) where room space starts, its size, and one slot per building (104 slots: since 1.46.0 a town has up to 90 buildings)
 const ISL_RDIM = { house: [14, 8], center: [18, 9], mart: [16, 8], gym: [22, 12] }; // floor size in room tiles (a tile is 2x2 map cells, 16 px, drawn at the outdoor pixel size)
 const ISL_RNAME = { house: 'House', center: 'Pokémon Center', mart: 'Poké Mart', gym: 'Gym' };
 function islRooms(M) { // the room behind each door: walls, a doorway, furniture (solid where it stands), and the building's item ball moved inside
@@ -3512,7 +3637,12 @@ function islRooms(M) { // the room behind each door: walls, a doorway, furniture
     if (p.kind === 'center') { furn('counter', mid - 4, 0, 8, 2); furn('pc', W - 3, 0, 2, 1); furn('plant', 0, 0, 1, 1); furn('plant', W - 1, 0, 1, 1); furn('bench', 1, H - 2, 3, 1); R.heal = { x: X(1 + mid), y: Y(5) + 9 }; R.lx = X(W - 2) + 8; R.ly = Y(H) + 8; }
     else if (p.kind === 'mart') { furn('shelf', 2, 0, 4, 2); furn('shelf', W - 6, 0, 4, 2); furn('shelf', 2, 4, 4, 1); furn('shelf', W - 6, 4, 4, 1); furn('till', 0, 2, 1, 3); furn('plant', W - 1, 0, 1, 1); }
     else if (p.kind === 'gym') { furn('arena', 3, 3, W - 6, H - 5, false); furn('statue', 1, 0, 1, 2); furn('statue', W - 2, 0, 1, 2); furn('statue', 1, H - 3, 1, 2); furn('statue', W - 2, H - 3, 1, 2); R.ly = Y(4) + 8; }
-    else { furn('rug', mid - 2, 3, 4, 2, false); furn('bed', 0, 0, 2, 3); furn('books', W - 4, 0, 2, 1); furn('plant', W - 1, 0, 1, 1); furn('tv', mid - 1, 0, 2, 1); furn('table', mid + 2, 3, 2, 1); }
+    else if (p.sty === 'shop' || p.sty === 'dept' || p.sty === 'station') { furn('shelf', 1, 0, 4, 2); furn('shelf', W - 5, 0, 4, 2); furn('till', mid + 2, 3, 1, 2); furn('plant', 0, H - 1, 1, 1); furn('bench', W - 4, H - 2, 3, 1); } // (a town's landmark, furnished as what it is: since 1.46.0)
+    else if (p.sty === 'museum' || p.sty === 'tower') { for (let u = 1; u < W - 1; u += 3) furn('statue', u, 0, 1, 2); furn('statue', 1, 4, 1, 2); furn('statue', W - 2, 4, 1, 2); furn('rug', mid - 2, 3, 4, 2, false); }
+    else if (p.sty === 'lab') { furn('pc', 0, 0, 2, 1); furn('pc', 3, 0, 2, 1); furn('books', W - 4, 0, 2, 1); furn('books', W - 2, 0, 2, 1); furn('table', mid + 2, 3, 3, 1); furn('plant', 0, H - 1, 1, 1); }
+    else if (p.sty === 'school') { for (let r = 2; r < H - 1; r += 2) for (const u of [1, 4, W - 6, W - 3]) furn('table', u, r, 2, 1); furn('books', mid - 1, 0, 2, 1); furn('plant', W - 1, 0, 1, 1); }
+    else if (p.sty === 'gate' || p.sty === 'dock') { furn('counter', mid - 3, 0, 6, 2); furn('bench', 0, H - 2, 3, 1); furn('bench', W - 3, H - 2, 3, 1); furn('plant', 0, 0, 1, 1); furn('plant', W - 1, 0, 1, 1); }
+    else { furn('rug', mid - 2, 3, 4, 2, false); furn('bed', 0, 0, 2, 3); furn('books', W - 4, 0, 2, 1); furn('plant', W - 1, 0, 1, 1); furn(p.sty === 'mansion' ? 'statue' : 'tv', mid - 1, 0, p.sty === 'mansion' ? 1 : 2, p.sty === 'mansion' ? 2 : 1); furn('table', mid + 2, 3, 2, 1); }
     p.room = k; M.rooms.push(R); }
   for (let i = 0; i < M.loot.length; i++) { const L = M.loot[i]; if (L.bi == null || M.props[L.bi].room == null) continue; const R = M.rooms[M.props[L.bi].room]; L.x = R.lx; L.y = R.ly; L.room = R.i; } // a building's item ball waits inside
 }
@@ -3637,7 +3767,9 @@ function islBakeChunk(M, ci, cj) { // one 512 px chunk of ground, a texel to 2 w
     const at = function (cx, cy) { return cx < 0 || cy < 0 || cx >= N || cy >= N ? 0 : M.hg[cy * N + cx]; }, a = at(x0, y0), b = at(x0 + 1, y0), c3 = at(x0, y0 + 1), d3 = at(x0 + 1, y0 + 1);
     return a + (b - a) * u + (c3 - a) * v + (a - b - c3 + d3) * u * v; };
   const sol = function (bx, by) { const cx = bx >> 2, cy = by >> 2; return cx >= 0 && cy >= 0 && cx < N && cy < N && M.sol[cy * N + cx]; };
-  GRD.paint({ B: B, P: P, X0: X0, Y0: Y0, tq: tq, d: im.data, H: islHash, ter: ter, sol: sol, mot: mot, hv: hv });
+  const ts = M.tsty, sty = ts ? function (bx, by) { const cx = bx >> 2, cy = by >> 2; if (cx < 1 || cy < 1 || cx >= N - 1 || cy >= N - 1) return 0; const i = cy * N + cx; return ts[i] || ts[i - 1] || ts[i + 1] || ts[i - N] || ts[i + N]; } : null; // (a town's paving style; the warp can put paving a cell off its own)
+  const c0x = X0 >> 3, c0y = Y0 >> 3, c1x = c0x + (ISL_CH >> 3), c1y = c0y + (ISL_CH >> 3), deco = (M.deco || []).filter(function (e) { return e.x1 >= c0x && e.x0 < c1x && e.y1 >= c0y && e.y0 < c1y; });
+  GRD.paint({ B: B, P: P, X0: X0, Y0: Y0, tq: tq, d: im.data, H: islHash, ter: ter, sol: sol, mot: mot, hv: hv, sty: sty, deco: deco });
   g.putImageData(im, 0, 0);
   const TW = B + 2, tb = new Uint8Array(TW * TW); // (the terrain under each texel and a texel round the chunk, for the 3D view's shoreline)
   for (let y = -1; y <= B; y++) for (let x = -1; x <= B; x++) tb[(y + 1) * TW + x + 1] = tq[(y + P) * W + x + P];
@@ -3661,12 +3793,84 @@ function islPrebake(M) { // while nobody can see the ground move (the starter ca
   for (let key = 0; key < ISL_NCH * ISL_NCH; key++) { const ch = M.chunks[key]; if (!ch || (art && !ch.art)) { M.chunks[key] = islBakeChunk(M, key % ISL_NCH, Math.floor(key / ISL_NCH)); return; } }
   if (art) M.allBaked = true;
 }
+// ---- the surf (since 1.45.0): sprite-gen's drawing of a wave breaking (pixel-draw: an effect of six 16 px frames, redrawn by hand
+// thicker, the break a band of foam, since its own lines were too faint to read at play size; tools/surf/grid.txt), in place of the
+// white curves drawn before. Keys: a-b foam whites, c-e the sea's light blues. Each surf spot plays it through once in the half of
+// its cycle it shows, at 2 world px a pixel, turned to face the nearest land and rolling a few px in towards it.
+const ISL_SURF_GRID = { pal: {'a': '#ffffff', 'b': '#eef8ff', 'c': '#c8e6f6', 'd': '#86c3f4', 'e': '#4690e2'}, f: [ // birth, rise, peak, break, fade, gone
+    ['................','................','................','................','................','................','................','......cccc......','....ccddddcc....','...dd......dd...','................','................','................','................','................','................'],
+    ['................','................','................','................','................','................','......bbbb......','....bbccccbb....','...cdd....ddc...','..dd........dd..','................','................','................','................','................','................'],
+    ['................','................','................','................','................','......aaaa......','....aabbbbaa....','...abccddccba...','..acdd....ddca..','..dd........dd..','................','................','................','................','................','................'],
+    ['................','................','................','.....a....a.....','...aab.aabaaa...','..abbbbbbbbbbba.','..bccbcbbccbcb..','...c..d.c..c....','................','................','................','................','................','................','................','................'],
+    ['................','................','................','....b......b....','..bbcb.bcbbcb...','..cc.ccc.cc.cc..','...c....c....c..','................','................','................','................','................','................','................','................','................'],
+    ['................','................','................','................','..c..c.c...c.c..','....c....c...c..','................','................','................','................','................','................','................','................','................','................']] };
+let islSurfArt = null;
+function islSurfFrames() { // the six frames side by side, each turned four ways (a row each: the land to the north, east, south, west)
+  if (islSurfArt) return islSurfArt;
+  const F = ISL_SURF_GRID.f, P = ISL_SURF_GRID.pal, cv = document.createElement('canvas'), one = document.createElement('canvas'); cv.width = 16 * F.length; cv.height = 64; one.width = one.height = 16;
+  const g = cv.getContext('2d'), og = one.getContext('2d'); g.imageSmoothingEnabled = false;
+  F.forEach(function (rows, f) { og.clearRect(0, 0, 16, 16); rows.forEach(function (r, y) { for (let x = 0; x < 16; x++) { const k = r.charAt(x); if (k !== '.') { og.fillStyle = P[k]; og.fillRect(x, y, 1, 1); } } });
+    for (let d = 0; d < 4; d++) { g.save(); g.translate(f * 16 + 8, d * 16 + 8); g.rotate(d * Math.PI / 2); g.drawImage(one, -8, -8); g.restore(); } });
+  return (islSurfArt = cv);
+}
 function islWaves(g, M, t, x0, y0, x1, y1) { // surf that rolls up the beach
-  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2;
-  for (let i = 0; i < M.waves.length; i++) { const w = M.waves[i]; if (w.x < x0 || w.x > x1 || w.y < y0 || w.y > y1) continue;
-    const k = (t * 0.02 + w.ph) % 6.2832, a = Math.max(0, Math.sin(k)); if (a < 0.05) continue;
-    g.globalAlpha = a * 0.8; g.beginPath(); g.moveTo(w.x - 6 - a * 3, w.y + a * 2); g.quadraticCurveTo(w.x, w.y - 3 - a * 2, w.x + 6 + a * 3, w.y + a * 2); g.stroke(); }
-  g.globalAlpha = 1;
+  const A = islSurfFrames(), n = ISL_SURF_GRID.f.length, land = function (q) { return q === TT.SAND || q === TT.GRASS; };
+  for (let i = 0; i < M.waves.length; i++) { const w = M.waves[i]; if (w.x < x0 - 16 || w.x > x1 + 16 || w.y < y0 - 16 || w.y > y1 + 16) continue;
+    const k = (t * 0.02 + w.ph) % 6.2832; if (k >= 3.1416) continue; const u = k / 3.1416, f = Math.min(n - 1, Math.floor(u * n)); // (the same cycle as before: shown for half of it)
+    if (w.d === undefined) w.d = land(islTerAt(M, w.x, w.y - 10)) ? 0 : land(islTerAt(M, w.x + 10, w.y)) ? 1 : land(islTerAt(M, w.x, w.y + 10)) ? 2 : land(islTerAt(M, w.x - 10, w.y)) ? 3 : 0; // (which way the land is)
+    const r = Math.round(u * 4); g.drawImage(A, f * 16, w.d * 16, 16, 16, Math.round(w.x - 16 + [0, r, 0, -r][w.d]), Math.round(w.y - 16 + [-r, 0, r, 0][w.d]), 32, 32); }
+}
+// ---- the sea's crests (since 1.45.0): sprite-gen's drawing of the open sea (pixel-draw: a 32 px tile in four frames, in our sea's own
+// colours; tools/sea/grid.txt) cut into its crests, which are scattered over the water and drawn over the baked ground, each crest
+// on a frame of its own, in the shades of the water it lies on. The tile itself repeats every 64 world px in a grid you can see, so
+// only its crests are used. Keys: a-f the sea's six tones from GRD (d the water the crests lie on), g a sparkle. Frames f1-f4: a
+// swell rolling to the right, one loop.
+const ISL_SEA_GRID = [
+  ['dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddeeeeddddddddddddddddddddddddd','ddddccdddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddeeedddddddddd','ddddddddddddddddddddcddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddeeeedddddddddddddddddd','ddddddddddccdddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddeeeeddd','ddddddddddddddddddddddddddccdddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddddddeeeddddddddddddddd','dddddddddddddddcdddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','deeeeddddddddddddddddddddddddddd','ddccdddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd'],
+  ['dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddeefeeddddddddddddddddddddddd','dddddcccdddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddddddddddddeeeedddddddd','dddddddddddddddddddddccddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddeeeeeddddddddddddddddd','dddddddddddcccdddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddddddddddddddddddeefeed','dddddddddddddddddddddddddddcccdd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddeeeeddddddddddddd','ddddddddddddddddccdddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddeeeeeddddddddddddddddddddddddd','dddcccdddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd'],
+  ['dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddeeegeeedddddddddddddddddddd','ddddddcccccddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddeeeeeeddddd','ddddddddddddddddddddddccccdddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddeeeeeeedddddddddddddd','ddddddddddddcccccddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','eeddddddddddddddddddddddddddeege','cdddddddddddddddddddddddddddcccc','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddddddddeeeeeedddddddddd','dddddddddddddddddccccddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddeeeeeeedddddddddddddddddddddd','ddddcccccddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd'],
+  ['dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddeeedeedddddddddddddddddddd','dddddddcdddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddddddddddddddeeedeedddd','dddddddddddddddddddddddcdddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddddddddddeeedeedddddddddddddd','dddddddddddddcdddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','eeddddddddddddddddddddddddddeeed','dddddddddddddddddddddddddddddcdd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddeeedeeddddddddd','ddddddddddddddddddcddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','ddddeeedeedddddddddddddddddddddd','dddddcdddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd','dddddddddddddddddddddddddddddddd']];
+let islCrestArt = null;
+function islCrestsArt() { // the crests, cut out of the tile (on a torus: one may run over its edge), and painted for each of the four shades of water under them
+  if (islCrestArt) return islCrestArt;
+  const F = ISL_SEA_GRID, N = 32, md = function (v) { return ((v % N) + N) % N; }, on = function (x, y) { for (let f = 0; f < 4; f++) if (F[f][y].charAt(x) !== 'd') return true; return false; }, seen = new Uint8Array(N * N), C = [];
+  for (let y0 = 0; y0 < N; y0++) for (let x0 = 0; x0 < N; x0++) { if (seen[y0 * N + x0] || !on(x0, y0)) continue;
+    const px = [], q = [[x0, y0]]; seen[y0 * N + x0] = 1;
+    while (q.length) { const p = q.pop(); px.push(p);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = p[0] + dx, y = p[1] + dy, i = md(y) * N + md(x); if (!seen[i] && on(md(x), md(y))) { seen[i] = 1; q.push([x, y]); } } }
+    let ax = 1e9, ay = 1e9, bx = -1e9, by = -1e9; for (const p of px) { ax = Math.min(ax, p[0]); ay = Math.min(ay, p[1]); bx = Math.max(bx, p[0]); by = Math.max(by, p[1]); }
+    C.push({ px: px, x: ax, y: ay, w: bx - ax + 1, h: by - ay + 1 }); }
+  let cw = 1, ch = 1; for (const c of C) { cw = Math.max(cw, c.w); ch = Math.max(ch, c.h); }
+  const cv = document.createElement('canvas'); cv.width = cw * C.length * 4; cv.height = ch * 4; const g = cv.getContext('2d'), id = g.createImageData(cv.width, cv.height), d = id.data, S = GRD.R.sea;
+  for (let b = 0; b < 4; b++) C.forEach(function (c, k) { for (let f = 0; f < 4; f++) for (const p of c.px) { const key = F[f][md(p[1])].charAt(md(p[0])); if (key === 'd') continue; // a row for each shade (0 the deepest .. 3 the shallows), a cell for each crest and frame
+    let col = GRD.K.f; if (key !== 'g') { const dl = 'abcdef'.indexOf(key) - 3, t = Math.max(0, Math.min(5, b + dl + (dl > 0 && b < 3 ? 1 : 0))); if (t === b) continue; col = S[t * 2]; } // (tones above or below the water's own, never off the ramp; on deep water a crest is a tone brighter again, or it barely shows)
+    const o = ((b * ch + p[1] - c.y) * cv.width + (k * 4 + f) * cw + p[0] - c.x) * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255; } });
+  g.putImageData(id, 0, 0);
+  return (islCrestArt = { cv: cv, C: C, cw: cw, ch: ch });
+}
+function islDepthAt(M, wx, wy) { // the sea's depth (0..255) at a world point, smoothed between cells as the bake has it
+  const N = ISL_N, fx = wx / 8 - 0.5, fy = wy / 8 - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), u = fx - x0, v = fy - y0, at = function (cx, cy) { return cx < 0 || cy < 0 || cx >= N || cy >= N ? 0 : M.hg[cy * N + cx]; };
+  const a = at(x0, y0), b = at(x0 + 1, y0), c = at(x0, y0 + 1), d = at(x0 + 1, y0 + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const ISL_CRW = 30, ISL_CRH = 22; // the crests' jittered grid (world px): one to a cell at most, about four in five on open sea and fewer in the shallows
+function islCrestsAt(M, ci, cj) { // the crests on one chunk, found once: only where the crest and a margin round it lie on one kind of water
+  const key = cj * ISL_NCH + ci; if (!M.crest) M.crest = {}; if (M.crest[key]) return M.crest[key];
+  const A = islCrestsArt(), out = [], X0 = ci * ISL_CH, Y0 = cj * ISL_CH;
+  for (let gy = Math.floor(Y0 / ISL_CRH); gy * ISL_CRH < Y0 + ISL_CH; gy++) for (let gx = Math.floor(X0 / ISL_CRW); gx * ISL_CRW < X0 + ISL_CH; gx++) {
+    const k = Math.floor(islHash(gx, gy, 41) * A.C.length), c = A.C[k], w = c.w * 2, h = c.h * 2, x = gx * ISL_CRW + Math.floor(islHash(gx, gy, 42) * (ISL_CRW - w)), y = gy * ISL_CRH + Math.floor(islHash(gx, gy, 43) * (ISL_CRH - h));
+    if (x < X0 || y < Y0 || x >= X0 + ISL_CH || y >= Y0 + ISL_CH) continue; // (a crest belongs to the chunk its corner is in)
+    const kind = islWaterAt(M, x + w / 2, y + h / 2); if (!kind || islHash(gx, gy, 44) > (kind === 1 ? 0.8 : 0.4)) continue;
+    let ok = true; for (let j = 0; j <= 2 && ok; j++) for (let i = 0; i <= 3; i++) if (islWaterAt(M, x - 8 + i * (w + 16) / 3, y - 8 + j * (h + 16) / 2) !== kind) { ok = false; break; }
+    if (!ok) continue;
+    const hv = kind === 1 ? islDepthAt(M, x + w / 2, y + h / 2) : 0; out.push(x, y, k, Math.floor(islHash(gx, gy, 45) * 4), kind === 2 ? 3 : hv < 35 ? 0 : hv < 75 ? 1 : 2); }
+  return (M.crest[key] = out);
+}
+function islCrests(g, M, t, x0, y0, x1, y1) { // (2D and stacked) the crests in view, over the baked ground; a frame of the loop lasts 14 ticks
+  const A = islCrestsArt(), fr = Math.floor(t / 14);
+  for (let cj = Math.max(0, Math.floor((y0 - 16) / ISL_CH)); cj <= Math.min(ISL_NCH - 1, Math.floor(y1 / ISL_CH)); cj++) for (let ci = Math.max(0, Math.floor((x0 - 32) / ISL_CH)); ci <= Math.min(ISL_NCH - 1, Math.floor(x1 / ISL_CH)); ci++) {
+    const L = islCrestsAt(M, ci, cj);
+    for (let n = 0; n < L.length; n += 5) { const x = L[n], y = L[n + 1]; if (x > x1 || y > y1 || x < x0 - 32 || y < y0 - 16) continue; const k = L[n + 2], c = A.C[k];
+      g.drawImage(A.cv, (k * 4 + ((fr + L[n + 3]) & 3)) * A.cw, L[n + 4] * A.ch, c.w, c.h, x, y, c.w * 2, c.h * 2); } }
 }
 // ===== REACTIVE WATER (since 1.29.0): ripples and wakes on the water in view, in crisp pixels. Looks only: nothing in a match reads it =====
 // A heightfield on a coarse grid (a cell is WV_C world px: 2x2 ground texels) over the view and a margin round it. Each cell is
@@ -3817,31 +4021,90 @@ function wvFloatStep(L, n) { // one tick for the floats in view: downhill on the
     const dd = f.dx * f.dx + f.dy * f.dy; if (dd > 1600) { const q = 40 / Math.sqrt(dd); f.dx *= q; f.dy *= q; } }
 }
 const islBldC = {};
-function islBld(p) { // a Pokemon Center, Mart, Gym or house in the top-down 3/4 view, drawn once and cached
-  const key = p.kind + p.w + 'x' + p.d + p.roof + (p.sign || ''); if (islBldC[key]) return islBldC[key];
-  const P = 8, w = p.w, wh = p.kind === 'gym' ? 40 : p.kind === 'house' ? 28 : 34, rd = Math.round(p.d * 0.85) + 12, H = wh + rd, c = document.createElement('canvas');
-  c.width = w + P * 2; c.height = H + P * 2; const g = c.getContext('2d'), L = P, R = P + w, Bt = P + H, Wt = Bt - wh, Rt = P;
-  const ol = '#2a2230', roofD = mix(p.roof, -0.35), roofL = mix(p.roof, 0.28);
-  const wall = p.kind === 'center' ? '#f4f0ea' : p.kind === 'mart' ? '#e6eef8' : p.kind === 'gym' ? '#c8ccd6' : '#efe4cc';
-  g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(L + 6, Bt - 4, w, 8); // ground shadow
-  g.fillStyle = ol; g.fillRect(L + 1, Wt - 2, w - 2, wh + 2); g.fillStyle = wall; g.fillRect(L + 3, Wt, w - 6, wh - 2);
-  g.fillStyle = mix(wall, -0.18); g.fillRect(L + 3, Bt - 7, w - 6, 5); // foundation
-  const door = p.kind === 'house' ? 12 : 18, dx = L + w / 2 - door / 2;
-  if (p.kind === 'center' || p.kind === 'mart') { g.fillStyle = ol; g.fillRect(dx - 2, Bt - 22, door + 4, 20); g.fillStyle = '#9ad8f0'; g.fillRect(dx, Bt - 20, door, 18); g.fillStyle = '#e8f8ff'; g.fillRect(dx + 2, Bt - 18, 3, 14); g.fillStyle = ol; g.fillRect(dx + door / 2 - 1, Bt - 20, 2, 18); }
-  else { g.fillStyle = ol; g.fillRect(dx - 2, Bt - 20, door + 4, 18); g.fillStyle = p.kind === 'gym' ? '#5a5e70' : '#8a5a34'; g.fillRect(dx, Bt - 18, door, 16); g.fillStyle = '#ffd23f'; g.fillRect(dx + door - 4, Bt - 11, 2, 2); }
-  const win = function (x) { g.fillStyle = ol; g.fillRect(x - 1, Wt + 5, 14, 12); g.fillStyle = '#7cc4ec'; g.fillRect(x + 1, Wt + 7, 10, 8); g.fillStyle = '#d8f2ff'; g.fillRect(x + 2, Wt + 8, 3, 3); };
-  for (let x = L + 8; x + 12 < dx - 4; x += 20) win(x); for (let x = R - 20; x > dx + door + 4; x -= 20) win(x);
-  g.fillStyle = ol; g.fillRect(L - 2, Rt, w + 4, rd + 6); g.fillStyle = p.roof; g.fillRect(L, Rt + 2, w, rd + 2); // roof slab with an overhang
-  for (let y = Rt + 8; y < Rt + rd; y += 6) { g.fillStyle = roofD; g.fillRect(L + 1, y, w - 2, 1); }
-  g.fillStyle = roofL; g.fillRect(L, Rt + 2, w, Math.max(4, Math.round(rd * 0.22))); g.fillStyle = roofD; g.fillRect(L, Rt + rd + 2, w, 3);
-  g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(L + 3, Wt, w - 6, 3); // eave shadow on the wall
+const ISL_FLC = { r: '#e8453c', y: '#f3c544', w: '#ffffff', p: '#f08cc8', b: '#5a8ae8', v: '#b48ce4', n: '#f2944e' }; // (window-box flowers, by a town's flower keys)
+function islBld(p) { // a Pokemon Center, Mart, Gym, house or a town's landmark in the top-down 3/4 view, drawn once and cached. Since 1.46.0: storeys, the
+  // town's wall colour, framed windows with sills and flower boxes, shingled roofs with a ridge and eaves, flat roofs inside a parapet, and the
+  // landmarks' own looks (a lab's dish, a school's clock, a museum's columns, a shop's awning, a harbour office's planks, a tower's spire...)
+  const sty = p.sty || '', fl = p.fl || 1, key = p.kind + p.w + 'x' + p.d + p.roof + (p.sign || '') + sty + fl + (p.wall || '') + (p.flc || ''); if (islBldC[key]) return islBldC[key];
+  const flat = !!ISL_FLAT[sty], P = sty === 'tower' ? 24 : 10, w = p.w, base = p.kind === 'gym' ? 40 : p.kind === 'house' && !sty ? 28 : 34, wh = base + (fl - 1) * 22;
+  const rd = flat ? Math.round(p.d * 0.6) + 8 : Math.round(p.d * 0.85) + 12, H = wh + rd, c = document.createElement('canvas');
+  c.width = w + P * 2; c.height = H + P * 2; const g = c.getContext('2d'), L = P, R = P + w, Bt = P + H, Wt = Bt - wh, Rt = P, mid = L + w / 2;
+  const ol = '#2a2230', roof = p.roof, roofD = mix(roof, -0.35), roofL = mix(roof, 0.28), roofM = mix(roof, -0.15);
+  const wall = p.wall || (p.kind === 'center' ? '#f4f0ea' : p.kind === 'mart' ? '#e6eef8' : p.kind === 'gym' ? '#c8ccd6' : '#efe4cc'), wallD = mix(wall, -0.14), wallL = mix(wall, 0.14);
+  const F = function (x, y, ww, hh, col) { g.fillStyle = col; g.fillRect(x, y, ww, hh); };
+  const disk = function (x, y, r, col) { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill(); };
+  F(L + 6, Bt - 4, w, 8, 'rgba(0,0,0,.28)'); // ground shadow
+  // ---- the walls: lit on the left, shaded on the right, a band between storeys, a foundation ----
+  F(L + 1, Wt - 2, w - 2, wh + 2, ol); F(L + 3, Wt, w - 6, wh - 2, wall);
+  if (sty === 'dock') for (let y = Wt + 5; y < Bt - 7; y += 5) F(L + 3, y, w - 6, 1, wallD); // (planks)
+  else if (p.kind === 'house' && !sty) for (let y = Wt + 6; y < Bt - 7; y += 6) F(L + 3, y, w - 6, 1, mix(wall, -0.06)); // (siding)
+  else if (sty === 'mansion') { g.fillStyle = mix(wall, -0.3); [[0.2, 0.3], [0.7, 0.55], [0.45, 0.8]].forEach(function (k) { let x = L + w * k[0], y = Wt + wh * k[1]; for (let i = 0; i < 7; i++) { g.fillRect(Math.round(x), Math.round(y), 1, 2); x += (i & 1) ? 1 : -1; y += 2; } }); } // (cracks)
+  F(L + 3, Wt, 2, wh - 2, wallL); F(R - 5, Wt, 2, wh - 2, wallD);
+  for (let f = 1; f < fl; f++) { const y = Bt - base - (f - 1) * 22; F(L + 3, y - 2, w - 6, 2, wallD); F(L + 3, y, w - 6, 1, wallL); }
+  F(L + 3, Bt - 7, w - 6, 5, mix(wall, -0.24));
+  // ---- the door ----
+  const glass = p.kind === 'center' || p.kind === 'mart' || sty === 'lab' || sty === 'dept' || sty === 'station' || sty === 'shop';
+  const door = sty === 'gate' ? 26 : p.kind === 'house' && !sty ? 12 : sty === 'tower' ? 14 : 18, dx = Math.round(mid - door / 2);
+  if (glass) { F(dx - 2, Bt - 22, door + 4, 20, ol); F(dx, Bt - 20, door, 18, '#9ad8f0'); F(dx + 2, Bt - 18, 3, 14, '#e8f8ff'); F(dx + door / 2 - 1, Bt - 20, 2, 18, ol); }
+  else if (sty === 'gate' || sty === 'tower') { const top = Bt - (sty === 'gate' ? 30 : 24); F(dx - 2, top + door / 2, door + 4, Bt - 2 - top - door / 2, ol); disk(mid, top + door / 2, door / 2 + 2, ol); F(dx, top + door / 2, door, Bt - 2 - top - door / 2, '#3a3046'); disk(mid, top + door / 2, door / 2, '#3a3046'); if (sty === 'gate') { F(dx, Bt - 6, door, 4, '#5a4a3a'); } }
+  else if (p.kind === 'house' && !sty) { F(dx - 2, Bt - 20, door + 4, 18, ol); F(dx, Bt - 18, door, 16, '#8a5a34'); F(dx + 1, Bt - 17, door - 2, 2, '#a8744a'); F(dx + door - 4, Bt - 11, 2, 2, '#ffd23f'); }
+  else { F(dx - 2, Bt - 22, door + 4, 20, ol); const dc = p.kind === 'gym' ? '#5a5e70' : sty === 'mansion' ? '#4a3228' : '#7a4a2c'; F(dx, Bt - 20, door, 18, dc); F(dx + door / 2 - 1, Bt - 20, 1, 18, ol); F(dx + 1, Bt - 19, door - 2, 2, mix(dc, 0.25)); F(dx + door / 2 - 4, Bt - 11, 2, 2, '#ffd23f'); F(dx + door / 2 + 2, Bt - 11, 2, 2, '#ffd23f'); }
+  F(dx - 3, Bt - 3, door + 6, 3, '#c8ccd6'); F(dx - 3, Bt - 3, door + 6, 1, '#e8eaf0'); // (the doorstep)
+  // ---- windows: framed, with a sill; a house's have a cross and a box of the town's flowers under them; a mansion's are dark ----
+  const fc = (p.flc || 'ryw').split(''), house = p.kind === 'house' && !sty;
+  const win = function (x, y, ww, hh, box) {
+    if (sty === 'tower') { F(x - 1, y + 3, ww + 2, hh - 2, ol); disk(x + ww / 2, y + 4, ww / 2 + 1, ol); F(x + 1, y + 4, ww - 2, hh - 5, '#5a5078'); disk(x + ww / 2, y + 4, ww / 2 - 1, '#5a5078'); F(x + 2, y + 4, 2, 3, '#9a90c0'); return; }
+    F(x - 1, y - 1, ww + 2, hh + 2, ol); F(x + 1, y + 1, ww - 2, hh - 2, sty === 'mansion' ? '#363a54' : '#7cc4ec'); F(x + 2, y + 2, 3, 3, sty === 'mansion' ? '#50567a' : '#d8f2ff');
+    if (house || sty === 'school' || sty === 'mansion') { F(x + ww / 2 - 0.5, y + 1, 1, hh - 2, '#ffffff'); F(x + 1, y + hh / 2 - 0.5, ww - 2, 1, '#ffffff'); }
+    if (sty === 'mansion' && ((x * 7 + y) % 3 === 0)) { F(x, y + 3, ww, 2, '#8a5a34'); F(x, y + hh - 5, ww, 2, '#8a5a34'); } // (a boarded one)
+    F(x - 2, y + hh + 1, ww + 4, 2, '#f4f4f0'); F(x - 2, y + hh + 2, ww + 4, 1, wallD); // (the sill)
+    if (box) { F(x - 1, y + hh + 3, ww + 2, 4, ol); F(x, y + hh + 4, ww, 2, '#8a5a34'); for (let i = 0; i < ww; i += 2) { F(x + i, y + hh + 2, 2, 2, (i >> 1) % 2 ? '#40874f' : ISL_FLC[fc[(i >> 1) % fc.length]] || '#e8453c'); } }
+  };
+  const ww = house ? 12 : sty === 'dept' || sty === 'station' || sty === 'lab' ? 16 : sty === 'tower' ? 8 : 12, wy0 = Bt - base + 6, step = ww + (sty === 'dept' ? 6 : 8);
+  const lbx = sty === 'dock' ? Math.round(dx - 16) : -99; // (where the harbour office's lifebuoy hangs)
+  const row = function (y, skipDoor, box) { const n = Math.floor((w - 16 + 8) / step); if (n < 1) return; const x0 = Math.round(mid - (n * step - 8) / 2);
+    for (let i = 0; i < n; i++) { const x = x0 + i * step; if (skipDoor && (x + ww > dx - 5 && x < dx + door + 5 || x + ww > lbx - 8 && x < lbx + 8)) continue; win(x, y, ww, sty === 'tower' ? 14 : 11, box); } };
+  if (sty === 'shop') { const aw = Bt - base + 3; F(L + 3, aw - 1, w - 6, 9, ol); for (let x = L + 4; x < R - 4; x += 4) F(x, aw, 4, 6, (x >> 2) & 1 ? '#ffffff' : roof); for (let x = L + 4; x < R - 4; x += 4) disk(x + 2, aw + 6, 2, (x >> 2) & 1 ? '#ffffff' : roof); row(wy0 + 8, true, false); } // (a striped awning over big windows)
+  else if (sty === 'museum') { for (let x = L + 8; x < R - 10; x += 12) { if (x + 6 > dx - 3 && x < dx + door + 3) continue; F(x - 1, Bt - base + 2, 8, base - 8, ol); F(x, Bt - base + 3, 6, base - 10, '#f4f2ec'); F(x + 4, Bt - base + 3, 2, base - 10, '#c8c4b8'); F(x - 2, Bt - base + 1, 10, 3, '#e6e2d6'); F(x - 2, Bt - 9, 10, 3, '#e6e2d6'); } } // (columns)
+  else if (p.kind !== 'gym') row(wy0, true, house);
+  if (p.kind === 'gym') { for (let x = L + 8; x + 12 < dx - 4; x += 20) win(x, wy0 - 1, 12, 11, false); for (let x = R - 20; x > dx + door + 4; x -= 20) win(x, wy0 - 1, 12, 11, false); }
+  for (let f = 1; f < fl; f++) row(Bt - base - f * 22 + 5, false, house);
+  if (sty === 'dock') { const ly = Bt - base + 12; disk(lbx, ly, 6, ol); disk(lbx, ly, 5, '#f4f0ea'); g.fillStyle = '#e8453c'; for (let a = 0; a < 4; a++) { g.beginPath(); g.arc(lbx, ly, 5, a * 1.5708, a * 1.5708 + 0.7854); g.lineTo(lbx, ly); g.fill(); } disk(lbx, ly, 2.5, wall); } // (a lifebuoy)
+  if (sty === 'station') { const cy = Bt - 29; disk(mid, cy - 2, 7, ol); disk(mid, cy - 2, 6, '#f8f8f4'); F(mid - 0.5, cy - 7, 1, 5, ol); F(mid, cy - 2.5, 4, 1, ol); } // (a clock over the door)
+  // ---- the roof ----
+  if (flat) { // a parapet round a flat roof, its gravel, and what stands on it
+    F(L - 1, Rt + 2, w + 2, rd + 4, ol); F(L + 1, Rt + 4, w - 2, rd, wallL); F(L + 4, Rt + 7, w - 8, rd - 7, roof);
+    g.fillStyle = roofM; for (let y = Rt + 8; y < Rt + rd; y += 3) for (let x = L + 5 + (y % 2) * 2; x < R - 5; x += 5) g.fillRect(x, y, 1, 1);
+    F(L + 4, Rt + 7, w - 8, 2, roofD); F(L + 1, Rt + rd + 1, w - 2, 3, wallD);
+    const box = function (x, y, bw, bh) { F(x - 1, y - 1, bw + 2, bh + 2, ol); F(x, y, bw, bh, '#c8ccd6'); F(x, y, bw, 2, '#e8eaf0'); F(x + bw - 2, y + 2, 2, bh - 2, '#8a90a0'); };
+    if (sty === 'lab') { box(R - 22, Rt + 12, 10, 7); F(L + 18, Rt + 8, 2, 12, ol); disk(L + 19, Rt + 9, 7, ol); disk(L + 19, Rt + 9, 6, '#e8eaf0'); disk(L + 21, Rt + 8, 3, '#b6bcc8'); } // (a dish and a vent)
+    else if (sty === 'dept') { for (let x = L + 10; x < R - 22; x += 14) { F(x - 1, Rt + 10, 10, 8, ol); F(x, Rt + 11, 8, 6, '#57a257'); F(x + 1, Rt + 11, 3, 2, '#a0d36e'); disk(x + 6, Rt + 13, 1, '#f08cc8'); } box(R - 18, Rt + 11, 9, 7); } // (a roof garden)
+    else if (sty === 'station') { F(L + 10, Rt + 9, w - 20, Math.max(6, rd - 14), ol); F(L + 11, Rt + 10, w - 22, Math.max(4, rd - 16), '#86c3f4'); for (let x = L + 16; x < R - 12; x += 8) F(x, Rt + 10, 1, Math.max(4, rd - 16), '#4690e2'); F(L + 11, Rt + 10, w - 22, 1, '#d8f2ff'); } // (a long skylight)
+    else { box(L + 10, Rt + 11, 8, 6); box(R - 20, Rt + 12, 8, 6); }
+  } else if (sty === 'tower') { // a steep roof up to a spire
+    const t = Rt - P + 6; g.fillStyle = ol; g.beginPath(); g.moveTo(L - 3, Wt + 4); g.lineTo(R + 3, Wt + 4); g.lineTo(mid + 7, t + 18); g.lineTo(mid - 7, t + 18); g.closePath(); g.fill();
+    g.fillStyle = roof; g.beginPath(); g.moveTo(L - 1, Wt + 2); g.lineTo(R + 1, Wt + 2); g.lineTo(mid + 5, t + 20); g.lineTo(mid - 5, t + 20); g.closePath(); g.fill();
+    g.fillStyle = roofL; g.beginPath(); g.moveTo(L - 1, Wt + 2); g.lineTo(mid - 2, Wt + 2); g.lineTo(mid - 2, t + 20); g.lineTo(mid - 5, t + 20); g.closePath(); g.fill();
+    for (let y = t + 26; y < Wt; y += 6) { const k = (y - t - 20) / (Wt + 2 - t - 20), hw = 5 + (w / 2 - 4) * k; F(mid - hw, y, hw * 2, 1, roofD); }
+    F(mid - 1, t, 3, 20, ol); F(mid, t + 1, 1, 18, '#c8ccd6'); disk(mid + 0.5, t + 2, 3, ol); disk(mid + 0.5, t + 2, 2, '#f3c544'); F(L - 1, Wt + 1, w + 2, 3, roofD);
+  } else { // shingles in courses, each joint half a shingle along; a lit ridge, hipped ends, a dark eave
+    F(L - 2, Rt, w + 4, rd + 6, ol); F(L, Rt + 2, w, rd + 2, roof);
+    for (let y = Rt + 8, r = 0; y < Rt + rd; y += 5, r++) { F(L + 1, y, w - 2, 1, roofM); for (let x = L + 3 + (r & 1) * 4; x < R - 3; x += 8) F(x, y - 4, 1, 4, roofM); }
+    F(L, Rt + 2, w, Math.max(4, Math.round(rd * 0.16)), roofL); F(L, Rt + 2 + Math.max(4, Math.round(rd * 0.16)), w, 1, roofM);
+    F(L, Rt + 2, 2, rd + 2, roofL); F(R - 2, Rt + 2, 2, rd + 2, roofD); F(L, Rt + rd + 1, w, 3, roofD); F(L, Rt + rd + 4, w, 1, ol);
+    if (sty === 'museum') { const pw = Math.min(w * 0.6, 120), py = Wt - 2; g.fillStyle = ol; g.beginPath(); g.moveTo(mid - pw / 2 - 2, py + 1); g.lineTo(mid + pw / 2 + 2, py + 1); g.lineTo(mid, py - 23); g.closePath(); g.fill(); g.fillStyle = '#ece8dc'; g.beginPath(); g.moveTo(mid - pw / 2, py); g.lineTo(mid + pw / 2, py); g.lineTo(mid, py - 21); g.closePath(); g.fill(); F(mid - pw / 2, py - 1, pw, 1, '#c8c4b8'); } // (a pediment)
+    if (sty === 'school') { const by = Rt + rd * 0.45; F(mid - 9, by - 8, 18, 16, ol); F(mid - 8, by - 7, 16, 14, wall); disk(mid, by, 6, ol); disk(mid, by, 5, '#f8f8f4'); F(mid - 0.5, by - 4, 1, 4, ol); F(mid, by - 0.5, 3, 1, ol); F(mid - 10, by - 10, 20, 3, roofD); } // (a clock tower)
+    if (sty === 'gate') { for (let x = L + 6; x < R - 6; x += 10) F(x, Rt + 4, 4, 3, roofL); }
+  }
+  F(L + 3, Wt, w - 6, 3, 'rgba(0,0,0,.25)'); // eave shadow on the wall
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (p.kind === 'center') { const bx = L + w / 2, by = Rt + rd * 0.55; g.fillStyle = ol; g.beginPath(); g.arc(bx, by, 10, 0, 6.2832); g.fill(); g.fillStyle = '#f4f0ea'; g.beginPath(); g.arc(bx, by, 8, 0, 6.2832); g.fill(); g.fillStyle = '#e8453c'; g.beginPath(); g.arc(bx, by, 8, 3.1416, 6.2832); g.fill(); g.fillStyle = ol; g.fillRect(bx - 8, by - 1, 16, 2); g.beginPath(); g.arc(bx, by, 3, 0, 6.2832); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(bx, by, 1.6, 0, 6.2832); g.fill(); }
-  else if (p.kind === 'mart' || p.kind === 'gym') { const t = p.sign || (p.kind === 'mart' ? 'MART' : 'GYM'), sw = Math.max(26, t.length * 7 + 4), sx = L + w / 2 - sw / 2, sy = Wt - 9; g.fillStyle = ol; g.fillRect(sx - 1, sy - 1, sw + 2, 11); g.fillStyle = p.kind === 'mart' ? '#3f74d0' : '#c89a2a'; g.fillRect(sx, sy, sw, 9); g.fillStyle = '#fff'; g.font = '900 8px system-ui,sans-serif'; g.fillText(t, L + w / 2, sy + 5); }
-  if (p.kind === 'gym') { g.fillStyle = '#e0b040'; g.fillRect(L + 3, Wt, 4, wh - 2); g.fillRect(R - 7, Wt, 4, wh - 2); g.fillStyle = roofL; for (let x = L + 10; x < R - 10; x += 16) g.fillRect(x, Rt + 6, 8, 4); }
-  if (p.kind === 'house') { const cx = L + w * 0.72; g.fillStyle = ol; g.fillRect(cx - 1, Rt - 6, 10, 14); g.fillStyle = '#a8584a'; g.fillRect(cx + 1, Rt - 4, 6, 10); g.fillStyle = '#7a3a30'; g.fillRect(cx + 1, Rt - 4, 6, 2); }
+  if (p.kind === 'center') { const bx = mid, by = Rt + rd * 0.55; disk(bx, by, 10, ol); disk(bx, by, 8, '#f4f0ea'); g.fillStyle = '#e8453c'; g.beginPath(); g.arc(bx, by, 8, 3.1416, 6.2832); g.fill(); F(bx - 8, by - 1, 16, 2, ol); disk(bx, by, 3, ol); disk(bx, by, 1.6, '#fff'); }
+  if (p.kind === 'mart' || p.kind === 'gym' || p.sign) { const t = p.sign || (p.kind === 'mart' ? 'MART' : 'GYM'), sw = Math.max(26, t.length * 7 + 4), sx = Math.round(mid - sw / 2), sy = Wt - 9;
+    F(sx - 1, sy - 1, sw + 2, 11, ol); F(sx, sy, sw, 9, p.kind === 'mart' ? '#3f74d0' : p.kind === 'gym' ? '#c89a2a' : mix(roof, -0.12)); F(sx, sy, sw, 1, 'rgba(255,255,255,.35)'); g.fillStyle = '#fff'; g.font = '900 8px system-ui,sans-serif'; g.fillText(t, mid, sy + 5); }
+  if (p.kind === 'gym') { F(L + 3, Wt, 4, wh - 2, '#e0b040'); F(R - 7, Wt, 4, wh - 2, '#e0b040'); g.fillStyle = roofL; for (let x = L + 10; x < R - 10; x += 16) g.fillRect(x, Rt + 6, 8, 4); }
+  if (house || sty === 'mansion') { const cx = L + w * (sty === 'mansion' ? 0.18 : 0.72); F(cx - 1, Rt - 6, 10, 14, ol); F(cx + 1, Rt - 4, 6, 10, sty === 'mansion' ? '#6a5a5a' : '#a8584a'); F(cx + 1, Rt - 4, 6, 2, sty === 'mansion' ? '#4a3a3a' : '#7a3a30'); }
   g.textBaseline = 'alphabetic';
-  return (islBldC[key] = { c: c, P: P, H: H, wh: wh, rd: rd, wall: wall });
+  return (islBldC[key] = { c: c, P: P, H: H, wh: wh, rd: rd, wall: wall, key: key, flat: flat });
 }
 function islPropH(p) { if (p.k === 'bld') return islBld(p).H; const q = ATL[p.k]; return q ? q[3] * (p.s || (p.k.charAt(0) === 's' ? 2 : 1)) : 30; }
 function islPropW(p) { if (p.k === 'bld') return p.w; const q = ATL[p.k]; return q ? q[2] * (p.s || (p.k.charAt(0) === 's' ? 2 : 1)) : 30; }
@@ -4057,7 +4320,7 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
   }
   if (tgt.self) brUnderAttack(B, A, src);
   if (out) { tgt.stagT = 22; tgt.hit = 8; if (tgt.self || B.t % 5 === 0) brTxt(B, tgt.x, tgt.y - 48, 'STAGGER', '#ffe08a'); brHitSnd(B, tgt, null, 'weak', 12); return true; }
-  const r = brDmg(A, mv, frac, null), back = brBack(tgt.x, tgt.y, tgt.fx, tgt.fy, ax, ay), v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1)));
+  const r = brDmg(A, mv, frac, null), back = brBack(tgt.x, tgt.y, tgt.fx, tgt.fy, ax, ay), v = Math.min(BR_TR_ONE, Math.max(1, Math.round(r.v * (back ? 1.5 : 1))));
   tgt.hp = Math.max(0, tgt.hp - v); tgt.hit = 10; tgt.stagT = 14; brTxt(B, tgt.x, tgt.y - 40, String(v), '#ff7070', back); brHitSnd(B, tgt, mv, 'hit', 8); if (brNear(B, tgt.x, tgt.y) && !pfxX(A.dex)) dfxHit(mv, tgt.x, tgt.y - 18, Math.atan2(tgt.y - ay, tgt.x - ax), false, tgt, mv.k === 'beam' ? 10 : 0); if (back) brTxt(B, tgt.x, tgt.y - 58, 'BACK HIT!', '#ff9a5a');
   if (!src.wild) { const si = src._i !== undefined ? src._i : (src._i = B.tr.indexOf(src)); tgt.hurtBy = tgt.hurtBy || {}; tgt.hurtBy[si] = B.t; }
   if (tgt.self) B.shake = Math.min(16, B.shake + 7);
@@ -4247,7 +4510,7 @@ function brBldFall(B, p) { // a building gives way: walls down, loot in the rubb
     for (let j = 0; j < B.all.length; j++) { const t = B.all[j]; if (t.room === R && t.alive) brWarp(B, t, R, false); } }
   B.loot.push({ x: p.x, y: p.y - p.d * 0.4, tier: p.kind === 'gym' ? 2 : 1, kind: 'wild', items: null, ph: Math.random() * 6.28 });
   if (brNear(B, p.x, p.y - p.d / 2)) { B.shake = Math.min(14, B.shake + 8); emit('debris', p.x, p.y - p.d * 0.5, 10, 26, { spd: 3.4, up: 1.2, life: 44 }); emit('smoke', p.x, p.y - p.d * 0.6, 12, 12, { spd: 1.4, up: 0.8, life: 50, s: 9 }); sfx('smash'); }
-  B.feed.push({ msg: (p.kind === 'center' ? 'A Pokémon Center' : p.kind === 'mart' ? 'A Poké Mart' : p.kind === 'gym' ? 'A gym' : 'A house') + ' collapsed!', col: '#ffb060', life: 200 });
+  B.feed.push({ msg: (p.kind === 'center' ? 'A Pokémon Center' : p.kind === 'mart' ? 'A Poké Mart' : p.kind === 'gym' ? 'A gym' : p.lmk && p.name ? 'The ' + p.name : 'A house') + ' collapsed!', col: '#ffb060', life: 200 });
 }
 // ===== BR WILDS, PARTY, ITEMS, AIRSHIP, RAID =====
 // Wild Pokemon live in the tall grass, woods, rocks and on the beaches, a little stronger with every storm phase. Weaken one,
@@ -4342,14 +4605,14 @@ const BR_AGG_R = 120, BR_WARN = 45, BR_HUNT_T = 360, BR_HUNT_OFF = 230, BR_AGG_G
 const BR_RAID_DMG = 0.6, BR_ONE_HIT = 0.75; // since 1.42.0: a raid boss hits a trainer's Pokemon at 60%, and one hit takes at most 3/4 of a (nearly) full Pokemon's HP
 function brWildAgg(B, dex) { return B.zone.phase < 4 && (BR_AGG.has(dex) || (!BR_SHY.has(dex) && Math.random() < BR_GRUMPY)); } // (late in a match none attack on sight: the last circles are for trainers)
 const BR_HABW = [['tall', 0.45], ['forest', 0.13], ['rock', 0.11], ['shore', 0.13], ['water', 0.14], ['grass', 0.04]];
-function brWildBand(B) { // Rivals' curve: every wild Pokemon levels with the match clock — about L2-6 at the drop rising to L39-50 by 8:00, not by storm steps
-  const t = Math.round(4 + 44 * Math.min(1, brClock(B) / 60 / 480)), n = Math.max(2, Math.round(t * 0.2));
+function brWildBand(B) { // Rivals' curve: every wild Pokemon levels with the match clock — about L2-6 at the drop rising to L39-50 by 9:40, not by storm steps
+  const t = Math.round(4 + 44 * Math.min(1, brClock(B) / 60 / (480 * BR_CLOCK_K))), n = Math.max(2, Math.round(t * 0.2));
   return [Math.max(BR_LV0, t - n), Math.min(50, t + n)];
 }
 // species that show up in a group, as [min,max] — and each pack member is just one spawn chance, so the table weight is
 // divided by the average pack size first (else a flock would crowd the table the way Rivals' Jg-normalisation prevents)
 const BR_PACK = { 16: [2, 4], 17: [1, 2], 21: [2, 3], 22: [1, 2], 83: [2, 3], 84: [2, 4], 77: [2, 3], 78: [1, 2], 128: [2, 4] };
-const BR_STARTERS = [1, 4, 7, 74, 63, 147]; // the Kanto three, and Geodude, Abra and Dratini
+const BR_STARTERS = [1, 4, 7, 74, 63, 147]; // the classic six: the Kanto three, and Geodude, Abra and Dratini (offered when no fair set can be drawn)
 const BR_RIDE = { 6: 'fly', 17: 'fly', 18: 'fly', 22: 'fly', 142: 'fly', 149: 'fly', 144: 'fly', 145: 'fly', 146: 'fly', // Rivals' rosters: 9 fliers
   131: 'surf', 130: 'surf', 9: 'surf', // Lapras, Gyarados, Blastoise — and every Water type plus the Dratini line below
   59: 'land', 78: 'land', 128: 'land', 111: 'land', 112: 'land', 85: 'land', 143: 'land', 95: 'land', 67: 'land', 68: 'land', 3: 'land', 34: 'land', 31: 'land' }; // ...plus 13 land mounts (Arcanine to Nidoqueen)
@@ -4363,12 +4626,56 @@ function brIcon(g, id, x, y, s) { // an item sprite centred on (x, y)
   g.drawImage(im, c * 32, 0, 32, 32, x - 16 * s, y - 16 * s, 32 * s, 32 * s);
 }
 function brClock(B) { return B.t - (B.t0 || 0); } // ticks since the airship set off
+const BR_XPX = 1.35; // experience for everything, on top of the formula
 function brXpFor(Lw, L) { return Math.round((2.4 * Lw * Lw + 24) * Math.pow((2 * Lw + 10) / (Lw + L + 10), 2.5)); } // Gen 5's scaled formula: less for beating something far below you
 function brRate(m) { const b = m.bst; return b <= 300 ? 255 : b <= 360 ? 190 : b <= 430 ? 120 : b <= 500 ? 75 : b <= 580 ? 45 : 25; } // catch rate, from how strong the species is
 function brHas(t, id) { return !!(t.bag && t.bag[id] > 0); }
-function brEvoLv(P) { const E = BR_EVO[P.dex]; if (!E) return 0; for (let i = 0; i < E.length; i++) if (typeof E[i][1] === 'number' && P.lv >= E[i][1] && BYDEX[E[i][0]]) return E[i][0]; return 0; }
+// ---- the Royale's pace (since 1.44.0): a 15-minute match is not a playthrough ----
+// Evolutions and level-up moves come at 70% of the games' levels (Charmeleon at 11, Charizard at 25). A Pokemon that needs a
+// stone or a Link Cable in the games also evolves by level here, at what would be 34 or 38 in the games (the item still does it
+// at once); Eevee still needs a stone, to choose which.
+const BR_PACE = 0.7, BR_EVO_FB = { cable: 38, fire: 34, water: 34, thunder: 34, leaf: 34, moon: 34 };
+function brPaceLv(L) { return L <= 1 ? 1 : Math.max(2, Math.round(L * BR_PACE)); }
+function brEvoNext(dex) { const E = BR_EVO[dex]; if (!E) return null; // [what it becomes, the level it does at] by level, or null
+  for (let i = 0; i < E.length; i++) { const e = E[i][1], L = typeof e === 'number' ? e : E.length > 1 ? 0 : BR_EVO_FB[e] || 0; if (L && BYDEX[E[i][0]]) return [E[i][0], Math.max(BR_LV0 + 2, Math.round(L * BR_PACE))]; }
+  return null; }
+(function () { // a species learns each move at the earliest level any stage of its line does (Blastoise's Hydro Pump at Squirtle's 47, not 68), at the Royale's pace
+  const pre = {}, src = {}; for (const f in BR_EVO) BR_EVO[f].forEach(function (e) { pre[e[0]] = +f; }); for (const d in BR_LEARN) src[d] = BR_LEARN[d];
+  for (const d in src) { const at = {}, ord = []; for (let x = +d, k = 0; x && k < 3; x = pre[x], k++) { const L = src[x]; if (L) for (let i = 0; i < L.length; i += 2) { const id = L[i + 1]; if (!(id in at)) { at[id] = L[i]; ord.push(id); } else if (L[i] < at[id]) at[id] = L[i]; } }
+    const r = []; ord.map(function (id, i) { return [brPaceLv(at[id]), i, id]; }).sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; }).forEach(function (e) { r.push(e[0], e[2]); }); BR_LEARN[d] = r; }
+})();
+function brEvoLv(P) { const e = brEvoNext(P.dex); return e && P.lv >= e[1] ? e[0] : 0; }
 function brEvoItem(P, id) { const E = BR_EVO[P.dex]; if (!E || P.evo) return 0; for (let i = 0; i < E.length; i++) if (E[i][1] === id && BYDEX[E[i][0]]) return E[i][0]; return 0; }
-function brWildForm(dex, L) { for (let k = 0; k < 3; k++) { const E = BR_EVO[dex]; if (!E || typeof E[0][1] !== 'number' || L < E[0][1] || !BYDEX[E[0][0]]) break; dex = E[0][0]; } return dex; }
+function brWildForm(dex, L) { for (let k = 0; k < 3; k++) { const e = brEvoNext(dex); if (!e || L < e[1]) break; dex = e[0]; } return dex; }
+// ---- the six partners on offer (since 1.44.0): drawn from the match's seed, and checked to be a fair set, else the classic six ----
+const BR_START_NO = [10, 13, 46, 129, 133]; // Caterpie and Weedle (weak at the end), Paras (weak all match), Magikarp (Splash until Lv 14), Eevee (a stone decides what it becomes)
+const BR_START_LV = [5, 7, 8, 10, 12, 14, 16, 18, 21, 24, 29, 33, 40, 46, 50]; // the middle trainer's level each minute of a match (in tests), which the strength score averages over
+const BR_START_BAND = [380, 432]; // the strength a line needs to be offered: its average base stat total over a match (the classic six score 383-430)
+const BR_START_HIT = [35, 75]; // and it must learn an attack of its own type this strong by this level (Clefable, Arbok and Golduck never pass 55 in a match)
+function brStartHit(dex) { let best = 0; for (let L = BR_LV0; L <= BR_START_HIT[0]; L++) { const f = brWildForm(dex, L), m = BYDEX[f], E = BR_LEARN[f] || []; // the strongest same-type attack its line learns by then
+    for (let i = 0; i < E.length; i += 2) { const M = MOVES[E[i + 1]]; if (E[i] <= L && M.p > best && m.ty.indexOf(M.t) >= 0) best = M.p; } } return best; }
+function brStartScore(dex) { let s = 0; for (let i = 0; i < BR_START_LV.length; i++) s += BYDEX[brWildForm(dex, BR_START_LV[i])].bst; return Math.round(s / BR_START_LV.length); }
+let brStartPool = null;
+function brStartPoolGet() { // first stages that evolve within a match, are about as strong as the others over one, and learn a strong attack of their own type
+  if (brStartPool) return brStartPool; const pre = {}; for (const f in BR_EVO) BR_EVO[f].forEach(function (e) { pre[e[0]] = 1; }); brStartPool = [];
+  for (let d = 1; d <= 151; d++) if (BYDEX[d] && !pre[d] && brEvoNext(d) && BR_LEARN[d] && BR_START_NO.indexOf(d) < 0) { const v = brStartScore(d); if (v >= BR_START_BAND[0] && v <= BR_START_BAND[1] && brStartHit(d) >= BR_START_HIT[1]) brStartPool.push(d); }
+  return brStartPool; }
+function brStartFair(L) { // no type shared by any two of the six, and at most two that carry you from the start (the bots bring their own Pokemon, so what matters is that each is as good a pick as the others)
+  const ty = {}; let ride = 0;
+  for (let i = 0; i < L.length; i++) { const m = BYDEX[L[i]]; for (let j = 0; j < m.ty.length; j++) { if (ty[m.ty[j]]) return false; ty[m.ty[j]] = 1; } if (brRideKind({ dex: L[i], m: m })) ride++; }
+  return ride <= 2; }
+function brStartOffer(seed) { // the same seed always offers the same six
+  const R = islRng((seed ^ 0x51a7e5) >>> 0), P = brStartPoolGet(), n = {}; P.forEach(function (d) { n[BYDEX[d].ty[0]] = (n[BYDEX[d].ty[0]] || 0) + 1; });
+  for (let k = 0; k < 400 && P.length >= 6; k++) { // a shuffle weighted by how many share its first type (only one of the eight Water types fits in a set, so each is drawn more often to make up for it)
+    const pool = P.map(function (d) { return [Math.pow(R(), 1 / n[BYDEX[d].ty[0]]), d]; }).sort(function (a, b) { return b[0] - a[0] || a[1] - b[1]; }).map(function (e) { return e[1]; });
+    const L = []; for (let i = 0; i < pool.length && L.length < 6; i++) if (brStartFair(L.concat([pool[i]]))) L.push(pool[i]); // take them in that order, skipping any that would break a rule
+    if (L.length === 6) return L.sort(function (a, b) { return a - b; }); }
+  return BR_STARTERS.slice(); }
+function brStartLine(dex) { // the card's line: what it becomes and when, and when it starts carrying you ("→ Charizard at 25 · flies")
+  let d = dex, lv = BR_LV0, ride = null, rLv = 0;
+  for (let k = 0; k < 4; k++) { const kd = brRideKind({ dex: d, m: BYDEX[d] }); if (kd && !ride) { ride = kd; rLv = lv; } const e = k < 3 && brEvoNext(d); if (!e) break; d = e[0]; lv = e[1]; }
+  return (d !== dex ? '→ ' + BYDEX[d].name + ' at ' + lv : BYDEX[d].name) + (ride ? ' · ' + { fly: 'flies', surf: 'surfs', land: 'rides' }[ride] + (rLv <= BR_LV0 ? ' now' : rLv === lv ? '' : ' at ' + rLv) : ''); }
+let brSeedQ = Math.floor(+QS.get('seed')) || 0; // ?seed=N plays that island and that offer (the first match only; PLAY AGAIN draws a new one)
 // ---- experience, levels and evolution ----
 function brGain(B, t, P, n) { // n experience for one Pokemon; levels it up and starts an evolution it has earned
   if (!P || P.hp <= 0 || P.lv >= BR_LVMAX || n <= 0) return; P.xp += n; let up = false; const lv0 = P.lv;
@@ -4413,7 +4720,7 @@ function brLearnTick(B, s) { // the offer on screen waits about 15 s (not while 
 }
 function brXp(B, t, n) { // the Pokemon out gets it all, the rest of the party half (Exp. Share)
   if (!t || t.wild || !t.party) return;
-  for (let i = 0; i < t.party.length; i++) { const P = t.party[i]; if (P.hp > 0) brGain(B, t, P, Math.round((P === t.poke ? n : n * 0.5) * (P.held === 'egg' ? 1.5 : 1))); } // (a Lucky Egg: half again)
+  n *= BR_XPX; for (let i = 0; i < t.party.length; i++) { const P = t.party[i]; if (P.hp > 0) brGain(B, t, P, Math.round((P === t.poke ? n : n * 0.5) * (P.held === 'egg' ? 1.5 : 1))); } // (a Lucky Egg: half again)
 }
 function brFoeNear(B, t, R) { // a rival trainer (or a wild Pokemon after this one) within R
   const P = t.poke, x = P ? P.x : t.x, y = P ? P.y : t.y;
@@ -4428,11 +4735,12 @@ function brEvolve(B, t, P, to, now) { // now: no animation (a Pokemon resting in
   return true;
 }
 function brEvoDone(B, t, P, to) {
-  const from = P.m.name; P.evo = null; P.dex = to; P.m = BYDEX[to]; brLevel(P, P.lv); P.an = ''; // the cooldowns carry on: evolving is no free reset
+  const from = P.m.name, od = P.dex; P.evo = null; P.dex = to; P.m = BYDEX[to]; brLevel(P, P.lv); P.an = ''; // the cooldowns carry on: evolving is no free reset
   if (t.poke === P) t.pref = brPref(P);
   if (P === t.poke && brNear(B, P.x, P.y)) { cry(P.dex, 1, 0.32); pfxPlay('ui/confetti', P.x, P.y - 4, { opt: { seed: 7 } }); efkPlay('burst', P.x, P.y, { z: 20, life: 26 }); sfx('ult'); brTxt(B, P.x, P.y - 64, P.m.name.toUpperCase() + '!', '#ffe08a', true); if (t.self) B.shake = Math.min(14, B.shake + 6); }
   if (t.self) B.feed.push({ msg: from + ' evolved into ' + P.m.name + '!', col: '#ffe08a', life: 260, dex: t.dex });
-  { const L = BR_LEARN[P.dex]; if (L) for (let i = 0; i < L.length; i += 2) if (L[i] === P.lv) brOffer(B, t, P, L[i + 1]); } // what the new form learns at this very level (Butterfree's Confusion, Charizard's Wing Attack)
+  { const L = BR_LEARN[P.dex], O = BR_LEARN[od] || [], had = {}; for (let i = 0; i < O.length; i += 2) if (O[i] <= P.lv) had[O[i + 1]] = 1; // what the new form knows by now that the old one could not learn (Butterfree's Confusion, Charizard's Heat Wave and Wing Attack)
+    if (L) for (let i = 0; i < L.length; i += 2) if (L[i] <= P.lv && !had[L[i + 1]]) brOffer(B, t, P, L[i + 1]); }
   const nx = P.hp > 0 && brEvoLv(P); if (nx) brEvolve(B, t, P, nx, P !== t.poke); // a big jump in level can be worth two stages
 }
 // ---- the party ----
@@ -4783,7 +5091,7 @@ function brWildSpawn(B, far) { // one wild Pokemon in its habitat inside the saf
     if (far && !seen && Math.abs(x - cvx) < vx && Math.abs(y - cvy) < vy) continue;
     let crowd = false; for (let i = 0; i < B.wilds.length && !crowd; i++) { const o = B.wilds[i]; crowd = o.alive && Math.abs(o.hx - x) < 56 && Math.abs(o.hy - y) < 56; } if (crowd) continue;
     let nearTr = false; for (let i = 0; i < B.all.length && !nearTr; i++) { const o = B.all[i]; nearTr = !o.wild && o.alive && !o.sky && !o.room && Math.abs(o.x - x) < gap && Math.abs(o.y - y) < gap; } if (nearTr) continue; // Rivals' rule: wilds never pop up beside a trainer
-    const lv = brWildBand(B), cap = brMedLv(B) + (brClock(B) > 240 * 60 ? 4 : 3), l1 = Math.max(BR_LV0, Math.min(lv[1], cap)), l0 = Math.max(BR_LV0, Math.min(lv[0], l1 - 4)); let L = l1 <= l0 ? l1 : l0 + Math.floor(Math.random() * (l1 - l0 + 1)); // never far above the trainers still standing (from the drop on: the clock alone ran wilds 5-8 levels past them in minutes 2-4)
+    const lv = brWildBand(B), cap = brMedLv(B) + (brClock(B) > 240 * 60 * BR_CLOCK_K ? 4 : 3), l1 = Math.max(BR_LV0, Math.min(lv[1], cap)), l0 = Math.max(BR_LV0, Math.min(lv[0], l1 - 4)); let L = l1 <= l0 ? l1 : l0 + Math.floor(Math.random() * (l1 - l0 + 1)); // never far above the trainers still standing (from the drop on: the clock alone ran wilds 5-8 levels past them in minutes 2-4)
     const dc = Math.hypot(x - ISL_W / 2, y - ISL_W / 2) / (ISL_W / 2), tier = dc < 0.45 ? 2 : dc < 0.8 ? 1 : 0;
     const base = brWildPick(hab, tier); let dex = brWildForm(base, L); const ag = brWildAgg(B, dex);
     if (ag && L > brMedLv(B) - 1) { L = Math.max(2, brMedLv(B) - 1); dex = brWildForm(base, L); } // one that attacks on sight is a level below the middle trainer at most
@@ -4966,7 +5274,7 @@ function brSkyStep(B, inp) { // the ship flies on; people jump (bots at their sp
   if (B.ph === 'ship' && !B.self.sky) B.ph = 'play';
 }
 function brPickStarter(B, i) { // your partner for the match
-  if (B.ph !== 'pick') return; const s = B.self, dex = BR_STARTERS[i] || BR_STARTERS[Math.floor(Math.random() * BR_STARTERS.length)];
+  if (B.ph !== 'pick') return; const s = B.self, O = B.offer || BR_STARTERS, dex = O[i] || O[Math.floor(Math.random() * O.length)];
   s.poke = brMon(dex, BR_LV0, s.x + 18, s.y + 2); s.party = [s.poke]; s.act = 0; s.pref = brPref(s.poke); scGet(dex, true);
   B.ph = 'ship'; B.t0 = B.t; sfx('pick'); cry(dex, 1, 0.3); msndWantMv(s.poke.mv); mfxWantMv(s.poke.mv); B.feed.push({ msg: s.poke.m.name + ', I choose you!', col: '#ffd23f', life: 200, dex: s.dex });
 }
@@ -4986,13 +5294,14 @@ function brBtn(B, x, y, w, h, label, on, f, sc) { // a canvas button; sc: the sc
 }
 function brStart() {
   if (BR) return; // guard against double-enter from a stuck click
-  brAimReset(); BR_STARTERS.concat([144, 145, 146]).forEach(function (d) { cryLoad(d); }); // the first cries a match needs: the pick card and the raid birds
+  const seed = brSeedQ > 0 ? brSeedQ % 2147483647 || 1 : Math.floor(Math.random() * 2147483646) + 1, offer = brStartOffer(seed); brSeedQ = 0; // one number makes the island and the six partners on offer
+  brAimReset(); offer.concat([144, 145, 146]).forEach(function (d) { cryLoad(d); }); // the first cries a match needs: the pick card and the raid birds
   if (S) { cancelAnimationFrame(raf); S = null; } // bail from any current 1v1
-  efkLoad(); efkStop(); pfxLoad(); pfxStop(); artImg(BR_IT_URL); for (let i = 0; i < BR_STARTERS.length; i++) { scGet(BR_STARTERS[i], true); brOw(BR_STARTERS[i]); }
+  efkLoad(); efkStop(); pfxLoad(); pfxStop(); artImg(BR_IT_URL); for (let i = 0; i < offer.length; i++) { scGet(offer[i], true); brOw(offer[i]); }
   const arena = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena;
   const pool = TRAINER_IDS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   const selfDex = pool[0]; scGet(selfDex, true);
-  const M = islBuild(Math.floor(Math.random() * 2147483646) + 1), R = Math.random;
+  const M = islBuild(seed), R = Math.random;
   // everyone boards the airship; you choose your partner first (the bots bring their own), then jump when you like
   const self = brTrainer(selfDex, ISL_W / 2, ISL_W / 2); self.self = true; self.poke = null; self.party = [];
   const others = [];
@@ -5006,7 +5315,7 @@ function brStart() {
   const centers = []; for (let i = 0; i < M.props.length; i++) { const p = M.props[i]; if (p.k !== 'bld' || p.kind !== 'center') continue; let y = p.y + 14; while (y < p.y + 40 && !islFree(M, p.x, y)) y += 4; centers.push({ x: p.x, y: y, town: p.town }); }
   scGet(113, true); brOw(113); // Nurse Chansey, ready for the first Pokemon Center
   const ccIn = (M.rooms || []).filter(function (R) { return R.heal; }).map(function (R) { return { x: R.heal.x, y: R.heal.y, room: R }; }); // and the mat by the counter inside
-  BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
+  BR = { t: 0, t0: 0, ph: 'pick', pickT: BR_PICK_T, seed: seed, offer: offer, arena: arena, map: M, self: self, others: others, tr: [self].concat(others), all: [], wilds: [], balls: [], loot: [], ui: [], hab: brHabitats(M), camX: ISL_W / 2, camY: ISL_W / 2, zoom: 1, zk: 0.62, proj: [], feed: [], txt: [], fx: [], shake: 0, won: false, wonSelf: false, wonT: 0, winnerDex: null, intro: { until: 0 }, zone: zone, town: -1, banner: null, centers: centers, ccIn: ccIn,
     raid: null, place: 0, outT: 0, spec: null, specOn: false, specMx: 0, touch: !matchMedia('(pointer:fine)').matches };
   { const B = BR; brShipInit(B); brLootInit(B); for (let k = 0; k < 120; k++) brWildSpawn(B, false); B.camX = B.ship.x; B.camY = B.ship.y - BR_SHIP_Z * brShipCamK(B); }
   vfx = []; parts = []; lights = []; lightsNext = []; delete hc.brMon; held.move = -1; held.moveT = 0; held.dodgeT = 0;
@@ -5070,7 +5379,7 @@ function brBotRoom(B, t) { // inside: take the item ball, then head back out (so
   if (t.inT < 900) for (let k = 0; k < B.loot.length; k++) { const q = B.loot[k]; if (q.room === R && brFits(t, q)) { L = q; break; } }
   t.goOut = !L; t.destX = L ? L.x : R.ex; t.destY = L ? L.y : R.fy1 + 6; t.holdT = 0;
 }
-function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 12:00
+function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 14:30
   const Z = B.zone, M = B.map;
   if (Z.state !== 'over' && Z.state !== 'done' && B.ph === 'play' && !B.won) { // sudden death: when nobody left has a Pokemon that can fight (or a Revive), nobody can knock anybody out, so after 15 s the storm settles it
     let armed = false, live = 0, prey = -1; for (let i = 0; i < B.tr.length && !armed; i++) { const t = B.tr[i]; if (!t.alive) continue; live++; armed = !!t.sky || t.bag.revive > 0 || t.bag.maxrev > 0 || t.party.some(function (p) { return p.hp > 0; }) || (t.pen || []).some(function (p) { return p.hp > 0; });
@@ -5125,7 +5434,7 @@ function brCenterFor(B, t, zx, zy, zr) { // the nearest Pokemon Center inside th
 function brFits(t, L) { if (!L.items) return true; for (const id in L.items) if ((t.bag[id] || 0) < (BR_CAP[id] || 5)) return true; return false; } // is there anything in this item ball t has room for?
 function brStep(B, inp) {
   B.t++; B.navN = 0;
-  if (B.ph === 'pick') { if (inp.move >= 0 && inp.move < BR_STARTERS.length) brPickStarter(B, inp.move); held.moveT = 0; held.dodgeT = 0; return; } // the world waits until you choose
+  if (B.ph === 'pick') { if (inp.move >= 0 && inp.move < B.offer.length) brPickStarter(B, inp.move); held.moveT = 0; held.dodgeT = 0; return; } // the world waits until you choose
   const s = B.self, M = B.map, Z = B.zone, all = B.all;
   if (B.ship && B.ship.t < B.ship.T + 300) brSkyStep(B, inp);
   if (inp.cmd && s.alive && !s.sky && !B.won) { const c = inp.cmd; if (c === 'prev' || c === 'next') brCycle(B, s, c === 'next' ? 1 : -1); else if (c === 'ball') brThrowSmart(B, s, null, true); else if (c === 'heal') brHealSmart(B, s); else if (c === 'use') brUseSmart(B, s); else if (c === 'rel') brRelease(B, s); else if (c === 'lock') brLock(B, s, inp.at); else if (c === 'ride') brRide(B, s);
@@ -5931,14 +6240,15 @@ function brDrawMgr(B, touch, narrow) {
 function brDrawPick(B) { // choose your partner, before the airship sets off
   const me = B.self, tr = TRAINER[me.dex] || {}, touch = B.touch;
   ctx.fillStyle = 'rgba(8,12,24,.6)'; ctx.fillRect(0, 0, vw, vh);
-  const W = 560, H = 408, sc = Math.min(1, (vw - 16) / W, (vh - 16) / H); ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+  const W = 560, H = 440, sc = Math.min(1, (vw - 16) / W, (vh - 16) / H); ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
   const X = (vw / sc - W) / 2, Y = (vh / sc - H) / 2;
   hudRound(ctx, X, Y, W, H, 18); ctx.fillStyle = 'rgba(14,20,40,.96)'; ctx.fill(); hudRound(ctx, X, Y, W, 8, 18); ctx.fillStyle = tr.tone || '#ffd23f'; ctx.fill();
   drawPortraitCircle(ctx, me.dex, X + 48, Y + 52, 28);
   ctx.textAlign = 'left'; ctx.font = '700 11px system-ui,sans-serif'; ctx.fillStyle = '#9aa6c8'; ctx.fillText('YOU ARE ' + (tr.name || 'Trainer').toUpperCase() + ' · 24 TRAINERS, ONE WINNER', X + 88, Y + 40);
   ctx.font = '900 26px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('Choose your partner', X + 88, Y + 70);
-  const cols = 3, cw = 164, ch = 130, gx = 12, gy = 10, cx0 = X + (W - (cols * cw + (cols - 1) * gx)) / 2, cy0 = Y + 90; // two rows of three
-  for (let i = 0; i < BR_STARTERS.length; i++) { const dex = BR_STARTERS[i], m = BYDEX[dex], x = cx0 + (i % cols) * (cw + gx), y = cy0 + Math.floor(i / cols) * (ch + gy), set = scGet(dex, true);
+  ctx.font = '700 9px system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#5d6a8c'; ctx.fillText('ISLAND ' + B.seed, X + W - 18, Y + 28); ctx.textAlign = 'left'; // (the seed: ?seed= plays it again)
+  const cols = 3, cw = 164, ch = 146, gx = 12, gy = 10, cx0 = X + (W - (cols * cw + (cols - 1) * gx)) / 2, cy0 = Y + 90; // two rows of three
+  for (let i = 0; i < B.offer.length; i++) { const dex = B.offer[i], m = BYDEX[dex], x = cx0 + (i % cols) * (cw + gx), y = cy0 + Math.floor(i / cols) * (ch + gy), set = scGet(dex, true);
     const hov = useMouse && mouseAim && mouseAim.x / sc >= x && mouseAim.x / sc <= x + cw && mouseAim.y / sc >= y && mouseAim.y / sc <= y + ch;
     hudRound(ctx, x, y, cw, ch, 14); ctx.fillStyle = hov ? 'rgba(255,255,255,.15)' : 'rgba(255,255,255,.06)'; ctx.fill(); ctx.strokeStyle = hov ? '#ffd23f' : TCOL[m.ty[0]]; ctx.lineWidth = 2; ctx.stroke();
     ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x + cw / 2, y + 76, 26, 7, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
@@ -5946,6 +6256,7 @@ function brDrawPick(B) { // choose your partner, before the airship sets off
     ctx.font = '900 16px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(m.name, x + cw / 2, y + 100);
     ctx.font = '800 9px system-ui,sans-serif'; let tw = 0; const lbs = m.ty.map(function (ty) { return TY[ty].toUpperCase(); }); lbs.forEach(function (l) { tw += ctx.measureText(l).width + 14; }); let tx = x + cw / 2 - (tw - 4) / 2; ctx.textAlign = 'left';
     for (let j = 0; j < m.ty.length; j++) { const w = ctx.measureText(lbs[j]).width + 10; hudRound(ctx, tx, y + 108, w, 13, 4); ctx.fillStyle = TCOL[m.ty[j]]; ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillText(lbs[j], tx + 5, y + 118); tx += w + 4; }
+    { const ln = brStartLine(dex); let f = 11; ctx.textAlign = 'center'; do { ctx.font = '700 ' + f + 'px system-ui,sans-serif'; } while (ctx.measureText(ln).width > cw - 14 && --f > 8); ctx.fillStyle = '#c5cde4'; ctx.fillText(ln, x + cw / 2, y + 137); ctx.textAlign = 'left'; } // what it becomes, and when it carries you
     if (!touch) { hudRound(ctx, x + 8, y + 8, 20, 20, 5); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill(); ctx.font = '900 12px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(String(i + 1), x + 18, y + 23); ctx.textAlign = 'left'; }
     brUi(B, x * sc, y * sc, cw * sc, ch * sc, function () { if (BR && BR.t > 20) brPickStarter(BR, i); }); // (not the second half of a double click on PLAY AGAIN)
   }
@@ -6085,7 +6396,7 @@ const STK = (function () {
         const v = M.a[M.i(x, y, z)]; if (!v) continue; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; const mt = M.mats[v - 1];
         let nx = 0, ny = 0, nz = 0, open = 0; for (let k = 0; k < 6; k++) { const d = DIRS[k]; if (!M.get(x + d[0], y + d[1], z + d[2])) { nx += d[0]; ny += d[1]; nz += d[2]; open++; } }
         let s;
-        if (!open) s = 0.15; // inside: never seen
+        if (!open && !M.lit) s = 0.15; // inside: never seen (a boulder lights them as the face they lie under: the stacked view shows a row of them between layers)
         else { const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const q = M.nf && M.nf(x, y, z); if (q) { nx = q[0]; ny = q[1]; nz = q[2]; } // (a smooth body can say its own normal: no stair-step bands)
           const d = Math.max(0, nx * SU[0] + ny * SU[1] + nz * SU[2]);
           let occ = 0; for (let dz = 1; dz <= 3; dz++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (M.get(x + dx, y + dy, z + dz) && M.get(x + dx, y + dy, z + dz) !== 255) occ++; // what hangs over it
@@ -6125,11 +6436,18 @@ const STK = (function () {
     for (let z = H - 3; z < H; z++) M.disk(c, c, z, (H - z) * 0.9, leaf);
     return bake(M, seed);
   }
-  function mkRock(seed, s) { // a lumpy mound, faceted
-    const r0 = 7.5 * s, W = Math.ceil(r0 * 2 + 3), H = Math.round(9 * s), M = new Vox(W, W, H), rnd = hash(seed), c = W / 2, m = M.mat('rock', R.rock, { noise: 0.1 });
-    const bumps = []; for (let i = 0; i < 6; i++) bumps.push([rnd() * 6.28, 0.12 + rnd() * 0.14]);
-    for (let z = 0; z < H; z++) { const f = z / H, r = r0 * Math.pow(1 - Math.pow(f, 1.4), 0.75);
-      M.disk(c, c, z, r, m, function (a, rr) { let k = 1; for (let i = 0; i < bumps.length; i++) k += bumps[i][1] * Math.max(0, Math.cos(a - bumps[i][0])) - 0.05; return rr * k; }); }
+  function mkRock(seed, s) { // a boulder cut into flat faces: half an egg trimmed by a few planes, each face lit as one (stacked discs lit layer by layer read as a beehive), a crack or two over the top
+    const r0 = 7.5 * s, W = Math.ceil(r0 * 2 + 3), H = Math.round(8.5 * s), M = new Vox(W, W, H), rnd = hash(seed), c = W / 2, m = M.mat('rock', R.rock, { noise: 0.05 });
+    const ax = 0.86 + rnd() * 0.14, ay = 0.86 + rnd() * 0.14, P = [], nP = 8 + Math.floor(rnd() * 3), a0 = rnd() * 6.2832;
+    for (let i = 0; i < nP; i++) { const a = a0 + i * 2.39996 + (rnd() - 0.5) * 0.5, el = i === 0 ? 1.4 : i < 3 ? 0.8 + rnd() * 0.3 : 0.35 + rnd() * 0.45; // (the first cut is the top's flat; then two high shoulders, then the sides)
+      const n = [Math.cos(a) * Math.cos(el), Math.sin(a) * Math.cos(el), Math.sin(el)]; P.push([n[0], n[1], n[2], i === 0 ? 0.8 + rnd() * 0.08 : 0.74 + rnd() * 0.16]); }
+    const at = function (x, y, z) { const u = (x + 0.5 - c) / (r0 * ax), v = (y + 0.5 - c) / (r0 * ay), w = (z + 0.5) / H; // (in the egg's own units; returns how far out of it, and which face is nearest)
+      let e = Math.sqrt(u * u + v * v + w * w) - 1, k = -1; for (let i = 0; i < P.length; i++) { const p = P[i], d = p[0] * u + p[1] * v + p[2] * w - p[3]; if (d > e) { e = d; k = i; } } return [e, k, u, v, w]; };
+    const cr = []; for (let i = 0; i < 1 + Math.floor(rnd() * 2); i++) { const a = rnd() * 3.1416; cr.push([Math.cos(a), Math.sin(a), (rnd() - 0.5) * 0.5]); } // the cracks: lines over the top
+    for (let z = 0; z < H; z++) for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const q = at(x, y, z); if (q[0] > 0) continue;
+      let t = 0; if (q[0] > -0.14 && q[4] > 0.35) for (let i = 0; i < cr.length; i++) { const d = Math.abs(q[2] * cr[i][1] - q[3] * cr[i][0] - cr[i][2]); if (d < 0.05) t = -3; else if (d < 0.11 && q[2] * cr[i][1] - q[3] * cr[i][0] - cr[i][2] > 0 && t === 0) t = 1; } // (dark in the crack, lit on its far lip)
+      M.set(x, y, z, m, t); }
+    M.lit = true; M.nf = function (x, y, z) { const q = at(x, y, z), k = q[1]; let n = k < 0 ? [q[2] / (r0 * ax), q[3] / (r0 * ay), q[4] / H] : [P[k][0] / (r0 * ax), P[k][1] / (r0 * ay), P[k][2] / H]; const l = Math.hypot(n[0], n[1], n[2]) || 1; return [n[0] / l, n[1] / l, n[2] / l]; };
     return bake(M, seed);
   }
   function mkTuft(seed) { const M = new Vox(7, 6, 4), rnd = hash(seed), m = M.mat('tuft', R.tuft, { noise: 0.25, lift: 0.1 });
@@ -6157,26 +6475,43 @@ const STK = (function () {
     for (let z = 25; z < 33; z++) { const f = (z - 29) / 4; M.disk(c, c, z, 3.7 * Math.sqrt(Math.max(0, 1 - f * f)) + 0.6, s); } // head
     for (let z = 27; z < 34; z++) M.disk(c, c - 0.6, z, 2.6 + (z < 30 ? 1.2 : 0.4), s, function (a, r) { return Math.sin(a) > 0.4 ? 0 : r; }); // hood at the back
     return bake(M, 7); }
-  function mkBld(p) { // the Center, Mart, Gym and houses: walls with windows and a door on the south side, and their roof
-    const o = 1, W = Math.round(p.w / V), D = Math.round(p.d / V), wh = p.kind === 'gym' ? 20 : p.kind === 'house' ? 14 : 17;
-    const roofH = p.kind === 'house' ? Math.ceil((D / 2 + o) * 0.85) : p.kind === 'gym' ? 4 : 6, MW = W + o * 2, MD = D + o * 2, H = wh + roofH + (p.kind === 'house' ? 4 : 1), M = new Vox(MW, MD, H);
-    const wallC = p.kind === 'center' ? '#f4f0ea' : p.kind === 'mart' ? '#e6eef8' : p.kind === 'gym' ? '#c8ccd6' : '#efe4cc';
-    const wall = M.mat('wall', ramp(wallC, 5, -0.45, 0.12), { noise: 0.04 }), base = M.mat('base', ramp(wallC, 4, -0.6, -0.15)), glass = M.mat('glass', R.glass, { flat: 0.5, lift: 0.1 }),
-      roof = M.mat('roof', ramp(p.roof, 6, -0.6, 0.3), { noise: p.kind === 'house' ? 0.05 : 0.02 }), roofD = M.mat('roofd', ramp(p.roof, 4, -0.7, -0.1)), wood = M.mat('wood', R.wood), frame = M.mat('frame', [[42, 34, 48], [64, 54, 70]]);
+  function mkBld(p) { // the Center, Mart, Gym, houses and a town's landmark: walls with windows and a door on the south side, a storey at a time, and their roof
+    // (since 1.46.0: the town's wall colour, storeys, flat roofs inside a parapet, a tower's steep roof and spire, a museum's columns, a shop's awning)
+    const sty = p.sty || '', fl = p.fl || 1, flat = !!ISL_FLAT[sty], tower = sty === 'tower', gable = p.kind === 'house' && !flat && !tower;
+    const o = 1, W = Math.round(p.w / V), D = Math.round(p.d / V), wh0 = p.kind === 'gym' ? 20 : p.kind === 'house' && !sty ? 14 : 17, wh = wh0 + (fl - 1) * 11;
+    const roofH = gable ? Math.ceil((D / 2 + o) * 0.85) : tower ? Math.ceil(Math.min(W, D) / 2) + 1 : flat ? 2 : p.kind === 'gym' ? 4 : 6, MW = W + o * 2, MD = D + o * 2, H = wh + roofH + (gable ? 4 : tower ? 9 : 3), M = new Vox(MW, MD, H);
+    const wallC = p.wall || (p.kind === 'center' ? '#f4f0ea' : p.kind === 'mart' ? '#e6eef8' : p.kind === 'gym' ? '#c8ccd6' : '#efe4cc');
+    const wall = M.mat('wall', ramp(wallC, 5, -0.45, 0.12), { noise: 0.04 }), base = M.mat('base', ramp(wallC, 4, -0.6, -0.15)), glass = M.mat('glass', sty === 'mansion' ? [[40, 42, 66], [56, 60, 92], [80, 86, 122]] : R.glass, { flat: 0.5, lift: 0.1 }),
+      roof = M.mat('roof', ramp(p.roof, 6, -0.6, 0.3), { noise: gable ? 0.05 : 0.02 }), roofD = M.mat('roofd', ramp(p.roof, 4, -0.7, -0.1)), wood = M.mat('wood', R.wood), frame = M.mat('frame', [[42, 34, 48], [64, 54, 70]]);
     // walls
     M.box(o, o, 0, o + W, o + D, wh, wall); M.box(o, o, 0, o + W, o + D, 2, base);
-    const wz = Math.round(wh * 0.38), door = p.kind === 'house' ? 4 : 7, dx0 = o + Math.round(W / 2 - door / 2), dh = p.kind === 'house' ? 9 : 11;
-    const win = function (fx, fy, axis, len) { for (let a = 3; a + 3 <= len - 2; a += 7) { const y0 = axis ? fy : fy; for (let i = 0; i < 3; i++) for (let z = wz; z < wz + 4; z++) { const x = axis ? fx + a + i : fx, y = axis ? y0 : fy + a + i; if (axis && x >= dx0 - 2 && x < dx0 + door + 2 && fy === o + D - 1) continue; M.set(x, y, z, glass, i === 0 && z === wz + 3 ? 2 : 0); } } };
-    win(o, o + D - 1, 1, W); win(o, o, 1, W); win(o, o, 0, D); win(o + W - 1, o, 0, D);
+    for (let f = 1; f < fl; f++) M.box(o, o, wh0 + (f - 1) * 11 - 1, o + W, o + D, wh0 + (f - 1) * 11, base); // (a band between storeys)
+    const wz = Math.round(wh0 * 0.38), door = sty === 'gate' ? 11 : p.kind === 'house' && !sty ? 4 : 7, dx0 = o + Math.round(W / 2 - door / 2), dh = p.kind === 'house' && !sty ? 9 : sty === 'gate' ? 13 : 11;
+    const win = function (fx, fy, axis, len, z0, skip) { for (let a = 3; a + 3 <= len - 2; a += 7) { for (let i = 0; i < 3; i++) for (let z = z0; z < z0 + 4; z++) { const x = axis ? fx + a + i : fx, y = axis ? fy : fy + a + i; if (skip && axis && x >= dx0 - 2 && x < dx0 + door + 2 && fy === o + D - 1) continue; M.set(x, y, z, glass, i === 0 && z === z0 + 3 ? 2 : 0); } } };
+    for (let f = 0; f < fl; f++) { const z0 = f ? wh0 + (f - 1) * 11 + 3 : wz; if (sty === 'museum' && !f) continue; win(o, o + D - 1, 1, W, z0, !f); win(o, o, 1, W, z0, false); win(o, o, 0, D, z0, false); win(o + W - 1, o, 0, D, z0, false); }
+    const glassDoor = p.kind === 'center' || p.kind === 'mart' || sty === 'lab' || sty === 'dept' || sty === 'station' || sty === 'shop';
     for (let x = dx0 - 1; x < dx0 + door + 1; x++) for (let z = 0; z < dh + 1; z++) M.set(x, o + D - 1, z, frame);
-    for (let x = dx0; x < dx0 + door; x++) for (let z = 0; z < dh; z++) M.set(x, o + D - 1, z, p.kind === 'center' || p.kind === 'mart' ? glass : wood, x === dx0 + (door >> 1) ? -1 : 0);
-    if (p.kind === 'mart') { const sgn = M.mat('sign', ramp('#3f74d0', 4, -0.4, 0.2), { flat: 0.6 }); for (let x = dx0 - 3; x < dx0 + door + 3; x++) for (let z = dh + 1; z < dh + 4; z++) M.set(x, o + D, z, sgn, z === dh + 2 && (x & 1) ? 3 : 0); }
+    for (let x = dx0; x < dx0 + door; x++) for (let z = 0; z < dh; z++) M.set(x, o + D - 1, z, glassDoor ? glass : sty === 'gate' || tower ? frame : wood, x === dx0 + (door >> 1) ? -1 : 0);
+    if (p.kind === 'mart' || p.sign) { const sgn = M.mat('sign', ramp(p.kind === 'mart' ? '#3f74d0' : mix(p.roof, -0.12), 4, -0.4, 0.2), { flat: 0.6 }); for (let x = dx0 - 3; x < dx0 + door + 3; x++) for (let z = dh + 1; z < dh + 4; z++) M.set(x, o + D, z, sgn, z === dh + 2 && (x & 1) ? 3 : 0); }
     if (p.kind === 'gym') { const gd = M.mat('gold', R.gold); for (let z = 0; z < wh; z++) for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) { M.set(o + k * (W - 1), o + j * (D - 1), z, gd); } }
+    if (sty === 'museum') { const wt = M.mat('col', R.white); for (let x = o + 2; x + 2 <= o + W - 1; x += 6) { if (x + 2 > dx0 - 1 && x < dx0 + door + 1) continue; M.box(x, o + D, 0, x + 2, o + D + 1, wh - 1, wt); } M.box(o, o + D, wh - 1, o + W, o + D + 1, wh, wt); } // (columns along the front, a beam over them)
+    if (sty === 'shop') { const aw = M.mat('awning', ramp(p.roof, 4, -0.4, 0.2), { flat: 0.6 }), wt = M.mat('awnw', R.white, { flat: 0.6 }); for (let x = o; x < o + W; x++) for (let z = wz + 5; z < wz + 7; z++) M.set(x, o + D, z, (x >> 1) & 1 ? wt : aw); } // (a striped awning)
     // roofs
-    if (p.kind === 'house') { // a gable, the ridge along its length, shingle rows, a chimney
+    if (gable) { // a gable, the ridge along its length, shingle rows, a chimney
       for (let k = 0; k <= roofH; k++) { const hd = (D / 2 + o) - k / 0.85; if (hd < 0.5) break; const y0 = Math.round(MD / 2 - hd), y1 = Math.round(MD / 2 + hd); M.box(0, Math.max(0, y0), wh + k, MW, Math.min(MD, y1), wh + k + 1, (k % 3 === 2) ? roofD : roof);
         for (let x = 0; x < MW; x += MW - 1) for (let y = Math.max(0, y0 + 1); y < Math.min(MD, y1) - 1; y++) M.set(x, y, wh + k, wall); } // (the gable ends are wall)
-      const br = M.mat('brick', R.brick, { noise: 0.1 }), cx = Math.round(MW * 0.72); M.box(cx, Math.round(MD * 0.3), wh, cx + 3, Math.round(MD * 0.3) + 3, wh + roofH + 3, br);
+      if (!sty || sty === 'mansion') { const br = M.mat('brick', R.brick, { noise: 0.1 }), cx = Math.round(MW * (sty ? 0.18 : 0.72)); M.box(cx, Math.round(MD * 0.3), wh, cx + 3, Math.round(MD * 0.3) + 3, wh + roofH + 3, br); }
+      if (sty === 'school') { const cx = Math.round(MW / 2) - 3, cy = Math.round(MD / 2) - 3, top = wh + roofH - 2; M.box(cx, cy, top - 3, cx + 6, cy + 6, top + 4, wall); M.box(cx - 1, cy - 1, top + 4, cx + 7, cy + 7, top + 5, roofD); const wt = M.mat('clock', R.white, { flat: 0.8 }); M.box(cx + 1, cy + 6, top, cx + 5, cy + 7, top + 3, wt); } // (a clock tower on the ridge)
+    } else if (tower) { // a steep roof, a layer in each way, up to a spire
+      let k = 0; for (; k < roofH; k++) { if (MW - 2 * k < 2 || MD - 2 * k < 2) break; M.box(k, k, wh + k, MW - k, MD - k, wh + k + 1, k % 3 === 2 ? roofD : roof); }
+      const gd = M.mat('gold', R.gold), cx = MW >> 1, cy = MD >> 1; for (let z = wh + k; z < Math.min(H, wh + k + 8); z++) M.set(cx, cy, z, z === wh + k + 7 ? gd : base);
+    } else if (flat) { // a flat roof inside a parapet, and what stands on it
+      M.box(0, 0, wh, MW, MD, wh + 1, roof); M.box(0, 0, wh + 1, MW, 2, wh + 2, base); M.box(0, MD - 2, wh + 1, MW, MD, wh + 2, base); M.box(0, 0, wh + 1, 2, MD, wh + 2, base); M.box(MW - 2, 0, wh + 1, MW, MD, wh + 2, base);
+      const grey = M.mat('vent', R.stone || R.iron), box = function (x, y, bw, bd, bh) { M.box(x, y, wh + 1, x + bw, y + bd, wh + 1 + bh, grey); };
+      if (sty === 'lab') { const wt = M.mat('dish', R.white, { flat: 0.4 }), cx = 9, cy = 8; for (let y = cy - 4; y <= cy + 4; y++) for (let x = cx - 4; x <= cx + 4; x++) if (Math.hypot(x - cx, y - cy) <= 4.2) M.set(x, y, wh + 3, wt); M.box(cx, cy, wh + 1, cx + 1, cy + 1, wh + 3, grey); box(MW - 12, 5, 5, 4, 2); }
+      else if (sty === 'dept') { const lf = M.mat('garden', R.leaf, { noise: 0.15 }); for (let x = 5; x + 5 < MW - 8; x += 8) M.box(x, 5, wh + 1, x + 5, MD - 6, wh + 3, lf); box(MW - 8, 5, 4, 4, 3); }
+      else if (sty === 'station') M.box(6, 5, wh + 1, MW - 6, MD - 5, wh + 2, glass);
+      else { box(5, 5, 4, 3, 2); box(MW - 10, 6, 4, 3, 2); }
     } else { // a low hipped roof with a flat top
       for (let k = 0; k < roofH; k++) M.box(k, k, wh + k, MW - k, MD - k, wh + k + 1, k === 0 ? roofD : roof);
       if (p.kind === 'gym') { M.box(0, 0, wh + roofH, MW, MD, wh + roofH + 1, roofD); M.box(2, 2, wh + roofH, MW - 2, MD - 2, wh + roofH + 1, roof); for (let y = 4; y < MD - 3; y += 3) M.box(3, y, wh + roofH, MW - 3, y + 1, wh + roofH + 1, roofD); } // a parapet, and seams across the flat roof like the 2D one
@@ -6255,15 +6590,37 @@ const STK = (function () {
   function model(p) {
     if (p.gone) return null; // (a fallen building: rubble, drawn the 2D way)
     if (p._s !== undefined) return p._s; let S = null;
-    if (p.k === 'bld') { const key = 'b:' + p.kind + p.w + 'x' + p.d + p.roof; S = MODELS[key] || (MODELS[key] = mkBld(p)); }
+    if (p.k === 'bld') { const key = 'b:' + p.kind + p.w + 'x' + p.d + p.roof + (p.sty || '') + (p.fl || 1) + (p.wall || '') + (p.sign || ''); S = MODELS[key] || (MODELS[key] = mkBld(p)); }
     else if (p.k === 'hg_tree' || /tree/.test(p.k)) { const big = (p.s || 1) >= 2, v = ((p.x * 7 + p.y * 13) >>> 3) & 3, key = 't' + big + v; S = MODELS[key] || (MODELS[key] = mkTree(101 + v * 17 + (big ? 5 : 0), big)); }
     else if (/rock/.test(p.k)) { const v = ((p.x * 5 + p.y * 3) >>> 3) % 3, key = 'r' + v; S = MODELS[key] || (MODELS[key] = mkRock(31 + v * 7, 1 + v * 0.12)); }
+    else if (p.k.charAt(2) === '_' && p.k.charAt(0) === 't' && p.k.charAt(1) === 'w') { const key = 'p:' + p.k; if (MODELS[key] === undefined) MODELS[key] = mkTown(p.k); S = MODELS[key]; }
     else if (/tuft/.test(p.k)) { const v = ((p.x + p.y) >>> 3) % 3, key = 'u' + v; S = MODELS[key] || (MODELS[key] = mkTuft(77 + v)); }
     else { const k = p.k, key = 'p:' + k; if (MODELS[key] === undefined) MODELS[key] = k === 'cp_lantern' ? mkLantern() : k === 'cp_barrel' ? mkBarrel() : k === 'cp_crate' ? mkCrate(16) : k === 'cp_crate2' ? mkCrate(13) : /chest/.test(k) ? mkChest() : k === 'cp_pillar' ? mkPillar(34) : k === 'cp_pillar2' ? mkPillar(25) : k === 'cp_statue' ? mkStatue() : null; S = MODELS[key]; }
     return (p._s = S);
   }
+  function mkTown(k) { // a town's street furniture (since 1.46.0), as the 2D sprites draw it (tools/town): fences two cells long that meet end to end,
+    // a mailbox, a signboard, a street lamp, a bench, a planter of flowers and the square's fountain
+    const W = { tw_fw: [8, 3, 7], tw_fb: [8, 3, 7], tw_fs: [8, 4, 6], tw_fh: [8, 5, 8], tw_mail: [7, 5, 10], tw_sign: [12, 3, 9], tw_lamp: [5, 5, 16], tw_bench: [13, 5, 7], tw_plant: [11, 6, 7], tw_fount: [22, 12, 15] }[k];
+    if (!W) return null; const M = new Vox(W[0], W[1], W[2]);
+    if (k === 'tw_fw') { const w = M.mat('pick', R.white); for (let x = 0; x < 8; x += 4) { M.box(x, 1, 0, x + 2, 2, 6, w); M.set(x, 1, 6, w); } M.box(0, 1, 2, 8, 2, 3, w); M.box(0, 1, 4, 8, 2, 5, w); }
+    else if (k === 'tw_fb') { const w = M.mat('wood', R.wood, { noise: 0.1 }); M.box(0, 0, 0, 2, 3, 7, w); M.box(4, 0, 0, 6, 3, 7, w); M.box(0, 1, 2, 8, 2, 4, w); M.box(0, 1, 5, 8, 2, 6, w); }
+    else if (k === 'tw_fs') { const st = M.mat('stone', R.stone, { noise: 0.12 }), cap = M.mat('cap', R.stone.slice(2)); M.box(0, 0, 0, 8, 4, 5, st); M.box(0, 0, 5, 8, 4, 6, cap); }
+    else if (k === 'tw_fh') { const lf = M.mat('hedge', R.leaf, { noise: 0.22 }); M.box(0, 0, 0, 8, 5, 6, lf); for (let x = 0; x < 8; x++) for (let y = 1; y < 4; y++) { if ((x % 4) === 0) continue; M.set(x, y, 6, lf); if ((x % 4) === 2 && y === 2) M.set(x, y, 7, lf); } }
+    else if (k === 'tw_mail') { const w = M.mat('wood', R.wood), r = M.mat('box', R.red), y = M.mat('flag', R.gold); M.box(3, 2, 0, 4, 3, 6, w); M.box(1, 1, 6, 6, 4, 9, r); M.set(6, 2, 7, y); M.set(6, 2, 8, y); M.set(6, 2, 9, y); }
+    else if (k === 'tw_sign') { const w = M.mat('wood', R.wood, { noise: 0.08 }), d = M.mat('post', R.wood.slice(0, 2)); M.box(1, 1, 0, 2, 2, 4, d); M.box(10, 1, 0, 11, 2, 4, d); M.box(0, 1, 3, 12, 2, 9, w); for (let x = 2; x < 10; x++) { M.set(x, 2, 7, d); if (x < 8) M.set(x, 2, 5, d); } }
+    else if (k === 'tw_lamp') { const ir = M.mat('iron', R.iron), l = M.mat('lamp', R.lamp, { flat: 0.8, lift: 0.25 }); M.box(1, 1, 0, 4, 4, 1, ir); M.box(2, 2, 1, 3, 3, 12, ir); M.box(1, 1, 12, 4, 4, 15, l); M.box(1, 1, 15, 4, 4, 16, ir); }
+    else if (k === 'tw_bench') { const w = M.mat('wood', R.wood, { noise: 0.06 }), ir = M.mat('iron', R.iron); for (const x of [1, 11]) M.box(x, 1, 0, x + 1, 4, 2, ir); M.box(0, 1, 2, 13, 4, 3, w); M.box(0, 0, 3, 13, 1, 4, w); M.box(0, 0, 5, 13, 1, 6, w); for (const x of [1, 11]) M.box(x, 0, 2, x + 1, 1, 7, ir); }
+    else if (k === 'tw_plant') { const st = M.mat('stone', R.white, { noise: 0.04 }), lf = M.mat('leaf', R.leaf, { noise: 0.2 }), fl = [M.mat('fr', R.red), M.mat('fy', R.gold), M.mat('fw', R.white)];
+      M.box(0, 0, 0, 11, 6, 4, st); M.box(1, 1, 4, 10, 5, 5, lf); for (let x = 1; x < 10; x += 2) for (let y = 1; y < 5; y += 2) M.set(x + (y & 2 ? 1 : 0), y, 5, fl[(x + y) % 3]); }
+    else if (k === 'tw_fount') { // a grey stone basin of water, a pedestal with a small upper bowl, and one jet that splashes at the top (open arcs of spray read as a solid tent when stacked)
+      const st = M.mat('stone', R.stone, { noise: 0.06 }), cap = M.mat('cap', R.stone.slice(2)), wa = M.mat('water', [[34, 90, 176], [43, 114, 203], [70, 144, 226], [134, 195, 244]], { flat: 0.6, lift: 0.1 }), sp = M.mat('spray', [[134, 195, 244], [200, 230, 250], [255, 255, 255]], { flat: 0.9, lift: 0.3 }), cx = 11, cy = 6;
+      for (let y = 0; y < 12; y++) for (let x = 0; x < 22; x++) { const d = Math.hypot((x + 0.5 - cx) / 11, (y + 0.5 - cy) / 6); if (d > 1) continue; if (d > 0.8) { M.box(x, y, 0, x + 1, y + 1, 3, st); M.set(x, y, 3, cap); } else { M.box(x, y, 0, x + 1, y + 1, 2, st); M.set(x, y, 2, wa); } }
+      M.box(10, 5, 2, 12, 7, 7, st); M.disk(cx, cy, 7, 2.6, cap); M.disk(cx, cy, 8, 1.6, wa); for (let z = 8; z < 13; z++) M.set(cx, cy, z, sp);
+      for (const q of [[0, -1], [0, 1], [-1, 0], [1, 0]]) M.set(cx + q[0], cy + q[1], 12, sp); M.set(cx, cy, 13, sp); }
+    return bake(M, k.length * 13 + W[0]);
+  }
   function footX(p) { return p.x; }
-  function footY(p) { return p.k === 'bld' ? p.y - p.d / 2 : p.y - 4; } // where a model stands: a building's middle, the foot of anything else
+  function footY(p) { return p.k === 'bld' ? p.y - p.d / 2 : p.k === 'tw_fount' ? p.y - 8 : p.y - 4; } // where a model stands: a building's middle, the foot of anything else
   // ---- a stack seen from one camera angle ----
   // At rest the camera faces one of 8 ways (45 degrees apart): each model keeps its picture for each, two pixels a voxel. While the
   // camera turns, a model is drawn afresh for each new angle at one pixel a voxel (a quarter of the work), into canvases it reuses.
@@ -6353,7 +6710,7 @@ function brRender(B) {
   const G = turned ? STK.groundBegin(cs, sn, zd, cx, cy) : ctx; // (turned, the ground goes through a buffer, so its pixels stay square)
   if (H3) { islGround(null, M, x0, y0, x1, y1 + 300); HD3.begin(); } else islGround(G, M, x0, y0, x1, y1, turned ? Math.max(1, Math.round(zd)) / zd : 0); if (B.ph !== 'play' || B.self.sky) islPrebake(M);
   if (GS.length && !H3 && !VR && !turned) gsFloor(ctx, function (g, a, b, c, d) { islGround(g, M, a, b, c, d); }); // big hits heave the ground (in 3D: HD3.shock below)
-  if (!H3) islWaves(G, M, B.t, x0, y0, x1, y1); // (in 3D the sea's own shader moves the surf)
+  if (!H3) { islCrests(G, M, B.t, x0, y0, x1, y1); islWaves(G, M, B.t, x0, y0, x1, y1); } // the sea's crests and the surf (in 3D the sea's own shader moves them)
   const wq = turned ? Math.max(vw, vh) / (2 * z) + 40 : 0, wvOn = turned ? brWater(B, VR, cx - wq, cy - wq, cx + wq, cy + wq) : brWater(B, VR, x0, y0, x1, y1); if (wvOn && !H3) wvDraw(G); // ripples and wakes (in 3D, on the sea: HD3.water below)
   if (wvOn && !turned) brDrawFloats(B, H3); // lily pads, leaves and driftwood
   if (SO && !VR) STK.shadows(G, M, x0, y0, x1, y1); // the stacks' shadows
