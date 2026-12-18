@@ -3114,12 +3114,136 @@ function islMake(seed) {
 }
 // ---- island runtime: collision, baked ground chunks, buildings, props, minimap ----
 const ISL_CH = 512, ISL_CB = 256, ISL_NCH = ISL_W / ISL_CH; // ground is baked in 512 px chunks at half resolution, drawn at 2x like the arenas
-const ISL_PAL = [ // each terrain's colours (base, dark, light): HGSS's, for the minimap and until the atlas with its tiles has come
-  [[22, 70, 150], [18, 58, 130], [40, 96, 190]], [[37, 116, 250], [33, 107, 230], [90, 160, 255]], [[248, 248, 215], [225, 225, 190], [255, 255, 232]],
-  [[115, 221, 173], [100, 200, 155], [140, 230, 181]], [[60, 159, 101], [41, 123, 90], [74, 181, 123]], [[92, 177, 138], [72, 150, 115], [110, 195, 150]],
-  [[208, 158, 117], [181, 132, 107], [231, 181, 132]], [[238, 213, 148], [212, 186, 124], [250, 228, 170]], [[160, 180, 187], [148, 165, 173], [178, 198, 200]],
-  [[172, 122, 72], [104, 70, 38], [204, 154, 98]]];
-const ISL_TALLP = ['20002000', '22022202', '12121212', '11111111', '00200020', '02220222', '21212121', '11111111'];
+// ===== OUR GROUND (since 1.40.0): the island's ground painted texel by texel from our own colour ramps and pixel stamps =====
+// A ramp is six tones of one material, dark to light, hue-shifted (shadows lean blue, lights lean yellow). A texel takes its terrain's
+// base tone, moved a step by slow noise (patches), by a pattern of the terrain's own (blades, tufts, ripples, flagstones, cracks) and by
+// what lies beside it: grass stands a little above bare ground, so blade tips poke up over the ground above it and it throws a short
+// shadow on the ground below; sand darkens where the sea wets it, and the sea turns pale and foams along the shore. Then stamps
+// (tufts, flowers, clover, leaves, pebbles, shells), small grids of tones drawn by hand, are dropped on a jittered grid. Every texel
+// comes from its world position alone, so neighbouring chunks meet without a seam. No tile, here or anywhere in the ground, is ripped.
+const GRD = (function () {
+  const hx = function (s) { return [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)]; };
+  const rp = function (a) { const c = a.map(hx), o = []; for (let i = 0; i < 6; i++) { o.push(c[i]); if (i < 5) o.push([0, 1, 2].map(function (j) { return Math.round((c[i][j] + c[i + 1][j]) / 2); })); } return o; }; // (eleven: a half step between each tone)
+  const R = { // dark to light
+    grass: rp(['#24533f', '#2f6c47', '#40874f', '#57a257', '#76bb5f', '#a0d36e']),
+    tall: rp(['#173d33', '#1f5239', '#2b6b41', '#3f874a', '#5ca553', '#8cc65f']),
+    forest: rp(['#1c4236', '#25553d', '#316a44', '#41814c', '#579a55', '#7db35f']),
+    dirt: rp(['#5a3d2c', '#79553b', '#96704a', '#b0895a', '#c9a26d', '#dfbe88']),
+    sand: rp(['#a3844f', '#bea06a', '#d5ba82', '#e5cd96', '#f1dfb0', '#fbf0d2']),
+    rock: rp(['#4a423c', '#63584f', '#7c6f62', '#968776', '#afa08b', '#c9bba3']),
+    stone: rp(['#4f5866', '#6b7583', '#87919e', '#a2abb6', '#bbc3cb', '#d5dbe0']),
+    sea: rp(['#123478', '#1a4693', '#225bb0', '#2b72cb', '#4690e2', '#86c3f4']),
+    wood: rp(['#4a2f1c', '#6a4428', '#875a34', '#a47244', '#bd8a55', '#d6a66c'])
+  };
+  const K = { w: hx('#f7f4ec'), y: hx('#f3c544'), p: hx('#ee8db0'), q: hx('#fff1a6'), b: hx('#88b0ec'), r: hx('#e0574f'), l: hx('#6e5a32'), o: hx('#857538'), m: hx('#4d6330'),
+    s: hx('#f3e7d2'), t: hx('#d9a789'), f: hx('#eef8ff'), g: hx('#c8e6f6'), n: hx('#f2944e') };
+  const D = 0, S = 1, SAND = 2, G = 3, TL = 4, F = 5, RK = 6, PA = 7, TW = 8, BR = 9; // (TT's numbers)
+  const pk = function (c) { return ((255 << 24) | (c[2] << 16) | (c[1] << 8) | c[0]) >>> 0; }; // (a colour as one 32-bit word of ImageData: ABGR on little-endian machines)
+  const SN = new Float32Array(4096); for (let i = 0; i < 4096; i++) SN[i] = Math.sin(i * Math.PI / 2048);
+  const fs = function (a) { return SN[(a * 651.8986469) & 4095]; }; // (a sine from a table: plenty for wobbles and ripples)
+  const CL = [0, 0, 1, 2, 2, 2, 1, 1, 1, 3]; // 0 water, 1 bare ground, 2 grass, 3 bridge
+  const RP = [R.sea, R.sea, R.sand, R.grass, R.tall, R.forest, R.rock, R.dirt, R.stone, R.wood], RQ = RP.map(function (r) { return Uint32Array.from(r.map(pk)); }), KQ = {};
+  for (const k in K) KQ[k] = pk(K[k]);
+  // tall grass: clumps of blades on a jittered grid of 6 x 4 texels, overlapping, the nearer (lower) clump in front; between them the
+  // dark at the roots. A clump stands only where its root is tall grass, so blade tips poke up over the ground above a patch.
+  const TC = [['...5....', '.4.4..5.', '.434.44.', '43332434', '33233333', '32223223', '.211122.'], ['..5....', '.44.5..', '4343.4.', '3332343', '3222332', '.21112.'],
+    ['.5...5', '.4..4.', '434.43', '332433', '.2122.']];
+  function tallAt(o, bx, by) { // the tone of the tall grass at this texel, or -1 where no clump covers it
+    const H = o.H; let best = -1, front = -1e9;
+    for (let cy = Math.floor((by - 7) / 4); cy <= Math.floor(by / 4); cy++) for (let cx = Math.floor((bx - 8) / 6); cx <= Math.floor(bx / 6); cx++) {
+      const h = H(cx, cy, 5), sh = TC[h < 0.4 ? 0 : h < 0.75 ? 1 : 2], ax = cx * 6 + Math.floor(H(cx, cy, 6) * 4), ay = cy * 4 + Math.floor(H(cx, cy, 14) * 3), lx = bx - ax, ly = by - ay;
+      if (ly < 0 || ly >= sh.length || lx < 0 || lx >= sh[0].length || ay + sh.length <= front) continue;
+      const row = sh[ly], ch = row.charCodeAt(H(cx, cy, 15) < 0.5 ? lx : row.length - 1 - lx); if (ch === 46) continue;
+      if (o.ter(ax + (row.length >> 1), ay + sh.length - 1) !== TL) continue; // (rooted in the tall grass)
+      front = ay + sh.length; best = ch - 48; }
+    return best;
+  }
+  // stamps: a digit is a tone of the terrain's own ramp, a letter a colour of K, '.' leaves the ground as it is
+  const ST = {};
+  ST[G] = [ // [weight, rows]
+    [5, ['.4..4', '.3.4.', '4332.', '.21..']], [5, ['4...4', '.4.3.', '.343.', '..2..']], [4, ['.5.', '43.', '32.']], [3, ['.4.4.', '4.34.', '.323.']],
+    [2, ['.w.', 'wyw', '.w2']], [2, ['.p.', 'pqp', '.p2']], [1, ['.b.', 'bwb', '.b2']], [1, ['.y.', 'yry', '.y2']],
+    [2, ['.4.4', '4344', '.42.']], [1, ['.w..w.', 'wyw.wy', '.w2.2w', '..w...', '.wyw..', '..w2..']], [2, ['.n.', 'nyn', '.n2']],
+    [2, ['.w...n.', 'wyw.nyn', '.w2..n2', '...p...', '..pqp..', '...p2..']], [1, ['.n....', 'nyn...', '.n2.w.', '...wyw', '....w2']]];
+  ST[F] = [[4, ['l.', '.o']], [3, ['o.', 'lm']], [3, ['..l', '.l.', 'l..']], [2, ['.4.', '434', '.2.']], [2, ['m.', '.l', 'o.']], [1, ['.t.', 'tst', '.2.']]];
+  ST[PA] = [[5, ['5.', '42']], [3, ['.5', '42', '1.']], [2, ['54.', '321']], [2, ['4', '2']]];
+  ST[SAND] = [[3, ['s.', 'st']], [2, ['.s.', 'sts', '.2.']], [3, ['5', '2']], [1, ['t.t', '.t.', 't.t']]];
+  ST[RK] = [[4, ['.5.', '543', '.21']], [4, ['54', '31']], [2, ['5.4', '3.2', '.1.']], [2, ['4', '1']]];
+  function plate(H, bx, by) { // [the gap between the nearest two plate centres (small on a crack), the plate's own hash, whether the crack lies below or right]
+    const gx = Math.floor(bx / 11), gy = Math.floor(by / 9); let d1 = 1e9, d2 = 1e9, h1 = 0, dx1 = 0, dy1 = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = gx + i, cy = gy + j, px = cx * 11 + H(cx, cy, 21) * 11, py = cy * 9 + H(cx, cy, 22) * 9, dd = (bx - px) * (bx - px) + (by - py) * (by - py);
+      if (dd < d1) { d2 = d1; d1 = dd; h1 = H(cx, cy, 23); dx1 = bx - px; dy1 = by - py; } else if (dd < d2) d2 = dd; }
+    return [Math.sqrt(d2) - Math.sqrt(d1), h1, dx1 + dy1 > 0];
+  }
+  const PICK = {}; for (const t in ST) { const a = ST[t]; let s = 0; a.forEach(function (e) { s += e[0]; }); PICK[t] = { a: a, s: s }; }
+  const STP = [0, 0, 0.45, 0.55, 0, 0.6, 0.5, 0.3, 0, 0]; // the share of stamp cells that get one, by terrain
+  // o: B (texels a side), X0/Y0 (the chunk's corner, world px), P (pad of tq), tq (terrain under each texel, B + 2P a side, warped),
+  // ter(bx, by) (terrain under any texel, the same warp), sol(bx, by) (something solid stands there), mot(x, y) (slow noise 0..1 at a
+  // texel of the chunk), hv(wx, wy) (the sea's depth 0..255), H(x, y, s) (hash 0..1), d (the ImageData's bytes)
+  function paint(o) {
+    const B = o.B, P = o.P, W = B + 2 * P, tq = o.tq, d = new Uint32Array(o.d.buffer), H = o.H, bx0 = o.X0 >> 1, by0 = o.Y0 >> 1;
+    for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
+      const k = (y + P) * W + x + P, t = tq[k], cl = CL[t], bx = bx0 + x, by = by0 + y, wx = bx * 2, wy = by * 2;
+      const up = tq[k - W], dn = tq[k + W], lf = tq[k - 1], rt = tq[k + 1], up2 = tq[k - 2 * W];
+      let ramp = RQ[t], n = 3, col = 0;
+      if (cl === 2) { // ----- grass, tall grass, forest floor
+        const m = o.mot(x, y);
+        if (t === TL) { n = tallAt(o, bx, by); if (n < 0) { n = 1; const o2 = up !== TL && CL[up] === 2 ? up : up2 !== TL && CL[up2] === 2 ? up2 : -1; if (o2 >= 0) { ramp = RQ[o2]; n = 3; } } } // (no clump: the dark at the roots, or the ground above the patch's top edge)
+        else { n = t === F ? (m > 0.55 ? 3 : 2.5) : m > 0.66 ? 4 : m > 0.57 ? 3.5 : m < 0.34 ? 2.5 : 3;
+          if (H(bx, by, 7) < 0.06) n -= 1; else if (H(bx, by + 1, 7) < 0.06) n += 1; // (a blade: a lit tip over a dark base)
+          else if (H(bx, by, 8) > 0.996) n = 5;
+          if (t === G && up === TL) n = 1; else if (t === G && up2 === TL) n = Math.min(n, 2); // (tall grass throws a short shadow)
+          if (tq[k + W] === TL || tq[k + 2 * W] === TL || tq[k + 3 * W] === TL || tq[k + 4 * W] === TL || tq[k + 5 * W] === TL) { const q = tallAt(o, bx, by); if (q >= 0) { ramp = RQ[TL]; n = q; } } } // (blade tips over the ground above a patch)
+        const cd = CL[dn], cu = CL[up];
+        if (ramp === RQ[TL] && t !== TL) { } else if (cd === 0 || cd === 1) n = 1; // (the dark side of grass standing over the ground below it)
+        else if (cu === 0 || cu === 1) n = Math.min(5, n + 1); // (its sunlit top edge)
+        else if (CL[lf] === 0 || CL[lf] === 1 || CL[rt] === 0 || CL[rt] === 1) n = Math.max(1, n - 1);
+      } else if (cl === 1) { // ----- bare ground: sand, dirt paths, rock, paving
+        const m = o.mot(x, y);
+        if (t === SAND) { const w0 = fs(wx * 0.045) * 3 + m * 5, s = fs(wy * 0.3 + w0), s2 = fs((wy + 2) * 0.3 + w0);
+          n = s > 0.92 ? 2 : s2 > 0.92 ? 4 : 3; if (H(bx, by, 9) > 0.997) n = 5; } // (ripples: a shaded trough under a lit crest)
+        else if (t === PA) { n = m > 0.64 ? 3.5 : m < 0.36 ? 2.5 : 3; if (H(bx, by, 9) < 0.03) n = Math.max(1, n - 1); }
+        else if (t === RK) { const v = plate(H, bx, by), v2 = plate(H, bx - 1, by - 1); n = v[0] < 1.1 ? 1 : v2[0] < 1.1 ? 4 : v[0] < 2.2 && v[2] ? 2.5 : v[1] < 0.3 ? 2.5 : v[1] > 0.75 ? 3.5 : 3; } // (plates split by cracks, each crack lit on its far lip)
+        else { // paving: stones 7 x 5 texels, each course half a stone along; lit top and left, shaded bottom and right, a dark joint
+          const ry = Math.floor(by / 5), oy = by - ry * 5, sx = bx + (ry & 1) * 3, rx = Math.floor(sx / 7), ox = sx - rx * 7, hs = H(rx, ry, 4);
+          const b = hs < 0.3 ? 2 : hs > 0.85 ? 4 : 3; n = ox === 6 || oy === 4 ? 1 : oy === 0 || ox === 0 ? Math.min(5, b + 1) : oy === 3 || ox === 5 ? b - 1 : b; }
+        const g1 = CL[dn] === 2 ? dn : 0, gu = CL[up] === 2, gu2 = CL[up2] === 2;
+        if (g1 && H(bx, by, 11) < 0.5) { ramp = RQ[g1]; n = 4; } // (blade tips of the grass below poke up over the ground)
+        else if (gu) n = Math.max(0, n - 2); else if (gu2) n = Math.max(0, n - 1); // (the grass above throws a short shadow)
+        else if (CL[lf] === 2 || CL[rt] === 2) n = Math.max(0, n - 1);
+        if (t === TW && (CL[up] === 2 || CL[lf] === 2 || CL[rt] === 2 || CL[dn] === 2) && H(bx, by, 12) < 0.35) { ramp = RQ[G]; n = 3; } // (moss in the joints by the grass)
+        const wd = CL[up] === 0 || CL[dn] === 0 || CL[lf] === 0 || CL[rt] === 0 ? 1 : CL[up2] === 0 || CL[tq[k + 2 * W]] === 0 || CL[tq[k - 2]] === 0 || CL[tq[k + 2]] === 0 ? 2 : 0;
+        if (wd && !(g1 && ramp !== RQ[t])) { ramp = RQ[t]; n = wd === 1 ? 1 : Math.min(n, 2); } // (wet by the water)
+      } else if (cl === 0) { // ----- the sea
+        const hv = o.hv(wx, wy), m = o.mot(x, y);
+        n = t === S ? 3 : hv < 35 ? 0 : hv < 75 ? 1 : 2;
+        if (t === S && (up === D || dn === D || lf === D || rt === D)) n = 4; // (a pale rim along the drop-off)
+        if (m > 0.52 && fs(wy * 0.17 + fs(wx * 0.027) * 4) > 0.95) n = Math.min(5, n + 1); else if (H(bx, by, 10) < 0.002) n = 5; // (glints)
+        const land = function (q) { return CL[q] === 1 || CL[q] === 2; }, br = up === BR || dn === BR || lf === BR || rt === BR;
+        if (!br && (land(up) || land(dn) || land(lf) || land(rt))) col = KQ.f; // (foam on the shore)
+        else if (!br && (land(up2) || land(tq[k + 2 * W]) || land(tq[k - 2]) || land(tq[k + 2]))) n = 5;
+      } else { // ----- a bridge: planks across, rails along the water
+        n = by % 4 === 0 ? 1 : H(bx, Math.floor(by / 4), 13) < 0.2 ? 2 : 3; if (by % 4 === 1) n = 4;
+        if (CL[lf] === 0 || CL[rt] === 0 || CL[up] === 0 || CL[dn] === 0) n = (bx + by) & 2 ? 0 : 2; }
+      d[y * B + x] = col || ramp[n < 0 ? 0 : n > 5 ? 10 : Math.round(n * 2)];
+    }
+    // stamps on a jittered grid of 9-texel cells; a stamp is drawn where every texel under it (and a texel round it) is its terrain
+    const C = 9, cx0 = Math.floor((bx0 - 8) / C), cx1 = Math.floor((bx0 + B) / C), cy0 = Math.floor((by0 - 8) / C), cy1 = Math.floor((by0 + B) / C);
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+      const ax = cx * C + Math.floor(H(cx, cy, 32) * (C - 2)), ay = cy * C + Math.floor(H(cx, cy, 33) * (C - 2)), t = o.ter(ax, ay), pk = PICK[t];
+      if (!pk || H(cx, cy, 31) > STP[t] || o.sol(ax, ay)) continue;
+      let r = H(cx, cy, 34) * pk.s, e = null; for (let i = 0; i < pk.a.length; i++) { r -= pk.a[i][0]; if (r < 0) { e = pk.a[i]; break; } } if (!e) e = pk.a[pk.a.length - 1];
+      const rows = e[1], sh = rows.length, sw = rows[0].length, ramp = RQ[t];
+      let ok = true; for (let j = -1; j <= sh && ok; j += sh + 1) for (let i = -1; i <= sw; i += 2) if (o.ter(ax + i, ay + j) !== t) { ok = false; break; } // (clear of the terrain's edge)
+      if (!ok || o.ter(ax - 1, ay + (sh >> 1)) !== t || o.ter(ax + sw, ay + (sh >> 1)) !== t) continue;
+      for (let j = 0; j < sh; j++) { const yy = ay + j - by0; if (yy < 0 || yy >= B) continue; const row = rows[j];
+        for (let i = 0; i < sw; i++) { const xx = ax + i - bx0, ch = row.charCodeAt(i); if (xx < 0 || xx >= B || ch === 46) continue;
+          const c = ch >= 48 && ch <= 53 ? ramp[(ch - 48) * 2] : KQ[row[i]]; if (c) d[yy * B + xx] = c; } }
+    }
+  }
+  return { R: R, K: K, paint: paint, fs: fs, ramp: function (t) { return RP[t]; } };
+})();
+const ISL_PAL = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (t) { const r = GRD.ramp(t), b = t === TT.DEEP ? 2 : t === TT.FOREST ? 5 : 6; return [r[b], r[b - 2], r[b + 2]]; }); // each terrain's colours (base, dark, light), for the minimap
 function islBuild(seed) {
   const M = islMake(seed), N = M.N; islRooms(M); M.wet = islWetDepth(M); M.fbins = islFloats(M);
   M.chunks = {}; M.bins = []; for (let i = 0; i < ISL_NCH * ISL_NCH; i++) M.bins.push([]);
@@ -3273,70 +3397,28 @@ function islPath(M, x0, y0, x1, y1, cap) { // the corners to walk through from (
   return out;
 }
 function islReach(M, x, y) { if (!M.reach) return true; const cx = Math.floor(x / 8), cy = Math.floor(y / 8); return cx >= 0 && cy >= 0 && cx < ISL_N && cy < ISL_N && M.reach[cy * ISL_N + cx] < 65535; }
-let hgG = null;
-function hgGround() { // the HGSS ground tiles in the atlas strip (tools/hgss/build_hgss_strip.py) as pixel arrays; null until the atlas has come
-  if (hgG !== null) return hgG || null; const im = artImg(ATL_URL); if (!im) return null;
-  const K = ['grass', 'grass2', 'tall', 'path', 'beach', 'rock', 'town', 'sea'], o = {};
-  try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-    for (let i = 0; i < K.length; i++) { const q = ATL['hg_g_' + K[i]]; if (!q || q[1] + q[3] > im.height) { hgG = false; return null; } o[K[i]] = { w: q[2], h: q[3], d: g.getImageData(q[0], q[1], q[2], q[3]).data }; }
-    hgG = o; } catch (e) { hgG = false; } // (an older atlas without the strip, or one that can't be read: the drawn colours)
-  return hgG || null;
-}
-function islBakeChunk(M, ci, cj) {
-  const B = ISL_CB, W = B + 2, N = ISL_N, c = document.createElement('canvas'); c.width = c.height = B; const g = c.getContext('2d');
-  const im = g.createImageData(B, B), d = im.data, X0 = ci * ISL_CH, Y0 = cj * ISL_CH, tb = new Uint8Array(W * W);
-  const sX = new Float32Array(W), sY = new Float32Array(W);
-  for (let i = 0; i < W; i++) { const v = (i - 1) * 2 + 1; sX[i] = 1.7 * Math.sin((X0 + v) * 0.043); sY[i] = 1.3 * Math.sin((Y0 + v) * 0.051); }
-  for (let y = -1; y <= B; y++) for (let x = -1; x <= B; x++) { // terrain under each baked pixel, through a small warp so cell edges wobble instead of stepping
-    const wx = X0 + x * 2 + 1, wy = Y0 + y * 2 + 1, ox = 3.5 * Math.sin(wy * 0.11 + sX[x + 1]), oy = 3.5 * Math.sin(wx * 0.13 + sY[y + 1]);
-    const cx = Math.floor((wx + ox) / 8), cy = Math.floor((wy + oy) / 8);
-    tb[(y + 1) * W + x + 1] = cx < 0 || cy < 0 || cx >= N || cy >= N ? 0 : M.ter[cy * N + cx];
-  }
-  const G = B / 8 + 1, mg = new Float32Array(G * G); // mottling noise every 16 world px, smoothed between
+function islBakeChunk(M, ci, cj) { // one 512 px chunk of ground, a texel to 2 world px, painted by GRD (our own ground)
+  const B = ISL_CB, P = 6, W = B + P * 2, N = ISL_N, c = document.createElement('canvas'); c.width = c.height = B; const g = c.getContext('2d');
+  const im = g.createImageData(B, B), X0 = ci * ISL_CH, Y0 = cj * ISL_CH, bx0 = X0 >> 1, by0 = Y0 >> 1, tq = new Uint8Array(W * W);
+  const warpTer = function (bx, by) { // the terrain under a texel, through a small warp so cell edges wobble instead of stepping (islWaterAt's warp)
+    const wx = bx * 2 + 1, wy = by * 2 + 1, ox = 3.5 * Math.sin(wy * 0.11 + 1.7 * Math.sin(wx * 0.043)), oy = 3.5 * Math.sin(wx * 0.13 + 1.3 * Math.sin(wy * 0.051));
+    const cx = Math.floor((wx + ox) / 8), cy = Math.floor((wy + oy) / 8); return cx < 0 || cy < 0 || cx >= N || cy >= N ? TT.DEEP : M.ter[cy * N + cx]; };
+  const fs = GRD.fs, sx = new Float32Array(W), sy = new Float32Array(W); for (let i = 0; i < W; i++) { sx[i] = 1.7 * Math.sin(((bx0 + i - P) * 2 + 1) * 0.043); sy[i] = 1.3 * Math.sin(((by0 + i - P) * 2 + 1) * 0.051); } // (the warp's inner waves, once a row and column)
+  for (let y = 0; y < W; y++) for (let x = 0; x < W; x++) { const wx = (bx0 + x - P) * 2 + 1, wy = (by0 + y - P) * 2 + 1, cx = Math.floor((wx + 3.5 * fs(wy * 0.11 + sx[x])) / 8), cy = Math.floor((wy + 3.5 * fs(wx * 0.13 + sy[y])) / 8);
+    tq[y * W + x] = cx < 0 || cy < 0 || cx >= N || cy >= N ? TT.DEEP : M.ter[cy * N + cx]; }
+  const ter = function (bx, by) { const x = bx - bx0, y = by - by0; return x >= -P && y >= -P && x < B + P && y < B + P ? tq[(y + P) * W + x + P] : warpTer(bx, by); };
+  const G = B / 8 + 1, mg = new Float32Array(G * G); // slow noise every 16 world px, smoothed between
   for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) mg[j * G + i] = M.mot((X0 + i * 16) / 80, (Y0 + j * 16) / 80, 2);
-  const mot = function (x, y) { const fx = x / 8, fy = y / 8, i = Math.min(G - 2, fx | 0), j = Math.min(G - 2, fy | 0), u = fx - i, v = fy - j, a = mg[j * G + i], b2 = mg[j * G + i + 1], c2 = mg[(j + 1) * G + i], d2 = mg[(j + 1) * G + i + 1]; return a + (b2 - a) * u + (c2 - a) * v + (a - b2 - c2 + d2) * u * v; };
-  const wet = function (t) { return t <= TT.SHAL; }, road = function (t) { return t === TT.PATH || t === TT.TOWN || t === TT.BRIDGE; };
-  const HG = hgGround(), hc = [0, 0, 0]; // HGSS ground, one texel to a baked pixel (a chunk starts on a whole number of every tile)
-  for (let y = 0; y < B; y++) for (let x = 0; x < B; x++) {
-    const k = (y + 1) * W + x + 1, t = tb[k], up = tb[k - W], dn = tb[k + W], lf = tb[k - 1], rt = tb[k + 1], wx = X0 + x * 2, wy = Y0 + y * 2;
-    const pal = ISL_PAL[t], h = islHash(wx, wy, 7);
-    let c = pal[0], sh = 0;
-    if (t === TT.GRASS) { const m = mot(x, y); c = m > 0.6 ? pal[2] : m < 0.4 ? pal[1] : pal[0]; if (h < 0.05) c = pal[2]; else if (h > 0.97) c = pal[1]; }
-    else if (t === TT.TALL) { const q = ISL_TALLP[y & 7].charCodeAt(x & 7) - 48; c = pal[q]; if (up !== TT.TALL && q !== 1) c = pal[2]; }
-    else if (t === TT.FOREST) { const m = mot(x * 1.4, y * 1.4); c = m > 0.55 ? pal[0] : pal[1]; if (h < 0.06) c = [118, 120, 58]; else if (h > 0.96) c = pal[2]; }
-    else if (t === TT.SAND) { c = Math.sin(wy * 0.32 + Math.sin(wx * 0.045) * 3) > 0.92 ? pal[2] : pal[0]; if (h < 0.06) c = pal[1]; }
-    else if (t === TT.SHAL || t === TT.DEEP) { const cy = Math.floor(wy / 8), cx = Math.floor(wx / 8), hv = cx >= 0 && cy >= 0 && cx < N && cy < N ? M.hg[cy * N + cx] : 0;
-      if (hv < 128) { const f = clamp(hv / 112, 0, 1), a = ISL_PAL[0][0], b = ISL_PAL[1][0]; c = [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
-      if (Math.sin(wy * 0.17 + Math.sin(wx * 0.027) * 4) > 0.95 && mot(x, y) > 0.52) c = pal[2]; else if (h < 0.003) c = [236, 248, 255]; }
-    else if (t === TT.ROCK) { const m = mot(x * 1.9, y * 1.9); c = m > 0.62 ? pal[2] : m < 0.36 ? pal[1] : pal[0]; if (h < 0.06) c = pal[1]; }
-    else if (t === TT.PATH) { if (h < 0.08) c = pal[1]; else if (h > 0.95) c = pal[2]; if (!road(up) || !road(dn) || !road(lf) || !road(rt)) c = pal[1]; }
-    else if (t === TT.TOWN) { const tx = (wx >> 4) & 1, ty2 = (wy >> 4) & 1; c = (wx & 15) < 2 || (wy & 15) < 2 ? pal[1] : tx ^ ty2 ? pal[0] : pal[2]; if (!road(up) || !road(lf)) c = pal[2]; }
-    else if (t === TT.BRIDGE) { c = (wy % 8) < 2 ? pal[1] : pal[0]; if (wet(lf) || wet(rt) || wet(up) || wet(dn)) c = (wx & 4) ? [86, 56, 30] : pal[1]; }
-    let tx = 0; // the HGSS tile this terrain is painted with, and how dark
-    if (HG && t !== TT.BRIDGE) { let T = null, f = 1;
-      if (t === TT.GRASS) T = mot(x, y) > 0.64 ? HG.grass2 : HG.grass; else if (t === TT.TALL) T = HG.tall; else if (t === TT.FOREST) { T = HG.grass; f = 0.8; }
-      else if (t === TT.SAND) T = HG.beach; else if (t === TT.ROCK) T = HG.rock; else if (t === TT.TOWN) T = HG.town;
-      else if (t === TT.PATH) { T = HG.path; if (!road(up) || !road(dn) || !road(lf) || !road(rt)) f = 0.84; }
-      else { T = HG.sea; const cy = Math.floor(wy / 8), cx = Math.floor(wx / 8), hv = cx >= 0 && cy >= 0 && cx < N && cy < N ? M.hg[cy * N + cx] : 0; f = t === TT.SHAL ? 0.9 + 0.1 * clamp((hv - 56) / 41, 0, 1) : 0.56 + 0.2 * clamp(hv / 56, 0, 1); // deeper water darker, and a step down where you can no longer wade
-        if (t === TT.SHAL && (up === TT.DEEP || dn === TT.DEEP || lf === TT.DEEP || rt === TT.DEEP)) f = 1.1; } // (a pale rim along the drop-off)
-      const i = ((y % T.h) * T.w + (x % T.w)) * 4; hc[0] = T.d[i] * f; hc[1] = T.d[i + 1] * f; hc[2] = T.d[i + 2] * f; c = hc; tx = 1; }
-    if (!wet(t) && t !== TT.BRIDGE && (wet(up) || wet(dn) || wet(lf) || wet(rt))) sh = -0.22; // wet shore line
-    else if (wet(t) && (!wet(up) || !wet(dn) || !wet(lf) || !wet(rt)) && !(up === TT.BRIDGE || dn === TT.BRIDGE || lf === TT.BRIDGE || rt === TT.BRIDGE)) c = [226, 242, 250]; // surf foam
-    else if (t !== TT.TALL && up === TT.TALL) sh = -0.3; // tall grass throws a short shadow onto the ground below it
-    else if (t !== TT.FOREST && t !== TT.TALL && up === TT.FOREST) sh = -0.12;
-    const o = (y * B + x) * 4, n = tx ? 0 : (h - 0.5) * 6;
-    d[o] = clamp(c[0] * (1 + sh) + n, 0, 255); d[o + 1] = clamp(c[1] * (1 + sh) + n, 0, 255); d[o + 2] = clamp(c[2] * (1 + sh) + n, 0, 255); d[o + 3] = 255;
-  }
+  const mot = function (x, y) { const fx = (x < 0 ? 0 : x) / 8, fy = (y < 0 ? 0 : y) / 8, i = Math.min(G - 2, fx | 0), j = Math.min(G - 2, fy | 0), u = fx - i, v = fy - j, a = mg[j * G + i], b2 = mg[j * G + i + 1], c2 = mg[(j + 1) * G + i], d2 = mg[(j + 1) * G + i + 1]; return a + (b2 - a) * u + (c2 - a) * v + (a - b2 - c2 + d2) * u * v; };
+  const hv = function (wx, wy) { const fx = wx / 8 - 0.5, fy = wy / 8 - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), u = fx - x0, v = fy - y0; // (the sea's depth, smoothed between cells)
+    const at = function (cx, cy) { return cx < 0 || cy < 0 || cx >= N || cy >= N ? 0 : M.hg[cy * N + cx]; }, a = at(x0, y0), b = at(x0 + 1, y0), c3 = at(x0, y0 + 1), d3 = at(x0 + 1, y0 + 1);
+    return a + (b - a) * u + (c3 - a) * v + (a - b - c3 + d3) * u * v; };
+  const sol = function (bx, by) { const cx = bx >> 2, cy = by >> 2; return cx >= 0 && cy >= 0 && cx < N && cy < N && M.sol[cy * N + cx]; };
+  GRD.paint({ B: B, P: P, X0: X0, Y0: Y0, tq: tq, d: im.data, H: islHash, ter: ter, sol: sol, mot: mot, hv: hv });
   g.putImageData(im, 0, 0);
-  const art = !!artImg(ATL_URL);
-  if (art) for (let cy = Math.floor(Y0 / 8) + 1; cy < Math.floor((Y0 + ISL_CH) / 8) - 1; cy++) for (let cx = Math.floor(X0 / 8) + 1; cx < Math.floor((X0 + ISL_CH) / 8) - 1; cx++) { // flowers, pebbles and undergrowth
-    const t = M.ter[cy * N + cx], h = islHash(cx, cy, M.seed + 13); if (M.sol[cy * N + cx]) continue;
-    const bx = (cx * 8 + 4 - X0) / 2, by = (cy * 8 + 8 - Y0) / 2;
-    if (t === TT.GRASS && h < 0.011) atl(g, h < 0.0055 ? 'hg_fl1' : 'hg_fl2', bx, by, 1); // HGSS flowers and grass tufts
-    else if (t === TT.GRASS && h < 0.03) atl(g, 'hg_tuft', bx, by, 1);
-    else if (t === TT.FOREST && h < 0.02) atl(g, 'hg_tuft', bx, by, 1);
-  }
-  return { c: c, art: art, tb: tb }; // (tb: the terrain under each baked pixel, for the 3D view's shoreline)
+  const TW = B + 2, tb = new Uint8Array(TW * TW); // (the terrain under each texel and a texel round the chunk, for the 3D view's shoreline)
+  for (let y = -1; y <= B; y++) for (let x = -1; x <= B; x++) tb[(y + 1) * TW + x + 1] = tq[(y + P) * W + x + P];
+  return { c: c, art: true, tb: tb }; // (art: nothing here waits for the atlas any more)
 }
 function islGround(g, M, x0, y0, x1, y1, pad) { // draw the baked chunks under the view; once the first screen is up, bake at most one a frame; pad: world px each chunk spills over its edges (the stacked view's turned ground, so no seam shows between them)
   let budget = M.warm ? 1 : 99; const art = !!artImg(ATL_URL), need = function (ch) { return !ch || (art && !ch.art); }, b0 = budget;
@@ -3543,8 +3625,8 @@ function islPropW(p) { if (p.k === 'bld') return p.w; const q = ATL[p.k]; return
 // ----- wind and cloud for the 2D view (since 1.32.0), as the 3D view has them -----
 // Trees and bushes lean in the wind, more at the top: drawn in bands, each shifted by whole pixels (the 3D view's swayV,
 // on the same clock, so the two views sway alike). Cloud shadows drift over the ground and water: the 3D view's
-// hdCloud noise, worked out on a 16 px lattice into 256 px tiles of 2 px cells (solid inside a cloud, a one-cell checker
-// along its edge) that are kept and slid along with the wind.
+// hdCloud noise, worked out on a 16 px lattice into 256 px tiles of 2 px cells (solid inside a cloud, half as dark along its
+// edge) that are kept and slid along with the wind.
 function islSwayAmp(p) { return p.tall ? 1.6 : /bush|tuft|g\d/.test(p.k) ? 0.7 : 0; } // (hd2d's propCards: how far its top leans)
 function atlSway(g, n, x, y, s, amp, t) { // atl, in four bands from the foot up, each pushed along by the wind at its height
   const im = artImg(ATL_URL), q = ATL[n]; if (!im || !q) return false; s = s || (n.charAt(0) === 's' ? 2 : 1);
@@ -3561,16 +3643,16 @@ function clN(x, y) { // hd2d's hdN: value noise from a sine hash (the GPU's sine
   const h = function (a, b) { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return v - Math.floor(v); }, a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1), u = a + (b - a) * fx;
   return u + (c + (d - c) * fx - u) * fy; }
 function clAt(wx, wy, t) { const px = wx * 0.0016 + t * 0.006, py = wy * 1.41421356 * 0.0016 + t * 0.0035, v = clN(px, py) * 0.65 + clN(px * 2.3, py * 2.3) * 0.35, k = Math.min(1, Math.max(0, (v - 0.52) / 0.26)); return k * k * (3 - 2 * k); } // (hdCloud)
-function clTile(ti, tj) { // one 256 px tile of the cloud pattern, in pattern space (the world slid along the wind: the clouds only drift, they never change shape); 2 px cells, solid inside a cloud with a one-cell checker along its edge; null where it is clear sky
+function clTile(ti, tj) { // one 256 px tile of the cloud pattern, in pattern space (the world slid along the wind: the clouds only drift, they never change shape); 2 px cells, solid inside a cloud and half as dark along its edge; null where it is clear sky
   const key = (ti + 30000) * 60000 + tj + 30000; let e = CL.T.get(key);
   if (e !== undefined) { CL.T.delete(key); CL.T.set(key, e); return e; } // (set again: the Map keeps the most recently used last)
   if (CL.n <= 0) return undefined; CL.n--; // (a few new tiles a frame)
   const TS = CL_TS, C = CL_C, L = CL_L, N = TS / C, k = L / C, lw = TS / L + 1, X0 = ti * TS, Y0 = tj * TS, lat = new Float32Array(lw * lw);
   let hi = 0; for (let j = 0; j < lw; j++) for (let i = 0; i < lw; i++) { const v = clAt(X0 + i * L, Y0 + j * L, 0); lat[j * lw + i] = v; if (v > hi) hi = v; }
   e = null;
-  if (hi > 0.44) { const cv = document.createElement('canvas'); cv.width = cv.height = N; const cg = cv.getContext('2d'), id = cg.createImageData(N, N), px = new Uint32Array(id.data.buffer), sh = ((51 << 24) | (54 << 16) | (22 << 8) | 12) >>> 0; // (sh: rgba 12,22,54,.2 as an ABGR word)
+  if (hi > 0.44) { const cv = document.createElement('canvas'); cv.width = cv.height = N; const cg = cv.getContext('2d'), id = cg.createImageData(N, N), px = new Uint32Array(id.data.buffer), sh = ((51 << 24) | (54 << 16) | (22 << 8) | 12) >>> 0, sh2 = ((26 << 24) | (54 << 16) | (22 << 8) | 12) >>> 0; // (sh: rgba 12,22,54,.2 as an ABGR word; sh2 half as dark, along the edge)
     for (let y = 0; y < N; y++) { const ly = y / k, j = ly | 0, fy = ly - j; for (let x = 0; x < N; x++) { const lx = x / k, i = lx | 0, fx = lx - i, o = j * lw + i, a = lat[o] + (lat[o + 1] - lat[o]) * fx, b = lat[o + lw] + (lat[o + lw + 1] - lat[o + lw]) * fx, v = a + (b - a) * fy;
-      if (v > 0.56 || (v > 0.44 && ((x + y) & 1) === 0)) px[y * N + x] = sh; } }
+      if (v > 0.56) px[y * N + x] = sh; else if (v > 0.44) px[y * N + x] = sh2; } }
     cg.putImageData(id, 0, 0); e = cv; }
   CL.T.set(key, e); if (CL.T.size > 96) CL.T.delete(CL.T.keys().next().value); return e;
 }
@@ -5462,12 +5544,12 @@ const STK = (function () {
   const hex = function (h) { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
   const shade = function (c, k) { return k < 0 ? c.map(function (v) { return Math.round(v * (1 + k)); }) : c.map(function (v) { return Math.round(v + (255 - v) * k); }); };
   const ramp = function (h, n, lo, hi) { const c = typeof h === 'string' ? hex(h) : h, out = []; for (let i = 0; i < n; i++) { const k = lo + (hi - lo) * i / (n - 1); out.push(shade(c, k)); } return out; };
-  // ---- the colours: HGSS's tree and rock art, the 2D view's building paints ----
+  // ---- the colours: trees, rocks and tufts to go with our ground (GRD), the 2D view's building paints ----
   const R = {
     leaf: [[44, 54, 38], [66, 78, 52], [82, 96, 54], [99, 123, 49], [123, 165, 41], [140, 188, 52], [160, 206, 72]],
     trunk: [[52, 38, 34], [78, 56, 44], [104, 76, 56], [128, 96, 66]],
-    rock: [[70, 56, 58], [96, 72, 68], [124, 90, 78], [150, 106, 90], [182, 134, 108], [214, 166, 126], [239, 189, 140]],
-    tuft: [[50, 120, 96], [76, 160, 126], [110, 200, 160], [150, 226, 190]],
+    rock: [[62, 54, 49], [86, 74, 66], [110, 96, 83], [136, 119, 101], [162, 143, 121], [187, 167, 143], [210, 192, 166]], // (our ground's rock, a little warmer and darker so a boulder stands off it)
+    tuft: [[64, 135, 79], [87, 162, 87], [118, 187, 95], [160, 211, 110]], // (our ground's grass, GRD's ramp, from its middle up)
     stone: [[66, 62, 66], [92, 88, 88], [118, 114, 110], [146, 142, 134], [176, 172, 160], [204, 200, 186]],
     wood: [[66, 40, 28], [96, 60, 38], [126, 84, 52], [152, 106, 68], [178, 132, 88]],
     iron: [[44, 40, 44], [70, 66, 70], [98, 94, 96]],
