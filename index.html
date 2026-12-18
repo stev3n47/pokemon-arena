@@ -411,7 +411,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.39.0', VDATE = '17 December 2026';
+const VERSION = '1.40.0', VDATE = '18 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -961,7 +961,7 @@ function scarKind(t) { return t === T_FIRE || t === 15 ? 'scorch' : t === T_WATE
 function hitRock(S, i, n) {
   const o = S.ob[i]; o.hp -= n;
   if (o.hp > 0) { ev(S, { t: 'chip', x: o.x, y: o.y, r: o.r }); return; }
-  S.ob.splice(i, 1); ev(S, { t: 'scar', k: 'rubble', x: o.x, y: o.y, r: o.r }); ev(S, { t: 'debris', x: o.x, y: o.y, n: 14 }); ev(S, { t: 'snd', n: 'heavy' }); ev(S, { t: 'shake', v: 0.25 });
+  S.ob.splice(i, 1); ev(S, { t: 'scar', k: 'rubble', x: o.x, y: o.y, r: o.r }); ev(S, { t: 'debris', x: o.x, y: o.y, n: 14 }); ev(S, { t: 'snd', n: 'smash' }); ev(S, { t: 'shake', v: 0.25 });
 }
 function addZone(S, k, x, y, r, ttl) {
   for (let i = S.zones.length - 1; i >= 0; i--) { const z = S.zones[i]; if (Math.hypot(z.x - x, z.y - y) > z.r + r * 0.6) continue;
@@ -975,7 +975,7 @@ function applyStatus(S, P, F, k) {
   if (F.st || F.hp <= 0) return false; const im = STIMM[k]; if (im) for (let i = 0; i < im.length; i++) if (F.m.ty.indexOf(im[i]) >= 0) return false;
   let dur = STAT[k].t;
   if (k === 2 || k === 3) { if (F.ccT > 0) F.ccN++; else F.ccN = 0; dur = F.ccN === 0 ? dur : F.ccN === 1 ? dur >> 1 : 0; if (dur <= 0) { fxText(S, P.x, P.y - 60, 'RESISTED', '#c5cde4'); return false; } F.ccT = 480; if (F === act(P)) P.cast = P.dash = P.beam = P.flurry = null; }
-  if (F.it === 'amulet') dur = Math.max(1, dur >> 1); F.st = { k: k, t: dur, t0: dur }; fxText(S, P.x, P.y - 62, ['', 'PARALYZED', 'ASLEEP', 'FROZEN', 'BURNED', 'POISONED'][k], STAT[k].c, true); ev(S, { t: 'snd', n: 'status' }); return true;
+  if (F.it === 'amulet') dur = Math.max(1, dur >> 1); F.st = { k: k, t: dur, t0: dur }; fxText(S, P.x, P.y - 62, ['', 'PARALYZED', 'ASLEEP', 'FROZEN', 'BURNED', 'POISONED'][k], STAT[k].c, true); ev(S, { t: 'snd', n: 'st' + k }); return true;
 }
 // cls: 'p' projectile, 'b' beam tick, 'm' one hit of a multi-hit; frac is the share of the move's power this hit carries
 function hurt(S, ti, mv, frac, kx, ky, cls, src) {
@@ -996,7 +996,7 @@ function hurt(S, ti, mv, frac, kx, ky, cls, src) {
   // weight of the hit: freeze-frame, shake and knockback grow with the move
   const fk = cls === 'b' ? 'tick' : cls === 'm' || mv.basic ? 'tap' : mv.ult ? 'ult' : mv.p <= 50 ? 'light' : mv.p <= 85 ? 'mid' : mv.p <= 110 ? 'heavy' : 'huge', kb = FEEL[fk].kb, kl = Math.hypot(kx || 0, ky || 0); let hs = FEEL[fk].hs, tr = FEEL[fk].tr;
   if (e > 1 && !mv.basic && cls !== 'b') { hs += 2; tr += 0.1; } if (cls === 'p') hs = Math.max(0, hs - 2); if (t === T_ELEC && hs > 0) hs += 2;
-  feel(S, fk, P.x, P.y, kl > 0.01 ? kx / kl : 0, kl > 0.01 ? ky / kl : 0, { hs: hs, tr: tr }); ev(S, { t: 'snd', n: cls === 'b' ? 'tick' : hs >= 7 ? 'heavy' : 'hit', ty: t, mn: mv.n });
+  feel(S, fk, P.x, P.y, kl > 0.01 ? kx / kl : 0, kl > 0.01 ? ky / kl : 0, { hs: hs, tr: tr }); ev(S, { t: 'snd', n: cls === 'b' ? 'tick' : e > 1 ? 'super' : e < 1 ? 'weak' : hs >= 7 ? 'heavy' : 'hit', ty: t, mn: mv.n });
   if (cls !== 'b') { A.combo = (A.comboT > 0 ? A.combo : 0) + 1; A.comboT = 100; } P.combo = 0; P.comboT = 0; // hits in a row; being hit ends your own run
   if (kl > 0.01) { P.kx += kx / kl * kb / 4.5; P.ky += ky / kl * kb / 4.5; if (kb >= 48 && !P.air) ev(S, { t: 'scar', k: 'skid', x: P.x, y: P.y, x2: clamp(P.x + kx / kl * kb * 0.85, 30, AW - 30), y2: clamp(P.y + ky / kl * kb * 0.85, 30, AH - 30), r: 8 }); } /* (a hard hit drags it across the ground) */
   const gain = Math.max(cls === 'b' ? 0.3 : 1, 0.3 * v / F.mhp * 100); AF.ult = Math.min(ULT_MAX, AF.ult + gain * (AF.it === 'fan' ? 1.2 : 1)); if (!mv.ult) F.ult = Math.min(ULT_MAX, F.ult + gain * (F.it === 'fan' ? 1.2 : 1));
@@ -1658,7 +1658,8 @@ const MSND_BASE = new URLSearchParams(location.search).get('mv') || 'https://raw
 const MSND_F = 'DUN_Toxic|DUN_Thief|DUN_Guillotine|DUN_Dragon_Rush|DUN_Double_Team|DUN_Mist|DUN_Punishment|DUN_Superpower|DUN_Fury_Cutter|DUN_Aqua_Tail_2|DUN_Aqua_Tail|DUN_Arm_Thrust|DUN_Assurance|DUN_Astonish_2|DUN_Astonish|DUN_Aura_Sphere|DUN_Cross_Chop|DUN_Punch|DUN_Throw_Arc|DUN_Bite|DUN_Blast_Burn|DUN_Tailwind_2|DUN_Ice_Beam_2|_UNK_DUN_Whip|EVT_Tackle|DUN_Cut|_UNK_DUN_Spreading_Light|DUN_Tackle|DUN_Brave_Bird|DUN_Brave_Bird_2|_UNK_DUN_Break|DUN_Brine|DUN_Spacial_Rend|DUN_Bubble|DUN_Bubble_2|DUN_BubbleBeam|DUN_Attack|DUN_Bug_Bite|DUN_Bug_Buzz|DUN_Wing_Attack|DUN_Rage|DUN_Seismic_Toss|DUN_Bullet_Punch|DUN_Bullet_Seed|_UNK_EVT_073|DUN_Charge|DUN_Charge_Beam|DUN_Lava_Plume|DUN_Drill Peck|DUN_Clamp|DUN_Whirlwind|DUN_Close_Combat|DUN_Confusion|DUN_Cosmic_Power|DUN_Sweet_Kiss|DUN_Dive|DUN_Cross_Poison|DUN_Thunder_Fang|DUN_Radar_Orb|DUN_Metal_Burst|DUN_Mind_Reader|DUN_Dig|DUN_Cotton_Spore|DUN_Discharge|DUN_Discharge_2|DUN_Dizzy_Punch|DUN_Psycho_Shift|_UNK_DUN_Suspense|DUN_Force_Palm|DUN_Double_Kick|DUN_Draco_Meteor|DUN_Flamethrower|DUN_Dragon_Dance|DUN_Dragon_Pulse|_UNK_DUN_Mecha|_UNK_DUN_Hurl_2|DUN_Absorb|DUN_Tickle|DUN_Mega_Drain_3|DUN_Fury_Attack|_UNK_DUN_Drill|DUN_Me_First|DUN_Self-Destruct|DUN_Earth_Power|DUN_Trapbust_Orb|DUN_Hyper_Voice|DUN_Follow_Me|DUN_Ember|DUN_Ember_2|DUN_Energy_Ball|DUN_Energy_Ball_3|EVT_Tower_Quake|DUN_Silver_Wind|DUN_Feint_2|DUN_Feint_Attack|DUN_Fire_Blast_2|DUN_Flamethrower_3|_UNK_DUN_Splash|DUN_Flamethrower_2|DUN_Fire_Spin|DUN_Flame_Wheel|DUN_Flare_Blitz_2|DUN_Flash_Cannon|DUN_Flash_Cannon_2|DUN_Fly|DUN_Focus_Blast_3|DUN_Secret_Power|DUN_Wrap|DUN_Wing_Attack_2|DUN_Fury_Swipes|DUN_Copycat_2|DUN_Rest|DUN_Giga_Impact|DUN_Leer_2|DUN_Night_Shade|DUN_Grass_Whistle|DUN_Growth_2|DUN_Gunk_Shot|DUN_Gunk_Shot_2|DUN_Gust_Trap|_UNK_DUN_Heave_Up|DUN_Hammer_Arm|DUN_Harden|DUN_Head_Smash|DUN_Heat_Wave|DUN_Petrify_Orb|DUN_Howling_Wind|DUN_Waterfall|DUN_Hydro_Pump|DUN_Protect|DUN_Revenge|DUN_Psybeam|DUN_Ice_Beam|DUN_Ice_Fang|DUN_Ice_Shard|DUN_Ice_Shard_2|DUN_Ice_Ball_2|DUN_Icicle_Spear|DUN_Icy_Wind|DUN_Sacred_Fire|DUN_Open_Chamber|DUN_Iron_Head|DUN_Judgment|DUN_Leaf_Blade|DUN_Leaf_Storm_3|DUN_Leaf_Storm_2|DUN_Leaf_Storm|_UNK_DUN_Sneeze|_UNK_DUN_Rustle_2|DUN_Light_Screen_2|DUN_Lovely_Kiss|DUN_Magical_Leaf|DUN_Focus_Blast|DUN_Shadow_Force|DUN_Seed_Bomb|DUN_Meteor_Mash|DUN_Milk_Drink|DUN_Mirror_Shot|DUN_Mirror_Shot_2|DUN_Me_First_2|DUN_Moonlight|DUN_Sunny_Day|DUN_Mud_Bomb|DUN_Surf|DUN_Nasty_Plot|DUN_Frenzy_Plant|DUN_Night_Slash|DUN_Ominous_Wind|DUN_Overheat_2|DUN_Overheat|DUN_Payback_2|DUN_Peck|DUN_Petal_Dance|DUN_Snadow_Sneak_2|DUN_Wake_Up_Slap|DUN_Pluck|DUN_Poison_Jab|DUN_Stun_Spore|DUN_Pound|DUN_Snowy_Weather|DUN_Power_Gem_2|DUN_Power_Whip|DUN_Aurora_Beam|DUN_Blowback_Orb|DUN_Zen_Headbutt|DUN_Safeguard|DUN_Miracle_Eye|DUN_Metal_Sound|DUN_Razor_Leaf|DUN_Light_Screen|DUN_Rock_Smash|DUN_Rock_Climb_2|DUN_Rock_Polish|DUN_Rock_Slide|DUN_Rock_Wrecker|DUN_Rollout|DUN_Roost|DUN_Sing|DUN_Sacred_Fire_2|DUN_Water_Gun_3|DUN_Pokemon_Trap|DUN_Scratch|DUN_Worry_Seed|DUN_Shadow_Ball|DUN_Knock_Off|DUN_Night_Shade_3|DUN_Shadow_Sneak|DUN_Sharpen|_UNK_DUN_Shatter_2|DUN_Copycat|DUN_Grass_Knot|DUN_Sky_Attack|DUN_Sky_Uppercut|_UNK_EVT_016|DUN_Slash|DUN_Whirlpool|DUN_Magma_Storm|DUN_Shock_Wave_2|DUN_Spark|DUN_Spore|DUN_Sleep|DUN_Stomp|DUN_Stone_Edge|DUN_String_Shot_2|DUN_Swift|DUN_Swords_Dance_2|DUN_Synthesis|DUN_Tail_Glow|DUN_Shock_Wave|DUN_Thunder_Shock|DUN_Zap_Cannon|DUN_Tri_Attack|DUN_Twister|DUN_U-Turn|DUN_U-Turn_2|DUN_Uproar|DUN_Teeter_Dance|DUN_Magnet_Rise|DUN_Charge_Beam_2|DUN_Water_Gun_2|_UNK_DUN_Water_Echo_2|DUN_Water_Spout_2|DUN_Water_Spout|DUN_Wish|DUN_Avalanche|DUN_Wood_Hammer|DUN_Psycho_Boost|DUN_X-Scissor|DUN_Zen_Headbutt_2'.split('|');
 const MSND = {}; 'Acid=0|Acid Armor=0|Acrobatics=1|Aerial Ace=2|Aeroblast=3|Agility=4|Air Cutter=5|Air Slash=6|Ancient Power=7|Aqua Cutter=8,9|Aqua Jet=a|Aqua Tail=9|Arm Thrust=b|Assurance=c|Astonish=d,e|Aura Sphere=f|Axe Kick=g,h|Barrage=i|Bite=j|Blast Burn=k|Blizzard=l,m|Body Slam=n,o|Bone Rush=p,h|Bonemerang=i,h|Boomburst=q|Bounce=r|Brave Bird=s,t|Brick Break=-,u|Brine=v|Brutal Swing=w|Bubble=x,y|Bubble Beam=z|Bug Bite=10,11|Bug Buzz=12|Bulk Up=13,14|Bulldoze=15|Bullet Punch=-,16|Bullet Seed=17|Calm Mind=18|Charge=19|Charge Beam=1a,1b|Chip Away=1,1c|Clamp=1d|Clear Smog=1e|Close Combat=1f|Confusion=1g|Cosmic Power=1h|Covet=1i|Crabhammer=1j|Cross Chop=g|Cross Poison=1k|Crunch=j,j|Crush Claw=1l|Dark Pulse=1m|Dark Void=1g|Dazzling Gleam=1n|Defense Curl=10|Detect=1o|Dig=1p|Disarming Voice=1q|Discharge=1r,1s|Dive=1j|Dizzy Punch=1t|Doom Desire=1u,1v|Double Hit=-,1w|Double Kick=1x|Double Team=4|Double-Edge=1f|Draco Meteor=1y|Dragon Breath=1z|Dragon Claw=8|Dragon Dance=20|Dragon Pulse=21,22|Dragon Rush=23,3|Dragon Tail=u|Drain Punch=h,24|Draining Kiss=25,26|Drill Peck=27|Drill Run=28|Dual Chop=29|Dynamic Punch=h,2a|Earth Power=2b|Earthquake=2c,2c|Echoed Voice=2d|Electroweb=2e|Ember=2f,2g|Energy Ball=2h,2i|Eruption=2j|Extrasensory=1g|Fairy Wind=2k|Feint=2l|Feint Attack=2m|Fire Blast=2n,2o|Fire Fang=2p|Fire Punch=h,2q|Flame Burst=2r,2a|Flame Charge=1z|Flame Wheel=2s|Flamethrower=2q|Flare Blitz=2t|Flash Cannon=2u,2v|Fly=2w|Focus Blast=2x,2a|Focus Energy=13|Force Palm=1w|Foul Play=2y|Frenzy Plant=2z,30|Frost Breath=5|Fury Attack=27|Fury Swipes=31|Future Sight=32,1g|Giga Drain=33|Giga Impact=34|Gigaton Hammer=-,2j|Glare=35,36|Grass Whistle=37|Growth=38|Gunk Shot=39,3a|Gust=3b|Hammer Arm=3c,3d|Harden=3e|Head Smash=1f,3f|Headbutt=r|Heat Wave=3g,2g|Hex=36,3e|Hidden Power=3h|High Jump Kick=n,h|Hone Claws=8|Horn Attack=27|Howl=22|Hurricane=3i|Hydro Cannon=20,3j|Hydro Pump=3k|Hyper Beam=3l|Hyper Drill=2u|Hyper Fang=3m|Hyper Voice=2d|Hypnosis=3n|Ice Beam=3o,m|Ice Fang=3p|Ice Punch=h,m|Ice Shard=3q,3r|Icicle Crash=3p,3s|Icicle Spear=3t|Icy Wind=3u|Incinerate=3v|Inferno=3w|Iron Defense=1o|Iron Head=3x|Judgment=3y|Jump Kick=r,1x|Knock Off=b|Kowtow Cleave=2|Lava Plume=1b|Leaf Blade=-,3z|Leaf Storm=40,41|Leaf Tornado=42|Leafage=43,44|Leech Life=3m,24|Light Screen=45|Lovely Kiss=46|Lunge=1|Magical Leaf=47|Mega Drain=48|Mega Kick=49,1x|Megahorn=6,4a|Metal Claw=8|Meteor Mash=4b,2l|Milk Drink=-,4c|Mirror Shot=4d,4e|Moonblast=33,4f|Moonlight=4g|Morning Sun=4h|Mud Bomb=i,4i|Mud Shot=a,1p|Muddy Water=4j|Mystical Fire=3v|Nasty Plot=4k|Needle Arm=h,4l|Night Daze=1m|Night Slash=4m|Ominous Wind=4n|Outrage=14,49|Overheat=4o,4p|Payback=4q|Peck=4r|Petal Blizzard=40,41|Petal Dance=4s|Phantom Force=4t|Pin Missile=44|Play Rough=4u|Pluck=10,4v|Poison Fang=j,0|Poison Gas=36|Poison Jab=4w|Poison Powder=4x|Pound=4y|Powder Snow=4z|Power Gem=50|Power Whip=51|Prismatic Laser=52|Protect=3l|Psybeam=3n|Psychic=1g|Psycho Boost=53,54|Psycho Cut=55|Psyshock=f,4v|Psystrike=56|Pursuit=4q|Pyro Ball=2n,4p|Quiver Dance=57|Rapid Spin=3b|Razor Leaf=58|Razor Shell=3m|Razor Wind=l|Recover=24|Reflect=59|Rest=1m|Retaliate=3m|Rock Blast=u|Rock Climb=5a,5b|Rock Polish=-,5c|Rock Slide=5d|Rock Tomb=34|Rock Wrecker=5e,34|Rollout=3c,5f|Roost=-,5g|Round=-,5h|Sacred Fire=2o,5i|Scald=5j,5k|Scratch=5l|Seed Bomb=5m,4a|Shadow Ball=5n|Shadow Claw=5o|Shadow Force=5p|Shadow Punch=h|Shadow Sneak=5q,4t|Sharpen=-,5r|Shell Smash=1d,5s|Signal Beam=5t|Silver Wind=2k|Sing=5h|Skitter Smack=5u|Skull Bash=r|Sky Attack=5v|Sky Drop=1|Sky Uppercut=-,5w|Slack Off=5x|Slam=10|Slash=5y|Sleep Powder=4x|Sludge=z|Sludge Bomb=i,5z|Sludge Wave=60|Smack Down=61,1p|Smog=5|Snarl=1|Solar Beam=3l|Spark=62,62|Spore=63,64|Steel Wing=30|Stomp=65|Stone Edge=66|Struggle Bug=67,4|Stun Spore=4x|Superpower=5b|Surf=4j|Swift=68|Swords Dance=69|Synthesis=-,6a|Tackle=r|Tail Glow=6b|Tail Slap=10|Tailwind=l|Take Down=3d|Thief=1,1c|Thrash=14|Thunder=6c|Thunder Punch=h,6c|Thunder Shock=-,6d|Thunder Wave=6e|Thunderbolt=6c|Toxic=0|Tri Attack=53,6f|Twister=6g|U-turn=6h,6i|Uproar=6j|Venoshock=6k|Vine Whip=6|Vital Throw=1|Volt Switch=6l|Volt Tackle=6m,1s|Wake-Up Slap=4u|Water Gun=6n|Water Pulse=6o|Water Spout=6p|Waterfall=3j,9|Wave Crash=6q,4j|Whirlpool=5z|Wild Charge=6c|Will-O-Wisp=2r|Wing Attack=30|Wish=6r,57|Withdraw=1d|Wood Hammer=6s,6t|Work Up=6u|X-Scissor=6v|Zap Cannon=2u,6m|Zen Headbutt=6w|Zing Zap=1a,62'.split('|').forEach(function (e) { const k = e.split('='), v = k[1].split(','); MSND[k[0]] = [v[0] === '-' ? -1 : parseInt(v[0], 36), v[1] === undefined ? -1 : parseInt(v[1], 36)]; });
 const msnd = {}, msndQ = []; let msndBusy = 0, msndT = 0;
-function msndWant(dexes) { if (!AC || !st.snd) return; dexes.forEach(function (d) { const m = BYDEX[d]; m.mv.concat(m.ult === undefined ? [] : [m.ult]).forEach(function (i) { (MSND[MOVES[i].n] || []).forEach(function (f) { if (f >= 0 && msnd[f] === undefined && msndQ.indexOf(f) < 0) msndQ.push(f); }); }); }); msndPump(); }
+function msndWant(dexes) { if (!AC || !st.snd) return; dexes.forEach(function (d) { const m = BYDEX[d]; msndWantMv(m.mv.concat(m.ult === undefined ? [] : [m.ult]), true); }); msndPump(); }
+function msndWantMv(ids, later) { if (!AC || !st.snd) return; ids.forEach(function (i) { const m = MOVES[i]; (m && MSND[m.n] || []).forEach(function (f) { if (f >= 0 && msnd[f] === undefined && msndQ.indexOf(f) < 0) msndQ.push(f); }); }); if (!later) msndPump(); } // (the Royale: a Pokemon's own moves, as it joins your party or learns one)
 function msndPump() {
   if (scBusy || scQ.length) { if (!msndT) msndT = setTimeout(function () { msndT = 0; msndPump(); }, 500); return; }
   while (msndBusy < 2 && msndQ.length) { const f = msndQ.shift(); if (msnd[f] !== undefined) continue; msnd[f] = null; msndBusy++;
@@ -1677,7 +1678,11 @@ function msndPlay(mn, n) {
 // little softer or louder, so a sound heard over and over does not repeat exactly.
 const SFXR = { st: 0, b: {}, g: {} }; // st: 0 not asked, 1 asking, 2 asked
 // Sounds that only a ripped file gives a voice of its own; until it has one, each plays the older sound named here.
-const SFX_FB = { throw: 'ball', ballin: 'ball', wobble: 'tick', caught: 'pick', breakout: 'bounce', lock: 'swap', unlock: 'recall', door: 'swap', lvl: 'pick', item: 'pick', use: 'pick', warp: 'swap' };
+const SFX_FB = { throw: 'ball', ballin: 'ball', wobble: 'tick', caught: 'pick', breakout: 'bounce', lock: 'swap', unlock: 'recall', door: 'swap', lvl: 'pick', item: 'pick', use: 'pick', warp: 'swap',
+  cursor: 'tick', deny: 'bounce', bounce2: 'bounce', super: 'heavy', weak: 'hit', knock: 'block', st1: 'status', st2: 'status', st3: 'status', st4: 'status', st5: 'status', st6: 'status', conf: 'status',
+  storm: 'tick', fall: 'dash', land: 'heavy', crack: 'block', smash: 'heavy', exit: 'swap', heal: 'pick' };
+// Hits sound as Emerald's do: by how effective the move was (super, weak; hit and heavy are neutral), over the move's own Mystery Dungeon hit sound when it has one.
+const HITSND = { hit: 0.6, heavy: 1.1, super: 1.1, weak: 0.6 };
 function sfxrLoad() {
   SFXR.st = 1; const at = function (f) { return ART_BASE + 'sfx/' + f + '?v=' + VERSION; };
   getAsset(at('sfx.json')).then(function (r) { return r.json(); }).then(function (j) { const L = (j && j.sounds) || {}; SFXR.g = (j && j.gain) || {}; SFXR.st = 2;
@@ -1695,7 +1700,7 @@ function sfxrPlay(n) {
 function sfx(n, ty) {
   if (!st.snd || !AC || AC.state !== 'running' || sfxN > 5) return; sfxN++;
   if (!SFXR.st) sfxrLoad();
-  if (sfxrPlay(n)) { if (ty !== undefined && ty >= 0 && (n === 'hit' || n === 'heavy')) try { tsfx(ty, 1, n === 'hit' ? 0.6 : 1.1); } catch (e) { } return; } // (a hit keeps its move type's tone over the ripped thud)
+  if (sfxrPlay(n)) { if (ty !== undefined && ty >= 0 && HITSND[n]) try { tsfx(ty, 1, HITSND[n]); } catch (e) { } return; } // (a hit keeps its move type's tone over the ripped thud, unless the move has a sound of its own: ty -1)
   if (SFX_FB[n]) n = SFX_FB[n];
   try {
     if (ty !== undefined && ty >= 0) { if (n === 'shot') { tsfx(ty, 0, 1); return; } if (n === 'pew') { tsfx(ty, 0, 0.55); return; } if (n === 'beam') { tsfx(ty, 2, 1); return; } if (n === 'swing') { noise(0.07, 0.08, 4200); tsfx(ty, 0, 0.4); return; } if (n === 'dash') { noise(0.16, 0.1, 1500); tsfx(ty, 0, 0.6); return; }
@@ -2269,7 +2274,7 @@ function stampScar(k, x, y, r, e) {
 function drainEvents() {
   sfxN = 0; let shk = 0, kk = 0, kx = 0, ky = 0; // the frame's strongest shake and camera kick land once (FEEL)
   for (let i = 0; i < S.ev.length; i++) { const e = S.ev[i];
-    if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r, e); else if (e.t === 'shake') { if (e.v > shk) shk = e.v; const m = Math.hypot(e.kx || 0, e.ky || 0); if (m > kk) { kk = m; kx = e.kx; ky = e.ky; } } else if (e.t === 'zoom') zoomPunch(e); else if (e.t === 'snd') { if (!msndPlay(e.mn, e.n)) { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
+    if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r, e); else if (e.t === 'shake') { if (e.v > shk) shk = e.v; const m = Math.hypot(e.kx || 0, e.ky || 0); if (m > kk) { kk = m; kx = e.kx; ky = e.ky; } } else if (e.t === 'zoom') zoomPunch(e); else if (e.t === 'snd') { if (HITSND[e.n]) { const m = msndPlay(e.mn, 'hit'); sfx(e.n, m ? -1 : e.ty); if (!m) msfxPlay(e.mn, HITSND[e.n] > 1 ? 'heavy' : 'hit', e.ty); } else if (!msndPlay(e.mn, e.n)) { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
     else if (e.t === 'debris' || e.t === 'chip') { const n = e.t === 'chip' ? 6 : e.n; if (n >= 14) gsAdd(e.x, e.y, 60, 2.5); /* (a boulder or crate breaking) */ for (let j = 0; j < n; j++) emit('debris', e.x, e.y, 8, 1, { spd: 2.8, up: 4, life: 34, s: 4, c: pcol('debris', 0, j) }); emit('dust', e.x, e.y, 4, Math.ceil(n / 2), { spd: 2.4, up: 0.5, life: 28, s: 7 }); if (e.t === 'chip') sfx('hit'); }
     else if (e.t === 'burst') { if (!xBurst(e)) { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); popsOnHit(e); essOnEvent(e); } } else if (e.t === 'nova') { gsAdd(e.x, e.y, e.r * 1.25 + 24, e.ult ? 5 : e.ty === T_GROUND || e.ty === T_ROCK ? 4 : 3); if (!xNova(e)) { novaFx(e); mvfxPlay('nova', e); popsOnNova(e); if (e.ult) efkUlt(e.ty, e.x, e.y, e.r); } } else if (e.t === 'impact') { if (e.big && e.hit && e.pw >= 90) { gsAdd(e.x, e.y + 12, 64, 2.5); spCheer(e.x, e.y, 320, 1, 0.15); spFq += 5; }; if (xImpact(e)) impSnd(e); else { impactFx(e); mvfxPlay('impact', e); popsOnImpact(e); } } else if (e.t === 'cast' || e.t === 'land') { if (!xCast(e)) { essOnEvent(e); if (e.t === 'cast') efkCast(e); } } else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { if (!xSpray(e)) { sprayFx(e); mvfxPlay('spray', e); } }
     else if (e.t === 'ball') { const P = S.pl[e.pi]; swapA[e.pi] = { t0: S.t, out: e.out, x: P.x, y: P.y, row: P.row }; }
@@ -3797,6 +3802,8 @@ function brBack(x, y, fx, fy, ax, ay) { const dx = x - ax, dy = y - ay; return d
 // One hit from src's Pokemon on tgt, landing on its Pokemon (mon) or on the trainer; (ax, ay) is where it came from.
 // Returns false when it passed through (a roll, a Pokemon in the air or underground) so a shot flies on.
 function brUnderAttack(B, A, src) { const o = A && A.hp > 0 ? A : src; if (!(B.uaT > B.t - 20)) B.ua0 = B.t; B.uaT = B.t; B.uaX = o.x; B.uaY = o.y; } // a rival hit you or your Pokemon: UNDER ATTACK, and which way it came from
+function brMvSnd(n, mv) { if (!msndPlay(mv.n, n)) sfx(n, mv.t); } // a move's Mystery Dungeon sound, or the synthesised one
+function brHitSnd(B, q, mv, n, gap) { if (q.sndT > B.t || !brNear(B, q.x, q.y)) return; q.sndT = B.t + gap; const m = mv && msndPlay(mv.n, 'hit'); sfx(n, m || !mv ? -1 : mv.t); } // (gap: frames before the next, so a beam's every tick doesn't thud)
 function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that threw it (a shot keeps its thrower through a swap)
   const A = A0 || src.poke; if (!A || !src.alive || !tgt.alive || tgt === src || tgt.cap || (tgt.wild && (!mon || src.wild)) || (src.wild && !mon)) return false; // wild Pokemon fight Pokemon, never trainers
   if ((src.room || null) !== (tgt.room || null)) return false; // walls between them
@@ -3808,7 +3815,7 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
   if (mon) {
     if (!out || D.z > 6 || (D.act && D.act.k === 'burrow') || D.evo) return false;
     if (tgt.wild) { D.nap = 0; if (!src.wild) brWildRile(B, tgt, src, 600); }
-    if (D.guard > 0) { if (B.t % 6 === 0) brTxt(B, D.x, D.y - 42, 'BLOCKED', '#bfe6fa'); return true; }
+    if (D.guard > 0) { if (B.t % 6 === 0) brTxt(B, D.x, D.y - 42, 'BLOCKED', '#bfe6fa'); brHitSnd(B, D, null, 'block', 20); return true; }
     const r = brDmg(A, mv, frac, D); if (r.e === 0) { brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4'); return true; }
     const back = brBack(D.x, D.y, D.fx, D.fy, ax, ay), v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1) * (src.wild && !src.raid && !tgt.wild ? BR_WILD_DMG : 1))); // a wild Pokemon hits a trainer's a little softer
     const hp0 = D.hp; D.hp = Math.max(0, D.hp - v); D.hit = 8; D.hurtT = 14;
@@ -3818,7 +3825,7 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
       D.hp = Math.max(1, D.hp); if (!(D.holdT > B.t)) { D.holdT = B.t + BR_HOLD_T; brTxt(B, D.x, D.y - 68, 'HOLDING ON!', '#ffd23f', true); if (src.self && !B.tipHold) { B.tipHold = true; brTip(B, D.m.name + ' is holding on: throw a ball now (' + (B.touch ? 'BALL' : 'G') + '). Hit it again to knock it out'); } } }
     if (D.hp <= 0 && D.held === 'band' && hp0 > 1 && Math.random() < 0.1) { D.hp = 1; brTxt(B, D.x, D.y - 68, 'HUNG ON!', '#ffd23f', true); if (tgt.self) B.feed.push({ msg: D.m.name + ' hung on using its Focus Band!', col: '#ffe08a', life: 180, dex: tgt.dex }); } // Focus Band
     if (D.st && D.st.k === 2 && D.st.t < BR_STT[2] - 60) D.st = null; // a hit wakes a sleeper
-    brTxt(B, D.x, D.y - 36, String(v), r.e > 1 ? '#ffd23f' : r.e < 1 ? '#aeb8d4' : '#ffffff', r.e > 1 || back);
+    brTxt(B, D.x, D.y - 36, String(v), r.e > 1 ? '#ffd23f' : r.e < 1 ? '#aeb8d4' : '#ffffff', r.e > 1 || back); brHitSnd(B, D, mv, r.e > 1 ? 'super' : r.e < 1 ? 'weak' : 'hit', mv.k === 'beam' ? 24 : 6);
     if (back) brTxt(B, D.x, D.y - 54, 'BACK HIT!', '#ff9a5a'); else if (r.e > 1) brTxt(B, D.x, D.y - 54, "IT'S SUPER EFFECTIVE!", '#ffd23f');
     if (mv.drain && A.hp > 0) A.hp = Math.min(A.mhp, A.hp + Math.round((hp0 - D.hp) * 0.5)); // half of what it really took
     if (A.held === 'bell' && A.hp > 0 && hp0 > D.hp) A.hp = Math.min(A.mhp, A.hp + Math.ceil((hp0 - D.hp) / 8)); // Shell Bell
@@ -3830,9 +3837,9 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
     return true;
   }
   if (tgt.self) brUnderAttack(B, A, src);
-  if (out) { tgt.stagT = 22; tgt.hit = 8; if (tgt.self || B.t % 5 === 0) brTxt(B, tgt.x, tgt.y - 48, 'STAGGER', '#ffe08a'); return true; }
+  if (out) { tgt.stagT = 22; tgt.hit = 8; if (tgt.self || B.t % 5 === 0) brTxt(B, tgt.x, tgt.y - 48, 'STAGGER', '#ffe08a'); brHitSnd(B, tgt, null, 'weak', 12); return true; }
   const r = brDmg(A, mv, frac, null), back = brBack(tgt.x, tgt.y, tgt.fx, tgt.fy, ax, ay), v = Math.max(1, Math.round(r.v * (back ? 1.5 : 1)));
-  tgt.hp = Math.max(0, tgt.hp - v); tgt.hit = 10; tgt.stagT = 14; brTxt(B, tgt.x, tgt.y - 40, String(v), '#ff7070', back); if (back) brTxt(B, tgt.x, tgt.y - 58, 'BACK HIT!', '#ff9a5a');
+  tgt.hp = Math.max(0, tgt.hp - v); tgt.hit = 10; tgt.stagT = 14; brTxt(B, tgt.x, tgt.y - 40, String(v), '#ff7070', back); brHitSnd(B, tgt, mv, 'hit', 8); if (back) brTxt(B, tgt.x, tgt.y - 58, 'BACK HIT!', '#ff9a5a');
   if (!src.wild) { const si = src._i !== undefined ? src._i : (src._i = B.tr.indexOf(src)); tgt.hurtBy = tgt.hurtBy || {}; tgt.hurtBy[si] = B.t; }
   if (tgt.self) B.shake = Math.min(16, B.shake + 7);
   if (tgt.hp <= 0) brElim(B, tgt, src);
@@ -3840,11 +3847,11 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
 }
 function brStatus(B, D, k, src) {
   if (!k || D.st || D.hp <= 0) return; const im = STIMM[k]; if (im && im.some(function (ty) { return D.m.ty.indexOf(ty) >= 0; })) return;
-  D.st = { k: k, t: BR_STT[k], src: src }; brTxt(B, D.x, D.y - 56, STAT[k].n, STAT[k].c, true);
+  D.st = { k: k, t: BR_STT[k], src: src }; brTxt(B, D.x, D.y - 56, STAT[k].n, STAT[k].c, true); if (brNear(B, D.x, D.y)) sfx('st' + k);
   if (k === 2 || k === 3) { D.cast = null; if (D.act && D.act.k !== 'air' && D.act.k !== 'leap' && D.act.k !== 'burrow') D.act = null; } // asleep or frozen: a move it was winding up never comes
 }
 function brConfuse(B, D, src) { // four seconds of confusion: its aim wanders and a third of its moves hurt itself instead; going back in its ball ends it. Then four seconds it can't be confused again
-  if (D.hp <= 0 || D.conf > 0 || D.confNo > B.t) return; D.conf = BR_CONF_T; D.confNo = B.t + BR_CONF_T + BR_CONF_NO; brTxt(B, D.x, D.y - 56, 'CONFUSED', STAT_CNF.c, true);
+  if (D.hp <= 0 || D.conf > 0 || D.confNo > B.t) return; D.conf = BR_CONF_T; D.confNo = B.t + BR_CONF_T + BR_CONF_NO; brTxt(B, D.x, D.y - 56, 'CONFUSED', STAT_CNF.c, true); if (brNear(B, D.x, D.y)) sfx('conf');
 }
 function brConfFx(P, T) { // three little stars circling its head
   const g = P.big || 1, y = P.y - P.z - 40 * g; ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(48,20,70,.75)'; for (let k = 0; k < 3; k++) { const a = T * 0.12 + k * 2.094; ctx.fillStyle = k ? '#ffe08a' : '#ffffff'; ctx.globalAlpha = 0.65 + 0.35 * Math.sin(a); const x = P.x + Math.cos(a) * 12 * g, yy = y + Math.sin(a) * 4 * g; ctx.beginPath(); for (let j = 0; j < 8; j++) { const r = (j % 2 ? 1.8 : 4.4) * Math.sqrt(g), b = j * 0.785 - 1.571; ctx.lineTo(x + Math.cos(b) * r, yy + Math.sin(b) * r); } ctx.closePath(); ctx.fill(); ctx.stroke(); } ctx.globalAlpha = 1; // (over a big raid bird's head too, outlined to read on any ground)
@@ -3887,7 +3894,7 @@ function brImp(e) { if (e.big && e.pw >= 90 && e.hit !== false) gsAdd(e.x, (e.y 
 function brStrike(B, t, mv, frac) { // a close blow in an arc in front of the Pokemon
   const P = t.poke, a = Math.atan2(P.fy, P.fx), r = mv.q.range || 58;
   brArea(B, t, mv, frac, P.x + P.fx * 8, P.y + P.fy * 8, r, a, 1.15);
-  if (brNear(B, P.x, P.y)) { B.fx.push({ k: 'slash', x: P.x + P.fx * 14, y: P.y - 12 + P.fy * 10, a: a, r: r, c: TCOL[mv.t], life: 10, max: 10, d: P.dex, n: mv.n, ty: mv.t, fl: frac < 1 }); sfx('swing', mv.t); }
+  if (brNear(B, P.x, P.y)) { B.fx.push({ k: 'slash', x: P.x + P.fx * 14, y: P.y - 12 + P.fy * 10, a: a, r: r, c: TCOL[mv.t], life: 10, max: 10, d: P.dex, n: mv.n, ty: mv.t, fl: frac < 1 }); brMvSnd('swing', mv); }
 }
 function brCast(B, t, mi, ax, ay) { // start a move: a short wind-up, then brFire
   const P = t.poke; if (!t.alive || !P || P.hp <= 0 || P.cast || P.act || P.evo || P.gcd > 0 || P.cds[mi] > 0) return false;
@@ -3912,18 +3919,18 @@ function brFire(B, t, C) {
     const n = k === 'multi' ? q.count : 1; let hm = null;
     if (mv.hm) { let bd = 160 * 160; for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || (o.wild && t.wild)) continue; const p = brTgtPt(o), e2 = (p.x - C.ax) * (p.x - C.ax) + (p.y - C.ay) * (p.y - C.ay); if (e2 < bd) { bd = e2; hm = o; } } } // never-miss moves curve onto whoever you pointed at
     for (let i = 0; i < n; i++) { const b = a + (i - (n - 1) / 2) * 0.16; B.proj.push({ x: P.x + Math.cos(b) * 16, y: P.y - 12 + Math.sin(b) * 16, vx: Math.cos(b) * q.spd, vy: Math.sin(b) * q.spd, r: q.r, life: q.life, mv: mv, own: t, frac: k === 'multi' ? 0.45 : 1, hex: k === 'hex', c: k === 'hex' && STAT[mv.ail] ? STAT[mv.ail].c : k === 'hex' && mv.cf ? STAT_CNF.c : TCOL[mv.t], small: k === 'multi', hm: hm, d: P.dex, P: P }); }
-    if (near) sfx(k === 'multi' ? 'pew' : 'shot', mv.t);
+    if (near) brMvSnd(k === 'multi' ? 'pew' : 'shot', mv);
   } else if (k === 'melee') brStrike(B, t, mv, 1);
   else if (k === 'flurry') P.act = { k: 'flurry', mv: mv, n: q.hits, gap: q.gap, t: 0 };
-  else if (k === 'dash') { P.act = { k: 'dash', mv: mv, t: q.t, ux: ux, uy: uy, sp: q.spd, hit: [], hitT: [] }; if (near) sfx('dash', mv.t); }
-  else if (k === 'beam') { P.act = { k: 'beam', mv: mv, t: q.dur, dur: q.dur, every: q.every, ux: ux, uy: uy, len: q.len, w: q.w, ex: P.x, ey: P.y - 12 }; if (near) sfx('beam', mv.t); }
-  else if (k === 'cone') { brArea(B, t, mv, 1, P.x, P.y, q.range, a, q.half); if (near) { const o = { ty: mv.t, x: P.x, y: P.y - 4, a: a, r: q.range, h: q.half, d: P.dex }; if (!xSpray(o)) sprayFx(o); sfx('swing', mv.t); } }
-  else if (k === 'nova') { brArea(B, t, mv, 1, P.x, P.y, q.r, 0, 0); if (near) { const o = { ty: mv.t, x: P.x, y: P.y, r: q.r, d: P.dex, k: k }; if (!xNova(o)) novaFx(o); sfx('boom', mv.t); gsAdd(P.x, P.y, q.r * 1.25 + 24, mv.t === T_GROUND || mv.t === T_ROCK ? 4 : 3); } if (t.self) B.shake = Math.min(14, B.shake + 5); }
+  else if (k === 'dash') { P.act = { k: 'dash', mv: mv, t: q.t, ux: ux, uy: uy, sp: q.spd, hit: [], hitT: [] }; if (near) brMvSnd('dash', mv); }
+  else if (k === 'beam') { P.act = { k: 'beam', mv: mv, t: q.dur, dur: q.dur, every: q.every, ux: ux, uy: uy, len: q.len, w: q.w, ex: P.x, ey: P.y - 12 }; if (near) brMvSnd('beam', mv); }
+  else if (k === 'cone') { brArea(B, t, mv, 1, P.x, P.y, q.range, a, q.half); if (near) { const o = { ty: mv.t, x: P.x, y: P.y - 4, a: a, r: q.range, h: q.half, d: P.dex }; if (!xSpray(o)) sprayFx(o); brMvSnd('swing', mv); } }
+  else if (k === 'nova') { brArea(B, t, mv, 1, P.x, P.y, q.r, 0, 0); if (near) { const o = { ty: mv.t, x: P.x, y: P.y, r: q.r, d: P.dex, k: k }; if (!xNova(o)) novaFx(o); brMvSnd('boom', mv); gsAdd(P.x, P.y, q.r * 1.25 + 24, mv.t === T_GROUND || mv.t === T_ROCK ? 4 : 3); } if (t.self) B.shake = Math.min(14, B.shake + 5); }
   else if (k === 'air' || k === 'leap' || k === 'burrow') { // jump, fly or tunnel to the spot you pointed at, then come down in a blast
     const reach = k === 'leap' ? q.reach : 280, gx = C.ax - P.x, gy = C.ay + 12 - P.y, gd = Math.hypot(gx, gy) || 1, s = Math.min(gd, reach);
     let x1 = P.x + gx / gd * s, y1 = P.y + gy / gd * s; const Rm = t.room; if (Rm) { x1 = clamp(x1, Rm.fx0 + 10, Rm.fx1 - 10); y1 = clamp(y1, Rm.fy0 + 10, Rm.fy1 - 8); } // indoors: within these walls, never in the room next door
     for (let j = 0; j < 12 && !islFree(M, x1, y1); j++) { x1 -= gx / gd * s / 12; y1 -= gy / gd * s / 12; } if (!islFree(M, x1, y1)) { x1 = P.x; y1 = P.y; } // come down on open ground, never inside a wall
-    P.act = { k: k, mv: mv, t: 0, T: k === 'leap' ? 24 : k === 'air' ? 50 : 44, x0: P.x, y0: P.y, x1: x1, y1: y1, r: q.r }; if (near) sfx(k === 'burrow' ? 'dig' : 'dash', mv.t);
+    P.act = { k: k, mv: mv, t: 0, T: k === 'leap' ? 24 : k === 'air' ? 50 : 44, x0: P.x, y0: P.y, x1: x1, y1: y1, r: q.r }; if (near) brMvSnd(k === 'burrow' ? 'dig' : 'dash', mv);
   } else if (k === 'heal') { const rest = mv.n === 'Rest'; P.hp = rest ? P.mhp : Math.min(P.mhp, P.hp + Math.round(P.mhp * 0.5)); if (rest) P.st = { k: 2, t: BR_STT[2], src: null }; brTxt(B, P.x, P.y - 46, 'HEALED', '#6ae08a', true); if (near && !xBuff(k, P.dex, mv.t, P.x, P.y, brFol(P), pfxBrActor(B, P))) emit('magic', P.x, P.y + 2, 4, 26, { spd: 0.8, up: 1.6, life: 30, s: 4, jx: 30, jy: 14, ty: 11 }); }
   else if (k === 'guard') { P.guard = q.t; brTxt(B, P.x, P.y - 46, 'PROTECT', '#bfe6fa'); }
   else if (k === 'haste') { P.haste = Math.max(P.haste || 0, q.t); brTxt(B, P.x, P.y - 46, 'SPEED UP', '#8fd0ff'); if (near) emit('wind', P.x, P.y, 10, 14, { spd: 3, life: 12 }); }
@@ -3952,7 +3959,7 @@ function brAct(B, t) { // a move that plays out over several ticks
     A.t++; const k = Math.min(1, A.t / A.T), e = k * k * (3 - 2 * k);
     P.x = A.x0 + (A.x1 - A.x0) * e; P.y = A.y0 + (A.y1 - A.y0) * e; P.z = A.k === 'burrow' ? 0 : Math.sin(k * Math.PI) * (A.k === 'air' ? 90 : 38);
     if (A.k === 'burrow' && near && B.t % 3 === 0) emit('dust', P.x, P.y, 2, 2, { spd: 1, life: 18, s: 5 });
-    if (A.t >= A.T) { P.z = 0; P.act = null; brArea(B, t, A.mv, 1, P.x, P.y, A.r, 0, 0); if (near) { const o = { ty: A.mv.t, x: P.x, y: P.y, r: A.r, d: P.dex, k: A.k }; if (!xNova(o)) novaFx(o); sfx('heavy', A.mv.t); gsAdd(P.x, P.y, A.r * 1.3 + 30, 4.5); } if (t.self) B.shake = Math.min(16, B.shake + 6); }
+    if (A.t >= A.T) { P.z = 0; P.act = null; brArea(B, t, A.mv, 1, P.x, P.y, A.r, 0, 0); if (near) { const o = { ty: A.mv.t, x: P.x, y: P.y, r: A.r, d: P.dex, k: A.k }; if (!xNova(o)) novaFx(o); brMvSnd('heavy', A.mv); gsAdd(P.x, P.y, A.r * 1.3 + 30, 4.5); } if (t.self) B.shake = Math.min(16, B.shake + 6); }
   }
 }
 function brMonTick(B, t) { // timers, status, wind-up and moves for one trainer's Pokemon
@@ -4011,7 +4018,7 @@ function brBldAt(M, x, y, pad) { // the building whose walls cover this point (t
 function brBldHit(B, p, dmg) { // wear it down: four stages of cracks, then it comes down (Rivals: wear = footprint area x 4)
   if (p.gone) return;
   if (p.wear == null) p.wear0 = p.wear = Math.min(480, Math.round(p.w * p.d / (ISL_C * ISL_C)) * 4);
-  p.wear -= dmg; const st = Math.min(4, 4 - Math.floor(p.wear / p.wear0 * 4)); if (st > (p.stg || 0)) { p.stg = st; if (brNear(B, p.x, p.y - p.d / 2)) { emit('debris', p.x, p.y - p.d * 0.6, 8, 6 + st * 2, { spd: 2.5, up: 0.5, life: 26 }); sfx('block'); } }
+  p.wear -= dmg; const st = Math.min(4, 4 - Math.floor(p.wear / p.wear0 * 4)); if (st > (p.stg || 0)) { p.stg = st; if (brNear(B, p.x, p.y - p.d / 2)) { emit('debris', p.x, p.y - p.d * 0.6, 8, 6 + st * 2, { spd: 2.5, up: 0.5, life: 26 }); sfx('crack'); } }
   if (p.wear <= 0) brBldFall(B, p);
 }
 function brBldFall(B, p) { // a building gives way: walls down, loot in the rubble, anyone inside thrown out the door
@@ -4020,7 +4027,7 @@ function brBldFall(B, p) { // a building gives way: walls down, loot in the rubb
   for (let i = 0; i < M.rooms.length; i++) { const R = M.rooms[i]; if (R.dead || Math.abs(R.dx - p.x) > p.w / 2 + 20 || Math.abs(R.dy - p.y) > 24) continue; R.dead = true;
     for (let j = 0; j < B.all.length; j++) { const t = B.all[j]; if (t.room === R && t.alive) brWarp(B, t, R, false); } }
   B.loot.push({ x: p.x, y: p.y - p.d * 0.4, tier: p.kind === 'gym' ? 2 : 1, kind: 'wild', items: null, ph: Math.random() * 6.28 });
-  if (brNear(B, p.x, p.y - p.d / 2)) { B.shake = Math.min(14, B.shake + 8); emit('debris', p.x, p.y - p.d * 0.5, 10, 26, { spd: 3.4, up: 1.2, life: 44 }); emit('smoke', p.x, p.y - p.d * 0.6, 12, 12, { spd: 1.4, up: 0.8, life: 50, s: 9 }); sfx('heavy'); }
+  if (brNear(B, p.x, p.y - p.d / 2)) { B.shake = Math.min(14, B.shake + 8); emit('debris', p.x, p.y - p.d * 0.5, 10, 26, { spd: 3.4, up: 1.2, life: 44 }); emit('smoke', p.x, p.y - p.d * 0.6, 12, 12, { spd: 1.4, up: 0.8, life: 50, s: 9 }); sfx('smash'); }
   B.feed.push({ msg: (p.kind === 'center' ? 'A Pokémon Center' : p.kind === 'mart' ? 'A Poké Mart' : p.kind === 'gym' ? 'A gym' : 'A house') + ' collapsed!', col: '#ffb060', life: 200 });
 }
 // ===== BR WILDS, PARTY, ITEMS, AIRSHIP, RAID =====
@@ -4171,7 +4178,7 @@ function brBotLearn(t, P, id, tm) { // swap out the weakest move if the new one 
   brTeach(t, P, lo, id); if (tm) t.bag[tm]--; return true;
 }
 function brTeach(t, P, slot, id) { P.mv[slot] = id; P.own[slot] = 1; if (P.cds[slot] < 30) P.cds[slot] = 30; if (t.poke === P) t.pref = brPref(P); } // (a new move starts half a second from ready)
-function brLearned(B, t, P, old, id) { sfx('pick'); B.feed.push({ msg: P.m.name + (old ? ' forgot ' + old + ' and' : '') + ' learned ' + MOVES[id].n + '!', col: '#7fe0ff', life: 260, dex: t.dex }); if (t.poke === P && P.hp > 0) brTxt(B, P.x, P.y - 64, 'NEW MOVE!', '#7fe0ff', true); }
+function brLearned(B, t, P, old, id) { sfx('pick'); if (t.self) msndWantMv([id]); B.feed.push({ msg: P.m.name + (old ? ' forgot ' + old + ' and' : '') + ' learned ' + MOVES[id].n + '!', col: '#7fe0ff', life: 260, dex: t.dex }); if (t.poke === P && P.hp > 0) brTxt(B, P.x, P.y - 64, 'NEW MOVE!', '#7fe0ff', true); }
 function brOwns(t, P) { return t.party.indexOf(P) >= 0 || !!(t.pen && t.pen.indexOf(P) >= 0); } // in the party or the pen
 function brLearnPick(B, t, slot) { // forget slot (0-3) for the move on offer; -1 skips it
   const o = B.learn && B.learn[0]; if (!o) return; B.learn.shift(); const P = o.P;
@@ -4249,7 +4256,7 @@ function brDismount(B, t, mode) { // get down: mode 0 by choice (only where you 
     if (!p) { if (t.self && !(t.rideMsgT > B.t)) { t.rideMsgT = B.t + 50; brTxt(B, t.x, t.y - 66, 'Nowhere to land here', '#c5cde4'); } return false; }
     t.x = p.x; t.y = p.y; } // (knocked off over water: you swim for the nearest shore)
   t.ride = null; const P = R.P; if (P === t.poke && P.hp > 0) { P.x = t.x + 24; P.y = t.y + 5; if (!islFree(M, P.x, P.y)) { P.x = t.x; P.y = t.y + 2; } }
-  if (mode === 1) { t.rideCd = BR_RIDE_CD; t.stagT = Math.max(t.stagT || 0, 24); brTxt(B, t.x, t.y - 66, 'KNOCKED OFF!', '#ff9a5a', !!t.self); if (brNear(B, t.x, t.y)) sfx('block'); }
+  if (mode === 1) { t.rideCd = BR_RIDE_CD; t.stagT = Math.max(t.stagT || 0, 24); brTxt(B, t.x, t.y - 66, 'KNOCKED OFF!', '#ff9a5a', !!t.self); if (brNear(B, t.x, t.y)) sfx('knock'); }
   else if (mode === 0 && brNear(B, t.x, t.y)) sfx('recall');
   return true;
 }
@@ -4294,7 +4301,7 @@ function brLetGo(B, t, P) { // P leaves for good, from the party or the pen; wha
 function brJoin(B, t, P) { // a Pokemon from your pen joins the party, once there is room
   const k = t.pen ? t.pen.indexOf(P) : -1; if (k < 0 || t.party.length >= BR_PARTY) return false;
   t.pen.splice(k, 1); t.party.push(P); P.cast = P.act = null; P.z = 0; P.faintT = 0; P.evo = null;
-  if (t.self) { sfx('swap'); B.feed.push({ msg: P.m.name + ' joined your party!', col: '#9fe0ff', life: 180, dex: t.dex }); }
+  if (t.self) { sfx('swap'); msndWantMv(P.mv); B.feed.push({ msg: P.m.name + ' joined your party!', col: '#9fe0ff', life: 180, dex: t.dex }); }
   if ((!t.poke || t.poke.hp <= 0) && P.hp > 0) brSwap(B, t, t.party.length - 1, true); else t.act = Math.max(0, t.party.indexOf(t.poke));
   return true;
 }
@@ -4400,8 +4407,8 @@ function brBallTick(B) {
     b.x = b.x0 + (b.x1 - b.x0) * k; b.y = b.y0 + (b.y1 - b.y0) * k; b.z = 22 * (1 - k) + Math.sin(k * Math.PI) * (20 + b.T * 1.4);
     if (k > 0.3) for (let j = 0; j < B.all.length && !done; j++) { const o = B.all[j]; if (o === b.own || !o.alive) continue; const D = o.poke; if (!D || (D.hp <= 0 && !o.cap) || D.z > 6) continue;
       const r = o.wild ? BR_PR + 9 + (o.raid ? 12 : 0) : 16, ex = D.x - b.x, ey = D.y - 12 - (b.y - b.z); if (ex * ex + ey * ey > r * r) continue;
-      if (o.cap) { if (b.own.bag) b.own.bag[b.id] = (b.own.bag[b.id] || 0) + 1; if (b.own.self) brTxt(B, D.x, D.y - 40, 'ALREADY IN A BALL', '#c5cde4'); if (brNear(B, D.x, D.y)) sfx('bounce'); } // someone else got there first: you get the ball back
-      else if (o.wild) brCapStart(B, o, b); else { brTxt(B, D.x, D.y - 40, "CAN'T CATCH THAT!", '#c5cde4'); if (brNear(B, D.x, D.y)) sfx('bounce'); }
+      if (o.cap) { if (b.own.bag) b.own.bag[b.id] = (b.own.bag[b.id] || 0) + 1; if (b.own.self) brTxt(B, D.x, D.y - 40, 'ALREADY IN A BALL', '#c5cde4'); if (brNear(B, D.x, D.y)) sfx('deny'); } // someone else got there first: you get the ball back
+      else if (o.wild) brCapStart(B, o, b); else { brTxt(B, D.x, D.y - 40, "CAN'T CATCH THAT!", '#c5cde4'); if (brNear(B, D.x, D.y)) sfx('deny'); }
       done = true; }
     if (!done && b.t >= b.T) { done = true; // a miss: a wild Pokemon right where it landed still counts, and a sleeper nearby wakes up
       const w = brBallTarget(B, b.own, b.x, b.y - 12); if (w && (w.poke.x - b.x) * (w.poke.x - b.x) + (w.poke.y - b.y) * (w.poke.y - b.y) < 26 * 26) brCapStart(B, w, b);
@@ -4412,15 +4419,16 @@ function brBallTick(B) {
 }
 function brCapStart(B, w, b) { // the ball opens, the Pokemon goes in, and the shakes are rolled now (shown over the next two seconds)
   const P = w.poke, t = b.own;
-  if (w.raid && !w.downed) { if (brNear(B, P.x, P.y)) { sfx('bounce'); brTxt(B, P.x, P.y - 48, "It's too strong! Knock it down first", '#ffb060', true); } return; } // Rivals: a raid boss shrugs off any ball until it is downed
+  if (w.raid && !w.downed) { if (brNear(B, P.x, P.y)) { sfx('deny'); brTxt(B, P.x, P.y - 48, "It's too strong! Knock it down first", '#ffb060', true); } return; } // Rivals: a raid boss shrugs off any ball until it is downed
   let ok = false, sh = 0; const a = brCatchA(t, w, b.id);
   if (a >= 255) { ok = true; sh = 3; } else { const bb = 1048560 / Math.sqrt(Math.sqrt(16711680 / Math.max(1, a))); let n = 0; while (n < 4 && Math.random() * 65536 < bb) n++; ok = n === 4; sh = Math.min(3, n); }
   w.cap = { by: t, id: b.id, t: 0, sh: sh, ok: ok }; P.cast = P.act = null; P.z = 0; w.vx = w.vy = 0;
   if (brNear(B, P.x, P.y)) { sfx('ballin'); emit('magic', P.x, P.y, 12, 10, { spd: 1.4, life: 14, s: 3, ty: 0 }); }
 }
 function brCapTick(B, w) {
-  const C = w.cap, P = w.poke, t = C.by, end = 34 + C.sh * 32; C.t++;
-  if (C.t >= 34 && C.t < end && (C.t - 34) % 32 === 0 && brNear(B, P.x, P.y)) sfx('wobble');
+  const C = w.cap, P = w.poke, t = C.by, end = 42 + C.sh * 32; C.t++; // (it drops, lands at 28, bounces once to land again at 34, and shakes from 42)
+  if ((C.t === 28 || C.t === 34) && brNear(B, P.x, P.y)) sfx(C.t === 28 ? 'bounce' : 'bounce2');
+  if (C.t >= 42 && C.t < end && (C.t - 42) % 32 === 0 && brNear(B, P.x, P.y)) sfx('wobble');
   if (C.ok) {
     if (C.t === end + 6 && brNear(B, P.x, P.y)) { sfx('caught'); emit('spark', P.x, P.y - 10, 4, 8, { spd: 2.4, up: 1.2, life: 16 }); }
     if (C.t >= end + 46) brCaught(B, w, t);
@@ -4662,12 +4670,12 @@ function brShipInit(B) { // a straight run over the island from sea to sea; ever
     t.dropX = q.x; t.dropY = q.y; t.dropAt = Math.min(S.jumpBy, Math.round(s * S.T + (R() - 0.5) * 60)); }
   for (let i = 0; i < B.tr.length; i++) { const t = B.tr[i]; t.sky = 1; t.x = S.x; t.y = S.y; t.z = BR_SHIP_Z; }
 }
-function brJump(B, t) { const S = B.ship; t.sky = 2; t.fT = 0; t.x = S.x + (Math.random() - 0.5) * 30; t.y = S.y + (Math.random() - 0.5) * 20; t.z = BR_SHIP_Z; if (t.self) { sfx('dash'); B.feed.push({ msg: 'Jump! Steer to where you want to land', col: '#9fe0ff', life: 180 }); } }
+function brJump(B, t) { const S = B.ship; t.sky = 2; t.fT = 0; t.x = S.x + (Math.random() - 0.5) * 30; t.y = S.y + (Math.random() - 0.5) * 20; t.z = BR_SHIP_Z; if (t.self) { sfx('fall'); B.feed.push({ msg: 'Jump! Steer to where you want to land', col: '#9fe0ff', life: 180 }); } }
 function brLand(B, t) { // touch down on dry land (nudged off water and walls), with your Pokemon popping out beside you
   const M = B.map; if (!islFree(M, t.x, t.y) || !islReach(M, t.x, t.y) || islTerAt(M, t.x, t.y) === TT.BRIDGE) { const q = islLand(M, Math.random, t.x, t.y, 160, 120) || islLand(M, Math.random, t.x, t.y, 600, 200) || islLand(M, Math.random); if (q) { t.x = q.x; t.y = q.y; } }
   t.sky = 0; t.z = 0; t.vx = t.vy = 0; t.destX = t.x; t.destY = t.y; t.holdT = 30; t.landT = B.t; B.all.push(t);
   const P = t.poke; if (P) { P.x = t.x + 18; P.y = t.y + 2; if (!islFree(M, P.x, P.y)) { P.x = t.x; P.y = t.y + 2; } if (brNear(B, P.x, P.y)) pfxPlay('spawn/poof', P.x, P.y + 2); }
-  if (brNear(B, t.x, t.y)) { emit('dust', t.x, t.y, 2, 8, { spd: 1.2, life: 18, s: 4 }); gsAdd(t.x, t.y, 70, 3); if (t.self) { sfx('heavy'); B.shake = Math.min(12, B.shake + 5); } }
+  if (brNear(B, t.x, t.y)) { emit('dust', t.x, t.y, 2, 8, { spd: 1.2, life: 18, s: 4 }); gsAdd(t.x, t.y, 70, 3); if (t.self) { sfx('land'); B.shake = Math.min(12, B.shake + 5); } }
   if (t.self) { $('battle').classList.remove('brsky'); hc.brMon = -1; brTip(B, 'Walk over the glowing item balls to fill your bag'); }
 }
 function brSkyStep(B, inp) { // the ship flies on; people jump (bots at their spot, you when you press), fall and steer
@@ -4687,7 +4695,7 @@ function brSkyStep(B, inp) { // the ship flies on; people jump (bots at their sp
 function brPickStarter(B, i) { // your partner for the match
   if (B.ph !== 'pick') return; const s = B.self, dex = BR_STARTERS[i] || BR_STARTERS[Math.floor(Math.random() * BR_STARTERS.length)];
   s.poke = brMon(dex, BR_LV0, s.x + 18, s.y + 2); s.party = [s.poke]; s.act = 0; s.pref = brPref(s.poke); scGet(dex, true);
-  B.ph = 'ship'; B.t0 = B.t; sfx('pick'); cry(dex, 1, 0.3); B.feed.push({ msg: s.poke.m.name + ', I choose you!', col: '#ffd23f', life: 200, dex: s.dex });
+  B.ph = 'ship'; B.t0 = B.t; sfx('pick'); cry(dex, 1, 0.3); msndWantMv(s.poke.mv); B.feed.push({ msg: s.poke.m.name + ', I choose you!', col: '#ffd23f', life: 200, dex: s.dex });
 }
 // ---- results and spectating ----
 function brRestart() { if (!BR) return; cancelAnimationFrame(raf); BR = null; brAimReset(); brEnts.length = 0; paused = false; efkStop(); pfxStop(); $('paused').classList.add('hid'); brStart(); }
@@ -4753,7 +4761,7 @@ function brCamStep(B, d) { // the wheel, - or =: one step closer (d 1) or furthe
 function brWarp(B, t, R, inside) { // through a door: into room R, or back out of it
   const x = inside ? R.inX : R.outX, y = inside ? R.inY : R.outY; t.room = inside ? R : null; t.x = x; t.y = y; t.vx = t.vy = 0; t.warpT = 30; t.dir = inside ? 4 : 0; t.fx = 0; t.fy = inside ? -1 : 1; t.inT = 0; t.blk = 0; t.detT = 0; t.holdT = 0; t.destX = x; t.destY = y;
   const P = t.poke; if (P) { P.x = x + 18; P.y = y + 4; P.z = 0; P.cast = null; P.act = null; } // a move in progress (Dig too) ends at the door
-  if (t.self || (B.spec === t && !B.self.alive)) { B.camX = x; B.camY = y; B.fadeT = 12; if (t.self) sfx('door'); if (inside) B.banner = { name: R.b.name || ISL_RNAME[R.kind] || 'House', t: B.t }; }
+  if (t.self || (B.spec === t && !B.self.alive)) { B.camX = x; B.camY = y; B.fadeT = 12; if (t.self) sfx(inside ? 'door' : 'exit'); if (inside) B.banner = { name: R.b.name || ISL_RNAME[R.kind] || 'House', t: B.t }; }
   if (!inside) t.noRoom = { R: R, until: B.t + 2400 }; // a bot does not walk straight back in
 }
 function brDoors(B, inp) { // walk up into a door to go in; walk down through the doorway to come out (bots: when they want to)
@@ -4963,7 +4971,7 @@ function brStep(B, inp) {
     const t = all[i]; if (!t.alive || t.wild) continue;
     const dxZ = (t.room ? t.room.dx : t.x) - Z.cx, dyZ = (t.room ? t.room.dy : t.y) - Z.cy; // (indoors counts as where the door is)
     if (dxZ * dxZ + dyZ * dyZ > Z.r * Z.r) {
-      t.hp -= dmgPerTick; if (t.self && t.hp > 0 && (B.t - (t.stormT || 0)) >= 60) { t.stormT = B.t; brTxt(B, t.x, t.y - 46, '-' + Math.round(dmgPerTick * 60), '#e070ff'); sfx('tick'); }
+      t.hp -= dmgPerTick; if (t.self && t.hp > 0 && (B.t - (t.stormT || 0)) >= 60) { t.stormT = B.t; brTxt(B, t.x, t.y - 46, '-' + Math.round(dmgPerTick * 60), '#e070ff'); sfx('storm'); }
       const P = t.poke; if (P && P.hp > 0 && !t.ride) { P.sAcc = (P.sAcc || 0) + dmgPerTick; if (P.sAcc >= 1) { const d = Math.floor(P.sAcc); P.sAcc -= d; P.hp -= d; if (P.hp <= 0) { P.hp = 0; brFaint(B, t, null); } } } // the storm hurts the Pokemon out of its ball too, whole HP at a time (it builds up): nobody just sits a tank in the rain
       if (t.hp <= 0) {
         t.hp = 0; t.alive = false; t.elimT = 45; t.rollT = 0; t.ride = null; if (t.poke) { t.poke.cast = null; t.poke.act = null; t.poke.z = 0; }
@@ -4981,7 +4989,7 @@ function brStep(B, inp) {
     if (at && t.pcCd <= 0 && !(t.pcNo > B.t) && (t.party.some(function (p) { return p.hp < p.mhp || p.st; }) || t.hp < t.mhp)) { t.pcT += 6; t.shieldT = Math.max(t.shieldT || 0, B.t + 7); // safe while the heal runs (only while you stay on the mat)
       if (t.pcT >= BR_PC_T) { const rev = P.hp <= 0; for (let k = 0; k < t.party.length; k++) { const p = t.party[k]; p.hp = p.mhp; p.st = null; p.conf = 0; p.faintT = 0; p.cast = p.act = null; p.z = 0; } if (t.pen) for (let k = 0; k < t.pen.length; k++) { const p = t.pen[k]; p.hp = p.mhp; p.st = null; p.conf = 0; } /* (the pen too) */ P.x = t.x + 18; P.y = t.y + 2; t.sendT = 0; t.hp = Math.min(t.mhp, t.hp + 25); t.pcCd = BR_PC_CD; t.pcT = 0; t.shieldT = B.t + 150; // and for a moment after: time to get away
         brTxt(B, t.x, t.y - 62, rev ? 'REVIVED!' : 'HEALED!', '#ff8ab0', true); if (brNear(B, t.x, t.y)) { emit('magic', t.x, t.y, 4, 30, { spd: 0.9, up: 1.8, life: 32, s: 4, jx: 40, jy: 16, ty: 17 }); efkPlay('heal', t.x, t.y); const P = t.poke; if (P && P.hp > 0) pfxPlay('holy/heal', P.x, P.y, { opt: { actor: pfxBrActor(B, P) }, f: function () { return { x: P.x, y: P.y - P.z }; } }); }
-        if (t.self) { sfx('pick'); B.feed.push({ msg: t.party.length > 1 ? 'Your Pokémon are fully healed!' : P.m.name + (rev ? ' is back on its feet!' : ' is fully healed!'), col: '#ff8ab0', life: 220, dex: t.dex }); } } }
+        if (t.self) { sfx('heal'); B.feed.push({ msg: t.party.length > 1 ? 'Your Pokémon are fully healed!' : P.m.name + (rev ? ' is back on its feet!' : ' is fully healed!'), col: '#ff8ab0', life: 220, dex: t.dex }); } } }
     else t.pcT = Math.max(0, t.pcT - 6); // stepped off: the heal fades, so hopping on and off still finishes it (and starts the cooldown)
   }
   if (B.t % 4 === 0) for (let i = 0; i < B.tr.length; i++) { const t = B.tr[i]; if (t.alive && !t.sky) brPickup(B, t); }
@@ -5180,11 +5188,11 @@ function brDrawLoot(B, x0, y0, x1, y1, put) { // item balls (Poke, Great or Ultr
   }
 }
 function brDrawCap(B, w) { // pulled into the ball, the ball drops, wobbles, and clicks shut (or bursts open)
-  const C = w.cap, P = w.poke, t = C.t, end = 34 + C.sh * 32;
+  const C = w.cap, P = w.poke, t = C.t, end = 42 + C.sh * 32;
   if (HDREC) HDREC.foot(P.y, false);
   if (t < 16) { const set = brSet(P.dex), k = 1 - t / 16; if (set) { ctx.globalAlpha = k; scDraw(ctx, set, 'Hurt', 0, P.row, P.x, P.y - (1 - k) * 12, 1.3 * (P.big || 1) * Math.max(0.12, k), 'rgba(255,96,96,.9)'); ctx.globalAlpha = 1; } }
   const z = t < 16 ? 26 : t < 28 ? 26 * (1 - (t - 16) / 12) : t < 34 ? Math.sin((t - 28) / 6 * Math.PI) * 5 : 0; let rot = 0;
-  for (let j = 0; j < C.sh; j++) { const s = t - (34 + 32 * j); if (s >= 0 && s < 22) rot = Math.sin(s / 22 * Math.PI * 2) * 0.5; }
+  for (let j = 0; j < C.sh; j++) { const s = t - (42 + 32 * j); if (s >= 0 && s < 22) rot = Math.sin(s / 22 * Math.PI * 2) * 0.5; }
   ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 1, 6, 2.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
   ctx.save(); ctx.translate(P.x, P.y - 7 - z); ctx.rotate(rot); brIcon(ctx, C.id, 0, 0, 0.55); ctx.restore();
   if (C.ok && t >= end + 6) { const k = Math.min(1, (t - end - 6) / 34); ctx.globalAlpha = 1 - k; ctx.fillStyle = '#ffe14a'; for (let s = 0; s < 3; s++) { const a = -1.5708 + (s - 1) * 0.75, r = 9 + k * 16; brStar(ctx, P.x + Math.cos(a) * r, P.y - 9 + Math.sin(a) * r, 4 - k * 2); } ctx.globalAlpha = 1; }
@@ -5302,7 +5310,7 @@ function brMgrClose(B) { if (!B || !B.mgr) return; B.mgr = null; last = performa
 function brMgrList(s) { const q = s.pen || []; return [s.party[0], s.party[1], s.party[2], q[0], q[1], q[2]]; } // slots 0-2: the party, 3-5: the pen
 function brMgrSel(B) { const L = brMgrList(B.self); if (!L[B.mgr.sel]) B.mgr.sel = Math.max(0, L.findIndex(Boolean)); return L[B.mgr.sel] || null; }
 function brMgrMsg(B, t, c) { B.mgr.msg = { t: t, c: c || '#e8eeff', until: performance.now() + 2800 }; }
-function brMgrPick(B, i) { const L = brMgrList(B.self); if (!L[i]) return; if (B.mgr.sel !== i) { B.mgr.sel = i; B.mgr.rel = null; B.mgr.pg = 0; sfx('tick'); } }
+function brMgrPick(B, i) { const L = brMgrList(B.self); if (!L[i]) return; if (B.mgr.sel !== i) { B.mgr.sel = i; B.mgr.rel = null; B.mgr.pg = 0; sfx('cursor'); } }
 function brMgrStep(B, d) { const L = brMgrList(B.self); for (let k = 1; k <= 6; k++) { const i = (B.mgr.sel + d * k + 60) % 6; if (L[i]) { brMgrPick(B, i); return; } } }
 function brUseWhy(B, t, id, P) { // why item id would do nothing for P ('' if it would help), for the Pokemon screen
   const K = BR_IT[id][2], v = BR_IT[id][3], nm = P.m.name;
@@ -5318,7 +5326,7 @@ function brUseWhy(B, t, id, P) { // why item id would do nothing for P ('' if it
   if (K === 'tm') { const mv = BR_TMS[v][1]; return P.mv.indexOf(mv) >= 0 ? nm + ' knows ' + MOVES[mv].n : brTmOk(P.dex, v) ? '' : nm + " can't learn " + MOVES[mv].n; }
   return "Can't be used here";
 }
-function brMgrUse(B, id) { const s = B.self, P = brMgrSel(B); if (!P || !brHas(s, id)) return; const why = brUseWhy(B, s, id, P); if (why) { brMgrMsg(B, why, '#ffb0a0'); sfx('bounce'); return; }
+function brMgrUse(B, id) { const s = B.self, P = brMgrSel(B); if (!P || !brHas(s, id)) return; const why = brUseWhy(B, s, id, P); if (why) { brMgrMsg(B, why, '#ffb0a0'); sfx('deny'); return; }
   B.mgr.last = null; const K = BR_IT[id][2], n0 = B.learn ? B.learn.length : 0, ok = brUse(B, s, id, P);
   if (!ok) { brMgrMsg(B, "It won't have any effect.", '#ffb0a0'); return; }
   const L = B.mgr.last, nm = (L && L.P ? L.P : P).m.name; B.mgr.rel = null;
@@ -5328,11 +5336,11 @@ function brMgrTake(B) { const s = B.self, P = brMgrSel(B); if (!P || !P.held) re
   s.bag[id] = (s.bag[id] || 0) + 1; P.held = null; P.heldT = 0; sfx('pick'); brMgrMsg(B, 'Took the ' + BR_IT[id][0] + ' from ' + P.m.name, '#b8f0c8'); }
 function brMgrMain(B) { // the big button: send out (party) or bring in (pen)
   const s = B.self, P = brMgrSel(B); if (!P) return; const i = s.party.indexOf(P);
-  if (i < 0) { if (s.party.length >= BR_PARTY) { brMgrMsg(B, 'Your party is full: release one of it first', '#ffb0a0'); sfx('bounce'); return; } brJoin(B, s, P); B.mgr.sel = s.party.indexOf(P); B.mgr.rel = null; brMgrMsg(B, P.m.name + ' joined your party!', '#9fe0ff'); return; }
+  if (i < 0) { if (s.party.length >= BR_PARTY) { brMgrMsg(B, 'Your party is full: release one of it first', '#ffb0a0'); sfx('deny'); return; } brJoin(B, s, P); B.mgr.sel = s.party.indexOf(P); B.mgr.rel = null; brMgrMsg(B, P.m.name + ' joined your party!', '#9fe0ff'); return; }
   if (P === s.poke) { brMgrMsg(B, P.m.name + ' is out already', '#c5cde4'); return; }
-  if (P.hp <= 0) { brMgrMsg(B, P.m.name + ' has fainted', '#ffb0a0'); sfx('bounce'); return; }
-  if (brSwap(B, s, i, !(s.poke && s.poke.hp > 0))) { brMgrMsg(B, 'Go! ' + P.m.name + '!', '#9fe0ff'); } else { brMgrMsg(B, s.swapCd > 0 ? 'You switched a moment ago: wait a little' : 'Not just now', '#ffb0a0'); sfx('bounce'); } }
-function brMgrRelease(B) { const s = B.self, P = brMgrSel(B); if (!P) return; const why = brRelWhy(s, P); if (why) { brMgrMsg(B, why, '#ffb0a0'); sfx('bounce'); return; }
+  if (P.hp <= 0) { brMgrMsg(B, P.m.name + ' has fainted', '#ffb0a0'); sfx('deny'); return; }
+  if (brSwap(B, s, i, !(s.poke && s.poke.hp > 0))) { brMgrMsg(B, 'Go! ' + P.m.name + '!', '#9fe0ff'); } else { brMgrMsg(B, s.swapCd > 0 ? 'You switched a moment ago: wait a little' : 'Not just now', '#ffb0a0'); sfx('deny'); } }
+function brMgrRelease(B) { const s = B.self, P = brMgrSel(B); if (!P) return; const why = brRelWhy(s, P); if (why) { brMgrMsg(B, why, '#ffb0a0'); sfx('deny'); return; }
   if (B.mgr.rel !== P) { B.mgr.rel = P; brMgrMsg(B, (B.touch ? 'Tap' : 'Click') + ' RELEASE again to let ' + P.m.name + ' go', '#ffe08a'); return; }
   B.mgr.rel = null; const nm = P.m.name; brLetGo(B, s, P); brMgrSel(B); sfx('recall');
   brMgrMsg(B, 'Bye-bye, ' + nm + '!' + (s.pen && s.pen.length && s.party.length < BR_PARTY ? ' A party slot is free: choose one from your pen' : ''), '#c5cde4'); }
