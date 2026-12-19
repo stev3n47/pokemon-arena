@@ -417,7 +417,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.52.0', VDATE = '19 December 2026';
+const VERSION = '1.53.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -2297,9 +2297,9 @@ function drainEvents() {
     else if (e.t === 'ball') { const P = S.pl[e.pi]; swapA[e.pi] = { t0: S.t, out: e.out, x: P.x, y: P.y, row: P.row }; }
     else if (e.t === 'pick') pfxPlay('pickups/collect-burst', e.x, e.y, { opt: { palette: PFX_SUP[e.k] } });
     else if (e.t === 'ultc') { { const C = S.pl[e.pi]; spCheer(C.x, C.y, 480, 2, 0.3); spFq += 10; } efkCharge(S.pl[e.pi], e.ty, function (P) { return P.cast && P.cast.ult; }); cutIn(e.pi); }
-    else if (e.t === 'ko') { spCheer(e.x, e.y, 0, e.fin ? 6 : 3, e.fin ? 0.85 : 0.45); spFq += e.fin ? 40 : 16; if (e.fin) spConfetti(); efkPlay('burst', e.x, e.y, { z: 20, life: 24 }); pfxPlay('spawn/poof', e.x, e.y + 4); emit('smoke', e.x, e.y, 10, 12, { spd: 1.6, up: 0.8, life: 30, s: 7 }); emit('spark', e.x, e.y, 14, 14, { spd: 5, up: 3, life: 14 }); light(e.x, e.y, 150, '255,255,255', 0.6); }
+    else if (e.t === 'ko') { padRumble(e.fin ? 420 : 240, e.fin ? 1 : 0.7, 0.5); spCheer(e.x, e.y, 0, e.fin ? 6 : 3, e.fin ? 0.85 : 0.45); spFq += e.fin ? 40 : 16; if (e.fin) spConfetti(); efkPlay('burst', e.x, e.y, { z: 20, life: 24 }); pfxPlay('spawn/poof', e.x, e.y + 4); emit('smoke', e.x, e.y, 10, 12, { spd: 1.6, up: 0.8, life: 30, s: 7 }); emit('spark', e.x, e.y, 14, 14, { spd: 5, up: 3, life: 14 }); light(e.x, e.y, 150, '255,255,255', 0.6); }
     else if (e.t === 'clash') { emit('spark', e.x, e.y + 12, 12, 3, { spd: 6, up: 2.5, life: 12 }); burstParts(e.ta, e.x, e.y - 4, 1); burstParts(e.tb, e.x, e.y - 4, 1); light(e.x, e.y + 12, 130, '255,255,255', 0.5); } }
-  S.ev.length = 0; if (shk > 0) trauma = Math.min(1, trauma + shk); if (kk > 0 && st.shake) { kickX = kx; kickY = ky; }
+  S.ev.length = 0; if (shk > 0) { trauma = Math.min(1, trauma + shk); if (shk >= 0.12) padRumble(60 + shk * 300, shk * 1.6, shk * 2); } if (kk > 0 && st.shake) { kickX = kx; kickY = ky; }
 }
 let curDiff = 'normal';
 function startBattle(rematch) {
@@ -2412,6 +2412,17 @@ function padPoll() {
   if (armed) { if (tap(1)) padKey('n'); if (tap(8)) padKey('t'); } else { if (tap(1)) padKey('r'); if (tap(8)) { if (o) padKey('t'); else padKey('Tab'); } }
   if (tap(4)) padKey('q'); if (tap(5)) padKey('e'); if (tap(12)) padKey('g'); if (tap(13)) padKey('x'); if (tap(14)) padKey('m'); if (tap(15)) brMgrOpen(B, 'map');
   if (tap(10)) padKey('c'); if (rel(10)) padKey('c', true); if (tap(11)) padKey('Shift'); if (tap(9)) padKey('Escape');
+}
+let padRumT = 0, padRumS = 0; const PAD_LB = { ult: 'B', basic: 'RB', dodge: 'A', m0: 'RT', m1: 'LT', m2: 'X', m3: 'Y' };
+function padRumble(ms, lo, hi) { // (since 1.53.0) a short buzz in the controller: lo the strong motor, hi the weak one; SHAKE OFF in Settings stills it too
+  if (!padOn || !st.shake) return; const now = performance.now(); if (now - padRumT < 70 && lo + hi <= padRumS) return; padRumT = now; padRumS = lo + hi; // (a run of hits is one buzz; a stronger one still comes through)
+  const L = navigator.getGamepads ? navigator.getGamepads() : null; let g = null; if (L) for (let i = 0; i < L.length; i++) if (L[i] && L[i].connected) { g = L[i]; break; }
+  const v = g && g.vibrationActuator; if (!v || !v.playEffect) return;
+  try { const r = v.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: clamp(lo, 0, 1), weakMagnitude: clamp(hi, 0, 1) }); if (r && r.catch) r.catch(function () {}); } catch (e) { return; }
+}
+function padLabels() { // (since 1.53.0) the on-screen buttons' key labels show the controller's buttons while it is in use
+  const L = padLabels.L || (padLabels.L = $('btns').getElementsByClassName('key'));
+  for (let i = 0; i < L.length; i++) { const e = L[i], id = e.parentNode && e.parentNode.id; if (e.dataset.k === undefined) e.dataset.k = e.textContent; const w = padOn && PAD_LB[id] ? (BR && id === 'basic' ? 'B' : PAD_LB[id]) : e.dataset.k; if (e.textContent !== w) e.textContent = w; }
 }
 window.addEventListener('gamepadconnected', function () { if (BR && BR.ph === 'play') brTip(BR, 'Controller ready: left stick moves, right stick aims, RT LT X Y are your moves, A rolls, B heals', true); }); // (since 1.52.0)
 function brDrags() { return held.drags || (held.drags = {}); } // the Royale's move buttons being dragged, one per finger
@@ -4371,7 +4382,7 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
     if (A.held === 'bell' && A.hp > 0 && hp0 > D.hp) A.hp = Math.min(A.mhp, A.hp + Math.ceil((hp0 - D.hp) / 8)); // Shell Bell
     if (mv.ail && D.hp > 0 && Math.random() < mv.ch / 100) brStatus(B, D, mv.ail === 5 && mv.n === 'Toxic' ? 6 : mv.ail, src);
     if (mv.cf && D.hp > 0 && Math.random() * 100 < mv.cf) brConfuse(B, D, src);
-    if (tgt.self) { B.shake = Math.min(14, B.shake + 3); if (!src.wild) brUnderAttack(B, A, src); }
+    if (tgt.self) { B.shake = Math.min(14, B.shake + 3); padRumble(70, 0.15, 0.45); if (!src.wild) brUnderAttack(B, A, src); }
     if (D.hp <= 0) brFaint(B, tgt, src);
     const qb = brBldAt(B.map, tgt.x, tgt.y, 26); if (qb) brBldHit(B, qb, Math.round(v * 0.5)); // collateral: walls catch half of what lands beside them
     return true;
@@ -4381,7 +4392,7 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
   const r = brDmg(A, mv, frac, null), back = brBack(tgt.x, tgt.y, tgt.fx, tgt.fy, ax, ay), v = Math.min(BR_TR_ONE, Math.max(1, Math.round(r.v * (back ? 1.5 : 1))));
   tgt.hp = Math.max(0, tgt.hp - v); tgt.hit = 10; tgt.stagT = 14; brTxt(B, tgt.x, tgt.y - 40, String(v), '#ff7070', back); brHitSnd(B, tgt, mv, 'hit', 8); if (brNear(B, tgt.x, tgt.y) && !pfxX(A.dex)) dfxHit(mv, tgt.x, tgt.y - 18, Math.atan2(tgt.y - ay, tgt.x - ax), false, tgt, mv.k === 'beam' ? 10 : 0); if (back) brTxt(B, tgt.x, tgt.y - 58, 'BACK HIT!', '#ff9a5a');
   if (!src.wild) { const si = src._i !== undefined ? src._i : (src._i = B.tr.indexOf(src)); tgt.hurtBy = tgt.hurtBy || {}; tgt.hurtBy[si] = B.t; }
-  if (tgt.self) B.shake = Math.min(16, B.shake + 7);
+  if (tgt.self) { B.shake = Math.min(16, B.shake + 7); padRumble(130, 0.55, 0.5); }
   if (tgt.hp <= 0) brElim(B, tgt, src);
   return true;
 }
@@ -4404,10 +4415,10 @@ function brFaint(B, t, src) {
   if (t.self || (src && src.self) || brNear(B, D.x, D.y)) B.feed.push({ msg: t.self ? 'Your ' + D.m.name + (next ? ' fainted!' : ' fainted! You are exposed') : brName(t) + "'s " + D.m.name + ' fainted', col: t.self ? '#ff9a5a' : '#ffb060', life: 200, dex: t.dex }); // (a rival's faint far away is not news)
   if (src && src !== t && src.poke) brXp(B, src, Math.round(brXpFor(D.lv, src.poke.lv) * 1.5));
   if (brNear(B, D.x, D.y)) { cry(D.dex, 0.8, 0.2); burstParts(D.m.ty[0], D.x, D.y - 14, 12); sfx('ko'); efkPlay('burst', D.x, D.y, { z: 20, life: 24 }); pfxPlay('spawn/poof', D.x, D.y + 2); }
-  if (t.self) B.shake = 14;
+  if (t.self) { B.shake = 14; padRumble(280, 0.8, 0.4); }
 }
 function brElim(B, t, src) {
-  if (t.self) B.wp = null; // (since 1.50.0) your waypoint goes when you are out
+  if (t.self) { B.wp = null; padRumble(450, 1, 0.7); } // (since 1.50.0) your waypoint goes when you are out
   t.hp = 0; t.alive = false; t.elimT = 45; t.rollT = 0; t.ride = null; if (t.poke) { t.poke.cast = null; t.poke.act = null; t.poke.z = 0; }
   const who = src && src !== t ? brName(src) : null; let asN = '';
   if (t.hurtBy) { const L = []; for (const k in t.hurtBy) { const o = B.tr[+k]; if (o && o !== src && o.alive && B.t - t.hurtBy[k] < 900) L.push(brName(o)); } if (L.length) asN = ' (assist: ' + L.join(', ') + ')'; } // anyone who hurt them in the last 15 s shares the credit
@@ -5342,7 +5353,7 @@ function brLand(B, t) { // touch down on dry land (nudged off water and walls), 
   const M = B.map; if (!islFree(M, t.x, t.y) || !islReach(M, t.x, t.y) || islTerAt(M, t.x, t.y) === TT.BRIDGE) { const q = islLand(M, Math.random, t.x, t.y, 160, 120) || islLand(M, Math.random, t.x, t.y, 600, 200) || islLand(M, Math.random); if (q) { t.x = q.x; t.y = q.y; } }
   t.sky = 0; t.z = 0; t.vx = t.vy = 0; t.destX = t.x; t.destY = t.y; t.holdT = 30; t.landT = B.t; B.all.push(t);
   const P = t.poke; if (P) { P.x = t.x + 18; P.y = t.y + 2; if (!islFree(M, P.x, P.y)) { P.x = t.x; P.y = t.y + 2; } if (brNear(B, P.x, P.y)) pfxPlay('spawn/poof', P.x, P.y + 2); }
-  if (brNear(B, t.x, t.y)) { emit('dust', t.x, t.y, 2, 8, { spd: 1.2, life: 18, s: 4 }); gsAdd(t.x, t.y, 70, 3); if (t.self) { sfx('land'); B.shake = Math.min(12, B.shake + 5); } }
+  if (brNear(B, t.x, t.y)) { emit('dust', t.x, t.y, 2, 8, { spd: 1.2, life: 18, s: 4 }); gsAdd(t.x, t.y, 70, 3); if (t.self) { sfx('land'); B.shake = Math.min(12, B.shake + 5); padRumble(120, 0.5, 0.2); } }
   if (t.self) { $('battle').classList.remove('brsky'); hc.brMon = -1; brTip(B, 'Walk over the glowing item balls to fill your bag'); brTip(B, (B.touch ? 'Tap the minimap' : 'Press N or click the minimap') + ' for the big map: ' + (B.touch ? 'tap' : 'click') + ' it to set a waypoint'); }
 }
 function brSkyStep(B, inp) { // the ship flies on; people jump (bots at their spot, you when you press), fall and steer
@@ -7449,7 +7460,7 @@ function brLerp(B, a) { // draw everything that moves a part a (0 to 1) of the w
 }
 function brUnlerp(B) { for (let i = 0; i < brLL.length; i += 3) { brLL[i].x = brLL[i + 1]; brLL[i].y = brLL[i + 2]; } brLL.length = 0; B.camX = B._cx; B.camY = B._cy; }
 function brFrame(now) {
-  raf = requestAnimationFrame(brFrame); if (!BR) return; sfxN = 0; padPoll(); if (!BR) return; // (the sound cap counts per frame; padPoll: a controller, since 1.52.0)
+  raf = requestAnimationFrame(brFrame); if (!BR) return; sfxN = 0; padPoll(); if (!BR) return; padLabels(); // (the sound cap counts per frame; padPoll: a controller, since 1.52.0)
   let dt = brSnapDt(now - last); last = now; if (dt > 100) dt = 100;
   if (!paused && !BR.mgr) { acc += dt; let n = 0; while (acc >= BR_DT && n < 4) { acc -= BR_DT; n++; brMark(BR); brStep(BR, brInput()); if (!BR) return; tickParts(); gsStep(brDusty); } if (n === 4) acc = 0; }
   else if (BR.mgr) { acc = 0; const c = held.brCmd; held.brCmd = null; if (c === 'nolearn') brLearnPick(BR, BR.self, -1); else if (c && c.slice(0, 5) === 'learn') brLearnPick(BR, BR.self, +c.slice(5)); } // the Pokemon screen: the match waits (a move card over it still takes its answer)
@@ -7459,7 +7470,7 @@ function brFrame(now) {
 }
 
 function frame(now) {
-  raf = requestAnimationFrame(frame); if (!S) return; padPoll(); if (!S) return; // (a controller, since 1.52.0)
+  raf = requestAnimationFrame(frame); if (!S) return; padPoll(); if (!S) return; padLabels(); // (a controller, since 1.52.0)
   let dt = now - last; last = now; if (dt > 100) dt = 100;
   if (NET && NET.role === 'guest' && NET.live) { acc += dt; let n = 0; while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; netGuestTick(); } if (n === 4) acc = 0; } // online guest: the host runs the match
   else if ((!paused || netGame) && !S.over) { acc += S.slowT > 0 ? dt * S.slowK : dt; let n = 0; /* (slow motion on the last KO) */ while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; step(S, [S.hitstop > 0 || S.intro > 0 ? IDLE : playerInput(), NET ? NET.rin : aiInput(S, 1)]); if (NET) netCollect(); if (S.over) { showOver(); break; } } if (n === 4) acc = 0; if (NET && n) netSendState(); } // an online match never pauses
