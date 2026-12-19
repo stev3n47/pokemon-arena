@@ -433,7 +433,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.56.0', VDATE = '19 December 2026';
+const VERSION = '1.57.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -1396,6 +1396,7 @@ try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && Array
   if (s.br && typeof s.br === 'object') ['n', 'w', 'best', 'k', 'c'].forEach(function (k) { st.br[k] = Math.max(0, s.br[k] | 0); }); // your Royale record
   if (s.lad && typeof s.lad === 'object') { st.lad.n = clamp(s.lad.n | 0, 0, LADDER.length); if (Array.isArray(s.lad.t)) st.lad.t = s.lad.t.slice(0, LADDER.length).map(function (v) { return Math.max(0, v | 0); }); }
   if (Array.isArray(s.recent)) st.recent = s.recent.filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 10); } } catch (e) { }
+try { if (matchMedia('(prefers-reduced-motion: reduce)').matches && !/"shake":/.test(localStorage.getItem(SAVE) || '')) st.shake = false; } catch (e) { } // a device set to reduce motion starts with SHAKE off (Settings still turns it on): since 1.57.0
 function verCheck() {
   $('verl').textContent = 'Version ' + VERSION + ' · ' + VDATE; const s = $('vers'); s.textContent = '';
   if (!/^https?:$/.test(location.protocol)) return; s.textContent = 'Checking for a newer version…';
@@ -5627,7 +5628,7 @@ function brStep(B, inp) {
   if (!s.alive && !B.won) { // out: watch someone else (A / D or the arrows to change)
     if (inp.roll && B.t - B.outT > 50 && !B.specOn) { B.specOn = true; if (!B.spec || !B.spec.alive) brSpecNext(B, 1); }
     const mx = Math.sign(inp.mx || 0); if (B.specOn && mx && mx !== B.specMx) brSpecNext(B, mx); B.specMx = mx;
-    if (B.spec && !B.spec.alive) brSpecNext(B, 1); }
+    if (B.specOn && (!B.spec || !B.spec.alive)) brSpecNext(B, 1); else if (B.spec && !B.spec.alive) B.spec = null; } // (watching someone the storm or a wild Pokemon took out: on to the next, since 1.57.0; before, the chip and camera stopped on nobody)
   if (s.alive && !s.sky && !B.won) { // (once you have won, the results are up and you stand still)
     if (inp.roll && s.rollT <= 0 && s.rollCd <= 0 && !s.ride) { const mx = inp.mx || 0, my = inp.my || 0; if (mx || my) brRoll(s, mx, my); else brRoll(s, s.fx, s.fy); held.dodgeT = 0; sfx('dash'); }
     if (s.rollT > 0) { s.rollT--; s.sneak = false; const ox = s.x, oy = s.y, rs = BR_ROLL_SP * (islTerAt(M, s.x, s.y) === TT.SHAL ? 0.8 : 1); islMove(M, s, s.rx * rs, s.ry * rs); s.vx = s.x - ox; s.vy = s.y - oy; s.step++; }
@@ -6639,9 +6640,14 @@ function brDrawMap(B, X, Y, W, H, tall, touch, sc, U, T, now) {
   if (B.ship && B.ship.t < B.ship.T) { const SH = B.ship; ctx.strokeStyle = 'rgba(159,224,255,.9)'; ctx.lineWidth = 2; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(MX + Q(SH.x), MY + Q(SH.y)); ctx.lineTo(MX + Q(SH.x1), MY + Q(SH.y1)); ctx.stroke(); ctx.setLineDash([]); }
   ctx.lineJoin = 'round';
   const lbs = M.mapLb = []; // where each name is drawn, so a tap on it can set the waypoint at that place (since 1.50.0)
-  for (let i = 0; i < MM.towns.length; i++) { const Tn = MM.towns[i], cur = i === B.town, nm = Tn.small ? Tn.name : Tn.name.toUpperCase(); // town names (landmarks smaller)
-    ctx.font = Tn.small ? '700 8px system-ui,sans-serif' : '900 10px "Trebuchet MS",system-ui,sans-serif'; const tw = ctx.measureText(nm).width, tx = clamp(MX + Q(Tn.x), MX + tw / 2 + 4, MX + S - tw / 2 - 4), ty = clamp(MY + Q(Tn.y) + (Tn.small ? 12 : 15), MY + 12, MY + S - 4);
-    ctx.strokeStyle = 'rgba(8,12,24,.85)'; ctx.lineWidth = 3; ctx.strokeText(nm, tx, ty); ctx.fillStyle = cur ? '#ffd23f' : Tn.small ? '#cfd6ea' : '#ffffff'; ctx.fillText(nm, tx, ty); lbs.push([i, tx - tw / 2 - 3, ty - (Tn.small ? 10 : 12), tx + tw / 2 + 3, ty + 4]); }
+  const lbHit = function (q) { for (let k = 0; k < lbs.length; k++) { const o = lbs[k]; if (q[1] < o[3] && q[3] > o[1] && q[2] < o[4] && q[4] > o[2]) return true; } return false; };
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < MM.towns.length; i++) { const Tn = MM.towns[i], cur = i === B.town, nm = Tn.small ? Tn.name : Tn.name.toUpperCase(); // town names first, then the landmarks (smaller)
+    if (!Tn.small === !!pass) continue;
+    ctx.font = Tn.small ? '700 8px system-ui,sans-serif' : '900 10px "Trebuchet MS",system-ui,sans-serif'; const tw = ctx.measureText(nm).width, px = MX + Q(Tn.x), py = MY + Q(Tn.y), hh = Tn.small ? 10 : 12;
+    const C = [[px, py + (Tn.small ? 12 : 15)], [px, py - 6], [px + tw / 2 + 8, py + 4], [px - tw / 2 - 8, py + 4]]; let tx = 0, ty = 0, q = null; // under the place, else above it, right of it or left of it: the first spot no other name holds (since 1.57.0)
+    for (let c = 0; c < C.length; c++) { const x = clamp(C[c][0], MX + tw / 2 + 4, MX + S - tw / 2 - 4), y = clamp(C[c][1], MY + 12, MY + S - 4), r = [i, x - tw / 2 - 3, y - hh, x + tw / 2 + 3, y + 4]; if (!c) { tx = x; ty = y; q = r; } if (!lbHit(r)) { tx = x; ty = y; q = r; break; } if (c === C.length - 1 && Tn.small && !cur) q = null; }
+    if (!q) continue; // (a landmark with no room for its name: the place is still on the map, and a tap there still sets the waypoint)
+    ctx.strokeStyle = 'rgba(8,12,24,.85)'; ctx.lineWidth = 3; ctx.strokeText(nm, tx, ty); ctx.fillStyle = cur ? '#ffd23f' : Tn.small ? '#cfd6ea' : '#ffffff'; ctx.fillText(nm, tx, ty); lbs.push(q); }
   for (let i = 0; i < B.centers.length; i++) { const C = B.centers[i], x = MX + Q(C.x), y = MY + Q(C.y); ctx.fillStyle = 'rgba(8,12,24,.85)'; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#ff6a9a'; ctx.beginPath(); ctx.arc(x, y, 4.2, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 2.5, y - 0.75, 5, 1.5); ctx.fillRect(x - 0.75, y - 2.5, 1.5, 5); }
   if (s.alive && !s.sky) { // item balls you have passed (or are near), and wild Pokemon near you, as on the minimap
     for (let i = 0; i < B.loot.length; i++) { const L = B.loot[i], lx = L.room ? L.room.dx : L.x, ly = L.room ? L.room.dy : L.y; if (!L.seen && (lx - me.x) * (lx - me.x) + (ly - me.y) * (ly - me.y) > 1e6) continue; const x = MX + Q(lx), y = MY + Q(ly); ctx.fillStyle = 'rgba(8,12,24,.8)'; ctx.fillRect(x - 2.5, y - 2.5, 5, 5); ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - 1.5, y - 1.5, 3, 3); }
@@ -6724,7 +6730,7 @@ function brDrawPick(B) { // choose your partner, before the airship sets off
 function brDrawRes(B) { // the result: your placing, what you did, your team, and what next
   const me = B.self, win = B.won && B.wonSelf, tr = TRAINER[me.dex] || {}, place = win ? 1 : B.place || 0;
   let best = 0; for (let i = 0; i < me.party.length; i++) best = Math.max(best, me.party[i].lv);
-  const surv = Math.floor(((me.alive ? B.t : B.outT || B.t) - (B.t0 || 0)) / 60);
+  const surv = Math.floor(((B.won && B.wonSelf ? B.wonT : me.alive ? B.t : B.outT || B.t) - (B.t0 || 0)) / 60); // (a winner's time stops when they win: since 1.57.0)
   ctx.fillStyle = 'rgba(8,12,24,.55)'; ctx.fillRect(0, 0, vw, vh);
   const W = 460, H = 342, sc = Math.min(1, (vw - 16) / W, (vh - 16) / H); ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
   const X = (vw / sc - W) / 2, Y = (vh / sc - H) / 2;
