@@ -104,6 +104,7 @@ h1 small{display:block;font-size:11px;font-weight:400;color:#8f9ac0;margin-top:2
 .padf{outline:3px solid #ffd23f!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,210,63,.25)!important}
 #battle.br #btns{transform:scale(var(--hk,1));transform-origin:100% 100%}#battle.br #stick{transform:scale(var(--hk,1));transform-origin:0 100%}#battle.br.lefty #btns{transform-origin:0 100%}#battle.br.lefty #stick{transform-origin:100% 100%} /* (since 1.51.0) the HUD size setting scales the Royale's touch buttons from their corners */
 #pzhud{display:none}#battle.br #pzhud{display:inline-block} /* the HUD size on the pause screen: the Royale only */
+#pzset .pill{background:none;color:#8f9abb;box-shadow:inset 0 0 0 1.5px #3a4570;font-size:11px;padding:8px 6px}#pzset .pill.on{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px #6d7cb0} /* switches, not buttons: RESUME stays the one lit button (since 1.56.0) */
 @media (pointer:fine){.key{position:absolute;right:4px;top:2px;font-size:8px;color:rgba(255,255,255,.6)}}
 @media (pointer:coarse){.key{display:none}}
 @media (min-width:760px){#btns{width:260px}#teambar{bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}}
@@ -230,6 +231,17 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 @media (hover:hover) and (pointer:fine){.card:hover{background:var(--panel2)}.chip:hover,.ar:hover,.rc:hover{filter:brightness(1.15)}}
 
 #battle,#battle *{touch-action:none}
+#coach .kb{display:none}@media (hover:hover) and (pointer:fine){#coach .kb{display:inline}#coach .tc{display:none}} /* the first-fight card speaks keys on a computer (since 1.56.0) */
+.shx{position:sticky;top:0;align-self:flex-end;z-index:3;flex:none;width:36px;height:36px;margin:-4px -6px -36px 0;border-radius:50%;background:#eef1f8;color:#16203a;font-size:20px;font-weight:800;line-height:36px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.12)} /* the x on a sheet with no close button of its own */
+.sheet>div{scroll-padding-bottom:96px}
+.acts{bottom:calc(-18px - env(safe-area-inset-bottom));padding-bottom:calc(18px + env(safe-area-inset-bottom));margin-bottom:calc(-18px - env(safe-area-inset-bottom))} /* (the pinned buttons cover the strip under them too) */
+html{scroll-padding-top:calc(190px + env(safe-area-inset-top));scroll-padding-bottom:90px}
+@media (max-height:500px){#top,#dock{position:static}.acts{position:static;margin-bottom:0}html{scroll-padding-top:0}} /* a phone on its side: the header and the team scroll away, so the list has room */
+body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps aside for the keyboard */
+.lrow .btn{background:#fff;box-shadow:inset 0 0 0 1.5px #c8cede}
+.setsub{margin:8px 0 0;font-size:12px;font-weight:800;letter-spacing:.08em;color:#7a84a6}
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:14px;background:#16203a;color:#fff;font-weight:700;font-size:14px;box-shadow:0 6px 22px rgba(0,0,0,.4);white-space:nowrap}
+#toast button{background:#ffd23f;color:#16203a;border-radius:10px;padding:9px 14px;font-weight:900;font-size:14px}
 </style>
 </head>
 <body>
@@ -249,6 +261,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <div id="count"></div>
   <div id="grid"></div>
 </div>
+<div id="toast" class="hid" role="status"><span id="toastt"></span><button id="toastb" type="button">UNDO</button></div>
 <div id="bar"><button id="rand" type="button">Random</button><button id="go" type="button"><b>Battle</b><span id="gosub"></span></button><button id="brgo" type="button"><b>Royale</b><span>24-player BR</span></button></div>
 <div id="detail" class="sheet hid"><div id="dbox"></div></div>
 <div id="settings" class="sheet hid"><div><div class="grab"></div><h2 style="margin:0">Settings</h2><div id="setrow" class="col"></div><button class="btn" id="howb" type="button">How to play</button><button class="btn" id="credb" type="button">Credits</button><button class="btn primary" id="setx" type="button">Done</button><div class="ver"><span id="verl"></span><span id="vers"></span></div></div></div>
@@ -276,7 +289,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 <div id="how" class="sheet hid"><div>
   <h2 style="margin:0">How to play</h2>
   <p><b>Phone:</b> left thumb moves. Hold ATTACK for your quick basic attack. Tap a move to use it; attacks aim by themselves at the nearest target, the foe or a wild critter (a yellow marker shows when a critter is the target). Move toward the one you want. DODGE rolls through attacks and cancels your own wind-up. Tap a teammate's picture to switch. ULTIMATE fills as you deal and take damage; tap it when it glows.</p>
-  <p><b>Computer:</b> WASD or arrows move, mouse aims. Hold left click (or F) for the basic attack, right click or J K L ; (or 1 to 4) use moves. Space dodges, Q and E switch, R is the ultimate, P pauses.</p>
+  <p><b>Computer:</b> WASD or arrows move, mouse aims. Hold left click (or F) for the basic attack, right click or J K L ; (or 1 to 4) use moves. Space dodges, Q and E switch, R is the ultimate, P or Esc pauses. When it ends, Enter is REMATCH (or NEXT) and Esc is TEAMS; REMATCH keeps both teams and the arena. Esc also closes any open panel on the menu, and a phone's Back button pauses or closes a panel instead of leaving the page.</p>
   <p><b>Flying, leaping and burrowing moves</b> take your Pokémon off the ground: it cannot be hit until it lands, and you can steer the landing. The ring on the ground shows where it will hit. Dodge out of a foe's ring. <b>Beam clash:</b> when two beams meet they lock together, and the stronger one pushes through.</p>
   <p><b>Status:</b> burn and poison drain health, paralysis slows, sleep and freeze stop you briefly. <b>The arena reacts:</b> big hits leave craters and crack rocks until they break, fire leaves burning ground, water leaves puddles that boost electric hits, ice leaves slick patches. <b>Supplies</b> drop during the fight: green heals, gold charges your ultimate, blue speeds you up.</p>
   <p><b>Wild critters</b> wander in now and then. Hit one with anything and it drops a pick-up for whoever grabs it first: a heal, ultimate energy, a power boost or a speed boost. <b>Held items:</b> open a Pokémon on the team screen to give it one: a sword or wand for harder hits, a ring for speed, an amulet against status, a potion for one emergency heal, or a fan to charge the ultimate faster. The computer's Pokémon carry items too.</p>
@@ -293,7 +306,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
   <div id="ladl"></div>
   <button class="pill on" id="ladx" type="button">CLOSE</button>
 </div></div>
-<div id="draft" class="sheet hid"><div><div class="grab"></div>
+<div id="draft" class="sheet hid"><div><div class="grab"></div><button class="shx" id="drx" type="button" aria-label="Close">×</button>
   <h2 style="margin:0">Draft</h2>
   <p id="drp"></p>
   <div id="drpool"></div>
@@ -332,8 +345,8 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
     <button class="mv glass" id="m2" type="button"></button><button class="mv glass" id="m3" type="button"></button>
     <button class="mv glass" id="basic" type="button"><b>ATTACK</b><span>hold</span><i class="key">F</i></button><button class="mv glass" id="dodge" type="button"><b>DODGE</b><div class="cdw" id="dcd"></div><i class="key">SPACE</i></button>
   </div>
-  <div id="coach" class="hid"><div class="glass"><b>How to fight</b><p><i>1</i> Left thumb on the stick to move.</p><p><i>2</i> Hold ATTACK for quick hits. Tap a move to use it.</p><p><i>3</i> Red rings on the ground are the foe's attack. Walk out or DODGE.</p><p><i>4</i> Tap a teammate's picture to switch. ULTIMATE glows when ready.</p><em>Tap anywhere to start</em></div></div>
-  <div id="paused" class="hid"><h2>Paused</h2><div class="row"><button class="pill on" id="resume" type="button">RESUME</button><button class="pill" id="quit" type="button">QUIT</button></div></div>
+  <div id="coach" class="hid"><div class="glass"><b>How to fight</b><p><i>1</i> <span class="tc">Left thumb on the stick to move.</span><span class="kb">WASD or the arrows move; the mouse aims.</span></p><p><i>2</i> <span class="tc">Hold ATTACK for quick hits. Tap a move to use it.</span><span class="kb">Hold left click (or F) for quick hits. Right click, J K L ; or 1 to 4 use moves.</span></p><p><i>3</i> Red rings on the ground are the foe's attack. <span class="tc">Walk out or DODGE.</span><span class="kb">Walk out, or dodge with Space.</span></p><p><i>4</i> <span class="tc">Tap a teammate's picture to switch. ULTIMATE glows when ready.</span><span class="kb">Q and E switch. R is the ultimate, once it glows. P or Esc pauses.</span></p><em><span class="tc">Tap anywhere to start</span><span class="kb">Click or press any key to start</span></em></div></div>
+  <div id="paused" class="hid"><h2>Paused</h2><div class="row" id="pzset"></div><div class="row"><button class="pill on" id="resume" type="button">RESUME</button><button class="pill" id="quit" type="button">QUIT</button></div></div>
   <div id="over" class="hid"><h2 id="ot"></h2><div id="oi"></div><button class="pill on hid" id="nextb" type="button"></button><div class="row"><button class="pill on" id="again" type="button">REMATCH</button><button class="pill" id="back" type="button">TEAMS</button></div></div>
 </div>
 <script>
@@ -420,7 +433,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.55.0', VDATE = '19 December 2026';
+const VERSION = '1.56.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -1416,7 +1429,7 @@ function drawTeam() {
   for (let i = 0; i < 3; i++) { const d = team()[i], b = el('div', 'slot' + (d ? ' full' : ''));
     if (d) { const m = BYDEX[d], cvs = el('canvas'); cvs.width = cvs.height = 144; b.style.setProperty('--c', TCOL[m.ty[0]]); const im = pimg(d, true); b.appendChild(im); b.appendChild(cvs); slotCv.push({ cv: cvs, dex: d, img: im });
       const nm = el('b', '', m.name), x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + m.name); x.onclick = function (e) { e.stopPropagation(); toggleMon(d); }; b.appendChild(nm); b.appendChild(typeDots(m)); b.appendChild(x); b.onclick = function () { openDetail(m); }; if (i === 0) b.appendChild(el('em', '', 'LEAD')); if (st.held[d]) { const ic = el('i', 'ic hi'); ic.style.setProperty('--i', ICON[st.held[d]]); ic.title = ITEMS[ICON[st.held[d]]].n; b.appendChild(ic); } }
-    else { b.appendChild(el('span', 'plus', '+')); b.appendChild(el('span', '', i === 0 && !team().length ? 'Tap + on a Pokémon' : 'Empty')); }
+    else { b.appendChild(el('span', 'plus', '+')); b.appendChild(el('span', '', i === 0 && !team().length ? 'Tap + on a Pokémon' : 'Empty')); b.onclick = function () { const f = $('find'); f.scrollIntoView({ block: 'start', behavior: 'smooth' }); if (matchMedia('(pointer:fine)').matches) $('q').focus({ preventScroll: true }); }; } // an empty slot takes you to the list (since 1.56.0)
     sl.appendChild(b); }
   for (const k in cards) { const on = team().indexOf(+k) >= 0; cards[k].classList.toggle('in', on); cards[k].lastChild.textContent = on ? '✓' : '+'; }
   const n = team().length, rc = st.rec && st.rec[st.diff];
@@ -1446,8 +1459,9 @@ function filter() {
   $('count').textContent = n ? (n === MONS.length ? 'All ' + n + ' Pokémon' : n + ' of ' + MONS.length + (fSet > 0 ? ' fighters' : ' Pokémon')) : 'No matches. Try a name, a type like fire, or a move like surf.';
 }
 // sheets slide up from the bottom, close on a tap outside, a swipe down, or their Close button
-function openSheet(id) { const s = $(id); if (id === 'settings') brHudPills(); s.classList.remove('hid'); void s.offsetWidth; s.classList.add('open'); }
-function closeSheet(id) { const s = $(id); if (s.classList.contains('hid')) return; if (id === 'online' && NET && !NET.live) netClose(); /* closing the sheet closes a waiting room */ s.classList.remove('open'); const box = s.firstElementChild; box.style.transform = ''; setTimeout(function () { if (!s.classList.contains('open')) s.classList.add('hid'); }, 220); }
+function openSheet(id) { const s = $(id); if (id === 'settings') brHudPills(); s.classList.remove('hid'); void s.offsetWidth; s.classList.add('open'); histOpen(); }
+const sheetRet = {}; // a sheet opened from Settings goes back to Settings when it closes (since 1.56.0)
+function closeSheet(id) { const s = $(id); if (s.classList.contains('hid')) return; const ret = sheetRet[id]; delete sheetRet[id]; if (ret) openSheet(ret); else histDone(); if (id === 'online' && NET && !NET.live) netClose(); /* closing the sheet closes a waiting room */ s.classList.remove('open'); const box = s.firstElementChild; box.style.transform = ''; setTimeout(function () { if (!s.classList.contains('open')) s.classList.add('hid'); }, 220); }
 function bindSheet(id) {
   const s = $(id), box = s.firstElementChild; let y0 = null, dy = 0, t0 = 0, pid = null;
   s.addEventListener('click', function (e) { if (e.target === s) closeSheet(id); });
@@ -1476,13 +1490,15 @@ function buildMenu() {
   grid.addEventListener('click', function (e) { const c = e.target.closest('.card'); if (!c) return; const dex = +c.dataset.dex; if (e.target.classList.contains('add')) { if (toggleMon(dex)) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } else openDetail(BYDEX[dex]); });
   grid.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; const c = e.target.closest('.card'); if (c) { e.preventDefault(); openDetail(BYDEX[+c.dataset.dex]); } });
   $('q').addEventListener('input', filter); $('qx').onclick = function () { $('q').value = ''; filter(); $('q').focus(); };
-  $('rand').onclick = function () { const t = []; while (t.length < 3) { const m = rmon(); if (t.indexOf(m.dex) < 0 && m.mv.length >= 3) t.push(m.dex); } st.teams[st.cur] = t; t.forEach(function (d) { scGet(d, true); }); save(); drawTeam(); };
+  $('rand').onclick = function () { const was = team().slice(), slot = st.cur, t = []; while (t.length < 3) { const m = rmon(); if (t.indexOf(m.dex) < 0 && m.mv.length >= 3) t.push(m.dex); } st.teams[st.cur] = t; t.forEach(function (d) { scGet(d, true); }); save(); drawTeam();
+    if (was.length) toast('New random team', 'UNDO', function () { st.teams[slot] = was; st.cur = slot; save(); drawTeam(); }); }; // the team you had can come back for a few seconds (since 1.56.0)
   $('go').onclick = function () { mode = null; startBattle(); };
   $('brgo').onclick = function () { brStart(); };
   $('ladb').onclick = openLadder; $('ladx').onclick = function () { closeSheet('ladder'); }; $('drb').onclick = function () { openDraft(false); };
   $('gear').onclick = function () { openSheet('settings'); verCheck(); }; $('setx').onclick = function () { closeSheet('settings'); };
-  $('credb').onclick = function () { closeSheet('settings'); openSheet('credits'); }; $('credx').onclick = function () { closeSheet('credits'); };
-  $('howb').onclick = function () { closeSheet('settings'); openSheet('how'); }; $('howx').onclick = function () { closeSheet('how'); };
+  $('credb').onclick = function () { closeSheet('settings'); openSheet('credits'); sheetRet.credits = 'settings'; }; $('credx').onclick = function () { closeSheet('credits'); };
+  $('howb').onclick = function () { closeSheet('settings'); openSheet('how'); sheetRet.how = 'settings'; };
+  $('drx').onclick = function () { closeSheet('draft'); }; $('howx').onclick = function () { closeSheet('how'); };
   ['detail', 'settings', 'credits', 'how', 'ladder', 'draft'].forEach(bindSheet); bindOnline();
   team().forEach(function (d) { scGet(d, true); });
   drawTeam(); drawOpts(); filter(); requestAnimationFrame(menuLoop); music('town');
@@ -1498,6 +1514,7 @@ function menuLoop(now) {
 }
 function openDetail(m) {
   const box = $('dbox'); box.textContent = ''; box.appendChild(el('div', 'grab')); box.scrollTop = 0;
+  { const xb = el('button', 'shx', '×'); xb.type = 'button'; xb.setAttribute('aria-label', 'Close'); xb.onclick = function () { closeSheet('detail'); }; box.appendChild(xb); }
   const top = el('div', 'dtop'), im = pimg(m.dex, true), meta = el('div'); im.width = im.height = 80;
   meta.appendChild(el('h2', '', m.name)); meta.appendChild(el('span', 'num', CROSS[m.dex] ? 'Crossover · ' + CROSS[m.dex].from : '#' + ('000' + m.dex).slice(-4))); const tg = el('div'); m.ty.forEach(function (t) { const g = el('span', 'tag', TY[t]); g.style.setProperty('--c', TCOL[t]); tg.appendChild(g); }); meta.appendChild(tg);
   top.appendChild(im); top.appendChild(meta); box.appendChild(top);
@@ -1525,7 +1542,22 @@ function pickFoes(mine) {
 }
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 function mmss(s) { return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
-function hideSheet(id) { const s = $(id); s.classList.remove('open'); s.classList.add('hid'); s.firstElementChild.style.transform = ''; }
+let toastT = 0;
+function toast(msg, btn, f) { const t = $('toast'); $('toastt').textContent = msg; const b = $('toastb'); b.textContent = btn || ''; b.classList.toggle('hid', !btn); b.onclick = function () { t.classList.add('hid'); clearTimeout(toastT); if (f) f(); }; t.classList.remove('hid'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.add('hid'); }, 5000); }
+function hideSheet(id) { const s = $(id); s.classList.remove('open'); s.classList.add('hid'); s.firstElementChild.style.transform = ''; delete sheetRet[id]; histDone(); }
+// The phone's Back button (and the browser's): while a sheet, a battle or the Royale is up, one history entry of our own is on top, so Back closes the sheet or pauses instead of leaving the page (since 1.56.0)
+let histG = false, histSkip = 0;
+function histBusy() { return !!document.querySelector('.sheet.open') || !!S || !!BR; }
+function histOpen() { if (histG) return; try { history.pushState({ pa: 1 }, ''); histG = true; } catch (e) { } }
+function histDone() { setTimeout(function () { if (histG && !histBusy()) { histG = false; histSkip++; history.back(); } }, 0); } // nothing left open: take our entry back off
+window.addEventListener('popstate', function () {
+  if (histSkip > 0) { histSkip--; return; } histG = false;
+  const open = document.querySelectorAll('.sheet.open'), sh = open.length ? open[open.length - 1] : null;
+  if (sh) closeSheet(sh.id);
+  else if (S) { if (!$('coach').classList.contains('hid')) endBattle(); else if (S.over) $('back').click(); else togglePause(); } // a battle: Back pauses (and again resumes); on the result, Back is TEAMS
+  else if (BR) { if (BR.mgr) brMgrClose(BR); else if (BR.ph === 'pick' || !BR.self.alive || BR.won) brQuit(); else togglePause(); }
+  setTimeout(function () { if (histBusy()) histOpen(); }, 0);
+});
 // ----- the two ways in besides a free battle: the trainer ladder and the draft -----
 let mode = null; // null: a free battle; { k: 'lad', i }: ladder trainer i; { k: 'draft', mine, foes }: a drafted match
 function drawModes() {
@@ -1576,7 +1608,7 @@ function drawDraft() {
   const g = $('drpool'); g.textContent = '';
   DR.pool.forEach(function (d, i) { const m = BYDEX[d], by = DR.by[i], c = el('button', 'dc' + (by === 0 ? ' you' : by === 1 ? ' cpu' : '') + (DR.sel === i ? ' sel' : '') + (DR.last === i ? ' new' : '')); c.type = 'button';
     c.appendChild(pimg(d, true)); c.appendChild(el('span', '', m.name)); c.appendChild(typeDots(m)); if (by >= 0) c.appendChild(el('em', '', by ? 'CPU' : 'YOU'));
-    c.onclick = function () { DR.sel = i; DR.last = -1; drawDraft(); }; g.appendChild(c); });
+    c.onclick = function () { DR.sel = i; DR.last = -1; drawDraft(); const f = $('drinfo'); if (f.scrollIntoView) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }; g.appendChild(c); });
   const inf = $('drinfo'); inf.textContent = '';
   if (DR.sel >= 0) { const m = BYDEX[DR.pool[DR.sel]], h = el('div', 'drh'); h.appendChild(el('b', '', m.name)); m.ty.forEach(function (t) { const s = el('span', 'tag', TY[t]); s.style.setProperty('--c', TCOL[t]); h.appendChild(s); }); h.appendChild(el('span', 'num', 'Base stats ' + m.bst)); inf.appendChild(h);
     const ml = el('div', 'drm'); m.mv.forEach(function (id, i) { const mv = MOVES[id], s = el('span', '', mvName(m, i)); s.style.setProperty('--c', TCOL[mv.t]); ml.appendChild(s); }); const u = el('span', 'u', '★ ' + mvName(m, 9)); u.style.setProperty('--c', TCOL[m.ultMv.t]); ml.appendChild(u); inf.appendChild(ml); }
@@ -2308,26 +2340,29 @@ function drainEvents() {
     else if (e.t === 'clash') { emit('spark', e.x, e.y + 12, 12, 3, { spd: 6, up: 2.5, life: 12 }); burstParts(e.ta, e.x, e.y - 4, 1); burstParts(e.tb, e.x, e.y - 4, 1); light(e.x, e.y + 12, 130, '255,255,255', 0.5); } }
   S.ev.length = 0; if (shk > 0) { trauma = Math.min(1, trauma + shk); if (shk >= 0.12) padRumble(60 + shk * 300, shk * 1.6, shk * 2); } if (kk > 0 && st.shake) { kickX = kx; kickY = ky; }
 }
-let curDiff = 'normal';
+let curDiff = 'normal', lastMine = null, lastAr = -1; // what the last battle had, so REMATCH is the same fight (since 1.56.0)
 function startBattle(rematch) {
   if (NET) netClose(); const L = mode && mode.k === 'lad' ? LADDER[mode.i] : null, dr = mode && mode.k === 'draft' ? mode : null; audio();
-  const mine = dr ? dr.mine.slice() : team().slice();
+  const mine = dr ? dr.mine.slice() : rematch && lastMine && !L ? lastMine.slice() : team().slice();
   while (mine.length < 3) { const m = rmon(); if (mine.indexOf(m.dex) < 0 && m.mv.length >= 3) mine.push(m.dex); } // empty slots are filled for you
   if (L) foes = L.team.slice(); else if (dr) foes = dr.foes.slice(); else if (!rematch || !foes.length) foes = pickFoes(mine);
   seed = (Date.now() & 0x7fffffff) | 1; curDiff = L ? L.diff : st.diff;
-  S = newMatch(mine, foes, curDiff, L ? L.ar : st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena, mine.map(function (d) { return st.held[d] || null; }), foes.map(function (d) { return cpuItem(BYDEX[d]); }));
+  const ar = L ? L.ar : rematch && lastAr >= 0 ? lastAr : st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena; lastMine = mine.slice(); lastAr = ar;
+  S = newMatch(mine, foes, curDiff, ar, mine.map(function (d) { return st.held[d] || null; }), foes.map(function (d) { return cpuItem(BYDEX[d]); }));
   battleSetup(mine.concat(foes), L ? L.r + ' ' + L.n + ' wants to battle!' : dr ? 'Draft battle' : '');
 }
 function battleSetup(dexes, vsTxt) { // everything a match needs on screen, offline or online; S is ready
   netGame = !!NET; music(battleTrack()); setTimeout(function () { if (S && AC && st.mus) { musLoad('victory'); musLoad('defeat'); } }, 8000);
   { const vs = $('vs'); vs.textContent = vsTxt; vs.classList.toggle('hid', !vs.textContent); vs.style.animation = 'none'; void vs.offsetWidth; vs.style.animation = ''; }
   dexes.forEach(function (d) { scGet(d, true); cryLoad(d); cutPortrait(d); }); cut = null; zp = null; zk = 1; kickX = kickY = 0; comboSeen[0].n = comboSeen[1].n = 0; msndWant(dexes); if (mfxOn()) mfxWant(dexes); else essWant(dexes); artPrefetch(); efkLoad(); efkStop(); pfxLoad(); pfxStop(); if (netGame) hideSheet('online');
+  if (!$('menu').classList.contains('hid')) menuY = window.scrollY; histOpen(); $('toast').classList.add('hid');
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('over').classList.add('hid'); $('paused').classList.add('hid'); $('battle').classList.toggle('lefty', !!st.left); $('battle').classList.toggle('online', netGame); paused = false;
   resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; aimTgt = null; aimMx = aimMy = 0; swapA = [{ t0: 40, out: 0 }, { t0: 52, out: 0 }]; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
   if (!st.seen && !netGame) { paused = true; $('coach').classList.remove('hid'); }
   last = performance.now(); acc = 0; GS.length = 0; spBuild(S.arena); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
-function endBattle() { netLeave(); netGame = false; cancelAnimationFrame(raf); S = null; efkStop(); pfxStop(); $('battle').classList.add('hid'); $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); drawTeam(); music('town'); }
+let menuY = 0; // where the Pokemon list was scrolled to before a match (since 1.56.0 you come back to it)
+function endBattle() { netLeave(); netGame = false; cancelAnimationFrame(raf); S = null; efkStop(); pfxStop(); $('coach').classList.add('hid'); $('battle').classList.add('hid'); $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); drawTeam(); window.scrollTo(0, menuY); music('town'); histDone(); }
 function buildHud() {
   const tb = $('teambar'); tb.textContent = '';
   S.pl[0].team.forEach(function (T, i) { const b = el('button', 'tb glass'); b.type = 'button'; b.id = 'tb' + i; const im = el('img'); im.alt = T.m.name; im.onerror = function () { im.style.visibility = 'hidden'; }; pset(im, T.m.dex); const hp = el('div', 'hp'), u = el('u'); u.id = 'tbh' + i; hp.appendChild(u); const cd = el('div', 'cdw'); cd.id = 'tbc' + i; b.appendChild(im); b.appendChild(hp); b.appendChild(cd); b.addEventListener('pointerdown', function (e) { e.preventDefault(); held.swap = i; held.swapT = 26; }); tb.appendChild(b); });
@@ -2471,7 +2506,11 @@ function bindInput() {
   stick.addEventListener('pointerup', end); stick.addEventListener('pointercancel', end);
   const KM = { j: 0, k: 1, l: 2, ';': 3, '1': 0, '2': 1, '3': 2, '4': 3 };
   window.addEventListener('keydown', function (e) {
-    if (e.isTrusted) padOn = false; if ((!S && !BR) || e.target.tagName === 'INPUT') return; const k = /^Digit\d$/.test(e.code) ? e.code.slice(5) : e.key.toLowerCase(); /* (digits by their key: Shift+1 is still 1) */
+    if (e.isTrusted) padOn = false;
+    if (!S && !BR) { if (e.key === 'Escape') { const o = document.querySelectorAll('.sheet.open'); if (o.length) { e.preventDefault(); closeSheet(o[o.length - 1].id); } } return; } // the menu: Esc closes the open sheet (since 1.56.0)
+    if (!$('coach').classList.contains('hid')) { if (!e.repeat && !/^(Shift|Control|Alt|Meta|Tab)$/.test(e.key)) coachGo(); e.preventDefault(); return; } // the How to fight card: any key starts the fight
+    if (S && S.over && !$('over').classList.contains('hid')) { if (e.repeat) return; if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const nb = $('nextb'), ab = $('again'); if (nb && !nb.classList.contains('hid') && nb.offsetParent) nb.click(); else if (ab && !ab.classList.contains('hid') && ab.offsetParent) ab.click(); } else if (e.key === 'Escape' || e.key === 'Backspace') { e.preventDefault(); $('back').click(); } return; } // the result: Enter or Space for NEXT or REMATCH, Esc for TEAMS
+    if (e.target.tagName === 'INPUT') return; const k = /^Digit\d$/.test(e.code) ? e.code.slice(5) : e.key.toLowerCase(); /* (digits by their key: Shift+1 is still 1) */
     if (BR && BR.mgr && !paused) { e.preventDefault(); const o = BR.learn && BR.learn[0]; if (o && (k === 't' || ((/^[1-4]$/.test(k) || k === 'n') && o.arm > BR.t))) { if (!e.repeat) { if (k === 't') o.arm = o.arm > BR.t ? 0 : BR.t + 300; else held.brCmd = k === 'n' ? 'nolearn' : 'learn' + (+k - 1); } } else if (!e.repeat || /^arrow|^[wasd]$/.test(k)) brMgrKey(BR, k); return; } // the Pokemon screen is open: it takes every key (a move card over it takes T, then 1-4 or N, as the card says; a bare digit picks a pocket or a Pokemon and a bare N switches tabs, so neither costs a move: since 1.49.0 and 1.50.0)
     if (k === 'w' || k === 'arrowup') held.up = 1; else if (k === 's' || k === 'arrowdown') held.dn = 1; else if (k === 'a' || k === 'arrowleft') held.lf = 1; else if (k === 'd' || k === 'arrowright') held.rt = 1;
     else if (BR && (k === 'tab' || k === 'i' || k === 'b')) { if (!e.repeat && !paused) brMgrOpen(BR, k === 'b' ? 'bag' : 'mon'); } // Tab or I: your Pokemon; B: your bag (since 1.48.0)
@@ -2502,15 +2541,17 @@ function bindInput() {
   $('again').addEventListener('click', function () { if (netGame) netAgain(); else startBattle(true); }); $('back').addEventListener('click', endBattle);
   document.addEventListener('visibilitychange', function () { if (document.hidden && S && !S.over && !paused && !netGame) togglePause(); if (document.hidden && BR && BR.ph !== 'pick' && BR.self.alive && !BR.won && !paused) togglePause(); if (document.hidden && NET && NET.role === 'guest' && NET.live) { NET.inS = ''; netTx('{"k":"i","i":' + JSON.stringify(IDLE) + '}'); } musBusSet(); }) // online: tabbing away lets go of the controls, it cannot stop the match;
   // settings
-  const sr = $('setrow'), mk = function (key, on, off) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; b.onclick = function () { st[key] = !st[key]; save(); draw(); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'mfx' && !st.mfx) dfxStop(); if (key === 'hd' && st.hd) { hdSlow = false; hdLoad(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); sr.appendChild(b); };
-  mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('mfx', 'MOVE ART: MYSTERY DUNGEON', 'MOVE ART: CLASSIC'); { const b = el('button', 'pill'), W = ['stk', 'hd', 'flat'], N = { stk: 'VIEW: STACKED', hd: 'VIEW: 3D', flat: 'VIEW: FLAT' }, cur = function () { return st.hd ? 'hd' : st.stk ? 'stk' : 'flat'; }; b.type = 'button'; // the Royale's view: stacked (since 1.37.0), 3D or flat
+  const sr = $('setrow'), drs = [], mk = function (key, on, off, par) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; drs.push(draw); b.onclick = function () { st[key] = !st[key]; save(); for (let i = 0; i < drs.length; i++) drs[i](); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'mfx' && !st.mfx) dfxStop(); if (key === 'hd' && st.hd) { hdSlow = false; hdLoad(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); (par || sr).appendChild(b); return b; }; // par: SOUND and MUSIC sit on the pause screen too (since 1.56.0)
+  mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('mfx', 'MOVE ART: MYSTERY DUNGEON', 'MOVE ART: CLASSIC'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED'); { const h = el('h3', 'setsub'); h.textContent = 'ROYALE'; sr.appendChild(h); } { const b = el('button', 'pill'), W = ['stk', 'hd', 'flat'], N = { stk: 'VIEW: STACKED', hd: 'VIEW: 3D', flat: 'VIEW: FLAT' }, cur = function () { return st.hd ? 'hd' : st.stk ? 'stk' : 'flat'; }; b.type = 'button'; // the Royale's view: stacked (since 1.37.0), 3D or flat
     const draw = function () { b.textContent = N[cur()]; b.classList.toggle('on', cur() !== 'flat'); }; b.onclick = function () { const nx = W[(W.indexOf(cur()) + 1) % 3]; st.hd = nx === 'hd'; st.stk = nx === 'stk'; save(); draw(); if (st.hd) { hdSlow = false; hdLoad(); } }; draw(); sr.appendChild(b); }
   { const b = el('button', 'pill on'); b.type = 'button'; const draw = function () { b.textContent = BR_CAMN[st.cam] || BR_CAMN.close; }; b.onclick = function () { st.cam = BR_CAMS[(BR_CAMS.indexOf(st.cam) + 1) % BR_CAMS.length]; save(); draw(); }; draw(); sr.appendChild(b); } // the Royale's camera distance
   sr.appendChild(brHudPill()); // the Royale's HUD size (since 1.51.0)
-  mk('tilt', '3D CAMERA TILTED', '3D CAMERA TOP-DOWN'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED');
-  { const row = $('paused').querySelector('.row'), b = brHudPill(); b.id = 'pzhud'; b.classList.remove('on'); row.appendChild(b); } // and on the pause screen, in the Royale only
-  $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); $('coach').classList.add('hid'); st.seen = true; save(); paused = false; last = performance.now(); musBusSet(); });
+  mk('tilt', '3D CAMERA TILTED', '3D CAMERA TOP-DOWN');
+  mk('snd', 'SOUND ON', 'SOUND OFF', $('pzset')); mk('mus', 'MUSIC ON', 'MUSIC OFF', $('pzset'));
+  { const row = $('pzset'), b = brHudPill(); b.id = 'pzhud'; b.classList.remove('on'); row.appendChild(b); } // and on the pause screen, in the Royale only
+  $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); coachGo(); });
 }
+function coachGo() { $('coach').classList.add('hid'); st.seen = true; save(); paused = false; last = performance.now(); musBusSet(); } // the first battle's How to fight card: a tap, a click or any key starts the fight
 function brQuitAsk() { // QUIT on the pause screen; mid-match in the Royale it asks first, and leaving counts as being out (since 1.55.0)
   if (!BR) { endBattle(); return; }
   const B = BR, mid = B.ph !== 'pick' && B.self.alive && !B.won, now = performance.now();
@@ -2519,7 +2560,7 @@ function brQuitAsk() { // QUIT on the pause screen; mid-match in the Royale it a
   brQuit();
 }
 let quitArm = 0;
-function togglePause() { if ((!S && !BR) || (S && S.over)) return; brHudPills(); quitArm = 0; held.up = held.dn = held.lf = held.rt = 0; held.basic = false; held.brCmd = null; held.moveT = 0; held.dodgeT = 0; held.basicT = 0; brAimReset(); paused = !paused; $('paused').classList.toggle('hid', !paused); $('paused').firstElementChild.textContent = netGame ? 'The battle goes on!' : 'Paused'; $('resume').textContent = netGame ? 'BACK' : 'RESUME'; $('quit').textContent = netGame ? 'LEAVE' : 'QUIT'; last = performance.now(); musBusSet(); }
+function togglePause() { if ((!S && !BR) || (S && S.over)) return; if (!$('coach').classList.contains('hid')) { coachGo(); return; } brHudPills(); quitArm = 0; held.up = held.dn = held.lf = held.rt = 0; held.basic = false; held.brCmd = null; held.moveT = 0; held.dodgeT = 0; held.basicT = 0; brAimReset(); paused = !paused; $('paused').classList.toggle('hid', !paused); $('paused').firstElementChild.textContent = netGame ? 'The battle goes on!' : 'Paused'; $('resume').textContent = netGame ? 'BACK' : 'RESUME'; $('quit').textContent = netGame ? 'LEAVE' : 'QUIT'; last = performance.now(); musBusSet(); }
 // ===== EFFEKSEER: GPU effects for the big moments =====
 // Ultimates, Protect, heals and KOs (and level-ups, with PIXEL EFFECTS off) also play an effect made in the Effekseer editor, run by Effekseer's WebGL
 // runtime (MIT, assets/vendor/effekseer). The effects are CC0 samples that ship with the editor, exported by
@@ -5462,6 +5503,7 @@ function brStart() {
   vfx = []; parts = []; lights = []; lightsNext = []; delete hc.brMon; held.move = -1; held.moveT = 0; held.dodgeT = 0;
   // Kick portrait loads for the whole roster — 26 small PNGs, non-blocking
   loadTrainerPortrait(selfDex); for (let i = 0; i < others.length; i++) loadTrainerPortrait(others[i].dex);
+  if (!$('menu').classList.contains('hid')) menuY = window.scrollY; histOpen(); $('toast').classList.add('hid'); // Back pauses the match, and leaving comes back to where the list was (since 1.56.0)
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('battle').classList.add('br', 'brsky'); $('battle').classList.toggle('lefty', !!st.left); $('battle').classList.remove('brout'); $('over').classList.add('hid'); $('coach').classList.add('hid'); $('paused').classList.add('hid');
   audio(); music(battleTrack()); paused = false; held.up = held.dn = held.lf = held.rt = 0; held.sx = held.sy = 0; held.sneak = 0; held.brCmd = null; held.basicT = 0;
   $('basic').innerHTML = '<b>HEAL</b><span>best item</span><i class="key">R</i>'; // on touch: the Royale's R key
@@ -5561,6 +5603,7 @@ function brQuit() {
   if (!BR) return; brAimReset();
   cancelAnimationFrame(raf); BR = null; brEnts.length = 0; paused = false; efkStop(); pfxStop(); $('paused').classList.add('hid'); // drop entity refs so eliminated trainers can be GC'd
   $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); $('battle').classList.add('hid'); $('battle').classList.remove('br', 'brsky', 'brout', 'brnostk'); $('over').classList.add('hid');
+  window.scrollTo(0, menuY); histDone();
   $('basic').innerHTML = '<b>ATTACK</b><span>hold</span><i class="key">F</i>';
   music('town'); drawTeam();
 }
