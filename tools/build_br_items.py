@@ -30,6 +30,8 @@ NAMES = [
     'black-glasses', 'pixie-plate',
     # more medicine and the vitamins (cells 44-51)
     'full-restore', 'max-potion', 'hp-up', 'protein', 'iron', 'calcium', 'zinc', 'carbos',
+    # drinks that heal the trainer (cells 52-54, since 1.47.0)
+    'fresh-water', 'soda-pop', 'lemonade',
 ]
 
 
