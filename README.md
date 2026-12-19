@@ -45,6 +45,7 @@ Real-time 3 v 3 Pokémon arena fan game in a single file (`index.html`), with a 
     - A move on offer: View arms it, then the move button of the slot to forget (RT, LT, X or Y) takes it and B skips.
     - Out of the match: X spectates, LB and RB change trainer, B stops watching, A plays again and Menu leaves.
     - In Battle: left stick moves, RT, LT, X and Y are the moves, A dodges, B is the ultimate, RB (held) the basic attack, LB and D-pad left and right switch, and Menu pauses. Since 1.53.0 the on-screen buttons show these too.
+    - Menus (since 1.54.0): on the main menu and in its sheets (Settings, How to play, a Pokémon's page, the ladder, draft and online), the D-pad or left stick moves a gold ring from button to button, A presses the one it is on, B closes the sheet, the right stick scrolls and Menu opens or closes Settings. The first press puts the ring on ROYALE. A click or tap hands back to the pointer.
     - Rumble (since 1.53.0): a controller with motors buzzes when you land, when you or your Pokémon are hit, when your Pokémon faints and when you are out of the match, and in Battle on big hits and knock-outs. SHAKE OFF in Settings turns it off along with the screen shake.
   - **Under attack (since 1.38.0):** when a rival hits you or your Pokémon, an UNDER ATTACK! banner flashes over the move bar (with SEND A POKÉMON OUT if you have none out), and a red arrow beside you points to where the hit came from.
   - **The island (since 1.39.0):** 8192 pixels square, four times the area it was, with 10 towns and 14 landmarks.
