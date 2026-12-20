@@ -170,6 +170,31 @@ Real-time 3 v 3 Pokémon arena fan game in a single file (`index.html`), with a 
     - Over the Royale's buttons the cursor is a pointing hand; over the field it stays the crosshair.
     - Upright on a phone, while a new move's card is up the camera lifts the field a little, so your trainer is not under the card.
     - On the big map, place names keep clear of the Pokémon Center pins and of your arrow.
+  - A playtest of the Royale's screens on every device and view, and of new players losing fights to trainers (1.69.0):
+    - Royale, losing a fight to a trainer (a stand-in player played 12 whole matches on a phone, and set-up scenes of you at Lv 10 against a bot at Lv 18, 24 tries each):
+      - Mercy. When a rival beats your Pokémon, every rival that hurt you in the last 10 seconds holds fire on you for 5 seconds, unless you hit it. A tip says to run the first two times. Before, one lost fight sent your low-level bench in one at a time and then knocked you out: 22 of the stand-in's 29 times with no Pokémon left came straight after two or more faints in a row.
+      - Until four trainers are left, only one rival hunts you at a time; a second joins only if you hit it. In 56 of 125 of the stand-in's faints, two or more rivals had hit it in the 10 seconds before.
+      - A hit while your next Pokémon is on its way out only staggers you, as it does while one is out. That 0.8-second gap had cost about half the trainer's HP each match.
+      - A rival's level under its Pokémon now reads "Lv 17": red with ▲ when it is 3 or more above your Pokémon, green when 3 or more below, with a pip for each Pokémon it has (grey once fainted). It was a small white number. In 39 of 105 fights the rival was 3 or more levels up, and the stand-in lost 31 Pokémon to them against 3.
+      - A rival turning on you flashes a red ! over its Pokémon and waits 0.6 seconds before its first move, as wild Pokémon do. One first attack in seven had come within half a second of the rival appearing on screen.
+      - The first time a rival 3 or more levels up hits your Pokémon, a tip says to run and roll. Running at once got away 23 times in 24; standing to fight, 5.
+      - On a phone, the stick reaches full speed two thirds of the way out, and you sneak below about 40%. Held at 70% you had walked slower than the bots, and none of 24 got away.
+      - Rivals follow you into a building only if you hit them in the last 8 seconds. All 24 who ran indoors had been followed in and knocked out.
+      - Over 16 whole matches on a phone the stand-in now lasted a median 10.4 minutes and placed 14th (over 12 before: 7.6 minutes, 18th). When it also ran for 8 seconds after each faint, 12.9 minutes and 8th.
+    - Royale, what covers what on screen (every text box and panel was measured against the buttons and your trainer, on phones of 360×640, 360×800 and 390×844, an iPad both ways, a phone on its side, and computer screens from 1024×700 to 2560×1080):
+      - UNDER ATTACK no longer lands on a new move's card. On a computer and a tablet it had covered the card's move buttons; now it sits just over the card. It also stays between the stick and the buttons and clear of the pause button, getting smaller if it has to: its longer lines ("UNDER ATTACK! NO POKÉMON CAN FIGHT") had run under the pause button on phones and under the move buttons on an upright iPad.
+      - On a short phone (360×640) the storm warning had covered your name. There the storm chip at the top now says IN THE STORM! by turns with the time, and the arrow still points to the circle.
+      - On a computer the storm warning goes under a town's name while that shows; the name had hidden it.
+      - On a phone on its side, the news feed shows one line while you are in the storm, so the storm warning does not print over the second.
+      - HUD size Normal is no bigger than the screen has room for. On a 360 px wide phone it had put your card under the minimap. Large is never smaller than Normal.
+      - On a tablet or a phone on its side, tips, a new move's card and UNDER ATTACK fit between the stick and the buttons as big as they really are. HUD size Large makes the buttons bigger, and on an upright iPad tips and cards had run under them; where there is no room between the two, they go above both.
+      - A tip too long for two lines gets smaller, then ends in "…", instead of running out of its box. On a computer a tip keeps clear of the minimap and grows upwards over the move bar's key line, not down over it.
+      - On a small computer window with HUD size Large, the move bar and a new move's card keep clear of the minimap, and the type and power under each move stay inside its slot.
+      - With two moves on offer, the card's heading leaves room for "+1 more".
+      - The FAINTED line on your card is short enough not to be squeezed: "FAINTED · back in 20 s", "back 20 s after fights" while a trainer is fighting you, and "swap one in: POKÉMON".
+      - A roof turns see-through when any part of you or your Pokémon is behind it. At a house's corner it had stayed solid and hidden you.
+      - The waypoint's distance sits beside its arrow. Between the arrow and you, it could land on you or your Pokémon.
+    - Battle: How to play now says that each ladder trainer fights at its own difficulty, which the menu's Easy or Hard moves a step, and how the computer drafts and picks its lead on each difficulty.
   - A playtest of Battle's trainer ladder, the draft and how moves show type matchups, and of the Royale's levelling pace and attacks from off screen (1.68.0):
     - Battle, how fighters move:
       - Fighters walk again. Since 2 December a comment had hidden the end of one line, so fighters slid along in their standing pose and showed no pose for beams or dashes. A scan of every script in the game found no other line like it.
