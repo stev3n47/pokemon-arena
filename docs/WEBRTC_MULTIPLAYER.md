@@ -99,6 +99,28 @@ after the tick it went off, the guest plays the ticks it missed at once.
 Steps the host did not play (it froze you, staggered you, a roll or dash was
 in their place) are dropped from `NET.ph` when its word says so.
 
+**Mouse aim (since 1.80.0).** The guest draws its rival where the host's last
+update put it, which is about half a round trip plus the smoothing behind where
+the host has it. The mouse's aim assist (pointed within 12 degrees of the
+rival, you aim straight at it) used to send that drawn direction, so a shot
+the guest lined up went where the rival had been. Now the assist sends `af: 1`
+and the host aims at the rival where it is, the way keys, touch and a
+controller already worked; the guest's prediction does the same (`netAimAt`).
+A mouse pointed off the rival still sends its own direction. Measured with the
+test's guest pointing its mouse exactly at the rival it drew, how far the
+shot's line passed from the rival on the host when it went off:
+
+| Round trip | Before (1.79): median, mean, shots within 15 px | After (1.80) |
+|---|---|---|
+| 120 ms | 17.2 px, 26.2 px, 30 of 61 | 8.0 px, 11.3 px, 79 of 103 |
+| 200 ms | 26.9 px, 34.4 px, 16 of 45 | 9.3 px, 9.3 px, 23 of 30 |
+
+(Two 2-minute fights per row, both sides played by the computer's controls.)
+
+What is left is the rival moving after the aim sets (the last 40% of the
+readying), the same as offline. An older host ignores `af` and plays as
+before; an older guest never sends it.
+
 The host still decides everything: hits, damage, who wins. Being hit by the
 rival is only seen when the host's word comes, a round trip later. `?pred=0`
 turns prediction off (the 1.78 behaviour), for comparison.
@@ -116,7 +138,7 @@ one does.
 | `hi` | guest → host | protocol version, team (3 dex numbers), held items |
 | `go` | host → guest | full state (`d`): a match is starting |
 | `s` | host → guest | delta `d`, new floating texts `f`, events `e`, and `a`: the last guest tick the host has played |
-| `i` | guest → host | `n`: the guest's tick; `i`: controls `mx my move basic dodge swap ult aim tx ty` (the host checks and clamps them in `netInp`) |
+| `i` | guest → host | `n`: the guest's tick; `i`: controls `mx my move basic dodge swap ult aim af tx ty` (the host checks and clamps them in `netInp`; `af`, since 1.80.0: the mouse aim assist locked on, so the host drops `aim` and aims at the guest's foe where it really is) |
 | `again` | either way | "I want a rematch"; the host starts one when both have sent it |
 | `bye` | either way | leaving |
 | `no` | host → guest | refused: `full` (already two players) or `version` |

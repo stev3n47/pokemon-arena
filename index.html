@@ -468,7 +468,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.79.0', VDATE = '19 December 2026';
+const VERSION = '1.80.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -2504,7 +2504,7 @@ function playerInput() { // presses are remembered for a moment, so a tap during
   if (held.basicT > 0) held.basicT--; if (held.dodgeT > 0) held.dodgeT--; if (held.ultT > 0) held.ultT--; if (held.swapT > 0) held.swapT--;
   if (held.moveT > 0) { inp.move = held.move; held.moveT--; if (P.cast && !P.cast.ult && P.cast.mi === held.move) held.moveT = 0; }
   if (useMouse && mouseAim) { aimTgt = null; const wx = (mouseAim.x - vw / 2) / zoom + camX, wy = (mouseAim.y - vh * 0.44) / zoom + camY, dx = wx - P.x, dy = wy - (P.y - 12), d = Math.hypot(dx, dy); if (d > 6) inp.aim = { x: dx / d, y: dy / d };
-    const E = S.pl[1]; if (inp.aim && alive(P) && alive(E) && !untarget(E) && E.koT === 0) { const ex = E.x - P.x, ey = E.y - P.y, ed = Math.hypot(ex, ey) || 1; if (Math.acos(clamp((ex * inp.aim.x + ey * inp.aim.y) / ed, -1, 1)) < 0.21) inp.aim = { x: ex / ed, y: ey / ed }; } } // (since 1.72.0) a light aim assist for the mouse, as keys and touch lock on: pointed within 12 degrees of the foe, you aim at it
+    const E = S.pl[1]; if (inp.aim && alive(P) && alive(E) && !untarget(E) && E.koT === 0) { const ex = E.x - P.x, ey = E.y - P.y, ed = Math.hypot(ex, ey) || 1; if (Math.acos(clamp((ex * inp.aim.x + ey * inp.aim.y) / ed, -1, 1)) < 0.21) { inp.aim = { x: ex / ed, y: ey / ed }; inp.af = 1; } } } // (since 1.72.0) a light aim assist for the mouse, as keys and touch lock on: pointed within 12 degrees of the foe, you aim at it (af, since 1.80.0: online, the host then aims at the foe where it really is, not where your screen drew it a moment ago)
   else if (alive(P) && !P.air) { aimTgt = pickTarget(P, S.pl[1], inp.mx, inp.my); if (aimTgt) { const c = aimTgt, dx = c.x - P.x, dy = c.y - P.y, d = Math.hypot(dx, dy) || 1; inp.aim = { x: dx / d, y: dy / d }; inp.tx = c.x; inp.ty = c.y; } }
   else aimTgt = null;
   return inp;
@@ -3276,7 +3276,7 @@ const NET_HOLD = { flurry: 1, air: 1, burrow: 1, leap: 1 }; // moves that move y
 function netRec(k) { return k === 'nova' || k === 'cone' ? 14 : k === 'melee' || k === 'shot' ? 8 : 0; } // (as fire sets P.rec)
 function netPush(g, dx, dy, r, m) { NET.ph.push(g, dx, dy, r, m); if (NET.ph.length > 600) NET.ph.splice(0, 5); } // (two seconds with no word from the host: the oldest steps go)
 function netSlow(g) { return g > NET.c0 && g <= NET.ce ? NET.cm : g > NET.ce && g < NET.re ? 0.6 : 1; } // your walk's pace on tick g of yours: readying a move, just after one, or neither (as stepSide and walkMul have it)
-function netAimAt(P, inp) { const E = S.pl[1], ex = E.tx !== undefined ? E.tx : E.x, ey = E.ty !== undefined ? E.ty : E.y; let ax = ex - P.tx, ay = ey - P.ty; const ad = Math.hypot(ax, ay); if (ad < 0.5) { ax = P.fx; ay = P.fy; } else { ax /= ad; ay /= ad; } const im = inp.aim; if (im && Math.abs(im.x) + Math.abs(im.y) > 0.1) { ax = im.x; ay = im.y; } return [ax, ay]; } // the aim stepSide takes for you: your stick or mouse, else at the foe where the host last had it
+function netAimAt(P, inp) { const E = S.pl[1], ex = E.tx !== undefined ? E.tx : E.x, ey = E.ty !== undefined ? E.ty : E.y; let ax = ex - P.tx, ay = ey - P.ty; const ad = Math.hypot(ax, ay); if (ad < 0.5) { ax = P.fx; ay = P.fy; } else { ax /= ad; ay /= ad; } const im = inp.af ? null : inp.aim; if (im && Math.abs(im.x) + Math.abs(im.y) > 0.1) { ax = im.x; ay = im.y; } return [ax, ay]; } // the aim stepSide takes for you: your stick or mouse, else at the foe where the host last had it
 function netCAim(P, inp) { const d = netAimAt(P, inp); NET.cax = d[0]; NET.cay = d[1]; NET.ccr = inp.tx !== undefined; }
 function netHS(E, mv, cls) { // the freeze a hit of yours on the foe will set off on the host (hurt), or 0 if it will not land
   const F = act(E), A = act(S.pl[0]); if (!F || F.hp <= 0 || E.koT > 0 || untarget(E) || E.inv > 0 || E.guard > 0) return 0;
@@ -3320,7 +3320,7 @@ function netStep(inp) { // guest, each tick: your own moves, as stepSide will pl
   if (!(NET.ldT > 0) && NET.pgT > 0 && g > NET.busyR && g >= NET.dgTo) { // a roll: the host starts it on this tick of yours
     NET.pgT = 0;
     let dx = ix, dy = iy;
-    if (il < 0.2) { const E = S.pl[1]; let ax = E.x - P.x, ay = E.y - P.y; const ad = Math.hypot(ax, ay); if (ad < 0.5) { ax = P.fx; ay = P.fy; } else { ax /= ad; ay /= ad; } const im = inp.aim; if (im && Math.abs(im.x) + Math.abs(im.y) > 0.1) { const l = Math.hypot(im.x, im.y) || 1; ax = im.x / l; ay = im.y / l; } dx = -ax; dy = -ay; }
+    if (il < 0.2) { const E = S.pl[1]; let ax = E.x - P.x, ay = E.y - P.y; const ad = Math.hypot(ax, ay); if (ad < 0.5) { ax = P.fx; ay = P.fy; } else { ax /= ad; ay /= ad; } const im = inp.af ? null : inp.aim; if (im && Math.abs(im.x) + Math.abs(im.y) > 0.1) { const l = Math.hypot(im.x, im.y) || 1; ax = im.x / l; ay = im.y / l; } dx = -ax; dy = -ay; }
     else { const n = Math.hypot(dx, dy); dx /= n; dy /= n; }
     NET.ldT = 11; NET.ldx = dx; NET.ldy = dy; NET.dgTo = g + 150; NET.ldE = g + 10; if (NET.ce >= g) { netUnCast(); NET.ce = NET.re = g - 1; NET.hold = 0; } // (a roll drops a move being readied)
   }
@@ -3381,7 +3381,7 @@ function netRin() { // host, each tick: the guest's controls for its next tick. 
 function netInp(i) { // host: a guest's controls, checked before they reach the match
   if (!i || typeof i !== 'object') return IDLE; const n = function (v, a) { v = +v; return isFinite(v) ? clamp(v, -a, a) : 0; };
   const o = { mx: n(i.mx, 2), my: n(i.my, 2), move: [0, 1, 2, 3].indexOf(i.move) >= 0 ? i.move : -1, basic: !!i.basic, dodge: !!i.dodge, swap: [0, 1, 2].indexOf(i.swap) >= 0 ? i.swap : -1, ult: !!i.ult, aim: null };
-  if (i.aim && typeof i.aim === 'object') { const ax = n(i.aim.x, 1), ay = n(i.aim.y, 1), l = Math.hypot(ax, ay); if (l > 0.01) o.aim = { x: ax / l, y: ay / l }; }
+  if (i.aim && typeof i.aim === 'object') { const ax = n(i.aim.x, 1), ay = n(i.aim.y, 1), l = Math.hypot(ax, ay); if (l > 0.01 && !i.af) o.aim = { x: ax / l, y: ay / l }; } // (af: the guest's aim assist locked on, so it aims at you where you are)
   if (i.tx !== undefined && i.tx !== null) { o.tx = n(i.tx, 4000); o.ty = n(i.ty, 4000); }
   return o;
 }
