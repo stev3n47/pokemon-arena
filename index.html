@@ -470,7 +470,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.85.0', VDATE = '19 December 2026';
+const VERSION = '1.86.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -1445,7 +1445,7 @@ function simBatch(n, diff) {
 
 // ===== MENU =====
 const SAVE = 'pokemon-arena-v1';
-let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, efk: true, pfx: true, mfx: true, hd: false, stk: true, cam: 'close', hudz: 'auto', tilt: true, left: false, ts: 0, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 } };
+let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, efk: true, pfx: true, mfx: true, hd: false, stk: true, cam: 'close', hudz: 'auto', tilt: true, left: false, ts: 0, sv: 0, mv: 0, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 } };
 try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'), cnt = function (v) { v = Math.floor(+v); return v > 0 ? Math.min(v, 1e9) : 0; }; if (s && typeof s === 'object') { // (a count: a whole number, 0 up; before 1.62.0 a broken one could read as negative, or wrap past two billion. And a save with no teams kept nothing else either)
   if (Array.isArray(s.teams)) st.teams = [0, 1, 2].map(function (i) { return (Array.isArray(s.teams[i]) ? s.teams[i] : []).filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 3); }); st.cur = clamp(s.cur | 0, 0, 2);
   if (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard') st.diff = s.diff; if (s.arena >= -1 && s.arena < ARENAS.length) st.arena = s.arena | 0;
@@ -1453,6 +1453,7 @@ try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'), cnt = function
   if (typeof s.stk !== 'boolean') { st.stk = true; st.hd = false; } // (a save from before 1.37.0: the Royale opens in the new stacked view; 3D and flat are in Settings)
   if (s.hudz === 's' || s.hudz === 'm' || s.hudz === 'l') st.hudz = s.hudz; // (since 1.51.0) the Royale's HUD size; anything else is auto
   if (s.ts === 1 || s.ts === 2) st.ts = s.ts; // (since 1.85.0) TEXT SIZE: 0 normal, 1 large, 2 largest
+  if (s.sv === 1 || s.sv === 2) st.sv = s.sv; if (s.mv === 1 || s.mv === 2) st.mv = s.mv; // (since 1.86.0) SOUND and MUSIC levels: 0 100%, 1 60%, 2 30%
   if (s.cam === 'close' || s.cam === 'mid' || s.cam === 'far') st.cam = s.cam; // (a save from before 1.38.0 has none: the camera starts close)
   if (s.rec && typeof s.rec === 'object') ['easy', 'normal', 'hard'].forEach(function (k) { const q = s.rec[k]; if (q && typeof q === 'object') st.rec[k] = { w: cnt(q.w), l: cnt(q.l), streak: cnt(q.streak), best: cnt(q.best) }; });
   if (s.held && typeof s.held === 'object') for (const k in s.held) if (BYDEX[+k] && ICON[s.held[k]] !== undefined && ICON[s.held[k]] < 6) st.held[+k] = s.held[k];
@@ -1735,14 +1736,17 @@ const held = { up: 0, dn: 0, lf: 0, rt: 0, sx: 0, sy: 0, gx: 0, gy: 0, padAim: n
 const IDLE = { mx: 0, my: 0, move: -1, basic: false, dodge: false, swap: -1, ult: false, aim: null };
 // ----- sound: synthesised effects, plus cries and PMD move sounds fetched through getAsset -----
 let AC = null, sfxN = 0;
+const VOLS = [1, 0.6, 0.3], VOL_N = ['100%', '60%', '30%']; let sfxBus = null; // (since 1.86.0) SOUND and MUSIC each at 100, 60 or 30 per cent, or off
+function sfxOut() { if (!sfxBus) { sfxBus = AC.createGain(); sfxBus.gain.value = VOLS[st.sv] || 1; sfxBus.connect(AC.destination); } return sfxBus; } // every sound effect and cry goes out through this
+function volSet() { if (!AC) return; if (sfxBus) sfxBus.gain.setTargetAtTime(VOLS[st.sv] || 1, AC.currentTime, 0.03); musBusSet(); }
 function audio() { if (!st.snd && !st.mus) return null; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AC.state !== 'running' && AC.state !== 'closed') { const r = AC.resume(); if (r && r.catch) r.catch(function () { }); } return AC; } // (since 1.76.0 also from Safari's 'interrupted', after a phone call or Siri on an iPhone: before, only 'suspended' was woken, and the sound stayed off till the page was opened again)
-function tone(f0, f1, dur, type, vol) { const a = AC, o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02); }
+function tone(f0, f1, dur, type, vol) { const a = AC, o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(sfxOut()); o.start(t); o.stop(t + dur + 0.02); }
 let noiseBuf = null;
-function noise(dur, vol, lp) { const a = AC; if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * 0.5, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime; s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = lp; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); s.stop(t + dur + 0.02); }
+function noise(dur, vol, lp) { const a = AC; if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * 0.5, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime; s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = lp; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(sfxOut()); s.start(t); s.stop(t + dur + 0.02); }
 // Filtered noise whose colour sweeps, a tone that can start late and wobble, and a crackling zap: enough to give each element a voice.
-function nz(dur, vol, type, f0, f1, q, dl) { const a = AC; if (!noiseBuf) noise(0.01, 0.0001, 100); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + (dl || 0); s.buffer = noiseBuf; s.loop = true; f.type = type; f.Q.value = q || 0.8; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.02, dur * 0.2)); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(a.destination); s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.03); }
-function tn(f0, f1, dur, type, vol, dl, vr, vd) { const a = AC, o = a.createOscillator(), g = a.createGain(), t = a.currentTime + (dl || 0); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); if (vr) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = vr; lg.gain.value = vd; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.03); } g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.03); }
-function zap(dur, vol, lo, hi, dl) { const a = AC, o = a.createOscillator(), g = a.createGain(), t = a.currentTime + (dl || 0); o.type = 'square'; for (let x = 0; x < dur; x += 0.014) o.frequency.setValueAtTime(lo + Math.random() * (hi - lo), t + x); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.03); }
+function nz(dur, vol, type, f0, f1, q, dl) { const a = AC; if (!noiseBuf) noise(0.01, 0.0001, 100); const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime + (dl || 0); s.buffer = noiseBuf; s.loop = true; f.type = type; f.Q.value = q || 0.8; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.02, dur * 0.2)); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(sfxOut()); s.start(t, Math.random() * 0.3); s.stop(t + dur + 0.03); }
+function tn(f0, f1, dur, type, vol, dl, vr, vd) { const a = AC, o = a.createOscillator(), g = a.createGain(), t = a.currentTime + (dl || 0); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); if (vr) { const l = a.createOscillator(), lg = a.createGain(); l.frequency.value = vr; lg.gain.value = vd; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.03); } g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(sfxOut()); o.start(t); o.stop(t + dur + 0.03); }
+function zap(dur, vol, lo, hi, dl) { const a = AC, o = a.createOscillator(), g = a.createGain(), t = a.currentTime + (dl || 0); o.type = 'square'; for (let x = 0; x < dur; x += 0.014) o.frequency.setValueAtTime(lo + Math.random() * (hi - lo), t + x); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(sfxOut()); o.start(t); o.stop(t + dur + 0.03); }
 // m: 0 launched, 1 landed, 2 a sustained beam. s scales loudness and length.
 function tsfx(ty, m, s) {
   const v = 0.11 * Math.min(1.3, 0.55 + s * 0.5), d = m === 2 ? 2.6 : 0.7 + s * 0.4, L = m !== 1;
@@ -1765,7 +1769,7 @@ function decodeBuf(b) { return new Promise(function (ok, no) { AC.decodeAudioDat
 function cryLoad(dex) { if (cries[dex] !== undefined || !AC || !st.snd) return; cries[dex] = null; if (CROSS[dex] || TRAINER[dex]) return; const go = function () { return getAsset(CRY_BASE + dex + '.ogg').then(function (r) { return r.arrayBuffer(); }).then(decodeBuf).then(function (buf) { cries[dex] = buf; }, function (e) { if (!(e && e.missing)) delete cries[dex]; }); }; if (netLocal(CRY_BASE)) go(); else scLater(0, [go], dex, 0); } // (since 1.74.0 a cry from the sprite host's side waits till no sprite set is loading)
 function cry(dex, rate, vol, dl) { if (!st.snd || !AC || AC.state !== 'running') return; const b = cries[dex]; if (!b) { cryLoad(dex); return; }
   if (BR) { const now = AC.currentTime; cryOn = cryOn.filter(function (e) { return e > now; }); if (cryOn.length >= 3 || now - (cryAt[dex] || -9) < 0.45) return; cryAt[dex] = now; cryOn.push(now + (dl || 0) + b.duration / (rate || 1)); }
-  try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate || 1; g.gain.value = vol || 0.4; s.connect(g); g.connect(AC.destination); s.start(AC.currentTime + (dl || 0)); } catch (e) { } }
+  try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate || 1; g.gain.value = vol || 0.4; s.connect(g); g.connect(sfxOut()); s.start(AC.currentTime + (dl || 0)); } catch (e) { } }
 // ----- music: xDeviruchi's 16-bit Fantasy & Adventure (credit: "Original music by Marllon Silva (xDeviruchi)"), eight tracks in assets/music/ -----
 // Each loops between the loop points the pack's documentation gives (ls, ll: loop start and length in samples at 44.1 kHz);
 // n is the length of a one-shot. Only the track playing, the victory jingle and the loss jingle stay decoded in memory: a decoded minute is about 20 MB.
@@ -1780,7 +1784,7 @@ function musLoad(k) {
 }
 function musKeep(k) { for (const q in musBuf) if (q !== k && q !== 'victory' && q !== 'defeat' && !(musCur && musCur.k === q)) delete musBuf[q]; } // let the garbage collector have the rest
 function musBusOn() { if (!musBus) { musBus = AC.createGain(); musBus.connect(AC.destination); } return musBus; }
-function musLevel() { return document.hidden ? 0 : paused && ((S && !S.over) || BR) ? 0.45 : 1; } // quieter on the pause screen (the Royale's too, since 1.66.0), silent while the tab is hidden
+function musLevel() { return (document.hidden ? 0 : paused && ((S && !S.over) || BR) ? 0.45 : 1) * (VOLS[st.mv] || 1); } // quieter on the pause screen (the Royale's too, since 1.66.0), silent while the tab is hidden
 function musBusSet() { if (musBus) musBus.gain.setTargetAtTime(musLevel(), AC.currentTime, 0.12); }
 function music(k) { // fade over to track k; '' fades to silence. Before the first tap there is no audio yet: the track is remembered and starts then.
   musWant = k || ''; if (!AC || !st.mus) { musStop(0.3); return; }
@@ -1826,7 +1830,7 @@ function msndPlay(mn, n) {
   const r = mn && MSND[mn]; if (!r || n === 'tick' || !st.snd || !AC || AC.state !== 'running' || sfxN > 5) return false;
   const f = n === 'hit' || n === 'heavy' ? r[1] : n === 'boom' && r[1] >= 0 ? r[1] : r[0]; if (f < 0) return false;
   const b = msnd[f]; if (b === undefined) { msndQ.push(f); msndPump(); } if (!b) return false;
-  sfxN++; try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = n === 'hit' ? 0.32 : 0.42; s.connect(g); g.connect(AC.destination); s.start(); } catch (e) { } return true;
+  sfxN++; try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; g.gain.value = n === 'hit' ? 0.32 : 0.42; s.connect(g); g.connect(sfxOut()); s.start(); } catch (e) { } return true;
 }
 // Ripped sound effects (assets/sfx/sfx.json, made by tools/sfx/import_sfx.py): a sound listed there plays its file instead of the
 // synthesised one. The list is fetched at the first sound (after the first tap), the files in the background; until one has
@@ -1851,7 +1855,7 @@ function sfxrLoad() {
 function sfxrPlay(n) {
   const l = SFXR.b[n]; if (!l || !l.length) return false;
   try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = l[Math.floor(Math.random() * l.length)]; s.playbackRate.value = 0.96 + Math.random() * 0.08;
-    g.gain.value = 0.36 * (SFXR.g[n] || 1) * (0.9 + Math.random() * 0.15); s.connect(g); g.connect(AC.destination); s.start(); } catch (e) { }
+    g.gain.value = 0.36 * (SFXR.g[n] || 1) * (0.9 + Math.random() * 0.15); s.connect(g); g.connect(sfxOut()); s.start(); } catch (e) { }
   return true;
 }
 function sfx(n, ty) {
@@ -2692,11 +2696,13 @@ function bindInput() {
   window.addEventListener('pagehide', function () { if (NET && NET.open) { netTx('{"k":"bye"}'); netRjForget(); } }); // closing the tab mid-match: say goodbye, so the rival reads 'Your rival left' at once (since 1.62.0)
   // settings
   const sr = $('setrow'), drs = [], mk = function (key, on, off, par) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; drs.push(draw); b.onclick = function () { st[key] = !st[key]; save(); for (let i = 0; i < drs.length; i++) drs[i](); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'mfx' && !st.mfx) dfxStop(); if (key === 'hd' && st.hd) { hdSlow = false; hdLoad(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); (par || sr).appendChild(b); return b; }; // par: SOUND and MUSIC sit on the pause screen too (since 1.56.0)
-  mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('mfx', 'MOVE ART: MYSTERY DUNGEON', 'MOVE ART: CLASSIC'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED').id = 'setleft'; sr.appendChild(tsPill()); { const h = el('h3', 'setsub'); h.textContent = 'ROYALE'; sr.appendChild(h); } sr.appendChild(brViewPill()); // the Royale's view: stacked (since 1.37.0), 3D or flat
+  const mkv = function (key, vk, nm, par) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = nm + (st[key] ? ' ' + VOL_N[st[vk]] : ' OFF'); b.classList.toggle('on', !!st[key]); }; drs.push(draw); // (since 1.86.0) a level, then off
+    b.onclick = function () { if (!st[key]) { st[key] = true; st[vk] = 0; } else if (st[vk] < 2) st[vk]++; else st[key] = false; save(); for (let i = 0; i < drs.length; i++) drs[i](); audio(); volSet(); if (key === 'mus') music(musWant); else if (st.snd) sfx('cursor'); }; draw(); (par || sr).appendChild(b); return b; }; // (a sound at the new level, to hear it by)
+  mkv('snd', 'sv', 'SOUND'); mkv('mus', 'mv', 'MUSIC'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('mfx', 'MOVE ART: MYSTERY DUNGEON', 'MOVE ART: CLASSIC'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED').id = 'setleft'; sr.appendChild(tsPill()); { const h = el('h3', 'setsub'); h.textContent = 'ROYALE'; sr.appendChild(h); } sr.appendChild(brViewPill()); // the Royale's view: stacked (since 1.37.0), 3D or flat
   sr.appendChild(brCamPill()); // the Royale's camera distance
   sr.appendChild(brHudPill()); // the Royale's HUD size (since 1.51.0)
   mk('tilt', '3D CAMERA TILTED', '3D CAMERA TOP-DOWN').id = 'settilt';
-  mk('snd', 'SOUND ON', 'SOUND OFF', $('pzset')); mk('mus', 'MUSIC ON', 'MUSIC OFF', $('pzset')); mk('shake', 'SHAKE ON', 'SHAKE OFF', $('pzset')); // (SHAKE too since 1.60.0: it can be turned off mid-match)
+  mkv('snd', 'sv', 'SOUND', $('pzset')); mkv('mus', 'mv', 'MUSIC', $('pzset')); mk('shake', 'SHAKE ON', 'SHAKE OFF', $('pzset')); // (SHAKE too since 1.60.0: it can be turned off mid-match)
   { const row = $('pzset'), b = brHudPill(); b.id = 'pzhud'; row.appendChild(b); const v = brViewPill(), c = brCamPill(); v.id = 'pzview'; c.id = 'pzcam'; row.appendChild(v); row.appendChild(c); brHudPills(); } // and on the pause screen, in the Royale only (VIEW and CAMERA too since 1.62.0: Settings cannot be opened mid-match)
   $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); coachGo(); });
 }

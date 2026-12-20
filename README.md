@@ -170,6 +170,10 @@ Real-time 3 v 3 Pokémon arena fan game in a single file (`index.html`), with a 
     - Over the Royale's buttons the cursor is a pointing hand; over the field it stays the crosshair.
     - Upright on a phone, while a new move's card is up the camera lifts the field a little, so your trainer is not under the card.
     - On the big map, place names keep clear of the Pokémon Center pins and of your arrow.
+  - Sound and music volume levels (1.86.0):
+    - SOUND and MUSIC, in Settings and on the pause card, were only on or off. Each now steps 100%, 60%, 30%, OFF and back to 100% with every press. A press of SOUND plays a sound at the new level, and the music carries on at its new level, so you hear what you picked. Both levels are saved.
+    - Every sound effect and every Pokémon cry now goes out through one volume, so the SOUND level covers them all. While a match is paused the music still drops to 45% of the level you chose.
+    - In the test, the sound effects' volume went 1, 0.6, 0.3, off and back to 1, and the music while paused went 0.27, 0.135, off and back to 0.45. Both levels were the same after a reload. The pause card's buttons fit on a 320 px phone, on a 360 px phone at TEXT SIZE Largest, and on a 640 × 360 phone on its side.
   - Bigger words on the menus, if you want them (1.85.0):
     - Pinch-zoom stays off (see 1.83.0), so Settings now has TEXT SIZE: NORMAL, LARGE or LARGEST. It scales the menu, the bottom bar, every sheet (Settings, How to play, a Pokémon's card, the ladder, the draft, Online battle), the pause and result cards and the undo note, buttons and all, by 1.15 or 1.3. The menu's smallest words, 10 to 11 px, become 11.5 to 12.7 px at Large and 13 to 14.3 px at Largest. The field of a match is not scaled; the Royale has its own HUD SIZE.
     - Where the words no longer fit on one line, they wrap. The title goes onto two lines, as do the ladder's and the draft's lines on the menu. The team row sticks right under the header however tall the header gets. With the keyboard or a controller, the Pokémon you move to scrolls clear of both, and of the bottom bar.
