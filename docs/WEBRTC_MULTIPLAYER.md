@@ -141,19 +141,21 @@ one does.
 
 | `k` | From → to | Body |
 |---|---|---|
-| `hi` | guest → host | protocol version, team (3 dex numbers), held items |
-| `go` | host → guest | full state (`d`): a match is starting |
+| `hi` | guest → host | protocol version, team (3 dex numbers), held items; `rj` (since 1.82.0): this guest can come back after its link drops |
+| `go` | host → guest | full state (`d`): a match is starting; `tk` (since 1.82.0, to a guest that sent `rj`): the match's pass; `re`: not a new match, the guest taken back after its link dropped |
+| `rj` | guest → host | since 1.82.0, the first message on a new connection after the link dropped mid-match: `tk`, the pass from `go` |
 | `s` | host → guest | delta `d`, new floating texts `f`, events `e`, and `a`: the last guest tick the host has played |
 | `i` | guest → host | `n`: the guest's tick; `i`: controls `mx my move basic dodge swap ult aim af tx ty` (the host checks and clamps them in `netInp`; `af`, since 1.80.0: the mouse aim assist locked on, so the host drops `aim` and aims at the guest's foe where it really is) |
 | `again` | either way | "I want a rematch"; the host starts one when both have sent it |
 | `bye` | either way | leaving |
 | `away` / `back` | either way | since 1.81.0: the page went to the background (an app switch, a locked phone) / came back |
-| `no` | host → guest | refused: `full` (already two players) or `version` |
+| `no` | host → guest | refused: `full` (already two players, or a wrong pass) or `version` |
 | `ping` / `pong` | either way | every 2 s; the smoothed round trip shows beside the clock |
 
 No message for 12 s ends the match as "connection lost" (30 s once the
 rival has said `away`). A closed connection mid-match shows **Your rival
-left** to the one still there.
+left** to the one still there. Since 1.82.0, with both players on 1.82.0, a
+closed or silent connection mid-match is not the end: see below. `bye` still is.
 
 ### Leaving the page mid-match (since 1.81.0)
 
@@ -231,6 +233,56 @@ python3 -m http.server 8099  # in the repo
 Headless Chromium needs `--disable-features=WebRtcHideLocalIpsWithMdns` to
 connect two windows on one machine.
 
+### Coming back after the link drops (since 1.82.0)
+
+A phone that moves from Wi-Fi to mobile data loses its WebRTC connection: the
+old network path is dead, and nothing in the connection notices for a while.
+Until 1.81.0 the match then ran on the host for 12 s against a guest that
+could not move, and ended; a connection that closed ended the match at once
+as **Your rival left** on both sides.
+
+- **The host's match waits** (`netHeld`) while the guest's link is down: the
+  connection closed, or nothing from the guest for 1 s (30 s once it said
+  `away`). That is the second after which `netRin` already let go of the
+  guest's controls. The host's queue starts again from the guest's next
+  message, and a wait longer than 2.5 s ends with a READY, GO!
+- **The guest comes back** (`netRejoin`): after 3 s with nothing from the host
+  (30 s once the host said `away`), or as soon as its connection closes, it
+  makes a new line to the matchmaking server (the old one may have gone with
+  the network), connects to the same room, and sends `rj` with the pass from
+  `go`. It tries again every 6 s.
+- **The host takes it** (`netRjIn`, `netRjTake`): a connection that arrives
+  while the match runs is the guest only if its first message is `rj` with the
+  right pass; anyone else gets `no` `full`. The new connection replaces the
+  old, and the host sends `go` with `re`, the whole match as it stands, with a
+  READY, GO!. The guest rebuilds its view from it without a new start screen.
+- While the match waits, the host makes its own line to the matchmaking server
+  again if it dropped, and every 15 s after the first 10, in case it went with
+  the network without a word.
+- Both screens say so: **Reconnecting…** / **Rival reconnecting…**, then
+  **The match waits** with a countdown, and "reconnecting…" beside the clock,
+  which stops. After 40 s of trying (the guest) or 45 s with nothing (the
+  host), the match ends as "connection lost".
+- Time away from your own page (`visAt`) is not counted as the rival's
+  silence: its messages come in as the page starts again.
+
+Measured with `mp/drop.js` (both players the CPU's controls, 60 ms round
+trip; 1.81.0 and 1.82.0 on the same machine). "Play goes on" counts the one
+second of READY, GO!:
+
+| The link… | 1.81.0 | 1.82.0 |
+|---|---|---|
+| goes silent for good (`cut`) | host played on 13.1 s alone, guest's team took 72; then over | host waits after 1.2 s; play goes on 4.1 to 4.2 s after the drop (the guest's own ticks run again at 3.3 to 3.5 s, in 5 runs) |
+| closes on the guest's side (`close`) | over at once, **Your rival left** on both | play goes on 1.1 s after the drop |
+| closes on the host's side (`closeh`) | over at once, **Your rival left** on both | play goes on 1.2 s after the drop |
+| drops for 2 s and comes back (`blip`) | host played on 2.1 s alone | host waits after 1.1 s; play on after 2.2 s, no reconnect |
+| never comes back (`stuck`) | over after 12 to 13 s | both count down; over as "connection lost" at 43 s (guest) and 46 s (host) |
+
+A rematch after a match that came back works, and a second drop in the
+rematch came back in 4.7 s. With one player on 1.81.0 (either side) a drop
+plays out as before (host alone for 12.9 to 13.2 s, then over). Pages
+switched away from (`mp/hide.js`) behave as in 1.81.0.
+
 ## Known limits and next steps
 
 1. **Hits still take a round trip.** Since 1.79.0 the guest's own movement
@@ -244,7 +296,11 @@ connect two windows on one machine.
    PeerServer (or a Cloudflare Worker) and a default `?peer=` baked in.
 3. **Reliable channel.** One lost packet holds the next ones back briefly.
    Fine on good links; an unreliable channel for `s` would need acked baselines.
-4. **Battle Royale.** The same host-authoritative design scales to a 24-player
+4. **A page that reloads can't come back.** The pass lives only in the page:
+   if a phone throws the page away in the background and reloads it, that
+   player joins as new and the room is full. Keeping the pass in
+   `sessionStorage` would let it come back.
+5. **Battle Royale.** The same host-authoritative design scales to a 24-player
    lobby with the host running `brStep` and bots filling empty seats, but the
    island state is far bigger: it needs interest management (send each player
    only what is near them) and a compact binary format.
