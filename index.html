@@ -213,7 +213,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 #onb{grid-column:1/-1;background:linear-gradient(135deg,#11806c,#1fae8a);color:#fff}#onb span{color:#d2fff0}
 .onteam{display:flex;gap:8px;align-items:center;font-size:12px;font-weight:700;color:#55607c}.onteam img{width:44px;height:44px;border-radius:10px;background:#eef1f8;image-rendering:pixelated}
 .onjoin{display:flex;gap:8px}.onjoin input{flex:1;min-width:0;height:52px;border-radius:14px;border:2px solid #dfe5f3;padding:0 12px;font:800 22px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;text-align:center;color:#16203a;background:#fff;-webkit-user-select:text;user-select:text}.onjoin .btn{width:110px}
-.oncode{font-size:46px;font-weight:900;letter-spacing:.2em;text-align:center;color:#16203a;padding:4px 0 0;-webkit-user-select:all;user-select:all}#onroom{display:flex;flex-direction:column;gap:8px}#onroom .row{gap:8px}#onroom .row .btn{flex:1}
+.oncode{font-size:46px;font-weight:900;letter-spacing:.2em;text-align:center;color:#16203a;padding:4px 0 0;-webkit-user-select:all;user-select:all}#onroom{display:flex;flex-direction:column;gap:8px}#onroom .row{gap:8px}#onroom .row .btn{flex:1}#scrow{gap:8px}#scrow .btn{flex:1}#scin{width:100%;box-sizing:border-box;min-height:84px;border-radius:14px;border:2px solid #dfe5f3;padding:10px 12px;font:600 16px ui-monospace,Menlo,Consolas,monospace;color:#16203a;background:#fff;resize:vertical;word-break:break-all;-webkit-user-select:text;user-select:text}#scin::placeholder{font:600 15px system-ui,sans-serif;color:#6b7593;word-break:normal}
 .onstat{min-height:18px;font-size:13px;font-weight:700;color:#55607c;text-align:center}.onstat.ok{color:#1f9a5a}.onstat.err{color:#c0321f}.onstat.wait::after{content:'';display:inline-block;width:10px;height:10px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:onspin .8s linear infinite;vertical-align:-1px}
 @keyframes onspin{to{transform:rotate(360deg)}}
 #battle.online #hud>div:last-child .nm::before{content:'RIVAL'}
@@ -292,7 +292,7 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
 <div id="toast" class="hid" role="status"><span id="toastt"></span><button id="toastb" type="button">UNDO</button></div>
 <div id="bar" role="region" aria-label="Start a match"><button id="rand" type="button">Random</button><button id="go" type="button"><b>Battle</b><span id="gosub"></span></button><button id="brgo" type="button"><b>Royale</b><span>24-player BR</span></button></div>
 <div id="detail" class="sheet hid" role="dialog" aria-modal="true" aria-label="Pokémon"><div id="dbox"></div></div>
-<div id="settings" class="sheet hid" role="dialog" aria-modal="true" aria-label="Settings"><div><div class="grab"></div><h2 style="margin:0">Settings</h2><button class="btn" id="howb" type="button">How to play</button><div id="setrow" class="col"></div><button class="btn" id="credb" type="button">Credits</button><button class="btn primary" id="setx" type="button">Done</button><div class="ver"><span id="verl"></span><span id="vers"></span></div></div></div>
+<div id="settings" class="sheet hid" role="dialog" aria-modal="true" aria-label="Settings"><div><div class="grab"></div><h2 style="margin:0">Settings</h2><button class="btn" id="howb" type="button">How to play</button><div id="setrow" class="col"></div><button class="btn" id="saveb" type="button">Save code</button><button class="btn" id="credb" type="button">Credits</button><button class="btn primary" id="setx" type="button">Done</button><div class="ver"><span id="verl"></span><span id="vers"></span></div></div></div>
 <div id="credits" class="sheet hid" role="dialog" aria-modal="true" aria-label="Credits"><div>
   <h2 style="margin:0">Credits</h2>
   <p>All Pokémon sprites and portraits are loaded live from the PMD Sprite Collab (<a href="https://sprites.pmdcollab.org" target="_blank" rel="noopener">sprites.pmdcollab.org</a>, <a href="https://github.com/PMDCollab/SpriteCollab" target="_blank" rel="noopener">github.com/PMDCollab/SpriteCollab</a>), shared under CC BY-NC 4.0. Each Pokémon's own page here lists the artists of its sprites; entries marked CHUNSOFT are official Pokémon Mystery Dungeon sprites.</p>
@@ -342,6 +342,15 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
   <div class="drside"><span>YOU</span><div id="drmine"></div></div>
   <div class="drside"><span>CPU</span><div id="drfoe"></div></div>
   <div class="acts" id="dracts"></div>
+</div></div>
+<div id="savecode" class="sheet hid" role="dialog" aria-modal="true" aria-label="Save code"><div><div class="grab"></div>
+  <h2 style="margin:0">Save code</h2>
+  <p>Your teams, badges, records and settings are kept in this browser only, and a browser can clear them: Safari on an iPhone does, for one, when you have not visited for a while. A save code holds all of them. Keep a copy somewhere safe, or load it in another browser, phone or computer.</p>
+  <div id="scrow" class="row"><button class="btn primary" id="sccopy" type="button">Copy my code</button><button class="btn" id="scshare" type="button">Share</button></div>
+  <textarea id="scin" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste a save code here" aria-label="A save code to load"></textarea>
+  <button class="btn" id="scload" type="button">Load this code</button>
+  <div id="scstat" class="onstat" role="status" aria-live="polite"></div>
+  <button class="pill on" id="scx" type="button">CLOSE</button>
 </div></div>
 <div id="online" class="sheet hid" role="dialog" aria-modal="true" aria-label="Online battle"><div><div class="grab"></div>
   <h2 style="margin:0">Online battle</h2>
@@ -470,7 +479,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.86.0', VDATE = '19 December 2026';
+const VERSION = '1.87.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -1483,7 +1492,39 @@ function verCheck() {
     const b = el('button', 'btn primary', 'Update to version ' + m[1]); b.type = 'button'; b.onclick = function () { location.reload(); }; s.appendChild(b);
   }).catch(function () { s.textContent = 'Could not check for a newer version (offline?).'; });
 }
-function save() { try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch (e) { } }
+let scHold = false; // (since 1.87.0) set once a save code is loaded: nothing may save over it before the page reloads
+function save() { if (scHold) return; try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch (e) { } }
+// SAVE CODE (since 1.87.0): everything saved, as text to keep or to carry to another browser. PA1: and then the save's JSON, in UTF-8, as base64
+const SC_P = 'PA1:';
+function scMake() { const u = new TextEncoder().encode(JSON.stringify(st)); let b = ''; for (let i = 0; i < u.length; i += 4096) b += String.fromCharCode.apply(null, u.subarray(i, i + 4096)); return SC_P + btoa(b); }
+function scRead(t) { // the save in a pasted code, or null (a code cut short, or anything else)
+  t = String(t || '').replace(/\s+/g, ''); if (t.length > 200000) return null; const m = t.match(/PA1:([A-Za-z0-9+/]+={0,2})/); if (!m) return null; // (line breaks a mail or a note put into it are left out)
+  try { const b = atob(m[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    const v = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(u)); return v && typeof v === 'object' && !Array.isArray(v) && (Array.isArray(v.teams) || (v.lad && typeof v.lad === 'object') || (v.br && typeof v.br === 'object')) ? v : null; } catch (e) { return null; }
+}
+function scSum(v) { // what a save holds, in words: its teams, badges, battles won and Royale matches
+  const n = function (x) { x = Math.floor(+x); return x > 0 ? x : 0; }, pl = function (k, a, b) { return k + ' ' + (k === 1 ? a : b); }, l = v.lad || {}, r = v.br || {};
+  let tm = 0, w = 0; if (Array.isArray(v.teams)) v.teams.forEach(function (t) { if (Array.isArray(t) && t.length) tm++; });
+  if (v.rec && typeof v.rec === 'object') ['easy', 'normal', 'hard'].forEach(function (k) { if (v.rec[k]) w += n(v.rec[k].w); });
+  return pl(tm, 'team', 'teams') + ', ' + Math.min(n(l.n), LADDER.length) + ' of ' + LADDER.length + ' badges, ' + pl(w, 'battle', 'battles') + ' won, ' + pl(n(r.n), 'Royale match', 'Royale matches') + ' (' + pl(n(r.w), 'win', 'wins') + ')';
+}
+let scArm = 0;
+function scSay(t, c) { const e = $('scstat'); e.textContent = t; e.className = 'onstat' + (c ? ' ' + c : ''); }
+function scOpen() { scArm = 0; $('scload').textContent = 'Load this code'; $('scin').value = ''; scSay(''); $('scshare').classList.toggle('hid', !navigator.share); openSheet('savecode'); }
+function bindSave() {
+  $('saveb').onclick = function () { closeSheet('settings'); scOpen(); sheetRet.savecode = 'settings'; }; $('scx').onclick = function () { closeSheet('savecode'); };
+  $('sccopy').onclick = function () { const c = scMake(), b = this; (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(c) : Promise.reject()).then(function () {
+    b.textContent = 'Copied!'; setTimeout(function () { b.textContent = 'Copy my code'; }, 1600); scSay('Copied your code: ' + scSum(st) + '. Paste it into a note, or a message to yourself.', 'ok');
+  }, function () { const t = $('scin'); t.value = c; t.focus(); t.select(); scSay('Your code is in the box. Copy it from there.', ''); }); }; // (no clipboard here: the code goes in the box, chosen, to copy by hand)
+  $('scshare').onclick = function () { if (navigator.share) navigator.share({ title: 'Pokémon Arena save code', text: scMake() }).then(function () { scSay('Shared your code: ' + scSum(st) + '.', 'ok'); }, function () { }); };
+  $('scin').addEventListener('input', function () { if (scArm) { scArm = 0; $('scload').textContent = 'Load this code'; scSay(''); } });
+  $('scload').onclick = function () { const t = $('scin').value, v = scRead(t), b = this;
+    if (!v) { scArm = 0; b.textContent = 'Load this code'; scSay(t.trim() ? 'That is not a whole save code. Copy all of it, from PA1: to the end, and paste it again.' : 'Paste a save code in the box first.', 'err'); return; }
+    if (!(scArm > performance.now())) { scArm = performance.now() + 10000; b.textContent = 'Yes, load it'; scSay('This code has ' + scSum(v) + '. It replaces what this browser has now: ' + scSum(st) + '. Press again to load it.', ''); return; } // (a second press within 10 seconds loads it)
+    scArm = 0; try { localStorage.setItem(SAVE, JSON.stringify(v)); sessionStorage.setItem('pa.sc', '1'); } catch (e) { scSay('This browser is blocking storage, so a code can not be loaded here.', 'err'); return; }
+    scHold = true; b.textContent = 'Loading…'; scSay('Loaded. Starting again with it…', 'ok'); setTimeout(function () { location.reload(); }, 350); }; // (the page starts again with the code's save, read and checked like any save)
+}
+try { if (sessionStorage.getItem('pa.sc')) { sessionStorage.removeItem('pa.sc'); setTimeout(function () { toast('Save code loaded: ' + scSum(st), 'OK'); }, 900); } } catch (e) { } // (since 1.87.0) back after loading a save code
 try { localStorage.setItem(SAVE + '-t', '1'); localStorage.removeItem(SAVE + '-t'); } catch (e) { setTimeout(function () { toast('This browser is blocking storage, so your teams, settings and records last only until the page closes', 'OK'); }, 900); } // say so once, on the menu (since 1.63.0: before, nothing said so)
 function el(tag, cls, txt) { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
 // Portraits come through getAsset as blob URLs, one per Pokemon per visit; the list still loads them only as they scroll into view.
@@ -1556,7 +1597,7 @@ function closeSheet(id) { const s = $(id); if (s.classList.contains('hid')) retu
 function bindSheet(id) {
   const s = $(id), box = s.firstElementChild; let y0 = null, dy = 0, t0 = 0, pid = null;
   s.addEventListener('click', function (e) { if (e.target === s) closeSheet(id); });
-  box.addEventListener('pointerdown', function (e) { if (box.scrollTop > 0 || e.target.closest('button,a,input')) return; y0 = e.clientY; dy = 0; t0 = performance.now(); pid = e.pointerId; });
+  box.addEventListener('pointerdown', function (e) { if (box.scrollTop > 0 || e.target.closest('button,a,input,textarea')) return; y0 = e.clientY; dy = 0; t0 = performance.now(); pid = e.pointerId; });
   box.addEventListener('pointermove', function (e) { if (y0 === null || e.pointerId !== pid) return; dy = Math.max(0, e.clientY - y0); if (dy > 6) { box.style.transition = 'none'; box.style.transform = 'translateY(' + dy + 'px)'; } });
   const end = function (e) { if (y0 === null || e.pointerId !== pid) return; const v = dy / Math.max(1, performance.now() - t0); y0 = null; box.style.transition = ''; if (dy > 110 || (dy > 30 && v > 0.5)) closeSheet(id); else box.style.transform = ''; };
   box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
@@ -1592,7 +1633,7 @@ function buildMenu() {
   $('credb').onclick = function () { closeSheet('settings'); openSheet('credits'); sheetRet.credits = 'settings'; }; $('credx').onclick = function () { closeSheet('credits'); };
   $('howb').onclick = function () { closeSheet('settings'); openSheet('how'); sheetRet.how = 'settings'; }; $('helpq').onclick = function () { openSheet('how'); }; // (the ? in the corner: How to play straight from the menu, since 1.58.0)
   $('drx').onclick = function () { closeSheet('draft'); }; $('howx').onclick = function () { closeSheet('how'); };
-  ['detail', 'settings', 'credits', 'how', 'ladder', 'draft'].forEach(bindSheet); bindOnline();
+  ['detail', 'settings', 'credits', 'how', 'ladder', 'draft', 'savecode'].forEach(bindSheet); bindSave(); bindOnline();
   team().forEach(function (d) { scGet(d, true); });
   drawTeam(); drawOpts(); filter(); requestAnimationFrame(menuLoop); music('town');
   // browsers start sound only after a tap or key press: the first one starts whatever music is waiting
@@ -2609,7 +2650,7 @@ function padMenu(tap, rep, up, dn, lf, rt, rs) { // (since 1.54.0) the menu and 
   const sheets = document.querySelectorAll('.sheet.open'), sh = sheets.length ? sheets[sheets.length - 1] : null, root = sh || $('menu'), cur = document.querySelector('.padf');
   const vis = function (e) { if (e.disabled || e.id === 'skipb' || e.closest('.hid')) return false; const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0) || getComputedStyle(e).visibility === 'hidden') return false;
     const cx = r.left + r.width / 2, cy = r.top + r.height / 2; if (cx >= 0 && cy >= 0 && cx < innerWidth && cy < innerHeight) { const h = document.elementFromPoint(cx, cy); if (h && h !== e && !e.contains(h) && !h.contains(e)) return false; } return true; }; // (not one hidden under the bottom bar or another layer)
-  const all = function () { const L = Array.prototype.slice.call(root.querySelectorAll('button, input, select, a[href], [tabindex]:not([tabindex="-1"]), #grid .card')).filter(vis); if (!sh) L.push.apply(L, Array.prototype.slice.call($('bar').querySelectorAll('button')).filter(vis)); return L; };
+  const all = function () { const L = Array.prototype.slice.call(root.querySelectorAll('button, input, textarea, select, a[href], [tabindex]:not([tabindex="-1"]), #grid .card')).filter(vis); if (!sh) L.push.apply(L, Array.prototype.slice.call($('bar').querySelectorAll('button')).filter(vis)); return L; };
   const put = function (e) { if (!e) return; if (cur && cur !== e) cur.classList.remove('padf'); e.classList.add('padf'); try { e.focus({ preventScroll: true }); } catch (x) { e.focus(); } e.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
   const ok = cur && root.contains(cur) || (cur && !sh && $('bar').contains(cur)) ? cur : null;
   const dir = rep('u', up) ? [0, -1] : rep('d', dn) ? [0, 1] : rep('l', lf) ? [-1, 0] : rep('r', rt) ? [1, 0] : null;
