@@ -64,6 +64,7 @@ h1 small{display:block;font-size:11px;font-weight:400;color:#8f9ac0;margin-top:2
 .tb{position:relative;width:54px;height:60px;padding:3px;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:2px}
 .tb img{width:38px;height:38px;image-rendering:pixelated;border-radius:8px}
 .tb .hp{width:100%;height:5px;margin:0}
+.tb .tbn{position:absolute;left:1px;right:1px;top:13px;text-align:center;font-size:9px;letter-spacing:-.3px;font-weight:800;color:#c5cde4;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;pointer-events:none}.tb.pic .tbn{display:none}
 .tb.act{box-shadow:0 0 0 2px #ffd23f}.tb.dead{opacity:.35}
 .tb.thrH::before,.tb.thrL::before{position:absolute;top:2px;right:2px;z-index:1;width:14px;height:14px;border-radius:50%;font:800 10px/14px system-ui,sans-serif;text-align:center;color:#fff;box-shadow:0 0 0 1.5px rgba(6,10,28,.8)}.tb.thrH::before{content:'!';background:#e8423a}.tb.thrL::before{content:'\2713';background:#1f9e5a}
 .tb .cdw,.mv .cdw{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(6,10,28,.62);pointer-events:none}
@@ -89,7 +90,7 @@ h1 small{display:block;font-size:11px;font-weight:400;color:#8f9ac0;margin-top:2
 #hud>div:first-child{border-left:4px solid #5ab0ff}#hud>div:last-child{border-left:4px solid #ff5a5a}
 #hud>div:first-child .nm::before{content:'YOU';font-size:9px;font-weight:800;color:#7cc0ff;background:rgba(10,14,30,.75);padding:1px 4px;border-radius:4px}#hud>div:last-child .nm::before{content:'FOE';font-size:9px;font-weight:800;color:#ff9a9a;background:rgba(10,14,30,.75);padding:1px 4px;border-radius:4px} /* (on a dark chip since 1.61.0: over the Ice and Seaside arenas they had been under 3:1) */
 #hud .nm b{flex:1 1 0;min-width:2.4em}#hud .nm span{flex:none;white-space:nowrap}#hud .nm{overflow:hidden}@media (max-width:440px){#hud .nm .stt:not(:empty)+span{display:none}} /* (since 1.70.0 the name gives way, not the type tags: with a held item they stacked, the card grew under the clock, and a status chip pushed them off the screen. On a phone a status chip stands in the type tags' place while it lasts: the move buttons still show the matchups) */
-@media (max-width:429px){.tb{width:44px;height:52px}.tb img{width:32px;height:32px}#teambar{gap:5px;left:8px}#hud .tag{font-size:0;padding:2px 3px;margin-right:2px;line-height:1}#hud .tag::after{content:attr(data-a);font-size:8px}#btns{width:min(196px,50vw)}}
+@media (max-width:429px){.tb{width:44px;height:52px}.tb .tbn{font-size:8px;top:11px}.tb img{width:32px;height:32px}#teambar{gap:5px;left:8px}#hud .tag{font-size:0;padding:2px 3px;margin-right:2px;line-height:1}#hud .tag::after{content:attr(data-a);font-size:8px}#btns{width:min(196px,50vw)}}
 @media (pointer:fine){#stick{display:none}.key{font-size:10px}}
 #coach{position:absolute;inset:0;z-index:12;background:rgba(10,14,30,.72);display:flex;align-items:center;justify-content:center;padding:24px}
 #coach>div{max-width:340px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}#coach b{font-size:18px}#coach p{margin:0;font-size:13px;line-height:1.4}#coach i{display:inline-block;width:18px;height:18px;border-radius:50%;background:#ffd23f;color:#16203a;font-style:normal;font-weight:800;font-size:11px;text-align:center;line-height:18px;margin-right:6px}#coach em{font-style:normal;font-size:11px;color:#ffd23f;text-align:center;margin-top:4px}
@@ -234,6 +235,9 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 #nextb{flex:none;width:min(360px,90%)}.ladline{margin-top:6px;font-size:15px;font-weight:800;color:#ffd23f}
 #vs{position:absolute;left:50%;top:20%;z-index:8;padding:10px 18px;border-radius:14px;background:rgba(10,14,30,.78);color:#fff;font-size:18px;font-weight:800;white-space:nowrap;pointer-events:none;transform:translateX(-50%);animation:vsin 3s ease-out forwards}
 @keyframes vsin{0%{opacity:0;transform:translate(-50%,-10px)}12%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
+img:not([src]){visibility:hidden}
+#brload{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1020;color:#c5cde4;font-size:15px}#brload i{position:relative;width:160px;height:4px;border-radius:2px;overflow:hidden;background:#ffffff14}#brload i::after{content:'';position:absolute;left:0;top:0;width:40%;height:100%;background:linear-gradient(90deg,transparent,#8f7bff,transparent);animation:brld 1.1s linear infinite;will-change:transform}
+@keyframes brld{from{transform:translateX(-100%)}to{transform:translateX(250%)}}@media (prefers-reduced-motion:reduce){#brload i::after{animation:none;width:100%;background:#8f7bff80}}
 body.boot #menu,body.boot #bar{pointer-events:none}body.boot #bar>button,body.boot #modes>button{opacity:.5}
 body.boot #grid::before{content:'Loading the game\2026';grid-column:1/-1;justify-self:center;margin-top:40px;color:#c5cde4;font-weight:700;font-size:15px}
 body.boot #grid::after{content:'';grid-column:1/-1;justify-self:center;width:160px;height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,#8f7bff,transparent) 0 0/60% 100% no-repeat #ffffff14;animation:bootbar 1.1s linear infinite}
@@ -414,7 +418,7 @@ const clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
 // a visitor downloads each file once instead of on every visit. A rate limit (429) or a dropped connection pauses all
 // downloads and retries with a growing wait, so a busy moment delays art instead of losing it; a 404 fails at once.
 const ASSET_CACHE = 'pokemon-arena-assets-v1', ASSET_TTL = 30 * 864e5;
-let assetCacheP = null, netPause = 0, netBack = 0; const inflight = {};
+let assetCacheP = null, netPause = 0, netBack = 0, netOk = false, netWarned = false; const inflight = {}; // netOk: a remote file has come in this session (a game file's success no longer resets the remote backoff: since 1.75.0)
 function assetCache() { if (!assetCacheP) assetCacheP = Promise.resolve().then(function () { return window.caches && window.isSecureContext ? caches.open(ASSET_CACHE) : null; }).catch(function () { return null; }); return assetCacheP; }
 function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
 function assetPrune() { // a while after the page opens: drop stored copies of an older version of our own files, and anything unused for two months
@@ -426,10 +430,13 @@ setTimeout(assetPrune, 9000);
 function netLocal(url) { return !/^[a-z][a-z0-9+.-]*:/i.test(url) || url.indexOf(location.origin + '/') === 0; } // the game's own files: never held up by a remote host's backoff
 function netFetch(url, tries) {
   const loc = netLocal(url), d = loc ? 0 : netPause - Date.now(); if (d > 0) return wait(d).then(function () { return netFetch(url, tries); });
-  return fetch(url).then(function (r) { if (r.ok) { netBack = 0; return r; } const e = new Error('HTTP ' + r.status); e.missing = r.status === 404 || r.status === 410; throw e; }).catch(function (e) {
+  const ac = !loc && window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, 15000) : 0; // (since 1.75.0) a remote host that never answers (a network that drops it) fails after 15 s, as a refusal does, instead of holding a loading slot for good; only until it answers, so a slow download is not cut off
+  return fetch(url, ac ? { signal: ac.signal } : undefined).then(function (r) { clearTimeout(tm); if (r.ok) { if (!loc) { netBack = 0; netOk = true; } return r; } const e = new Error('HTTP ' + r.status); e.missing = r.status === 404 || r.status === 410; throw e; }).catch(function (e) {
+    clearTimeout(tm);
     if (e.missing || (tries | 0) >= 5) throw e;
     if (loc) return wait(1500 * ((tries | 0) + 1)).then(function () { return netFetch(url, (tries | 0) + 1); });
     if (Date.now() >= netPause) { netBack = Math.min(240000, netBack ? netBack * 2 : 15000); netPause = Date.now() + netBack; }
+    if (!netOk || netBack >= 30000) netWarn(); // (since 1.75.0) the picture host failing from the start, or twice running: say so once
     return netFetch(url, (tries | 0) + 1);
   });
 }
@@ -457,7 +464,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.74.0', VDATE = '19 December 2026';
+const VERSION = '1.75.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -1554,7 +1561,7 @@ function buildMenu() {
   $('rand').onclick = function () { const was = team().slice(), slot = st.cur, t = []; while (t.length < 3) { const m = rmon(); if (t.indexOf(m.dex) < 0 && m.mv.length >= 3) t.push(m.dex); } st.teams[st.cur] = t; t.forEach(function (d) { scGet(d, true); }); save(); drawTeam();
     if (was.length) toast('New random team', 'UNDO', function () { st.teams[slot] = was; st.cur = slot; save(); drawTeam(); }); }; // the team you had can come back for a few seconds (since 1.56.0)
   $('go').onclick = function () { mode = null; startBattle(); };
-  $('brgo').onclick = function () { brStart(); };
+  $('brgo').onclick = function () { brLaunch(); };
   $('ladb').onclick = openLadder; $('ladx').onclick = function () { closeSheet('ladder'); }; $('drb').onclick = function () { openDraft(false); };
   $('gear').onclick = function () { openSheet('settings'); verCheck(); }; $('setx').onclick = function () { closeSheet('settings'); };
   $('credb').onclick = function () { closeSheet('settings'); openSheet('credits'); sheetRet.credits = 'settings'; }; $('credx').onclick = function () { closeSheet('credits'); };
@@ -1607,6 +1614,8 @@ function pickFoes(mine) {
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 function mmss(s) { return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
 let toastT = 0;
+function netMsg() { return navigator.onLine === false ? 'You\'re offline: Pokémon pictures show as stand-ins until you\'re back' : 'Pokémon pictures can\'t be reached (a slow or blocked network). Stand-ins show until they load'; }
+function netWarn() { if (netWarned) return; netWarned = true; if (BR && BR.self) { BR.tipNet = true; brTip(BR, netMsg(), true); } else toast(netMsg()); } // once a session: in the Royale as a tip (a toast would sit on the touch controls), elsewhere as a toast
 function toast(msg, btn, f) { const t = $('toast'); $('toastt').textContent = msg; t.classList.toggle('wrap', msg.length > 44); const b = $('toastb'); b.textContent = btn || ''; b.classList.toggle('hid', !btn); b.onclick = function () { t.classList.add('hid'); clearTimeout(toastT); if (f) f(); }; t.classList.remove('hid'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.add('hid'); }, msg.length > 60 ? 9000 : 5000); }
 function hideSheet(id) { const s = $(id); s.classList.remove('open'); s.classList.add('hid'); s.firstElementChild.style.transform = ''; delete sheetRet[id]; delete sheetFrom[id]; sheetInert(); histDone(); }
 // The phone's Back button (and the browser's): while a sheet, a battle or the Royale is up, one history entry of our own is on top, so Back closes the sheet or pauses instead of leaving the page (since 1.56.0)
@@ -1948,9 +1957,12 @@ function camBand() { // the open part of the screen the Battle camera frames on 
   if (k.width && b.width) { const L = k.right < b.left ? k.right : b.right, R = k.right < b.left ? b.left : k.left; if (R - L > 200) { camFL = L; camFR = R; } } // Battle on a phone held sideways: the open strip between the stick and the buttons, which the camera frames (since 1.58.0)
   const m0 = camFL + (camFR - camFL) / 3, m1 = camFR - (camFR - camFL) / 3; let B = vh; for (const r of [b, k, tb]) if (r.height && r.left < m1 && r.right > m0 && r.top > vh * 0.5) B = Math.min(B, r.top); if (B - T > 160) { camFT = T; camFB = B; if (b.height && camFR - camFL >= vw - 1 && b.top > T + 160 && b.top < B) camBB = b.top; } // (since 1.70.0) sideways and on a computer, a band too: under the health bars and clock, over the team bar. The foe above you had been framed half under its card, with the bottom of the screen empty
 }
-function resize() { dpr = Math.min(2, window.devicePixelRatio || 1); vw = cv.clientWidth; vh = cv.clientHeight; cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); zoomBase = zoom = clamp(Math.min(vw, vh) / 400, 0.9, 1.7);
+function resize() { dpr = Math.min(rsCap, window.devicePixelRatio || 1); vw = cv.clientWidth; vh = cv.clientHeight; cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); zoomBase = zoom = clamp(Math.min(vw, vh) / 400, 0.9, 1.7);
   camBand();
   vig = document.createElement('canvas'); vig.width = Math.max(2, vw >> 1); vig.height = Math.max(2, vh >> 1); const g = vig.getContext('2d'), vg = g.createRadialGradient(vig.width / 2, vig.height * 0.44, Math.min(vig.width, vig.height) * 0.35, vig.width / 2, vig.height * 0.44, Math.max(vig.width, vig.height) * 0.8); vg.addColorStop(0, 'rgba(8,10,30,0)'); vg.addColorStop(1, 'rgba(8,10,30,.42)'); g.fillStyle = vg; g.fillRect(0, 0, vig.width, vig.height); }
+let rsCap = 2, rsLast = 0, rsAcc = 0, rsCnt = 0, rsBad = 0, rsDue = false; // (since 1.75.0) the most canvas pixels per screen pixel: a phone too slow to draw at its full sharpness draws at 1.5, then 1 (the pixel art looks the same; only the text softens)
+function rsWatch() { const t = performance.now(), d = t - rsLast; rsLast = t; if (paused || d > 1000 || rsCap <= 1 || dpr <= 1) return; rsAcc += Math.min(d, 250); rsCnt++; if (rsAcc < 3000) return; const avg = rsAcc / rsCnt; rsAcc = rsCnt = 0;
+  if (avg < 40) { rsBad = 0; return; } if (++rsBad >= 2) { rsBad = 0; rsCap = dpr > 1.5 ? 1.5 : 1; rsDue = true; } } // under 25 frames a second for 6 s running (a phone held to 30 in low power mode stays as it is); for the rest of the visit
 let vig = null, camFL = 0, camFR = 0, camFT = 0, camFB = 0, camHB = 0, camBB = 0, camPZ = null; // camBB: on a computer, the top of the buttons in the corner, when they stand higher than the band's foot
 // ----- arenas: each one is painted once, field plus the scenery around it -----
 const MG = 150; // scenery margin around the field
@@ -2442,7 +2454,7 @@ let menuY = 0; // where the Pokemon list was scrolled to before a match (since 1
 function endBattle() { netLeave(); netGame = false; cancelAnimationFrame(raf); S = null; efkStop(); pfxStop(); $('coach').classList.add('hid'); $('battle').classList.add('hid'); $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); drawTeam(); window.scrollTo(0, menuY); music('town'); histDone(); }
 function buildHud() {
   const tb = $('teambar'); tb.textContent = '';
-  S.pl[0].team.forEach(function (T, i) { const b = el('button', 'tb glass'); b.type = 'button'; b.id = 'tb' + i; const im = el('img'); im.alt = T.m.name; im.onerror = function () { im.style.visibility = 'hidden'; }; pset(im, T.m.dex); const hp = el('div', 'hp'), u = el('u'); u.id = 'tbh' + i; hp.appendChild(u); const cd = el('div', 'cdw'); cd.id = 'tbc' + i; b.appendChild(im); b.appendChild(hp); b.appendChild(cd); b.addEventListener('pointerdown', function (e) { e.preventDefault(); held.swap = i; held.swapT = 26; }); tb.appendChild(b); });
+  S.pl[0].team.forEach(function (T, i) { const b = el('button', 'tb glass'); b.type = 'button'; b.id = 'tb' + i; const im = el('img'), nm = el('span', 'tbn'); im.alt = ''; b.setAttribute('aria-label', T.m.name); nm.textContent = T.m.name; im.onload = function () { b.classList.add('pic'); }; im.onerror = function () { im.style.visibility = 'hidden'; }; pset(im, T.m.dex); b.appendChild(nm); /* (since 1.75.0) its name stands in until its picture comes (a slow or blocked network) */ const hp = el('div', 'hp'), u = el('u'); u.id = 'tbh' + i; hp.appendChild(u); const cd = el('div', 'cdw'); cd.id = 'tbc' + i; b.appendChild(im); b.appendChild(hp); b.appendChild(cd); b.addEventListener('pointerdown', function (e) { e.preventDefault(); held.swap = i; held.swapT = 26; }); tb.appendChild(b); });
   hudAct = -1; for (const k in hc) delete hc[k];
 }
 let hudAct = -1, hudBand = false; const hc = {};
@@ -5646,9 +5658,16 @@ function brPickStarter(B, i) { // your partner for the match
   if (B.ph !== 'pick') return; const s = B.self, O = B.offer || BR_STARTERS, dex = O[i] || O[Math.floor(Math.random() * O.length)];
   s.poke = brMon(dex, BR_LV0, s.x + 18, s.y + 2); s.party = [s.poke]; s.act = 0; s.pref = brPref(s.poke); scGet(dex, 2);
   B.ph = 'ship'; B.t0 = B.t; sfx('pick'); cry(dex, 1, 0.3); msndWantMv(s.poke.mv); mfxWantMv(s.poke.mv); B.feed.push({ msg: s.poke.m.name + ', I choose you!', col: '#ffd23f', life: 200, dex: s.dex });
+  if (netWarned && netBack && !B.tipNet) { B.tipNet = true; brTip(B, netMsg(), true); } // (since 1.75.0) the warning came as a toast in the menu: while the host still fails, say it again in the match
 }
 // ---- results and spectating ----
-function brRestart() { if (!BR) return; cancelAnimationFrame(raf); BR = null; brAimReset(); brEnts.length = 0; paused = false; efkStop(); pfxStop(); $('paused').classList.add('hid'); brStart(); }
+function brRestart() { if (!BR) return; brLaunch(function () { if (!BR) return; cancelAnimationFrame(raf); BR = null; brAimReset(); brEnts.length = 0; paused = false; efkStop(); pfxStop(); $('paused').classList.add('hid'); brStart(); }); }
+let brLoadEl = null;
+function brLaunch(f) { // (since 1.75.0) building the island takes about a second on a phone, and several on a slow one, with the screen frozen: a loading screen shows at once, the work starts once it is up, and it goes with the first frame of the match
+  if ((BR && !f) || brLoadEl) return; const L = brLoadEl = el('div'); L.old = BR; L.id = 'brload'; L.setAttribute('role', 'status'); L.innerHTML = '<b>Building the island\u2026</b><i></i>'; document.body.appendChild(L);
+  let gone = false; const go = function () { if (gone) return; gone = true; try { (f || brStart)(); } finally { if (!BR && brLoadEl) { brLoadEl.remove(); brLoadEl = null; } } };
+  requestAnimationFrame(function () { setTimeout(go, 0); }); setTimeout(go, 400); // (rAF, then a task: after the screen has painted; the timer in case frames are held back, as in a tab out of sight)
+}
 function brSpecNext(B, dir) { // the next trainer still in, in roster order
   const L = B.others.filter(function (o) { return o.alive; }); if (!L.length) return; const i = L.indexOf(B.spec); B.spec = L[((i < 0 ? 0 : i + dir) % L.length + L.length) % L.length]; B.specOn = true;
 }
@@ -6142,7 +6161,7 @@ function brTell(B, t) { // a wild Pokémon's (since 1.73.0 any but your own) mov
 }
 function brDrawMon(B, t) {
   const P = t.poke, set = brSet(P.dex, t.self ? 2 : true); if (cries[P.dex] === undefined) cryLoad(P.dex);
-  if (!set) { if (!HDREC && P.hp > 0 && !(P.act && P.act.k === 'burrow')) { ctx.globalAlpha = 0.26; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9, 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 0.55; ctx.fillStyle = '#c5cde4'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 12 - P.z, 9, 11, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } if (!t.self && P.cast && P.hp > 0) brTell(B, t); return; } // (since 1.74.0) its sprite not in yet: a shadow and a pale body stand in, and its wind-up is marked, so nothing attacks unseen // on screen: fetch its sprite (and cry) ahead of the rest
+  if (!set) { if (!HDREC && P.hp > 0 && !(P.act && P.act.k === 'burrow')) { ctx.globalAlpha = 0.26; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9, 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 0.6; ctx.fillStyle = TCOL[P.m.ty[0]] || '#c5cde4'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 12 - P.z, 9, 11, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } if (!t.self && P.cast && P.hp > 0) brTell(B, t); return; } // (since 1.74.0) its sprite not in yet: a shadow and a pale body stand in, and its wind-up is marked, so nothing attacks unseen // on screen: fetch its sprite (and cry) ahead of the rest
   const faintF = P.hp > 0 ? 1 : P.faintT / 30; if (faintF <= 0) return;
   const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y); if (HDREC) HDREC.foot(P.y, t.self);
   const rd = t.ride && t.alive && t.ride.P === P, sink = !bur && !P.evo && P.z < 3 ? (rd ? (t.ride.k === 'surf' && islTerAt(B.map, P.x, P.y) <= TT.SHAL ? 7 : 0) : brHovers(P) ? 0 : islSinkPx(B.map, P.x, P.y, Math.min(10, (set.h || 30) * 1.3 * (P.big || 1) * 0.28))) : 0;
@@ -7015,6 +7034,7 @@ function brDrawPick(B) { // choose your partner, before the airship sets off
     const pc = padOn && B.pickSel === i; hudRound(ctx, x, y, cw, ch, 14); ctx.fillStyle = hov ? 'rgba(255,255,255,.15)' : 'rgba(255,255,255,.06)'; ctx.fill(); ctx.strokeStyle = pc || hov ? '#ffffff' : TCOL[m.ty[0]]; ctx.lineWidth = pc ? 4 : hov ? 3 : 2; ctx.stroke(); /* (the mouse's card: white, as yellow was an Electric card's own edge, since 1.61.0) */
     ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x + cw / 2, y + 76, 26, 7, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
     if (set) { const k = clamp(50 / set.h, 1.3, 2.6); scDraw(ctx, set, hov ? 'Walk' : 'Idle', B.t, 0, x + cw / 2, y + 76, k); }
+    else { const bx = x + cw / 2, by = y + 52; ctx.globalAlpha = 0.55; ctx.fillStyle = TCOL[m.ty[0]]; ctx.beginPath(); ctx.ellipse(bx, by, 19, 22, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = '#16203a'; ctx.beginPath(); ctx.arc(bx - 7, by - 5, 2.6, 0, 6.2832); ctx.moveTo(bx + 9.6, by - 5); ctx.arc(bx + 7, by - 5, 2.6, 0, 6.2832); ctx.fill(); } // (since 1.75.0) its picture not in yet (a slow or blocked network): a shape in its type's colour stands in, and the name and types below are enough to choose
     ctx.font = '900 16px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(m.name, x + cw / 2, y + 100);
     ctx.font = '800 9px system-ui,sans-serif'; let tw = 0; const lbs = m.ty.map(function (ty) { return TY[ty].toUpperCase(); }); lbs.forEach(function (l) { tw += ctx.measureText(l).width + 14; }); let tx = x + cw / 2 - (tw - 4) / 2; ctx.textAlign = 'left';
     for (let j = 0; j < m.ty.length; j++) { const w = ctx.measureText(lbs[j]).width + 10; hudRound(ctx, tx, y + 108, w, 13, 4); ctx.fillStyle = TCOL[m.ty[j]]; ctx.fill(); ctx.fillStyle = TINK[m.ty[j]]; ctx.fillText(lbs[j], tx + 5, y + 118); tx += w + 4; }
@@ -7579,7 +7599,7 @@ function brRender(B) {
         if (k === 'leap' || k === 'air' || k === 'burrow') { ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x1, y1 + 12, q.r, q.r * 0.5, 0, 0, 6.2832); ctx.stroke(); } }
       ctx.lineCap = 'butt'; ctx.globalAlpha = 1; } }
   HDREC = null; if (H3) { const S = B.ship; if (HD3.water) HD3.water(wvOn ? wv3D() : null); if (HD3.shock) HD3.shock(VR ? [] : GS); const wp = HD3.render({ W: cv.width, H: cv.height, z: z, zt: zt, tilt: !!TL, cx: cx, cy: cy, dpr: dpr, ox: ox, oy: oy, x0: x0, y0: y0, x1: x1, y1: y1, M: M, now: performance.now(), me: me.alive && !me.sky ? { x: me.x, y: me.y } : null, ship: S && S.t <= S.T + 280 ? { x: S.x, y: S.y, h: BR_SHIP_Z, a: S.a, t: B.t } : null });
-    if (wp) { if (wp.css !== hdWcss) { hdW.style.transform = hdWcss = wp.css; } B.tw = { inv: wp.inv, cx: cx, cy: cy, z: z }; } hdWatch(); }
+    if (wp) { if (wp.css !== hdWcss) { hdW.style.transform = hdWcss = wp.css; } B.tw = { inv: wp.inv, cx: cx, cy: cy, z: z }; } hdWatch(); } else rsWatch(); // (the 3D view has its own watch)
   if (meHid && meDr && me.alive && !H3) { if (turned) up(me.x, me.y); ctx.globalAlpha = 0.8; scDraw(ctx, meDr[0], meDr[1], B.t, meDr[2], me.x, meDr[3], meDr[4], 'rgba(255,236,150,.35)'); ctx.globalAlpha = 1; } // x-ray of you through the canopy
   if (H3) for (let i = 0; i < B.all.length; i++) { const o = B.all[i], P = o.poke; if (!o.self && o.alive && !o.cap && P && P.cast && P.hp > 0) brTell(B, o); } // (since 1.73.0) the 3D view: the wind-up marks, drawn over it (brDrawMon leaves them out while the 3D view takes the sprites, so there had been none)
   // moves: shots, beams and the shared effect layers
@@ -7887,17 +7907,17 @@ function brLerp(B, a) { // draw everything that moves a part a (0 to 1) of the w
 }
 function brUnlerp(B) { for (let i = 0; i < brLL.length; i += 3) { brLL[i].x = brLL[i + 1]; brLL[i].y = brLL[i + 2]; } brLL.length = 0; B.camX = B._cx; B.camY = B._cy; }
 function brFrame(now) {
-  raf = requestAnimationFrame(brFrame); if (!BR) return; sfxN = 0; padPoll(); if (!BR) return; padLabels(); // (the sound cap counts per frame; padPoll: a controller, since 1.52.0)
+  raf = requestAnimationFrame(brFrame); if (!BR) return; sfxN = 0; padPoll(); if (!BR) return; padLabels(); if (rsDue) { rsDue = false; resize(); } // (the sound cap counts per frame; padPoll: a controller, since 1.52.0; rsDue: a softer canvas, since 1.75.0)
   let dt = brSnapDt(now - last); last = now; if (dt > 100) dt = 100;
   if (!paused && !BR.mgr) { acc += dt; let n = 0; while (acc >= BR_DT && n < 4) { acc -= BR_DT; n++; brMark(BR); brStep(BR, brInput()); if (!BR) return; tickParts(); gsStep(brDusty); } if (n === 4) acc = 0; }
   else if (BR.mgr) { acc = 0; const c = held.brCmd; held.brCmd = null; if (c === 'nolearn') brLearnPick(BR, BR.self, -1); else if (c && c.slice(0, 5) === 'learn') brLearnPick(BR, BR.self, +c.slice(5)); } // the Pokemon screen: the match waits (a move card over it still takes its answer)
   if (!!BR.mgr !== !!BR.mgrCls) { BR.mgrCls = !!BR.mgr; $('battle').classList.toggle('brmgr', BR.mgrCls); } // (the touch controls step aside)
   if (paused || BR.mgr) BR.uiHold = null; else brUiHoldTick(BR);
-  const B = BR; brCamTurn(B, dt); brLerp(B, paused || B.mgr ? 1 : acc / BR_DT); try { brRender(B); } finally { brUnlerp(B); } brCursor(B);
+  const B = BR; brCamTurn(B, dt); brLerp(B, paused || B.mgr ? 1 : acc / BR_DT); try { brRender(B); } finally { brUnlerp(B); if (brLoadEl && brLoadEl.old !== B) { brLoadEl.remove(); brLoadEl = null; } } brCursor(B); // (the new match's first frame: PLAY AGAIN's old match draws on till then)
 }
 
 function frame(now) {
-  raf = requestAnimationFrame(frame); if (!S) return; padPoll(); if (!S) return; padLabels(); // (a controller, since 1.52.0)
+  raf = requestAnimationFrame(frame); if (!S) return; padPoll(); if (!S) return; padLabels(); rsWatch(); if (rsDue) { rsDue = false; resize(); } // (a controller, since 1.52.0; rsWatch: too slow, a softer canvas, since 1.75.0, at the start of a frame as resizing clears the canvas)
   let dt = now - last; last = now; if (dt > 100) dt = 100;
   if (NET && NET.role === 'guest' && NET.live) { acc += dt; let n = 0; while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; netGuestTick(); } if (n === 4) acc = 0; } // online guest: the host runs the match
   else if ((!paused || netGame) && !S.over) { acc += S.slowT > 0 ? dt * S.slowK : dt; let n = 0; /* (slow motion on the last KO) */ while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; step(S, [S.hitstop > 0 || S.intro > 0 ? IDLE : playerInput(), NET ? NET.rin : aiInput(S, 1)]); if (NET) netCollect(); if (S.over) { showOver(); break; } } if (n === 4) acc = 0; if (NET && n) netSendState(); } // an online match never pauses
