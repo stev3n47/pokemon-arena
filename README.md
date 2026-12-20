@@ -170,6 +170,36 @@ Real-time 3 v 3 Pokémon arena fan game in a single file (`index.html`), with a 
     - Over the Royale's buttons the cursor is a pointing hand; over the field it stays the crosshair.
     - Upright on a phone, while a new move's card is up the camera lifts the field a little, so your trainer is not under the card.
     - On the big map, place names keep clear of the Pokémon Center pins and of your arrow.
+  - A playtest of Battle's trainer ladder, the draft and how moves show type matchups, and of the Royale's levelling pace and attacks from off screen (1.68.0):
+    - Battle, how fighters move:
+      - Fighters walk again. Since 2 December a comment had hidden the end of one line, so fighters slid along in their standing pose and showed no pose for beams or dashes. A scan of every script in the game found no other line like it.
+      - An asleep crossover fighter holds still. Their sprites have no sleeping pose, and the standing bob had made them look awake.
+    - Battle, the trainer ladder:
+      - Psychic Sage, the sixth trainer, fights on Normal, not Hard. A stand-in player had won 9% of fights against Sage with a random team, 14% with a Pokémon team and 8% with a crossover team. Now it wins 60%, 70% and 37%. Champion Nova stays on Hard.
+      - The difficulty in the menu now moves every trainer a step: on Easy each trainer is one step easier, on Hard one step harder. Each row says the difficulty you will meet ("Water team · Seaside arena · Normal"). Yuki's row had read "Ice · Ice · Normal".
+      - After a loss, the result names two move types that hit that trainer's team hard ("Ghost and Bug moves hit their team hard: try a fighter that has them.").
+    - Battle, the draft:
+      - On Easy and Normal the CPU leads with a random one of its three, and weighs type matchups against your picks less. Its lead had out-typed yours 83% of the time on Easy and 90% on Normal; now 43% and 53%. On Hard it still counters, at 91%. A stand-in player picking at random won 57% of Normal drafts; now 68%.
+      - One pool slot in ten is a crossover fighter, as in the rest of the game. It had been one in six.
+      - Long names in the draft wrap to two lines and shrink to fit ("Crabominable", "Yoh (Spirit Sword)").
+      - The Draft button says when a draft is in progress or its teams are ready.
+    - Battle, type matchups:
+      - Each move button shows how the move does against the foe in front of you: NO EFFECT (the button dims), RESISTED or SUPER ×2. Before, the first sign was an IMMUNE label after the move was spent.
+      - Your team's pictures show when to switch: a red ! on one the foe's moves hit hard, and a green tick on one that resists all of them. How to play explains both.
+      - A beam on a foe it cannot hurt shows one IMMUNE label, not one for every tick.
+      - The info card lists what a Pokémon is weak to, resists and is immune to ("Weak to Rock ×4, Water, Electric · Resists … · Immune to Ground").
+    - Royale, keeping up with the bots:
+      - A player who trains on wild Pokémon keeps up for longer. In four matches on a phone, a stand-in player that mostly fought wild ones had fallen 11 levels behind the middle bot by 11:00 (16 at worst). Now it is 6 behind (9 at worst), and 1 on an Android-sized screen. A stand-in that also fights trainers lasted 7 minutes on average, up from under 5. The changes:
+        - About half of the new wild Pokémon now appear within 900 px of you, out of sight but on your minimap, at 2 levels below your best to 1 above it, and the ones near you that are a fair fight for you are no longer cleared away. Wild ones had levelled with the bots and been cleared once below them, so from about 5:00 there were few you could beat.
+        - Knocking out a trainer's Pokémon pays the same EXP as a wild one, not half again, and an elimination a quarter more, not double. The bots had taken 37–55% of their EXP from each other.
+        - Below the middle trainer still standing, your EXP is 10% more for each level between you, up to double.
+        - A fainted Pokémon in its ball comes round after 45 seconds with no trainer fighting you, at 15% of its HP, and goes out by itself if none of yours is standing. Your card counts down to it ("FAINTED · one comes round in 20 s"). The bots' Pokémon come round the same way. With a whole team fainted and no Center or wild one close, a stand-in had sat out the rest of the match. How to play says so, and that EXP comes faster while you are behind.
+    - Royale, attacks from off screen:
+      - Nothing, wild or trainer, opens fire on you from off your screen, and a trainer fighting you keeps within what your screen shows. On an upright phone the island shows only 130 px either side of you. Hits from an attacker off the screen fell from 5% to 2%: those are moves already on the way when you or it moved.
+      - A hit from a wild Pokémon you can't see now shows UNDER ATTACK and the arrow pointing at it. Only trainers' hits did, and 8 hits in three matches had come with no sign of where from.
+      - Your moves aim by themselves only at what your screen shows. With nothing locked, a tap had sent a move at a wild Pokémon or a trainer up to 600 px away, and a locked move went on at a target up to about 100 px past the edge of the screen. A lock now lets go 40 px past the edge.
+    - Royale, small fixes:
+      - The FAINTED line on your card fits on a phone ("FAINTED · catch one or find a Center"). It had run off the card.
   - A playtest of Battle with the crossover fighters, and of the Royale's wild Pokémon and raids (1.67.0):
     - Battle, crossover fighters:
       - A crossover fighter's move is never wasted on a type. Where a Pokémon's move would do nothing, theirs does half. 21 of them had no move that could touch a Ghost type. Played by a stand-in player on a phone, Goku, Luffy and Ryu against Gengar, Mismagius and Dusknoir on Easy went from 0 wins to 78%.
