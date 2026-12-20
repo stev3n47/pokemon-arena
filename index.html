@@ -468,7 +468,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.78.0', VDATE = '19 December 2026';
+const VERSION = '1.79.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -1098,7 +1098,7 @@ function hurt(S, ti, mv, frac, kx, ky, cls, src) {
   if (F.hp <= 0) knockOut(S, ti);
   return true;
 }
-function knockOut(S, ti) { const P = S.pl[ti]; act(S.pl[1 - ti]).kos = (act(S.pl[1 - ti]).kos || 0) + 1; P.koT = 70; P.cast = P.dash = P.beam = P.flurry = P.air = null; P.guard = 0; act(P).st = null; S.fx.push({ k: 'ring', x: P.x, y: P.y, r: 60, c: '#ffffff', life: 24, max: 24 }); fxText(S, P.x, P.y - 84, 'KO!', '#ffffff', true); ev(S, { t: 'ko', x: P.x, y: P.y, fin: P.team.some(function (T) { return T.hp > 0; }) ? 0 : 1 }); ev(S, { t: 'snd', n: 'ko' }); ev(S, { t: 'cry', dex: act(P).m.dex, rate: 0.78, vol: 0.5 }); ev(S, { t: 'burst', ty: act(P).m.ty[0], x: P.x, y: P.y - 18, n: 22 }); feel(S, P.team.some(function (T) { return T.hp > 0; }) ? 'ko' : 'final', P.x, P.y - 20, 0, 0); }
+function knockOut(S, ti) { const P = S.pl[ti]; act(S.pl[1 - ti]).kos = (act(S.pl[1 - ti]).kos || 0) + 1; P.koT = 70; P.cast = P.dash = P.beam = P.flurry = P.air = null; P.guard = P.dodgeT = 0; act(P).st = null; S.fx.push({ k: 'ring', x: P.x, y: P.y, r: 60, c: '#ffffff', life: 24, max: 24 }); fxText(S, P.x, P.y - 84, 'KO!', '#ffffff', true); ev(S, { t: 'ko', x: P.x, y: P.y, fin: P.team.some(function (T) { return T.hp > 0; }) ? 0 : 1 }); ev(S, { t: 'snd', n: 'ko' }); ev(S, { t: 'cry', dex: act(P).m.dex, rate: 0.78, vol: 0.5 }); ev(S, { t: 'burst', ty: act(P).m.ty[0], x: P.x, y: P.y - 18, n: 22 }); feel(S, P.team.some(function (T) { return T.hp > 0; }) ? 'ko' : 'final', P.x, P.y - 20, 0, 0); }
 // A burst centred on a point: novas, landings, eruptions and ultimates. It marks the ground and can crack rocks.
 // Wild critters wander in now and then. Any attack hurts them; a beaten one drops a pick-up that either side can grab.
 function critDmg(mv) { return mv.basic ? 14 : clamp((mv.p || 40) * 0.45, 16, 60); }
@@ -1263,7 +1263,7 @@ function stepSide(S, pi, inp) {
   if (P.air) { stepAir(S, pi, P, E, ix, iy, il); return; }
   const busy = P.cast || P.dash || P.beam || P.flurry;
   if (inp.swap >= 0 && inp.swap < P.team.length && inp.swap !== P.act && P.swapCd === 0 && !busy && P.team[inp.swap].hp > 0) {
-    ev(S, { t: 'ball', pi: pi, out: act(P).m.dex }); P.act = inp.swap; P.swapCd = 210; P.lock = 40; P.inv = Math.max(P.inv, 22); P.guard = P.haste = P.power = 0; ev(S, { t: 'snd', n: 'recall' }); return; // recalled into its ball, the next one thrown in
+    ev(S, { t: 'ball', pi: pi, out: act(P).m.dex }); P.act = inp.swap; P.swapCd = 210; P.lock = 40; P.inv = Math.max(P.inv, 22); P.guard = P.haste = P.power = P.dodgeT = 0; ev(S, { t: 'snd', n: 'recall' }); return; // recalled into its ball, the next one thrown in (since 1.79.0 it does not finish the roll the last one was in once it lands)
   }
   let ax = E.x - P.x, ay = E.y - P.y; const ad = Math.hypot(ax, ay); if (ad < 0.5) { ax = P.fx; ay = P.fy; } else { ax /= ad; ay /= ad; }
   if (inp.aim && Math.abs(inp.aim.x) + Math.abs(inp.aim.y) > 0.1) { ax = inp.aim.x; ay = inp.aim.y; }
@@ -1309,10 +1309,10 @@ function stepSide(S, pi, inp) {
     if (M.es[1] > M.es[3] * 1.05) { P.sk = 'melee'; S.fx.push({ k: 'slash', x: P.x, y: P.y - 14, a: Math.atan2(ay, ax), r: 50, c: '#ffffff', life: 8, max: 8 }); ev(S, { t: 'snd', n: 'swing', ty: M.ty[0] }); const dd = Math.hypot(E.x - P.x, E.y - P.y), ex = (E.x - P.x) / (dd || 1), ey = (E.y - P.y) / (dd || 1); if (inp.tx !== undefined) { const cd = Math.hypot(inp.tx - P.x, inp.ty - P.y); if (cd < 90 && cd > 30) moveP(S, P, ax * Math.min(16, cd - 30), ay * Math.min(16, cd - 30)); } else if (dd < 86 && dd > PR * 2) moveP(S, P, ax * Math.min(16, dd - PR * 2), ay * Math.min(16, dd - PR * 2)); if (alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < 62 && ex * ax + ey * ay > 0.2) hurt(S, 1 - pi, { basic: true, p: 17, sp: 0, t: M.ty[0] }, 1, ax, ay); critsArc(S, P, ax, ay, 62, 0.2, 14); }
     else { P.sk = 'shot'; ev(S, { t: 'snd', n: 'pew', ty: M.ty[0] }); S.proj.push({ x: P.x + ax * 16, y: P.y - 12 + ay * 16, vx: ax * 9.5, vy: ay * 9.5, r: 7, own: pi, mv: { basic: true, p: 12, sp: 1, t: M.ty[0] }, src: F, frac: 1, life: 40, c: TCOL[M.ty[0]], small: true }); }
   }
-  if (F.st && F.st.k === 1) mult *= 0.6; if (F.it === 'ring') mult *= 1.08; if (P.haste > 0) mult *= 1.3; if (P.boost > 0) mult *= 1.3; if (P.rec > 0) mult *= 0.6; if (P.slowZ && M.ty.indexOf(T_ICE) < 0) mult *= 0.82;
-  const sp = spdOf(M) * mult;
+  const sp = spdOf(M) * walkMul(P, F, M, mult);
   if (il > 0.12) { moveP(S, P, ix * sp, iy * sp); P.moving = true; if (!P.cast) { P.fx = ix / il; P.fy = iy / il; } }
 }
+function walkMul(P, F, M, mult) { if (F.st && F.st.k === 1) mult *= 0.6; if (F.it === 'ring') mult *= 1.08; if (P.haste > 0) mult *= 1.3; if (P.boost > 0) mult *= 1.3; if (P.rec > 0) mult *= 0.6; if (P.slowZ && M.ty.indexOf(T_ICE) < 0) mult *= 0.82; return mult; } // (shared with the online guest's own steps, netStep)
 function step(S, inputs) {
   if (S.over) return; S.ev.length = Math.min(S.ev.length, 200);
   if (S.hitstop > 0) { S.hitstop--; return; }
@@ -3224,27 +3224,159 @@ function netDelta(full) { // host: the match state that changed since the last s
   }
   return '{' + parts.join(',') + '}';
 }
-function netApply(d) { // guest: fold the host's update into the local view, mirrored so that you are side 0
+function netApply(d, a) { // guest: fold the host's update into the local view, mirrored so that you are side 0
   for (const k in d) {
     const v = d[k];
-    if (k === 'p0' || k === 'p1') { const P = S.pl[k === 'p0' ? 1 : 0], ox = P.x, oy = P.y; Object.assign(P, v); P.tx = P.x; P.ty = P.y; if (ox !== undefined && Math.hypot(P.x - ox, P.y - oy) < 48) { P.x = ox; P.y = oy; } } // ease toward the new spot (netGuestTick), so a late or bunched packet does not jerk; a real jump snaps
+    if (k === 'p0' || k === 'p1') { const P = S.pl[k === 'p0' ? 1 : 0], ox = P.x, oy = P.y, me = P === S.pl[0], mine = me && NET.pw, f = mine ? [P.fx, P.fy, P.moving] : null, dg = P.dodgeT; Object.assign(P, v); if ('x' in v) P.hostX = v.x; if ('y' in v) P.hostY = v.y; P.x = ox; P.y = oy; if (mine) { P.moving = f[2]; if (!P.cast) { P.fx = f[0]; P.fy = f[1]; } } if (me) { if ('dodgeT' in v) P.hDodge = v.dodgeT; if (a !== undefined && a < NET.ldE) P.dodgeT = dg; } } // the drawn spot eases toward the host's (netAim, netGuestTick), so a late or bunched packet does not jerk; your own facing and walk stay as you steer
     else if (k === 't0' || k === 't1') { const T = S.pl[k === 't0' ? 1 : 0].team; for (const j in v) T[j] = Object.assign(T[j] || {}, v[j]); }
     else { if ((k === 'proj' || k === 'tele') && v) v.forEach(function (o) { o.own = 1 - o.own; }); else if (k === 'over' && v) v.win = 1 - v.win; S[k] = v; }
   }
+  netAim(a);
+}
+// Since 1.79.0 the guest moves its own fighter the moment it steers, as the host will, instead of a round trip later:
+// walking, the slower walk while a move is readied and just after it, rolls, dashes, standing still for a beam, a
+// speed-up, an ultimate's freeze and a hit's shove. The host still decides everything: each update says which of the
+// guest's ticks it has played (a), and the guest draws itself where the host has it, then walks again from there the
+// steps the host has not had yet (NET.ph: tick, dx, dy, kind 0 walk / 1 roll / 2 dash, pace), through moveP as the
+// host will (netReplay), so a step the host played differently (a hit, a stagger, a rock) is put right as soon as an
+// update says so. Timers the host sends (a move's cooldown, the roll's, a stagger, a freeze) are turned into the
+// guest's own ticks (NET.cdTo, dgTo, busy, kHb) so it starts things when the host will.
+function netAim(a) {
+  const H = NET.ph, P = S.pl[0], F = act(P);
+  if (a !== undefined) {
+    NET.lastA = a; while (H.length && H[0] <= a) H.splice(0, 5);
+    const hb = a + (S.hitstop | 0) + (S.intro | 0), D = P.dash, de = D ? hb + (D.t | 0) + (F && F.m && MV(F.m, D.mi).ult && D.pass < 2 ? 16 * (2 - D.pass) : 0) : 0, B = P.beam, be = B ? hb + (B.t | 0) + (B.hold ? 1 : 0) : 0, wb = Math.max(de, be, hb + Math.max(P.hDodge | 0, P.lock | 0, P.koT | 0)), rb = Math.max(de, be, hb + Math.max(P.lock | 0, P.koT | 0));
+    if (B) NET.bm = [a, be]; else if (NET.bm[1] > a && a >= NET.bm[0]) NET.bm[1] = a; // a beam roots you where you stand till it ends (a clash holds it on)
+    if (a >= NET.haS) NET.haE = hb + (P.haste | 0) - 1; NET.boE = hb + (P.boost | 0) - 1; // (your speed-up runs out on the host's count)
+    if (D) netDashSync(P, D, a, hb); else if (NET.ds && a >= NET.ds.s && !(P.cast && P.cast.mi === NET.ds.mi)) netDsOff(); // a dash of yours the host has not made, or has ended early (against a rock): its steps go
+    for (let i = 0; i < H.length; i += 5) if (H[i] <= (H[i + 3] === 2 ? hb : H[i + 3] ? rb : wb)) H[i + 1] = H[i + 2] = 0; // the host does not walk you through a freeze, a roll, a dash or a stagger, nor roll you through a stagger
+    const sw = a < NET.swS ? NET.swS + 40 : 0; NET.busy = Math.max(wb, sw); NET.busyR = Math.max(rb, sw); if (a >= NET.swS) NET.swTo = hb + (P.swapCd | 0); NET.kx = +P.kx || 0; NET.ky = +P.ky || 0; NET.kHb = hb; const dc = hb + (P.dodgeCd | 0); NET.dgTo = a < NET.ldE ? Math.max(NET.dgTo, dc) : dc; // (the host's timers stand still through a freeze)
+    if (F && F.m) {
+      for (let i = 0; i < 4; i++) NET.cdTo[i] = hb + ((F.cds && F.cds[i]) | 0);
+      const C = P.cast, mv = C && MV(F.m, C.mi);
+      if (mv && mv.q) { if (NET.cmi !== C.mi && a <= NET.ce) netUnCast(); if (!(NET.c0 <= a && a <= NET.ce)) { NET.c0 = a; NET.cax = +C.ax || 0; NET.cay = +C.ay || 0; NET.ccr = !!C.cr; } NET.ce = hb + C.t; NET.cw = C.t0 | 0; NET.cmi = C.mi; NET.cm = mv.q.wind >= 18 ? 0.25 : 0.55; NET.re = NET.ce + netRec(mv.k); NET.hold = NET_HOLD[mv.k] ? NET.ce : 0; } // the host is readying a move: its timing wins
+      else if (NET.c0 + 2 <= a && a <= NET.ce - 2) { netUnCast(); NET.ce = NET.re = a; NET.hold = 0; } // one you started is not on the host: it did not take
+      else if (B) NET.re = be + 12; else if (a >= NET.ce && !D) NET.re = hb + (P.rec | 0); // (the slower walk after a dash or a beam starts when it ends)
+      if (F.ult < ULT_MAX) NET.ultOff = false;
+      for (let i = 0; i < H.length; i += 5) if (!H[i + 3]) { const m = netSlow(H[i]); if (m !== H[i + 4]) { H[i + 1] *= m / H[i + 4]; H[i + 2] *= m / H[i + 4]; H[i + 4] = m; } } // steps still on their way, walked at the wrong pace for a move the host did (or did not) start: as the host will walk them
+    }
+  }
+  for (let k = 0; k < 2; k++) { const Q = S.pl[k]; if (Q.hostX === undefined) continue; let x = Q.hostX, y = Q.hostY; if (k === 0 && NET.pk && a !== undefined) { const o = netReplay(Q, x, y, a); x = o.x; y = o.y; } Q.tx = x; Q.ty = y; if (Q.x === undefined || Math.hypot(x - Q.x, y - Q.y) >= 48) { Q.x = x; Q.y = y; } } // a real jump snaps
+}
+function netReplay(P, x, y, a) { // guest: your steps the host has not played yet (NET.ph), walked again from where it last had you, a tick at a time as stepSide walks them: a hit's shove first, then your step, each through moveP, so a step into a rock slides round it as it will on the host
+  const H = NET.ph, o = { x: x, y: y }; let kx = NET.kx, ky = NET.ky, i = 0;
+  for (let t = a + 1; t <= NET.tick; t++) {
+    if (t > NET.kHb && Math.abs(kx) + Math.abs(ky) > 0.1) { if (!P.air) moveP(S, o, kx, ky); kx *= 0.78; ky *= 0.78; } // (0.78 a tick, as stepSide slows it)
+    for (; i < H.length && H[i] <= t; i += 5) if (H[i + 1] || H[i + 2]) moveP(S, o, H[i + 1], H[i + 2]);
+  }
+  NET.kx = kx; NET.ky = ky; return o;
+}
+function netKnock(P) { let kx = NET.kx, ky = NET.ky; const o = { x: P.tx, y: P.ty }; if (!P.air) moveP(S, o, kx, ky); NET.kx = kx * 0.78; NET.ky = ky * 0.78; P.x += o.x - P.tx; P.y += o.y - P.ty; P.tx = o.x; P.ty = o.y; } // a tick of it, on your side
+const NET_HOLD = { flurry: 1, air: 1, burrow: 1, leap: 1 }; // moves that move you themselves once they go off: the guest waits for the host's (a dash it plays itself, netDash)
+function netRec(k) { return k === 'nova' || k === 'cone' ? 14 : k === 'melee' || k === 'shot' ? 8 : 0; } // (as fire sets P.rec)
+function netPush(g, dx, dy, r, m) { NET.ph.push(g, dx, dy, r, m); if (NET.ph.length > 600) NET.ph.splice(0, 5); } // (two seconds with no word from the host: the oldest steps go)
+function netSlow(g) { return g > NET.c0 && g <= NET.ce ? NET.cm : g > NET.ce && g < NET.re ? 0.6 : 1; } // your walk's pace on tick g of yours: readying a move, just after one, or neither (as stepSide and walkMul have it)
+function netAimAt(P, inp) { const E = S.pl[1], ex = E.tx !== undefined ? E.tx : E.x, ey = E.ty !== undefined ? E.ty : E.y; let ax = ex - P.tx, ay = ey - P.ty; const ad = Math.hypot(ax, ay); if (ad < 0.5) { ax = P.fx; ay = P.fy; } else { ax /= ad; ay /= ad; } const im = inp.aim; if (im && Math.abs(im.x) + Math.abs(im.y) > 0.1) { ax = im.x; ay = im.y; } return [ax, ay]; } // the aim stepSide takes for you: your stick or mouse, else at the foe where the host last had it
+function netCAim(P, inp) { const d = netAimAt(P, inp); NET.cax = d[0]; NET.cay = d[1]; NET.ccr = inp.tx !== undefined; }
+function netHS(E, mv, cls) { // the freeze a hit of yours on the foe will set off on the host (hurt), or 0 if it will not land
+  const F = act(E), A = act(S.pl[0]); if (!F || F.hp <= 0 || E.koT > 0 || untarget(E) || E.inv > 0 || E.guard > 0) return 0;
+  const t = mv.t === undefined ? A.m.ty[0] : mv.t; let e = effMul(t, A.m, F.m); if (mv.basic || mv.ult) e = Math.max(e, 0.5); if (e === 0) return 0;
+  let hs = FEEL[cls === 'm' || mv.basic ? 'tap' : mv.ult ? 'ult' : mv.p <= 50 ? 'light' : mv.p <= 85 ? 'mid' : mv.p <= 110 ? 'heavy' : 'huge'].hs; if (e > 1 && !mv.basic) hs += 2; if (t === T_ELEC && hs > 0) hs += 2; return hs;
+}
+function netDashStep(D, o, mv, g, ax, ay) { // a tick of your dash on o ({x, y}), as stepSide moves it: the step, and the dash as it goes on (null once over). Its landing freezes the fight (NET.fz), a rock stops it and bounces you back
+  const q = mv.q, E = S.pl[1], ex = E.tx !== undefined ? E.tx : E.x, ey = E.ty !== undefined ? E.ty : E.y, up = alive(E);
+  if (mv.hm && !D.tg && up && !untarget(E)) { const cur = Math.atan2(D.dy, D.dx); let da = Math.atan2(ey - o.y, ex - o.x) - cur; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; const na = cur + clamp(da, -0.09, 0.09); D.dx = Math.cos(na); D.dy = Math.sin(na); }
+  const dx = D.dx * q.spd, dy = D.dy * q.spd, ob = moveP(S, o, dx, dy);
+  if (!D.hit && up && Math.hypot(ex - o.x, ey - o.y) < PR * 2 + (mv.ult ? 22 : 8)) { D.hit = true; const hs = netHS(E, mv, mv.ult && D.pass < 2 ? 'm' : undefined); if (hs) NET.fz = Math.max(NET.fz, g + hs); }
+  if (ob >= 0) { if (mv.ult && D.pass < 2) D.t = 1; else { NET.re = g + 16; NET.kx = -ax * 2; NET.ky = -ay * 2; NET.kHb = g; return [dx, dy, null]; } }
+  if (--D.t <= 0) { if (mv.ult && D.pass < 2 && up) { const rx = ex - o.x, ry = ey - o.y, rd = Math.hypot(rx, ry) || 1; return [dx, dy, { s: D.s, mi: D.mi, t: 16, dx: rx / rd, dy: ry / rd, pass: D.pass + 1, hit: false, tg: D.tg }]; } NET.re = g + 14; return [dx, dy, null]; }
+  return [dx, dy, D];
+}
+function netDash(P, g, inp, pg) { // guest, each tick of your dash: moved as stepSide moves it, the host's word puts it right (pg: the tick to file the step under, when catching up)
+  const D = NET.ds; P.moving = NET.pw = true; if (g <= NET.kHb) return;
+  const o = { x: P.tx, y: P.ty }, ad = netAimAt(P, inp), r = netDashStep(D, o, MV(act(P).m, D.mi), g, ad[0], ad[1]);
+  P.x += o.x - P.tx; P.y += o.y - P.ty; P.tx = o.x; P.ty = o.y; P.fx = D.dx; P.fy = D.dy; netPush(pg || g, r[0], r[1], 2, 1); NET.ds = r[2];
+}
+function netDashSync(P, D, a, hb) { // guest: the host has you dashing. The rest of it, from the host's word, a tick at a time, in place of the one you guessed (which may have gone off a tick before or after the host's)
+  const mv = MV(act(P).m, D.mi), H = NET.ph, g = NET.tick; if (!mv || !mv.q || P.hostX === undefined) return;
+  const o = { x: P.hostX, y: P.hostY }, St = []; let d = { s: a, mi: D.mi, t: D.t | 0, dx: +D.dx || 0, dy: +D.dy || 0, pass: D.pass | 0, hit: !!D.hit, tg: !!P.tgC }, t = a + 1; NET.fz = Math.min(NET.fz, hb);
+  for (; t <= g && d; t++) { if (t <= hb || t <= NET.fz) continue; const E = S.pl[1], ex = (E.tx !== undefined ? E.tx : E.x) - o.x, ey = (E.ty !== undefined ? E.ty : E.y) - o.y, el = Math.hypot(ex, ey) || 1, r = netDashStep(d, o, mv, t, ex / el, ey / el); St.push(t, r[0], r[1], 2, 1); d = r[2]; }
+  const end = d ? g : t - 1, N = []; for (let i = 0; i < H.length; i += 5) if (H[i] > end) N.push(H[i], H[i + 1], H[i + 2], H[i + 3], H[i + 4]); // your own steps after it stay
+  H.length = 0; for (let i = 0; i < St.length; i++) H.push(St[i]); for (let i = 0; i < N.length; i++) H.push(N[i]); NET.ds = d;
+}
+function netDsOff() { const H = NET.ph; NET.ds = null; for (let i = 0; i < H.length; i += 5) if (H[i + 3] === 2) H[i + 1] = H[i + 2] = 0; }
+function netUnCast() { if (NET.cmi === 9) NET.ultOff = false; else NET.mcd[NET.cmi] = 0; if (NET.ds) netDsOff(); } // a move you started that the host did not take (or a roll dropped): it costs no wait, and its dash does not go
+function netMove(P, dx, dy) { const o = { x: P.tx, y: P.ty }; moveP(S, o, dx, dy); P.x += o.x - P.tx; P.y += o.y - P.ty; P.tx = o.x; P.ty = o.y; }
+function netStep(inp) { // guest, each tick: your own moves, as stepSide will play them on the host
+  const P = S.pl[0], F = act(P), g = NET.tick; NET.pw = false; if (!NET.pk || !F || !F.m || NET.lastA < 0) return; // (not before the host's word says which of your ticks it has played: a host older than 1.79.0 never does, and you are drawn where it has you, as then)
+  if (P.act !== NET.pAct) { NET.pAct = P.act; NET.mcd = []; NET.ultOff = false; }
+  if (inp.dodge && !NET.prd) NET.pgT = 12; NET.prd = !!inp.dodge; // a dodge press waits 12 ticks for the roll to be ready, as the host keeps it (netRin)
+  if (g <= NET.fz) return; // a freeze you set off yourself: an ultimate's, or your dash landing
+  if (g > NET.kHb && Math.abs(NET.kx) + Math.abs(NET.ky) > 0.1 && !S.over && !(S.intro > 0) && F.hp > 0 && !(P.koT > 0)) netKnock(P); // a shove the host is still sliding you through
+  if (S.over || S.intro > 0 || S.slowT > 0 || F.hp <= 0 || P.air || P.flurry || (F.st && (F.st.k === 2 || F.st.k === 3))) { NET.ldT = 0; NET.ds = null; return; }
+  if (NET.ds) { if (NET.pgT > 0) NET.pgT--; netDash(P, g, inp); return; }
+  if (inp.swap >= 0 && inp.swap < P.team.length && inp.swap !== P.act && g >= NET.swTo && g > NET.busy && !(g > NET.c0 && g <= NET.ce) && !(g >= NET.bm[0] && g <= NET.bm[1]) && P.team[inp.swap].hp > 0) { NET.swS = g; NET.busy = NET.busyR = g + 40; NET.swTo = g + 210; NET.pgT = NET.ldT = P.dodgeT = 0; P.moving = false; return; } // a swap: the one sent out stands still while it is thrown in (P.lock 40)
+  const M = F.m; let ix = netRep('', +inp.mx || 0), iy = netRep('', +inp.my || 0); const il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
+  if (!(NET.ldT > 0) && NET.pgT > 0 && g > NET.busyR && g >= NET.dgTo) { // a roll: the host starts it on this tick of yours
+    NET.pgT = 0;
+    let dx = ix, dy = iy;
+    if (il < 0.2) { const E = S.pl[1]; let ax = E.x - P.x, ay = E.y - P.y; const ad = Math.hypot(ax, ay); if (ad < 0.5) { ax = P.fx; ay = P.fy; } else { ax /= ad; ay /= ad; } const im = inp.aim; if (im && Math.abs(im.x) + Math.abs(im.y) > 0.1) { const l = Math.hypot(im.x, im.y) || 1; ax = im.x / l; ay = im.y / l; } dx = -ax; dy = -ay; }
+    else { const n = Math.hypot(dx, dy); dx /= n; dy /= n; }
+    NET.ldT = 11; NET.ldx = dx; NET.ldy = dy; NET.dgTo = g + 150; NET.ldE = g + 10; if (NET.ce >= g) { netUnCast(); NET.ce = NET.re = g - 1; NET.hold = 0; } // (a roll drops a move being readied)
+  }
+  else if (NET.pgT > 0) NET.pgT--;
+  if (NET.ldT > 0) { NET.ldT--; netMove(P, NET.ldx * 7.4, NET.ldy * 7.4); P.dodgeT = NET.ldT; P.moving = NET.pw = true; netPush(g, NET.ldx * 7.4, NET.ldy * 7.4, 1, 1); return; }
+  if (g <= NET.busy) return;
+  if (NET.hold) { if (NET.lastA >= NET.hold) NET.hold = 0; else if (g >= NET.hold) return; }
+  NET.pw = true; const cast = g > NET.c0 && g <= NET.ce;
+  if (!cast && g > NET.ce && g >= NET.re) { // a move or the ultimate starts on this tick: the walk slows from the next
+    let mi = -1; if (inp.ult && F.ult >= ULT_MAX && !NET.ultOff) mi = 9; else if (inp.move >= 0 && inp.move < M.mv.length && g >= (NET.cdTo[inp.move] | 0) && g >= (NET.mcd[inp.move] | 0)) mi = inp.move;
+    const mv = mi >= 0 && MV(M, mi); if (mv && mv.q) { const fz = mi === 9 ? FEEL.ultCast.hs : 0; NET.c0 = g; NET.ce = g + fz + mv.q.wind; NET.cw = mv.q.wind; NET.cmi = mi; NET.cm = mv.q.wind >= 18 ? 0.25 : 0.55; NET.re = NET.ce + netRec(mv.k); NET.hold = NET_HOLD[mv.k] ? NET.ce : 0; if (fz) NET.fz = g + fz; if (mi === 9) NET.ultOff = true; else NET.mcd[mi] = NET.ce + mv.q.cd; netCAim(P, inp); } // (an ultimate's cut-in freezes the fight first)
+  }
+  else if (g > NET.c0 && g <= NET.ce && NET.ce - g + 1 > NET.cw * 0.4) netCAim(P, inp); // the aim it goes off at sets until the last 40% of the readying, as stepSide's
+  if (g >= NET.ce && NET.ce > NET.c0 && NET.fired !== NET.c0 && g - NET.ce < 12) { const e = NET.ce, mv = MV(M, NET.cmi), q = mv && mv.q; NET.fired = NET.c0; // the move goes off on tick e, as fire has it, once (already gone, if the host's word of it came late)
+    if (q && mv.k === 'dash') { NET.ds = { s: e, mi: NET.cmi, t: q.t, dx: NET.cax, dy: NET.cay, pass: 0, hit: false, tg: NET.ccr }; P.moving = true; for (let k = e + 1; k <= g && NET.ds; k++) netDash(P, k, inp, g); return; } // a dash moves you from the next tick
+    if (q && mv.k === 'beam') { NET.bm = [e, e + q.dur]; NET.re = e + q.dur + 12; } // a beam roots you while it lasts
+    if (q && mv.k === 'haste') { NET.haS = e; NET.haE = e + q.t - 1; } }
+  if (g >= NET.bm[0] && g <= NET.bm[1]) { P.moving = false; if (NET.pgT > 0) NET.pgT--; return; }
+  P.moving = il > 0.12; if (!P.moving) return;
+  const m = netSlow(g), sp = spdOf(M) * walkMul({ haste: g <= NET.haE ? 1 : 0, boost: g <= NET.boE ? 1 : 0, rec: 0, slowZ: P.slowZ }, F, M, m); netMove(P, ix * sp, iy * sp);
+  if (!(g >= NET.c0 && g < NET.ce)) { P.fx = ix / il; P.fy = iy / il; } netPush(g, ix * sp, iy * sp, 0, m);
 }
 function netTx(s) { const c = NET && NET.conn; if (!c || !NET.open) return; try { c.send(s); NET.txB += s.length; } catch (e) { } }
 function netCollect() { for (let i = NET.evN; i < S.ev.length; i++) if (NET.evq.length < 300) NET.evq.push(S.ev[i]); NET.evN = S.ev.length; } // host, after each tick
 function netSendState() { // host, once per frame that ran ticks
   const f = []; for (let i = 0; i < S.fx.length; i++) { const o = S.fx[i]; if (!NET.fxs.has(o)) { NET.fxs.add(o); f.push(o); } }
-  netTx('{"k":"s","d":' + netDelta(false) + (f.length ? ',"f":' + JSON.stringify(f, netRep) : '') + (NET.evq.length ? ',"e":' + JSON.stringify(NET.evq, netRep) : '') + '}');
+  netTx('{"k":"s"' + (NET.cur !== null ? ',"a":' + NET.cur : '') + ',"d":' + netDelta(false) + (f.length ? ',"f":' + JSON.stringify(f, netRep) : '') + (NET.evq.length ? ',"e":' + JSON.stringify(NET.evq, netRep) : '') + '}');
   NET.evq.length = 0; NET.evN = 0;
 }
 function netGuestTick() { // guest, 60 times a second: send your controls when they change, age the floating text
   NET.tick++;
-  const inp = S.over || S.hitstop > 0 || S.intro > 0 || paused ? IDLE : playerInput(), s = JSON.stringify(inp, netRep);
-  if (s !== NET.inS || NET.tick - NET.inT >= 20) { NET.inS = s; NET.inT = NET.tick; netTx('{"k":"i","i":' + s + '}'); }
+  const inp = S.over || S.intro > 0 || paused ? IDLE : playerInput(), s = JSON.stringify(inp, netRep); // (not "no input" through a hit's freeze, since 1.79.0: the host has already frozen you for it, and stopped you a second time when your controls got there)
+  if (s !== NET.inS || NET.tick - NET.inT >= 20) { NET.inS = s; NET.inT = NET.tick; netTx('{"k":"i","n":' + NET.tick + ',"i":' + s + '}'); }
   if (!(S.hitstop > 0)) for (let i = S.fx.length - 1; i >= 0; i--) if (--S.fx[i].life <= 0) S.fx.splice(i, 1);
-  for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (P.tx !== undefined) { P.x += (P.tx - P.x) * 0.5; P.y += (P.ty - P.y) * 0.5; } }
+  if (S.pl[0].tx !== undefined) netStep(inp);
+  for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (P.tx !== undefined) { const e = k === 0 && NET.pk && Math.hypot(P.tx - P.x, P.ty - P.y) < 10 ? 0.2 : 0.5; P.x += (P.tx - P.x) * e; P.y += (P.ty - P.y) * e; } } // (your own: a correction of a few pixels eases in slowly, under your walking speed, so it never pulls you back)
+}
+// Since 1.79.0 the host plays the guest's controls tick by tick, each of the guest's ticks once and in order (NET.cur),
+// a little behind the slowest message of the last few seconds so that one never turns up after its tick has been
+// played. Before, it played whatever had come in last: the network's unevenness skipped some of the guest's ticks and
+// played others twice, and the guest could not walk itself ahead of the host's word without being pulled back.
+function netIn(m) { // host: a guest's controls, numbered with the guest's tick
+  const o = netInp(m.i), n = +m.n, q = NET.q; if (!isFinite(n)) { if (o.dodge && !NET.rin.dodge) NET.dgT = 12; NET.rin = o; return; } // (no number: a guest older than 1.79.0, played as it comes; its roll press counts for 12 ticks, as netRin keeps one)
+  if (q.length && n <= q[q.length - 1].n) return; if (o.dodge && !(q.length ? q[q.length - 1].i.dodge : NET.rin.dodge) && NET.dPress === null) NET.dPress = n; q.push({ n: n, i: o }); if (q.length > 240) q.shift(); // (a dodge press is kept apart: the guest lets go of it as soon as it draws its roll, and a short press must not be lost)
+  NET.offs.push(NET.ht - n); if (NET.offs.length > 90) NET.offs.shift(); if (NET.cur === null) NET.cur = n - 1;
+}
+function netRin() { // host, each tick: the guest's controls for its next tick. A dodge press counts for 12 ticks, as your own does (not for as long as the guest's message says it is held: over a long round trip that outlasted the roll and printed NO DASH!)
+  NET.ht++; const q = NET.q, P = S.pl[1];
+  if (NET.cur !== null && NET.offs.length) {
+    let h1 = -1e9, h2 = -1e9, h3 = -1e9; for (let i = 0; i < NET.offs.length; i++) { const o = NET.offs[i]; if (o > h1) { h3 = h2; h2 = h1; h1 = o; } else if (o > h2) { h3 = h2; h2 = o; } else if (o > h3) h3 = o; } // the third slowest of the last 90: one or two stray late messages do not hold the guest back for long, a slower network is followed within three
+    const want = (h3 > -1e9 ? h3 : h2 > -1e9 ? h2 : h1) + 1, lag = NET.ht - NET.cur - 1; NET.cur += lag > want + 1 ? 2 : lag < want ? 0 : 1; // one tick behind the slowest recent message, so none arrives after its tick has been played (a slower network: further behind at once; a quicker one: catch up a tick at a time, once two ahead: each tick played twice or skipped is a step the guest must be put right on)
+    while (q.length > 1 && q[1].n <= NET.cur) q.shift(); if (q.length && q[0].n <= NET.cur) NET.rin = q[0].i;
+  }
+  const r = NET.rin; if (NET.dPress !== null && (NET.cur === null || NET.dPress <= NET.cur)) { NET.dgT = 12; NET.dPress = null; }
+  if (P.dodgeT > 0) NET.dgT = 0; const d = NET.dgT > 0; if (d && !(S.hitstop > 0 || S.intro > 0)) NET.dgT--;
+  return r.dodge === d ? r : Object.assign({}, r, { dodge: d });
 }
 function netInp(i) { // host: a guest's controls, checked before they reach the match
   if (!i || typeof i !== 'object') return IDLE; const n = function (v, a) { v = +v; return isFinite(v) ? clamp(v, -a, a) : 0; };
@@ -3260,13 +3392,13 @@ function netStartMatch() { // host: a new match against the guest, then everythi
   const ar = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena;
   seed = (Date.now() & 0x7fffffff) | 1; curDiff = 'normal'; mode = null;
   S = newMatch(mine, th, 'normal', ar, mine.map(function (d) { return st.held[d] || null; }), th.map(function (d, i) { return its[i] || null; })); S.diff = PVP;
-  NET.live = true; NET.again = NET.peerAgain = false; NET.rin = IDLE; NET.evq = []; NET.evN = 0; NET.fxs = new WeakSet(); S.fx.forEach(function (o) { NET.fxs.add(o); });
+  NET.live = true; NET.again = NET.peerAgain = false; NET.rin = IDLE; NET.dgT = 0; NET.dPress = null; NET.q = []; NET.offs = []; NET.cur = null; NET.evq = []; NET.evN = 0; NET.fxs = new WeakSet(); S.fx.forEach(function (o) { NET.fxs.add(o); });
   netTx('{"k":"go","d":' + netDelta(true) + '}');
   battleSetup(mine.concat(th), 'Online battle!');
 }
 function netGo(m) { // guest: the host started a match
   S = { t: 0, ev: [], fx: [], pl: [mkSide([], 240), mkSide([], AW - 240)], ais: [mkAI(), mkAI()] };
-  netApply(m.d); S.pl.forEach(function (P) { P.snSeen = P.sn; });
+  Object.assign(NET, { ph: [], pw: false, kx: 0, ky: 0, kHb: 0, fz: 0, ds: null, bm: [0, 0], haS: 0, haE: 0, boE: 0, swS: 0, swTo: 0, cw: 0, cmi: 0, fired: 0, cax: 1, cay: 0, ccr: false, busy: 0, busyR: 0, lastA: -1, cdTo: [0, 0, 0, 0], mcd: [], pAct: -1, c0: 0, ce: 0, cm: 1, re: 0, hold: 0, ultOff: false, dgTo: 0, ldT: 0, ldx: 0, ldy: 0, ldE: 0, pgT: 0, prd: false }); netApply(m.d); S.pl.forEach(function (P) { P.snSeen = P.sn; });
   NET.live = true; NET.again = NET.peerAgain = false; NET.overShown = false; NET.rxS = performance.now(); curDiff = 'normal'; mode = null;
   battleSetup(S.pl[0].team.concat(S.pl[1].team).map(function (T) { return T.m.dex; }), 'Online battle!');
 }
@@ -3274,12 +3406,12 @@ function netRx(raw) {
   let m; try { m = JSON.parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw), netRev); } catch (e) { return; }
   if (!m || typeof m !== 'object') return; NET.rxAt = performance.now(); NET.rxB += raw.length || 0;
   if (m.k === 's') {
-    if (NET.role !== 'guest' || !NET.live || !S || !m.d) return; netApply(m.d); NET.rxS = NET.rxAt;
+    if (NET.role !== 'guest' || !NET.live || !S || !m.d) return; netApply(m.d, typeof m.a === 'number' ? m.a : undefined); NET.rxS = NET.rxAt;
     if (m.f) for (let i = 0; i < m.f.length; i++) S.fx.push(m.f[i]);
     if (m.e) for (let i = 0; i < m.e.length; i++) { const e = m.e[i]; if (typeof e.pi === 'number') e.pi = 1 - e.pi; if (typeof e.ti === 'number') e.ti = 1 - e.ti; S.ev.push(e); }
     if (S.over && !NET.overShown) { NET.overShown = true; showOver(); }
   }
-  else if (m.k === 'i') { if (NET.role === 'host') NET.rin = netInp(m.i); }
+  else if (m.k === 'i') { if (NET.role === 'host') netIn(m); }
   else if (m.k === 'hi') { if (NET.role !== 'host' || NET.live) return; if (m.v !== NET_V) { netTx('{"k":"no","why":"version"}'); setTimeout(function () { netFail({ type: 'no-version' }); }, 300); return; } NET.their = m; netStartMatch(); }
   else if (m.k === 'go') { if (NET.role === 'guest') netGo(m); }
   else if (m.k === 'again') { NET.peerAgain = true; netAgainUi(); if (NET.role === 'host' && NET.again) netStartMatch(); }
@@ -3300,7 +3432,7 @@ function netOpts() { // STUN finds a direct route; the TURN relay (PeerJS's free
 }
 function netCodeIn(v) { v = String(v || ''); const m = /[?&#]room=([A-Za-z0-9]{5})/.exec(v); return (m ? m[1] : v).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, m ? 5 : 99); } // what was typed or pasted in the code box: a code, or an invite link with one in it (since 1.62.0: a pasted link became HTTPS)
 function netCode() { let s = ''; const r = new Uint32Array(5); crypto.getRandomValues(r); for (let i = 0; i < 5; i++) s += NET_ABC.charAt(r[i] % NET_ABC.length); return s; }
-function netReset(role, code) { netClose(); NET = { role: role, code: code, peer: null, conn: null, open: false, live: false, their: null, rin: IDLE, seen: {}, evq: [], evN: 0, fxs: new WeakSet(), tick: 0, inS: '', inT: 0, rtt: 0, rxAt: 0, rxS: 0, txB: 0, rxB: 0, again: false, peerAgain: false, overShown: false, pingI: 0, joinT: 0 }; }
+function netReset(role, code) { netClose(); NET = { role: role, code: code, peer: null, conn: null, open: false, live: false, their: null, rin: IDLE, seen: {}, evq: [], evN: 0, fxs: new WeakSet(), tick: 0, inS: '', inT: 0, ph: [], pk: QS.get('pred') !== '0', pw: false, q: [], offs: [], ht: 0, cur: null, dPress: null, dgT: 0, rtt: 0, rxAt: 0, rxS: 0, txB: 0, rxB: 0, again: false, peerAgain: false, overShown: false, pingI: 0, joinT: 0 }; }
 function netClose() {
   const N = NET; NET = null; if (!N) return; clearInterval(N.pingI); clearTimeout(N.joinT);
   try { if (N.conn) N.conn.close(); } catch (e) { } try { if (N.peer) N.peer.destroy(); } catch (e) { }
@@ -7935,7 +8067,7 @@ function frame(now) {
   raf = requestAnimationFrame(frame); if (!S) return; padPoll(); if (!S) return; padLabels(); rsWatch(); if (rsDue) { rsDue = false; resize(); } // (a controller, since 1.52.0; rsWatch: too slow, a softer canvas, since 1.75.0, at the start of a frame as resizing clears the canvas)
   let dt = brSnapDt(now - last); last = now; if (dt > 100) dt = 100; fDt = dt; // (snapped as in the Royale, since 1.77.0: a frame a hair short of 1/60 s ran no step and the next ran two)
   if (NET && NET.role === 'guest' && NET.live) { acc += dt; let n = 0; while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; netGuestTick(); } if (n === 4) acc = 0; } // online guest: the host runs the match
-  else if ((!paused || netGame) && !S.over) { acc += S.slowT > 0 ? dt * S.slowK : dt; let n = 0; /* (slow motion on the last KO) */ while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; btMark(); step(S, [S.hitstop > 0 || S.intro > 0 ? IDLE : playerInput(), NET ? NET.rin : aiInput(S, 1)]); if (NET) netCollect(); if (S.over) { showOver(); break; } } if (n === 4) acc = 0; if (NET && n) netSendState(); } // an online match never pauses
+  else if ((!paused || netGame) && !S.over) { acc += S.slowT > 0 ? dt * S.slowK : dt; let n = 0; /* (slow motion on the last KO) */ while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; btMark(); step(S, [S.hitstop > 0 || S.intro > 0 ? IDLE : playerInput(), NET ? netRin() : aiInput(S, 1)]); if (NET) netCollect(); if (S.over) { showOver(); break; } } if (n === 4) acc = 0; if (NET && n) netSendState(); } // an online match never pauses
   dK = 0; if (!paused) { fxAcc += dt; while (fxAcc >= BR_DT && dK < 4) { fxAcc -= BR_DT; dK++; } if (dK === 4) fxAcc = 0; } // the effects' own 60 Hz ticks (they go on at full speed in the last KO's slow motion and on the result screen, as before)
   if (!paused) trauma = Math.max(0, trauma - dt / 1000 * 1.1);
   drainEvents(); zoomTick(dt); btLerp(paused || S.over || (NET && NET.role === 'guest') || (dt >= BR_DT - 1 && !(S.slowT > 0)) ? 1 : acc / (1000 / 60)); try { render(); } finally { brUnlerpL(); } updateHud(); // (at 60 Hz and slower the newest step is drawn as it is, with no added delay; faster, and in slow motion, a frame is drawn part of the way through the step)

@@ -26,7 +26,17 @@ still single-player; the notes at the end cover what it would take.
 ### Each frame on the host
 
 1. `step(S, [playerInput(), NET.rin])` for each 1/60 s tick, then
-   `netCollect()` copies that tick's effect events (`S.ev`).
+   `netCollect()` copies that tick's effect events (`S.ev`). Since 1.79.0
+   `NET.rin` comes from a queue of the guest's controls, one entry per guest
+   tick (`netIn`, `netRin`): the host plays guest tick `NET.cur` on each of
+   its own ticks, so the guest's walk keeps its rhythm however the packets
+   arrive. The host stays one tick behind the third-slowest of the last 90
+   messages, so almost none arrives after its tick has been played. When the
+   network slows it holds a guest tick until it is far enough behind; when the
+   network quickens it catches up only once it is two ticks further behind
+   than it needs to be, one skipped tick at a time. A roll press is noted with
+   its tick (`dPress`) and counts for 12 ticks from then, as a press on the
+   host's own keys does, so a short tap is not lost between messages.
 2. `netSendState()` sends one message: the **fields of the match state that
    changed** since the last send (`netDelta`), the new floating texts
    (`S.fx`, which the guest then ages itself) and the events.
@@ -49,8 +59,55 @@ still single-player; the notes at the end cover what it would take.
   craters and Pokéball swaps as offline.
 - Fighter positions ease toward each new update over a couple of frames, so a
   late or bunched packet doesn't jerk; jumps over 48 px snap.
-- 60 times a second it sends its controls (`{k:'i'}`) when they change, and at
-  least every 20 ticks. Tabbing away sends "no input".
+- 60 times a second it sends its controls (`{k:'i'}`, numbered with its tick
+  `n`) when they change, and at least every 20 ticks. Tabbing away sends "no
+  input".
+
+### Guest prediction (since 1.79.0)
+
+The guest moves its own fighter the moment it steers (`netStep`, each tick),
+the way `stepSide` will play those controls on the host, and the host's word
+puts it right. Each `s` message says which guest tick the host has played
+(`a`). The guest:
+
+1. Draws itself where the host has it at tick `a` (`hostX`, `hostY`).
+2. Walks again from there every step the host has not had yet (`netReplay`).
+   The steps are kept in `NET.ph`, five numbers each: tick, the step it meant
+   (dx, dy), kind (0 walk, 1 roll, 2 dash) and pace. Each goes through `moveP`,
+   as on the host, so a step into a rock slides round it the same way.
+3. Turns the host's timers into its own ticks (`netAim`): a move's cooldown
+   (`cdTo`), the roll's (`dgTo`), a stagger or swap (`busy`), a hit's freeze
+   (`kHb`). Every timer is counted from the end of the current freeze
+   (`a + S.hitstop`), because the host's timers stand still through it.
+
+What it plays itself:
+
+| | How |
+|---|---|
+| Walking | at `spdOf × walkMul`: the slower walk while a move is readied and just after it, haste, boost, slowing zones |
+| Rolls | on the tick the host will start them (the press waits up to 12 ticks for the roll to be ready, as the host's queue keeps it) |
+| Moves | readying starts on the press; the aim sets for the first 60% of it; the move goes off on the host's count |
+| Dashes | each tick as `stepSide` moves them (`netDash`): homing, rocks stop them and bounce you back, a landed hit freezes the fight (`netHS` works out the freeze `hurt` will set), an ultimate's second and third pass. Once the host has the dash, the rest of it is worked out again from the host's dash state (`netDashSync`) |
+| Beams | stand you still while they last (`NET.bm`) |
+| Ultimate | its cut-in freeze |
+| A hit's shove | slides on from the host's `kx`, `ky` at 0.78 a tick |
+| Swaps | the one sent out stands still while it is thrown in |
+
+A move the host did not take (it was not ready there, a roll dropped it)
+costs nothing and its dash is called off (`netUnCast`). If word of a dash comes
+after the tick it went off, the guest plays the ticks it missed at once.
+Steps the host did not play (it froze you, staggered you, a roll or dash was
+in their place) are dropped from `NET.ph` when its word says so.
+
+The host still decides everything: hits, damage, who wins. Being hit by the
+rival is only seen when the host's word comes, a round trip later. `?pred=0`
+turns prediction off (the 1.78 behaviour), for comparison.
+
+Mixed versions still play together. A host older than 1.79.0 sends no `a`,
+and the guest then does not predict: it is drawn where the host has it, as
+in 1.78. A guest older than 1.79.0 sends no `n`, and the host plays its
+controls as they come; a roll press from it counts for 12 ticks, as a numbered
+one does.
 
 ### Messages
 
@@ -58,8 +115,8 @@ still single-player; the notes at the end cover what it would take.
 |---|---|---|
 | `hi` | guest → host | protocol version, team (3 dex numbers), held items |
 | `go` | host → guest | full state (`d`): a match is starting |
-| `s` | host → guest | delta `d`, new floating texts `f`, events `e` |
-| `i` | guest → host | controls: `mx my move basic dodge swap ult aim tx ty` (the host checks and clamps them in `netInp`) |
+| `s` | host → guest | delta `d`, new floating texts `f`, events `e`, and `a`: the last guest tick the host has played |
+| `i` | guest → host | `n`: the guest's tick; `i`: controls `mx my move basic dodge swap ult aim tx ty` (the host checks and clamps them in `netInp`) |
 | `again` | either way | "I want a rematch"; the host starts one when both have sent it |
 | `bye` | either way | leaving |
 | `no` | host → guest | refused: `full` (already two players) or `version` |
@@ -75,6 +132,23 @@ mid-match shows **Your rival left** to the one still there.
 - Guest state within 1 tick of the host at 2–7 ms round trip.
 - A full match played out with mirrored results (host "You win!", guest
   "You lose"); rematch and leave both worked; no page errors.
+- Delay added in the page (both directions, jitter 15% of the delay), 1.78.0
+  vs 1.79.0. "Start" is how long after a key press your own fighter starts to
+  move on your screen. "NO DASH" counts roll presses that were ready on your
+  screen but not on the host's (of 6).
+
+  | Round trip | Start 1.78 | Start 1.79 | NO DASH 1.78 | NO DASH 1.79 |
+  |---|---|---|---|---|
+  | 0 ms | 44 ms | 0 | 0 | 0 |
+  | 60 ms | 118 ms | 0 | 0 | 0 |
+  | 120 ms | 185 ms | 0 | 1 | 0 |
+  | 200 ms | 278 ms | 0 | 3 | 0 |
+
+- A 20-second fight with keyboard-style steering at 120 ms round trip: how far
+  your fighter on your screen is from where the host has it, tick for tick.
+  With prediction: mean 2.5 px, 95% of ticks within 10 px. Without
+  (`?pred=0`): mean 31.6 px, 95% within 58.8 px. Most of what is left comes
+  from being hit, which the guest sees a round trip late.
 - Not tested here: the public `0.peerjs.com` broker and the TURN relay (this
   build environment's network blocks them). The client code is identical;
   only the broker address differs.
@@ -93,11 +167,12 @@ connect two windows on one machine.
 
 ## Known limits and next steps
 
-1. **The guest feels the round trip.** The host plays with no delay; the
-   guest's moves land one round trip later (tens of ms on the same Wi-Fi,
-   ~60–150 ms across the internet). Next step: predict the guest's own walking
-   locally and correct it from the host (needs input sequence numbers acked in
-   `s`).
+1. **Hits still take a round trip.** Since 1.79.0 the guest's own movement
+   is predicted (above), but whether a hit lands is still decided on the host.
+   The guest sees its hits, and being hit, one round trip later (tens of ms on
+   the same Wi-Fi, about 60–150 ms across the internet). Leaps, flurries and
+   burrows wait for the host before the guest moves. Rewinding the host to
+   where the guest saw things ("lag compensation") would be the next step.
 2. **The public broker is best-effort.** If `0.peerjs.com` is down, rooms
    can't be made (a match already running is unaffected). The fix is our own
    PeerServer (or a Cloudflare Worker) and a default `?peer=` baked in.
