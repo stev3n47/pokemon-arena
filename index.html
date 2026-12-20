@@ -234,6 +234,11 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 #nextb{flex:none;width:min(360px,90%)}.ladline{margin-top:6px;font-size:15px;font-weight:800;color:#ffd23f}
 #vs{position:absolute;left:50%;top:20%;z-index:8;padding:10px 18px;border-radius:14px;background:rgba(10,14,30,.78);color:#fff;font-size:18px;font-weight:800;white-space:nowrap;pointer-events:none;transform:translateX(-50%);animation:vsin 3s ease-out forwards}
 @keyframes vsin{0%{opacity:0;transform:translate(-50%,-10px)}12%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
+body.boot #menu,body.boot #bar{pointer-events:none}body.boot #bar>button,body.boot #modes>button{opacity:.5}
+body.boot #grid::before{content:'Loading the game\2026';grid-column:1/-1;justify-self:center;margin-top:40px;color:#c5cde4;font-weight:700;font-size:15px}
+body.boot #grid::after{content:'';grid-column:1/-1;justify-self:center;width:160px;height:4px;border-radius:2px;background:linear-gradient(90deg,transparent,#8f7bff,transparent) 0 0/60% 100% no-repeat #ffffff14;animation:bootbar 1.1s linear infinite}
+@keyframes bootbar{from{background-position:-100% 0}to{background-position:250% 0}}
+@media (prefers-reduced-motion:reduce){body.boot #grid::after{animation:none;background:#8f7bff80}}
 @media (prefers-reduced-motion:reduce){#menu *,#bar *,.sheet,.sheet>div{transition-duration:.01ms!important;animation-duration:.01ms!important}.mv.rdy{animation:none}.hp u{transition:none}#vs{animation-name:vsfade;transform:translate(-50%,0)}#battle.br #basic.nudge{animation:none!important;box-shadow:0 0 0 4px rgba(106,224,138,.6)}} /* (since 1.61.0 Battle too: no pulse on a ready move, the VS banner fades without sliding, the heal nudge holds still) */
 @keyframes vsfade{0%,100%{opacity:0}12%,78%{opacity:1}}
 @media (hover:hover) and (pointer:fine){.card:hover{background:var(--panel2)}.chip:hover,.ar:hover,.rc:hover{filter:brightness(1.15)}}
@@ -256,8 +261,8 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
 #toast button{background:#ffd23f;color:#16203a;border-radius:10px;padding:9px 14px;font-weight:900;font-size:14px}
 </style>
 </head>
-<body>
-<div id="menu">
+<body class="boot">
+<div id="menu" aria-busy="true">
   <button id="skipb" type="button">Skip to Battle and Royale</button>
   <header id="top"><div><h1>Pokémon Arena</h1><div id="recs"></div></div><div id="tseg" class="seg" aria-label="Saved teams"></div><button id="helpq" class="icon" type="button" aria-label="How to play">?</button><button id="gear" class="icon" type="button" aria-label="Settings and help">⚙</button></header>
   <div id="dock"><div id="slots"></div></div>
@@ -452,7 +457,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.73.0', VDATE = '19 December 2026';
+const VERSION = '1.74.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -741,7 +746,8 @@ function essDraw() {
     }
   }
 }
-function artPrefetch() { artImg(ATL_URL); artImg(KM_URL); artImg(CRIT_URL); artImg(ITEM_URL); sdImg('pokeball'); SD_GLOW.concat(['rock1', 'rock3', 'icicle', 'feather', 'leaf1', 'petal', 'topbite', 'bottombite', 'fist', 'fist1', 'foot', 'leftchop', 'rightchop', 'leftclaw', 'rightclaw', 'leftslash', 'rightslash', 'impact', 'lightning']).forEach(function (n) { if (n) sdImg(n); }); }
+function artPrefetch() { artImg(ATL_URL); artImg(KM_URL); artImg(CRIT_URL); artImg(ITEM_URL); sdImg('pokeball'); SD_GLOW.concat(['rock1', 'rock3', 'icicle', 'feather', 'leaf1', 'petal', 'topbite', 'bottombite', 'fist', 'fist1', 'foot', 'leftchop', 'rightchop', 'leftclaw', 'rightclaw', 'leftslash', 'rightslash', 'impact', 'lightning']).forEach(function (n) { if (n) artLater(SD_BASE + n + '.png'); }); }
+function artLater(url) { if (IMGS[url]) return; scLater(netLocal(url) ? 1 : 0, [function () { return getAsset(url).then(function () { artImg(url); }, function () { }); }], 0, 2); } // (since 1.74.0) a picture fetched ahead as a file that can wait (scX), so a Battle's Pokémon come first on a slow network
 artWhen(ATL_URL, function () { for (const k in obCache) delete obCache[k]; if (S && S.t < 240) bake(S.arena); }); // the tiles arrived after the battle started: redraw the arena once
 // Seaside: the sea round the pier is Serene Village's animated water, 14 frames of a 16 px tile
 let waterPat = null;
@@ -761,6 +767,9 @@ const SC_BASE = new URLSearchParams(location.search).get('sc') || 'https://raw.g
 const SC_ANIMS = ['Walk', 'Idle', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Sleep', 'Hop'];
 const SC_FALL = { Walk: ['Walk', 'Idle'], Idle: ['Idle', 'Walk'], Attack: ['Attack', 'Shoot', 'Walk'], Shoot: ['Shoot', 'Attack', 'Walk'], Charge: ['Charge', 'Idle', 'Walk'], Hurt: ['Hurt', 'Idle', 'Walk'], Sleep: ['Sleep', 'Idle', 'Walk'], Hop: ['Hop', 'Idle', 'Walk'] };
 const SC = {}, scQ = []; let scBusy = 0, scBusyL = 0;
+const scX = [[], [], []], scXn = [0, 0, 0]; // (since 1.74.0) files that can wait, [from the sprite host, served with the game, the sound effects], in turn: the rest of a set's sheets once it can walk and stand, the cries, a Battle's effect pictures. One at a time while sets are loading from there (from anywhere, for the sound effects), six when none is, so on a slow phone network the Pokémon on screen come first
+function scLater(loc, fs, d, pr) { const Q = scX[loc === 2 ? 2 : loc ? 1 : 0], p = scBo[d] ? -1 : pr | 0; fs.forEach(function (f) { f.d = d; f.pr = p; }); let i = Q.length; while (i > 0 && Q[i - 1].pr > p) i--; Q.splice.apply(Q, [i, 0].concat(fs)); scPump(); } // (loc 2: the sound effects' line) pr: 0 a set's sheets or a cry, 2 a picture, 3 a sound effect (in that order, each in turn)
+const scBo = {}; function scBoost(dex) { scBo[dex] = 1; for (let k = 0; k < 3; k++) { const Q = scX[k], a = Q.filter(function (f) { return f.d === dex; }); a.forEach(function (f) { f.pr = -1; }); if (a.length) scX[k] = a.concat(Q.filter(function (f) { return f.d !== dex; })); } scPump(); } // (your own Pokémon's files go first: scGet(dex, 2))
 const scTmp = document.createElement('canvas'), scTG = scTmp.getContext('2d', { willReadFrequently: true });
 // Crossover fighters' sheets and portraits sit beside this page in cross/ (tools/cross/build.py), in the same layout. Their
 // addresses carry a hash of the files (CROSS_V), so rebuilt ones are fetched again instead of the copy kept for 30 days.
@@ -768,7 +777,7 @@ const XV = '?v=' + CROSS_V;
 const TR_V = '?v=2'; // the trainers' sheets (trainers/sprite/): bump when they're cut again, so the 30-day cache lets go
 function portrait(dex) { return CROSS[dex] ? 'cross/portrait/' + dex + '/Normal.png' + XV : SC_BASE + 'portrait/' + pad4(dex) + '/Normal.png'; }
 function scGet(dex, urgent) {
-  let set = SC[dex];
+  let set = SC[dex]; if (urgent === 2 && !scBo[dex]) scBoost(dex);
   if (!set) { set = SC[dex] = { st: 0, an: {}, h: 24, foot: 8, s: 1.7 }; if (urgent) scQ.unshift(dex); else scQ.push(dex); scPump(); }
   else if (set.st === 0 && urgent) { const i = scQ.indexOf(dex); if (i > 0) { scQ.splice(i, 1); scQ.unshift(dex); } }
   return set.st === 1 ? set : null;
@@ -777,6 +786,7 @@ function scLoc(dex) { return !!(TRAINER[dex] || CROSS[dex]) || netLocal(SC_BASE)
 function scPump() { // the game's own sprites get their own 4 slots, so a slow or offline sprite host never holds them up
   for (let i = 0; i < scQ.length && scBusyL < 4;) { if (scLoc(scQ[i])) { scBusyL++; scFetch(scQ.splice(i, 1)[0], 1); } else i++; }
   for (let i = 0; i < scQ.length && scBusy < 4;) { if (!scLoc(scQ[i])) { scBusy++; scFetch(scQ.splice(i, 1)[0], 0); } else i++; }
+  for (let k = 0; k < 3; k++) { const idle = k === 2 ? !scBusy && !scBusyL && !scQ.length : !(k ? scBusyL : scBusy) && !scQ.some(function (d) { return !scLoc(d) === !k; }); while (scX[k].length && scXn[k] < (idle || scBo[scX[k][0].d] ? 6 : 1)) { scXn[k]++; Promise.resolve(scX[k].shift()()).then(function () { scXn[k]--; scPump(); }); } } // (then what can wait)
 }
 function scFetch(dex, loc) {
   const set = SC[dex], dir = TRAINER[dex] ? 'trainers/sprite/' + dex + '/' : CROSS[dex] ? 'cross/sprite/' + dex + '/' : SC_BASE + 'sprite/' + pad4(dex) + '/', v = CROSS[dex] ? XV : TRAINER[dex] ? TR_V : '';
@@ -788,7 +798,7 @@ function scFetch(dex, loc) {
       for (let j = 0; j < ds.length; j++) dur.push(Math.max(1, +ds[j].textContent || 1));
       meta[g('Name')] = { copy: g('CopyOf'), fw: +g('FrameWidth') || 0, fh: +g('FrameHeight') || 0, dur: dur, hit: +g('HitFrame') || 0 };
     }
-    return Promise.all(SC_ANIMS.map(function (name) {
+    const load = function (name) {
       let file = name, m = meta[name];
       for (let hop = 0; m && m.copy && hop < 4; hop++) { file = m.copy; m = meta[file]; }
       if (!m || !m.fw || !m.fh || !m.dur.length) return null;
@@ -800,8 +810,13 @@ function scFetch(dex, loc) {
           im.src = u;
         });
       }, function () { });
-    }));
-  }).then(function () { if (!set.an.Walk && !set.an.Idle) throw new Error('no sheets'); scMeasure(set, dex); done(true); }).catch(function (e) { done(false, e); });
+    };
+    return Promise.all(['Walk', 'Idle'].map(load)).then(function () {
+      if (!set.an.Walk && !set.an.Idle) throw new Error('no sheets'); scMeasure(set, dex);
+      scLater(loc, SC_ANIMS.filter(function (n) { return n !== 'Walk' && n !== 'Idle'; }).map(function (n) { return function () { return load(n); }; }), dex); // (since 1.74.0 the set is ready once it can walk and stand, and its other sheets follow as files that can wait: an attack drawn meanwhile falls back as SC_FALL says)
+      done(true);
+    });
+  }).catch(function (e) { done(false, e); });
 }
 // Sheets have wide empty margins: measure the visible body once so every Pokemon stands on its feet at a sensible size.
 function scMeasure(set, dex) {
@@ -1713,7 +1728,7 @@ function tsfx(ty, m, s) {
 // Each Pokemon's own cry, fetched once per species from the PokeAPI cries archive and replayed from memory.
 const CRY_BASE = new URLSearchParams(location.search).get('cry') || 'https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/', cries = {}, cryAt = {}; let cryOn = []; // (a Royale plays at most three cries at once, the same one at most every 0.45 s)
 function decodeBuf(b) { return new Promise(function (ok, no) { AC.decodeAudioData(b, ok, function () { no({ missing: true }); }); }); } // a file this browser can't decode is as good as missing
-function cryLoad(dex) { if (cries[dex] !== undefined || !AC || !st.snd) return; cries[dex] = null; if (CROSS[dex] || TRAINER[dex]) return; getAsset(CRY_BASE + dex + '.ogg').then(function (r) { return r.arrayBuffer(); }).then(decodeBuf).then(function (buf) { cries[dex] = buf; }, function (e) { if (!(e && e.missing)) delete cries[dex]; }); }
+function cryLoad(dex) { if (cries[dex] !== undefined || !AC || !st.snd) return; cries[dex] = null; if (CROSS[dex] || TRAINER[dex]) return; const go = function () { return getAsset(CRY_BASE + dex + '.ogg').then(function (r) { return r.arrayBuffer(); }).then(decodeBuf).then(function (buf) { cries[dex] = buf; }, function (e) { if (!(e && e.missing)) delete cries[dex]; }); }; if (netLocal(CRY_BASE)) go(); else scLater(0, [go], dex, 0); } // (since 1.74.0 a cry from the sprite host's side waits till no sprite set is loading)
 function cry(dex, rate, vol, dl) { if (!st.snd || !AC || AC.state !== 'running') return; const b = cries[dex]; if (!b) { cryLoad(dex); return; }
   if (BR) { const now = AC.currentTime; cryOn = cryOn.filter(function (e) { return e > now; }); if (cryOn.length >= 3 || now - (cryAt[dex] || -9) < 0.45) return; cryAt[dex] = now; cryOn.push(now + (dl || 0) + b.duration / (rate || 1)); }
   try { const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = b; s.playbackRate.value = rate || 1; g.gain.value = vol || 0.4; s.connect(g); g.connect(AC.destination); s.start(AC.currentTime + (dl || 0)); } catch (e) { } }
@@ -1784,6 +1799,7 @@ function msndPlay(mn, n) {
 // arrived the synthesised sound plays. Each play takes one of the sound's files at random, up to 4% faster or slower and a
 // little softer or louder, so a sound heard over and over does not repeat exactly.
 const SFXR = { st: 0, b: {}, g: {} }; // st: 0 not asked, 1 asking, 2 asked
+const SFX_V = '1.73.0'; // (since 1.74.0) the sound files' own version (sfx.json, a few KB, still goes by VERSION): bump it when tools/sfx/import_sfx.py changes a file under the same name. They had carried VERSION, so every release fetched all 1.1 MB again
 // Sounds that only a ripped file gives a voice of its own; until it has one, each plays the older sound named here.
 const SFX_FB = { throw: 'ball', ballin: 'ball', wobble: 'tick', caught: 'pick', breakout: 'bounce', lock: 'swap', unlock: 'recall', door: 'swap', lvl: 'pick', item: 'pick', use: 'pick', warp: 'swap',
   cursor: 'tick', deny: 'bounce', bounce2: 'bounce', super: 'heavy', weak: 'hit', knock: 'block', st1: 'status', st2: 'status', st3: 'status', st4: 'status', st5: 'status', st6: 'status', conf: 'status',
@@ -1791,11 +1807,11 @@ const SFX_FB = { throw: 'ball', ballin: 'ball', wobble: 'tick', caught: 'pick', 
 // Hits sound as Emerald's do: by how effective the move was (super, weak; hit and heavy are neutral), over the move's own Mystery Dungeon hit sound when it has one.
 const HITSND = { hit: 0.6, heavy: 1.1, super: 1.1, weak: 0.6 };
 function sfxrLoad() {
-  SFXR.st = 1; const at = function (f) { return ART_BASE + 'sfx/' + f + '?v=' + VERSION; };
-  getAsset(at('sfx.json')).then(function (r) { return r.json(); }).then(function (j) { const L = (j && j.sounds) || {}; SFXR.g = (j && j.gain) || {}; SFXR.st = 2;
+  SFXR.st = 1; const at = function (f) { return ART_BASE + 'sfx/' + f + '?v=' + SFX_V; };
+  getAsset(ART_BASE + 'sfx/sfx.json?v=' + VERSION).then(function (r) { return r.json(); }).then(function (j) { const L = (j && j.sounds) || {}; SFXR.g = (j && j.gain) || {}; SFXR.st = 2;
     const dec = {}; // (a file several sounds share is fetched and decoded once)
     Object.keys(L).forEach(function (k) { const got = SFXR.b[k] = []; (Array.isArray(L[k]) ? L[k] : [L[k]]).forEach(function (f) {
-      (dec[f] || (dec[f] = getAsset(at(f)).then(function (r) { return r.arrayBuffer(); }).then(decodeBuf))).then(function (buf) { got.push(buf); }, function () { }); }); });
+      (dec[f] || (dec[f] = new Promise(function (res, rej) { scLater(2, [function () { const q = getAsset(at(f)).then(function (r) { return r.arrayBuffer(); }).then(decodeBuf); q.then(res, rej); return q.then(null, function () { }); }], 0, 3); }))).then(function (buf) { got.push(buf); }, function () { }); }); }); // (since 1.74.0 as files that can wait, scX: on a slow network the sprites come first)
   }, function () { SFXR.st = 2; });
 }
 function sfxrPlay(n) {
@@ -5628,7 +5644,7 @@ function brSkyStep(B, inp) { // the ship flies on; people jump (bots at their sp
 }
 function brPickStarter(B, i) { // your partner for the match
   if (B.ph !== 'pick') return; const s = B.self, O = B.offer || BR_STARTERS, dex = O[i] || O[Math.floor(Math.random() * O.length)];
-  s.poke = brMon(dex, BR_LV0, s.x + 18, s.y + 2); s.party = [s.poke]; s.act = 0; s.pref = brPref(s.poke); scGet(dex, true);
+  s.poke = brMon(dex, BR_LV0, s.x + 18, s.y + 2); s.party = [s.poke]; s.act = 0; s.pref = brPref(s.poke); scGet(dex, 2);
   B.ph = 'ship'; B.t0 = B.t; sfx('pick'); cry(dex, 1, 0.3); msndWantMv(s.poke.mv); mfxWantMv(s.poke.mv); B.feed.push({ msg: s.poke.m.name + ', I choose you!', col: '#ffd23f', life: 200, dex: s.dex });
 }
 // ---- results and spectating ----
@@ -5681,9 +5697,10 @@ function brBtn(B, x, y, w, h, label, on, f, sc) { // a canvas button; sc: the sc
 function brStart() {
   if (BR) return; // guard against double-enter from a stuck click
   const seed = brSeedQ > 0 ? brSeedQ % 2147483647 || 1 : Math.floor(Math.random() * 2147483646) + 1, offer = brStartOffer(seed); brSeedQ = 0; // one number makes the island and the six partners on offer
-  brAimReset(); offer.concat([144, 145, 146]).forEach(function (d) { cryLoad(d); }); // the first cries a match needs: the pick card and the raid birds
+  brAimReset();
   if (S) { cancelAnimationFrame(raf); S = null; } // bail from any current 1v1
   efkLoad(); efkStop(); pfxLoad(); pfxStop(); artImg(BR_IT_URL); for (let i = 0; i < offer.length; i++) { scGet(offer[i], true); brOw(offer[i]); }
+  offer.concat([144, 145, 146]).forEach(function (d) { cryLoad(d); }); // the first cries a match needs: the pick card and the raid birds (since 1.74.0 asked after the cards' sprites, which come first)
   const arena = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena;
   const pool = TRAINER_IDS.slice(); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)), t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   const selfDex = pool[0]; scGet(selfDex, true);
@@ -6124,7 +6141,8 @@ function brTell(B, t) { // a wild Pokémon's (since 1.73.0 any but your own) mov
   ctx.restore();
 }
 function brDrawMon(B, t) {
-  const P = t.poke, set = brSet(P.dex, true); if (cries[P.dex] === undefined) cryLoad(P.dex); if (!set) return; // on screen: fetch its sprite (and cry) ahead of the rest
+  const P = t.poke, set = brSet(P.dex, t.self ? 2 : true); if (cries[P.dex] === undefined) cryLoad(P.dex);
+  if (!set) { if (!HDREC && P.hp > 0 && !(P.act && P.act.k === 'burrow')) { ctx.globalAlpha = 0.26; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9, 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 0.55; ctx.fillStyle = '#c5cde4'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 12 - P.z, 9, 11, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } if (!t.self && P.cast && P.hp > 0) brTell(B, t); return; } // (since 1.74.0) its sprite not in yet: a shadow and a pale body stand in, and its wind-up is marked, so nothing attacks unseen // on screen: fetch its sprite (and cry) ahead of the rest
   const faintF = P.hp > 0 ? 1 : P.faintT / 30; if (faintF <= 0) return;
   const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y); if (HDREC) HDREC.foot(P.y, t.self);
   const rd = t.ride && t.alive && t.ride.P === P, sink = !bur && !P.evo && P.z < 3 ? (rd ? (t.ride.k === 'surf' && islTerAt(B.map, P.x, P.y) <= TT.SHAL ? 7 : 0) : brHovers(P) ? 0 : islSinkPx(B.map, P.x, P.y, Math.min(10, (set.h || 30) * 1.3 * (P.big || 1) * 0.28))) : 0;
@@ -8201,7 +8219,7 @@ function drawCut() {
   ctx.font = '800 ' + Math.round(H * 0.15) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 4; ctx.strokeText(cut.who.toUpperCase(), tx, -H * 0.3); ctx.fillStyle = '#ffd23f'; ctx.fillText(cut.who.toUpperCase(), tx, -H * 0.3);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center'; ctx.globalAlpha = 1;
 }
-buildMenu(); bindInput();
+try { buildMenu(); bindInput(); } finally { document.body.classList.remove('boot'); $('menu').removeAttribute('aria-busy'); } // (since 1.74.0) till here the menu showed a loading line and took no taps: on a slow phone network the game's code comes in seconds after the menu is drawn
 (function () { const n = +new URLSearchParams(location.search).get('sim'); if (n > 0) setTimeout(function () { console.log('sim', JSON.stringify(simBatch(n, 'normal'))); }, 200); })();
 </script>
 </body>
