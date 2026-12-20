@@ -37,6 +37,12 @@ still single-player; the notes at the end cover what it would take.
    than it needs to be, one skipped tick at a time. A roll press is noted with
    its tick (`dPress`) and counts for 12 ticks from then, as a press on the
    host's own keys does, so a short tap is not lost between messages.
+   If nothing at all has come from the guest for a second, the host plays it
+   as letting go of the controls (since 1.81.0). If the host's own page stops
+   for over a quarter of a second (`netStall`, since 1.81.0), the guest's ticks
+   have run on meanwhile, so what the queue knew of how late messages come no
+   longer holds: it forgets it, and learns it again from the messages that
+   come after the first 150 ms (not from the bunch that waited for the page).
 2. `netSendState()` sends one message: the **fields of the match state that
    changed** since the last send (`netDelta`), the new floating texts
    (`S.fx`, which the guest then ages itself) and the events.
@@ -141,11 +147,49 @@ one does.
 | `i` | guest → host | `n`: the guest's tick; `i`: controls `mx my move basic dodge swap ult aim af tx ty` (the host checks and clamps them in `netInp`; `af`, since 1.80.0: the mouse aim assist locked on, so the host drops `aim` and aims at the guest's foe where it really is) |
 | `again` | either way | "I want a rematch"; the host starts one when both have sent it |
 | `bye` | either way | leaving |
+| `away` / `back` | either way | since 1.81.0: the page went to the background (an app switch, a locked phone) / came back |
 | `no` | host → guest | refused: `full` (already two players) or `version` |
 | `ping` / `pong` | either way | every 2 s; the smoothed round trip shows beside the clock |
 
-No message for 12 s ends the match as "connection lost". A closed connection
-mid-match shows **Your rival left** to the one still there.
+No message for 12 s ends the match as "connection lost" (30 s once the
+rival has said `away`). A closed connection mid-match shows **Your rival
+left** to the one still there.
+
+### Leaving the page mid-match (since 1.81.0)
+
+A phone stops a page that goes to the background: no frames, no messages.
+
+- **The guest leaves.** It sends a let-go (`i` with idle controls) numbered
+  with its next tick, then `away`. Until 1.80.0 the let-go had no number, and
+  the host's queue (1.79.0) went on playing the guest's last numbered
+  controls over it, so its Pokémon kept walking, or attacking, until the
+  12 s timeout. A 1.81.0 host also clears its queue for an un-numbered
+  let-go, so a guest on 1.79.0 or 1.80.0 is let go of too.
+- **The host leaves.** The match stops with its page. The guest's ticks now
+  wait once the host has sent nothing for half a second, so its own Pokémon
+  no longer walks about where the host will never play it. Until 1.80.0 the
+  guest's ticks ran on, and once the host was back its queue played the
+  guest's controls as late as the host had been away, and stayed that late:
+  its catch-up waited for the last 90 messages to be newer, which can take
+  half a minute when the controls change little. Now the host notices its own
+  page stopped (`netStall`) and catches up within a second.
+- The other player sees **rival away** beside the clock and a notice under it
+  that lets touches through, and **Your rival is back!** after.
+
+Measured with `mp/hide.js` (both players walking, 60 ms round trip, one page
+stopped for 4 s; 1.80.0 and 1.81.0 side by side):
+
+| | 1.80.0 | 1.81.0 |
+|---|---|---|
+| Guest away: its Pokémon on the host's screen | walked on 164 to 178 px, into the wall | stood still |
+| Host away: the guest's own Pokémon on its screen | walked 662 to 665 px | 70 to 73 px (the first half second) |
+| Host away: how late the host played the guest's controls, before / after | 6 ticks / 244 ticks, still 244 six seconds later | 5 ticks / 26 in the first second, then 4 |
+| What the other player saw | "connection trouble…" after 2.5 s | "rival away" and a notice at once |
+
+Nothing changes while both pages run: in `mp/lag.js` (walking and rolling at
+0, 60, 120 and 200 ms) the guest's messages that came too late to be played on
+time were 4, 7, 8 and 9 on 1.80.0 and 5, 7, 6 and 6 on 1.81.0, with every
+roll coming out and no NO DASH!.
 
 ## Measured (two Chromium windows through a local PeerServer)
 
