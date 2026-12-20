@@ -170,6 +170,20 @@ Real-time 3 v 3 Pokémon arena fan game in a single file (`index.html`), with a 
     - Over the Royale's buttons the cursor is a pointing hand; over the field it stays the crosshair.
     - Upright on a phone, while a new move's card is up the camera lifts the field a little, so your trainer is not under the card.
     - On the big map, place names keep clear of the Pokémon Center pins and of your arrow.
+  - A playtest of the Royale's bots, storm endgame and spectating on a phone, against a stand-in player with human reaction times (1.63.0):
+    - Rival trainers react as a person does. A rival that sees you takes 0.25 to 0.5 s to notice you (a Rookie the longest, a Leader the least), and its first move at someone new is a wider snap shot. They had started a move at you within about 0.1 to 0.25 s of you coming near, faster than anyone could. Against the stand-in player, the median time to a rival's first move went from 233, 117, 117 and 83 ms (Rookie, Ace, Veteran, Leader) to 450, 367, 283 and 267 ms. Rookies, Aces and Veterans also aim less far ahead of a moving target, and Rookies aim wider. A match still lasts about 15 minutes, and rivals knock each other out at the same pace as before.
+    - For your first half minute on the ground, no rival picks a fight with you unless you hit it first. With nothing locked on, your moves now aim at a wild Pokémon before a rival in that time. Before, a move meant for a wild Pokémon could hit a rival standing nearer, and that ended your cover.
+    - The storm chip counts down: CLOSING 0:42 while a circle closes, OVERTIME 1:10, and SUDDEN DEATH 0:22 when nobody has a Pokémon left to fight. Once the circle is gone it says NO SAFE ZONE. In the storm, the banner then says NO SAFE ZONE: LAST ONE STANDING WINS, with no arrow to a circle that isn't there. The tip about your first wild Pokémon no longer comes up in overtime.
+    - From the third storm on, the minimap zooms in on the circle, so on a phone's small map the last circles aren't a dot.
+    - When a rival wins while you are out, the result card fades in instead of flashing on.
+    - Spectating: the trainer's name has a line of its own. It had shared a line with their Pokémon's name and been cut short. A ring round their portrait shows the trainer's HP, and a bar under the name their Pokémon's.
+    - On a phone:
+      - The bag sits a thumb's width (24 px) above the stick, and moves up when the HUD size setting or the home bar's safe area raises the stick. It had been 10 px above, and could overlap the stick.
+      - A move's cooldown seconds show under its name, where the move's kind goes, instead of over the name.
+      - The pause button is 36 px above the moves instead of 18, and the line of news beside it keeps clear of it.
+      - The smallest words on your card (TRAINER, HP, EXP, types and status) are 2 px bigger.
+    - Settings hides TILT unless the 3D view is on, and LEFT-HANDED on a computer with a mouse. HUD on the pause card lights up like VIEW and CAMERA.
+    - A browser that blocks storage (some private windows) now says so once: your teams, settings and records last only until the page closes. Long messages in the small notice at the bottom wrap and stay up longer.
   - A playtest of the Royale's stacked and 3D views, Settings and saving, and the online lobby when the network fails (1.62.0):
     - With the stacked view's camera turned, damage numbers and call-outs such as HEALED! float over whoever they are about. They had been pinned to a point on the ground a little away from whoever they were about, so with the camera turned they slid to one side or sat on top of a nameplate.
     - Doors with the camera turned: a building can stand in front of its own door, so each door near you gets a gold ring with an arrow that points the way in. Walking into a building with the camera at 180 degrees, holding the key turned you straight round and back out of the door (indoors is always north up, so the same key meant the other way): now you keep walking the same way until you let go of the key or the stick. The tip says "Walk into a door" instead of "Walk up".
