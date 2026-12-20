@@ -452,7 +452,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.71.0', VDATE = '19 December 2026';
+const VERSION = '1.72.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -935,7 +935,7 @@ function effMul(t, A, D) { const e = typeMul(t, D); return e === 0 && CROSS[A.de
 function mhpOf(m) { return Math.round(110 + m.es[0] * 1.1); }
 function spdOf(m) { return clamp(2.0 + m.es[5] * 0.011, 2.1, 3.5); }
 // The CPU differs by how fast it reacts, how well it aims and how often it dodges. It never gets damage bonuses beyond held items (see cpuItems).
-const DIFF = { easy: { see: 30, react: 36, err: 66, dodge: 0.12, swap: 0, burst: 2, pause: 64, lazy: 95, clash: 0, mv: 0.82, avoid: 0.3, out: 0.85, lead: 0, smart: false }, normal: { see: 20, react: 24, err: 38, dodge: 0.35, swap: 0.25, burst: 2, pause: 60, clash: 0.15, mv: 0.88, avoid: 0.5, out: 0.9, lead: 0.5, smart: true }, hard: { see: 16, react: 8, err: 16, dodge: 0.65, swap: 0.9, burst: 2, pause: 56, clash: 0.35, mv: 1, avoid: 1, out: 1, lead: 0.75, smart: true } }; // see: ticks a threat must be in sight before the CPU can dodge it (a person's reaction time). Tuned against a bot with human reaction times and aim: on Hard a casual player wins about a third (since 1.61.0 Hard reacts in 16 ticks, not 13, and attacks in twos with a longer rest, not threes: it had won 9 in 10 against a casual player; now 32% with a mouse, 44% with auto-aim, and Normal 79%)
+const DIFF = { easy: { tell: 12, see: 30, react: 36, err: 66, dodge: 0.12, swap: 0, burst: 2, pause: 64, lazy: 95, clash: 0, mv: 0.82, avoid: 0.3, out: 0.85, lead: 0, smart: false }, normal: { tell: 8, see: 20, react: 24, err: 38, dodge: 0.35, swap: 0.25, burst: 2, pause: 60, clash: 0.15, mv: 0.88, avoid: 0.5, out: 0.9, lead: 0.5, smart: true }, hard: { tell: 4, cdRead: true, see: 16, react: 8, err: 16, dodge: 0.65, swap: 0.9, burst: 2, pause: 56, clash: 0.35, mv: 1, avoid: 1, out: 1, lead: 0.75, smart: true } }; // see: ticks a threat must be in sight before the CPU can dodge it (a person's reaction time). Tuned against a bot with human reaction times and aim: on Hard a casual player wins about a third (since 1.61.0 Hard reacts in 16 ticks, not 13, and attacks in twos with a longer rest, not threes: it had won 9 in 10 against a casual player; now 32% with a mouse, 44% with auto-aim, and Normal 79%). tell: extra wind-up ticks on the CPU's strikes, flurries and sprays, which had hit faster than a person reacts; cdRead: it times its ultimate to your roll's cooldown, which you cannot see on it (both since 1.72.0)
 const ARENAS = [
   { n: 'Grass', g: ['#7cc860', '#70bc56'], sp: ['#a8e078', '#fff', '#ffd23f'], wall: '#3f8a45', ob: ['#9a9fa8', '#5c6068'], O: [[300, 220, 34], [520, 130, 26], [420, 500, 30]] },
   { n: 'Forest', g: ['#4f9a50', '#458e48'], sp: ['#2f6f3a', '#7fd27a', '#c8f08e'], wall: '#1f4f2c', ob: ['#8a7a5a', '#4a3c28'], O: [[240, 180, 40], [380, 380, 36], [520, 200, 34], [300, 560, 38]] },
@@ -1138,8 +1138,8 @@ function critStep(S) {
     for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (!alive(P) || P.air || Math.hypot(P.x - L.x, P.y - L.y) > 28) continue; giveItem(S, P, L.k); S.loot.splice(i, 1); break; } }
 }
 function dashTrail(S, P, mv) { const D = P.dash; if (D && D.x0 !== undefined && Math.hypot(P.x - D.x0, P.y - D.y0) > 50) ev(S, { t: 'scar', k: 'trail', x: D.x0, y: D.y0, x2: P.x, y2: P.y, r: mv.ult ? 12 : 9, ty: mv.t }); } // a dash leaves its track on the floor
-function blast(S, pi, x, y, r, mv, col, frac, src) {
-  const E = S.pl[1 - pi], t = mv.t === undefined ? act(S.pl[pi]).m.ty[0] : mv.t, d = Math.hypot(E.x - x, E.y - y);
+function blast(S, pi, x, y, r, mv, col, frac, src) { // (since 1.72.0 the hit test is the ellipse the ring is drawn as, 0.66 as tall as wide: a circle had reached 64 px past the drawn ring up and down)
+  const E = S.pl[1 - pi], t = mv.t === undefined ? act(S.pl[pi]).m.ty[0] : mv.t, d = Math.hypot(E.x - x, (E.y - y) / 0.66);
   ev(S, { t: 'nova', ty: t, x: x, y: y, r: r, ult: !!mv.ult, mn: mv.n, d: (src || act(S.pl[pi])).m.dex, k: mv.k });
   ev(S, { t: 'scar', k: mv.k === 'burrow' ? (t === T_GHOST ? 'burn2' : t === T_WATER ? 'puddle' : 'hole') : t === T_GROUND && (mv.k === 'nova' || mv.ult) ? 'quake' : scarKind(t), x: x, y: y, r: r * 0.62 }); ev(S, { t: 'debris', x: x, y: y, n: 8 }); /* Dig comes up through a dug hole, Earthquake splits the ground */ ev(S, { t: 'snd', n: 'boom', ty: t, mn: mv.n }); ev(S, { t: 'shake', v: mv.ult ? 0.5 : 0.18 });
   if (alive(E) && d < r + PR) hurt(S, 1 - pi, mv, frac || 1, d > 1 ? E.x - x : 1, d > 1 ? E.y - y : 0, undefined, src); critsAt(S, x, y, r, critDmg(mv) * (frac || 1) + 10);
@@ -1238,7 +1238,7 @@ function stepSide(S, pi, inp) {
   if (inp.aim && Math.abs(inp.aim.x) + Math.abs(inp.aim.y) > 0.1) { ax = inp.aim.x; ay = inp.aim.y; }
   if (P.beam) {
     const mv = MV(M, P.beam.mi), q = mv.q, B = P.beam, cur = Math.atan2(B.ay, B.ax); let da = Math.atan2(ay, ax) - cur; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832;
-    const tr = mv.hm ? 0.06 : 0.02, na = cur + clamp(da, -tr, tr); B.ax = Math.cos(na); B.ay = Math.sin(na); P.fx = B.ax; P.fy = B.ay;
+    const tr = mv.ult && pi === 1 && !netGame ? 0 : mv.hm ? 0.06 : 0.02, na = cur + clamp(da, -tr, tr); B.ax = Math.cos(na); B.ay = Math.sin(na); P.fx = B.ax; P.fy = B.ay;
     let len = B.clip > 0 ? Math.min(q.len, B.clip) : q.len, rock = -1; for (let i = 0; i < S.ob.length; i++) { const o = S.ob[i], wx = o.x - P.x, wy = o.y - P.y, al = wx * B.ax + wy * B.ay; if (al > 0 && al < len + o.r && Math.abs(wx * B.ay - wy * B.ax) < o.r) { len = Math.max(20, al - o.r * 0.7); rock = i; } }
     B.len = len;
     if (B.t % q.every === 0 && !B.hold) { const rx = E.x - P.x, ry = E.y - P.y, al = rx * B.ax + ry * B.ay, pe = Math.abs(rx * B.ay - ry * B.ax); if (alive(E) && al > 0 && al < len + PR && pe < q.w + PR) hurt(S, 1 - pi, mv, (mv.ult ? 0.85 : 1.1) / (q.dur / q.every), B.ax, B.ay, 'b'); if (rock >= 0) hitRock(S, rock, 0.3);
@@ -1254,12 +1254,13 @@ function stepSide(S, pi, inp) {
     P.moving = true; return;
   }
   if (P.dash) {
-    const mv = MV(M, P.dash.mi), q = mv.q; if (mv.hm && !P.tgC && alive(E) && !untarget(E)) { const cur = Math.atan2(P.dash.dy, P.dash.dx); let da = Math.atan2(E.y - P.y, E.x - P.x) - cur; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; const na = cur + clamp(da, -0.09, 0.09); P.dash.dx = Math.cos(na); P.dash.dy = Math.sin(na); }
+    const mv = MV(M, P.dash.mi), q = mv.q; if (mv.ult && pi === 1 && !netGame && E.dodgeT > 0) P.dash.dodged = true; // (since 1.72.0) a CPU ultimate charge that you roll through does not wheel round for you again
+    if (mv.hm && !P.tgC && alive(E) && !untarget(E)) { const cur = Math.atan2(P.dash.dy, P.dash.dx); let da = Math.atan2(E.y - P.y, E.x - P.x) - cur; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; const na = cur + clamp(da, -0.09, 0.09); P.dash.dx = Math.cos(na); P.dash.dy = Math.sin(na); }
     const hitOb = moveP(S, P, P.dash.dx * q.spd, P.dash.dy * q.spd); P.moving = true; critsAt(S, P.x, P.y, PR + 6, critDmg(mv), P.dash.dx, P.dash.dy);
     if (!P.dash.hit && alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < PR * 2 + (mv.ult ? 22 : 8)) { P.dash.hit = true; const last = !mv.ult || P.dash.pass >= 2; hurt(S, 1 - pi, mv, mv.ult ? (last ? 0.4 : 0.25) : 1, P.dash.dx, P.dash.dy, last ? undefined : 'm'); if (mv.ult) { ev(S, { t: 'nova', ty: mv.t, x: E.x, y: E.y, r: last ? 120 : 54, ult: last }); if (last) ev(S, { t: 'scar', k: scarKind(mv.t), x: E.x, y: E.y, r: 44 }); else ev(S, { t: 'shake', v: 0.2 }); } }
     if (P.dash && hitOb >= 0) { hitRock(S, hitOb, mv.p >= 100 ? 2 : 1); ev(S, { t: 'shake', v: 0.15 }); if (mv.ult && P.dash.pass < 2) P.dash.t = 1; else { dashTrail(S, P, mv); P.dash = null; P.rec = 16; P.kx = -ax * 2; P.ky = -ay * 2; return; } }
     if (P.dash && --P.dash.t <= 0) { // an ultimate charge wheels round and comes back through twice more
-      if (mv.ult && P.dash.pass < 2 && alive(E)) { dashTrail(S, P, mv); const rx = E.x - P.x, ry = E.y - P.y, rd = Math.hypot(rx, ry) || 1; P.dash = { t: 16, dx: rx / rd, dy: ry / rd, mi: P.dash.mi, hit: false, pass: P.dash.pass + 1, x0: P.x, y0: P.y }; P.fx = rx / rd; P.fy = ry / rd; P.inv = Math.max(P.inv, 16); ev(S, { t: 'snd', n: 'dash' }); ev(S, { t: 'turn', ty: mv.t, x: P.x, y: P.y }); }
+      if (mv.ult && P.dash.pass < 2 && alive(E) && !P.dash.dodged) { dashTrail(S, P, mv); const rx = E.x - P.x, ry = E.y - P.y, rd = Math.hypot(rx, ry) || 1; P.dash = { t: 16, dx: rx / rd, dy: ry / rd, mi: P.dash.mi, hit: false, pass: P.dash.pass + 1, x0: P.x, y0: P.y }; P.fx = rx / rd; P.fy = ry / rd; P.inv = Math.max(P.inv, 16); ev(S, { t: 'snd', n: 'dash' }); ev(S, { t: 'turn', ty: mv.t, x: P.x, y: P.y }); }
       else { dashTrail(S, P, mv); P.dash = null; P.rec = 14; } } return;
   }
   if (inp.dodge && P.dodgeCd > 12 && P.dodgeT === 0 && !(P.noDash > 0)) { P.noDash = 45; fxText(S, P.x, P.y - 58, 'NO DASH!', '#c5cde4'); } // (a press within 12 ticks of the dash coming back still goes, as it is held that long)
@@ -1271,7 +1272,7 @@ function stepSide(S, pi, inp) {
     if (C.t > C.t0 * 0.4) { C.ax = ax; C.ay = ay; C.cr = inp.tx !== undefined; } P.fx = C.ax; P.fy = C.ay; mult = q.wind >= 18 ? 0.25 : 0.55;
     if (--C.t <= 0) { P.cast = null; if (C.ult) F.ult = 0; else F.cds[C.mi] = q.cd; P.tgC = !!C.cr; fire(S, pi, C.mi, C.ax, C.ay, C.ult); if (P.dash || P.flurry || P.beam || P.air) return; }
   } else if (P.rec === 0 && inp.ult && F.ult >= ULT_MAX) { P.cast = { ult: true, mi: 9, t: M.ultMv.q.wind, t0: M.ultMv.q.wind, ax: ax, ay: ay }; feel(S, 'ultCast', P.x, P.y - 20, 0, 0); fxText(S, P.x, P.y - 74, mvName(M, 9).toUpperCase().replace(/!*$/, '!'), '#ffd23f', true); ev(S, { t: 'ultc', pi: pi, ty: M.ultMv.t }); ev(S, { t: 'snd', n: 'charge' }); ev(S, { t: 'cry', dex: M.dex, rate: 1.08, vol: 0.6 }); }
-  else if (P.rec === 0 && inp.move >= 0 && inp.move < M.mv.length && F.cds[inp.move] === 0) { const mv0 = MOVES[M.mv[inp.move]], q = mv0.q; P.cast = { mi: inp.move, t: q.wind, t0: q.wind, ax: ax, ay: ay }; fxText(S, P.x, P.y - 64, mvName(M, inp.move), TLT[mv0.t] || '#ffffff'); } // every move says its name as it starts
+  else if (P.rec === 0 && inp.move >= 0 && inp.move < M.mv.length && F.cds[inp.move] === 0) { const mv0 = MOVES[M.mv[inp.move]], q = mv0.q, tell = pi === 1 && !netGame && (mv0.k === 'melee' || mv0.k === 'flurry' || mv0.k === 'cone') ? S.diff.tell || 0 : 0; P.cast = { mi: inp.move, t: q.wind + tell, t0: q.wind + tell, ax: ax, ay: ay }; fxText(S, P.x, P.y - 64, mvName(M, inp.move), TLT[mv0.t] || '#ffffff'); } // every move says its name as it starts
   else if (inp.basic && P.basicCd === 0 && P.rec === 0 && (E.koT === 0 || inp.tx !== undefined)) { // the always-ready basic attack: a quick lunge for physical Pokemon, a bolt for special ones
     P.basicCd = 30; P.fx = ax; P.fy = ay; P.sn++;
     if (M.es[1] > M.es[3] * 1.05) { P.sk = 'melee'; S.fx.push({ k: 'slash', x: P.x, y: P.y - 14, a: Math.atan2(ay, ax), r: 50, c: '#ffffff', life: 8, max: 8 }); ev(S, { t: 'snd', n: 'swing', ty: M.ty[0] }); const dd = Math.hypot(E.x - P.x, E.y - P.y), ex = (E.x - P.x) / (dd || 1), ey = (E.y - P.y) / (dd || 1); if (inp.tx !== undefined) { const cd = Math.hypot(inp.tx - P.x, inp.ty - P.y); if (cd < 90 && cd > 30) moveP(S, P, ax * Math.min(16, cd - 30), ay * Math.min(16, cd - 30)); } else if (dd < 86 && dd > PR * 2) moveP(S, P, ax * Math.min(16, dd - PR * 2), ay * Math.min(16, dd - PR * 2)); if (alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < 62 && ex * ax + ey * ay > 0.2) hurt(S, 1 - pi, { basic: true, p: 17, sp: 0, t: M.ty[0] }, 1, ax, ay); critsArc(S, P, ax, ay, 62, 0.2, 14); }
@@ -1306,14 +1307,14 @@ function step(S, inputs) {
   // ground patches left by fire, water and ice moves
   const pw = [A.wet, B.wet], ps = [A.slowZ, B.slowZ]; A.wet = B.wet = A.slowZ = B.slowZ = false;
   for (let i = S.zones.length - 1; i >= 0; i--) { const z = S.zones[i]; if (--z.t <= 0) { S.zones.splice(i, 1); continue; }
-    for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (!alive(P) || P.air || Math.hypot(P.x - z.x, P.y - z.y) > z.r) continue; const F = act(P);
+    for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (!alive(P) || P.air || Math.hypot(P.x - z.x, (P.y - z.y) / 0.64) > z.r) continue; const F = act(P);
       if (z.k === 'water') P.wet = true; else if (z.k === 'ice') P.slowZ = true;
       else if (S.t % 30 === 0 && F.m.ty.indexOf(T_FIRE) < 0 && F.hp > 1) { const v = Math.min(F.hp - 1, Math.max(1, Math.round(F.mhp * 0.01))); F.hp -= v; fxText(S, P.x, P.y - 44, String(v), '#f07828'); } } }
   for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (P.slowZ && !ps[k] && act(P).m.ty.indexOf(T_ICE) < 0) fxText(S, P.x, P.y - 58, 'SLOWED', '#bfe6fa'); if (P.wet && !pw[k] && !(P.soak > 0)) fxText(S, P.x, P.y - 58, 'SOAKED!', '#8fd0ff', true); }
   // each arena has a hazard of its own: the volcano vents fire, waves wash over the pier
   if ((S.arena === 3 || S.arena === 2) && S.t % 1200 === 700) S.haz = { x: 130 + rnd() * (AW - 260), y: 120 + rnd() * (AH - 240), r: 66, t: 110, t0: 110, k: S.arena === 3 ? 'fire' : 'water' };
   if (S.haz && --S.haz.t <= 0) { const h = S.haz, ty = h.k === 'fire' ? T_FIRE : T_WATER; S.haz = null; ev(S, { t: 'nova', ty: ty, x: h.x, y: h.y, r: h.r, ult: false }); ev(S, { t: 'scar', k: scarKind(ty), x: h.x, y: h.y, r: h.r * 0.6 }); ev(S, { t: 'snd', n: 'boom' }); ev(S, { t: 'shake', v: 0.2 }); addZone(S, h.k, h.x, h.y, h.r * 0.8, 420);
-    for (let k = 0; k < 2; k++) { const P = S.pl[k], F = act(P); if (!alive(P) || untarget(P) || P.inv > 0 || Math.hypot(P.x - h.x, P.y - h.y) > h.r + PR || F.m.ty.indexOf(ty) >= 0) continue; const v = Math.min(F.hp - 1, Math.round(F.mhp * 0.07)); if (v > 0) { F.hp -= v; P.flash = 10; fxText(S, P.x, P.y - 46, String(v), '#ffffff'); } } }
+    for (let k = 0; k < 2; k++) { const P = S.pl[k], F = act(P); if (!alive(P) || untarget(P) || P.inv > 0 || Math.hypot(P.x - h.x, (P.y - h.y) / 0.66) > h.r + PR || F.m.ty.indexOf(ty) >= 0) continue; const v = Math.min(F.hp - 1, Math.round(F.mhp * 0.07)); if (v > 0) { F.hp -= v; P.flash = 10; fxText(S, P.x, P.y - 46, String(v), '#ffffff'); } } }
   // supply drops give both sides a reason to move
   if (!S.sup && S.t >= S.supAt) { let best = -1, bs = 1e9; for (let i = 0; i < SUP_PTS.length; i++) { const p = SUP_PTS[i]; let ok = true; for (let j = 0; j < S.ob.length; j++) if (Math.hypot(S.ob[j].x - p[0], S.ob[j].y - p[1]) < S.ob[j].r + 24) ok = false; if (!ok) continue; const s = Math.abs(Math.hypot(A.x - p[0], A.y - p[1]) - Math.hypot(B.x - p[0], B.y - p[1])) + rnd() * 60; if (s < bs) { bs = s; best = i; } }
     if (best >= 0) { const q = rnd(); S.sup = { x: SUP_PTS[best][0], y: SUP_PTS[best][1], k: q < 0.4 ? 'energy' : q < 0.7 ? 'heal' : 'speed', warn: 150, life: 720 }; } S.supAt = S.t + 1080; }
@@ -1368,7 +1369,7 @@ function aiInput(S, pi) {
   ai.think = D.react + Math.floor(rnd() * D.react); ai.alert = rnd() < D.avoid;
   if (F.ult >= ULT_MAX) ai.ultHold = (ai.ultHold || 0) + 1; else ai.ultHold = 0;
   if (F.ult >= ULT_MAX && ultRange(S, me, foe, d) && foe.guard === 0 && foe.inv < 8) {
-    const open = foe.dodgeCd > 30 || foe.cast || foe.rec > 0 || foe.lock > 0 || (act(foe).st && act(foe).st.k <= 3);
+    const open = (D.cdRead && foe.dodgeCd > 30) || foe.cast || foe.rec > 0 || foe.lock > 0 || (act(foe).st && act(foe).st.k <= 3);
     if (!D.smart ? open || rnd() < 0.2 : open || act(foe).hp <= aiDmg(M, act(foe).m, M.ultMv) * 0.9 || F.hp < F.mhp * 0.3 || ai.ultHold > 420 || rnd() < 0.04) { inp.ult = true; return inp; } } // smart: to finish, to punish, as a last stand, or before the charge goes to waste
   if (me.swapCd === 0 && rnd() < D.swap && D.smart && F.ult < ULT_MAX) { // judge the matchup by what both sides' moves can do
     const FM = act(foe).m, mine = aiReach(M, FM), theirs = aiReach(FM, M), bad = theirs >= 2 && mine < theirs;
@@ -2465,7 +2466,8 @@ function playerInput() { // presses are remembered for a moment, so a tap during
   const inp = { mx: held.rt - held.lf + held.sx + held.gx, my: held.dn - held.up + held.sy + held.gy, move: -1, basic: held.basic || held.basicT > 0, dodge: held.dodgeT > 0, swap: held.swapT > 0 ? held.swap : -1, ult: held.ultT > 0, aim: null };
   if (held.basicT > 0) held.basicT--; if (held.dodgeT > 0) held.dodgeT--; if (held.ultT > 0) held.ultT--; if (held.swapT > 0) held.swapT--;
   if (held.moveT > 0) { inp.move = held.move; held.moveT--; if (P.cast && !P.cast.ult && P.cast.mi === held.move) held.moveT = 0; }
-  if (useMouse && mouseAim) { aimTgt = null; const wx = (mouseAim.x - vw / 2) / zoom + camX, wy = (mouseAim.y - vh * 0.44) / zoom + camY, dx = wx - P.x, dy = wy - (P.y - 12), d = Math.hypot(dx, dy); if (d > 6) inp.aim = { x: dx / d, y: dy / d }; }
+  if (useMouse && mouseAim) { aimTgt = null; const wx = (mouseAim.x - vw / 2) / zoom + camX, wy = (mouseAim.y - vh * 0.44) / zoom + camY, dx = wx - P.x, dy = wy - (P.y - 12), d = Math.hypot(dx, dy); if (d > 6) inp.aim = { x: dx / d, y: dy / d };
+    const E = S.pl[1]; if (inp.aim && alive(P) && alive(E) && !untarget(E) && E.koT === 0) { const ex = E.x - P.x, ey = E.y - P.y, ed = Math.hypot(ex, ey) || 1; if (Math.acos(clamp((ex * inp.aim.x + ey * inp.aim.y) / ed, -1, 1)) < 0.21) inp.aim = { x: ex / ed, y: ey / ed }; } } // (since 1.72.0) a light aim assist for the mouse, as keys and touch lock on: pointed within 12 degrees of the foe, you aim at it
   else if (alive(P) && !P.air) { aimTgt = pickTarget(P, S.pl[1], inp.mx, inp.my); if (aimTgt) { const c = aimTgt, dx = c.x - P.x, dy = c.y - P.y, d = Math.hypot(dx, dy) || 1; inp.aim = { x: dx / d, y: dy / d }; inp.tx = c.x; inp.ty = c.y; } }
   else aimTgt = null;
   return inp;
@@ -7930,7 +7932,7 @@ function drawSwap(P, pi, sw, dt) { // returns true while the new Pokemon is stil
   if (g < SW_GROW + 5) swW = 'rgba(255,255,255,' + (0.95 * (1 - g / (SW_GROW + 5))).toFixed(2) + ')';
   return false;
 }
-function reticle(x, y, r, k, foe, col) { const br = BRT[S.arena] < 0.6; ctx.globalAlpha = 0.07 + 0.15 * k; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.62, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = foe ? (br ? '#c81414' : '#ff4040') : (br ? '#1458c8' : '#8fd0ff'); ctx.lineWidth = br ? 2 : 1.5; ctx.setLineDash(foe ? [] : [8, 6]); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x, y, r * k, r * k * 0.62, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }
+function reticle(x, y, r, k, foe, col) { const br = BRT[S.arena] < 0.6; ctx.globalAlpha = 0.07 + 0.15 * k; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.66, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 0.9; ctx.strokeStyle = foe ? (br ? '#c81414' : '#ff4040') : (br ? '#1458c8' : '#8fd0ff'); ctx.lineWidth = br ? 2 : 1.5; ctx.setLineDash(foe ? [] : [8, 6]); ctx.stroke(); ctx.beginPath(); ctx.ellipse(x, y, r * k, r * k * 0.66, 0, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; } // (since 1.72.0 0.66 tall, as the ring that lands and its hit test)
 function drawFighter(pi) {
   const P = S.pl[pi], F = act(P), M = F.m, t = S.t; if (F.hp <= 0 && P.koT === 0) return;
   const x = P.x, y = P.y, col = TCOL[M.ty[0]], ko = P.koT > 0 ? 1 - P.koT / 70 : 0, z = zOf(P), a = P.air, hidden = a && a.k === 'burrow' && a.t > 10 && a.t < a.q.T - 6, sk = 1 - Math.min(0.35, z / 200);
