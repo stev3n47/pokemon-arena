@@ -468,8 +468,13 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.77.0', VDATE = '19 December 2026';
+const VERSION = '1.78.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
+try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
+  navigator.serviceWorker.addEventListener('controllerchange', function () { const t0 = performance.now(), send = function () { const c = navigator.serviceWorker.controller; if (c) try { c.postMessage({ k: 'warm', urls: [location.href].concat(performance.getEntriesByType('resource').filter(function (e) { return e.startTime < t0 && (e.initiatorType !== 'fetch' && e.initiatorType !== 'xmlhttprequest' || /\.(m?js|wasm)(\?|$)/.test(e.name)); }).map(function (e) { return e.name; })) }); } catch (e) { } }; send(); setTimeout(send, 5000); setTimeout(send, 30000); }); // the worker answers from now on: the code and pictures asked for before it did are sent to be saved (the game keeps its own downloads), now and again once the downloads still under way have come in (a file is listed only once it has)
+  addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () { }); });
+}
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
 const ART_BASE = QS.get('art') || 'assets/', ART_V = '?v=4'; // bump ART_V when the 1v1's assets change so the 30-day cache lets go (the Royale's item sheet has its own BR_IT_V)
