@@ -7,6 +7,10 @@
 <meta name="theme-color" content="#141a2e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Poké Arena">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#141a2e;color:#eef1fa;font-family:"Trebuchet MS",system-ui,-apple-system,sans-serif;font-size:14px;overscroll-behavior:none}
@@ -235,7 +239,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 #nextb{flex:none;width:min(360px,90%)}.ladline{margin-top:6px;font-size:15px;font-weight:800;color:#ffd23f}
 #vs{position:absolute;left:50%;top:20%;z-index:8;padding:10px 18px;border-radius:14px;background:rgba(10,14,30,.78);color:#fff;font-size:18px;font-weight:800;white-space:nowrap;pointer-events:none;transform:translateX(-50%);animation:vsin 3s ease-out forwards}
 @keyframes vsin{0%{opacity:0;transform:translate(-50%,-10px)}12%,78%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,0)}}
-img:not([src]){visibility:hidden}
+img:not([src]){visibility:hidden}img{-webkit-touch-callout:none;-webkit-user-drag:none}
 #brload{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1020;color:#c5cde4;font-size:15px}#brload i{position:relative;width:160px;height:4px;border-radius:2px;overflow:hidden;background:#ffffff14}#brload i::after{content:'';position:absolute;left:0;top:0;width:40%;height:100%;background:linear-gradient(90deg,transparent,#8f7bff,transparent);animation:brld 1.1s linear infinite;will-change:transform}
 @keyframes brld{from{transform:translateX(-100%)}to{transform:translateX(250%)}}@media (prefers-reduced-motion:reduce){#brload i::after{animation:none;width:100%;background:#8f7bff80}}
 body.boot #menu,body.boot #bar{pointer-events:none}body.boot #bar>button,body.boot #modes>button{opacity:.5}
@@ -464,7 +468,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.75.0', VDATE = '19 December 2026';
+const VERSION = '1.76.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -1710,7 +1714,7 @@ const held = { up: 0, dn: 0, lf: 0, rt: 0, sx: 0, sy: 0, gx: 0, gy: 0, padAim: n
 const IDLE = { mx: 0, my: 0, move: -1, basic: false, dodge: false, swap: -1, ult: false, aim: null };
 // ----- sound: synthesised effects, plus cries and PMD move sounds fetched through getAsset -----
 let AC = null, sfxN = 0;
-function audio() { if (!st.snd && !st.mus) return null; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AC.state === 'suspended') AC.resume(); return AC; }
+function audio() { if (!st.snd && !st.mus) return null; if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AC.state !== 'running' && AC.state !== 'closed') { const r = AC.resume(); if (r && r.catch) r.catch(function () { }); } return AC; } // (since 1.76.0 also from Safari's 'interrupted', after a phone call or Siri on an iPhone: before, only 'suspended' was woken, and the sound stayed off till the page was opened again)
 function tone(f0, f1, dur, type, vol) { const a = AC, o = a.createOscillator(), g = a.createGain(), t = a.currentTime; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02); }
 let noiseBuf = null;
 function noise(dur, vol, lp) { const a = AC; if (!noiseBuf) { noiseBuf = a.createBuffer(1, a.sampleRate * 0.5, a.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime; s.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = lp; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); s.stop(t + dur + 0.02); }
@@ -2656,14 +2660,14 @@ function bindInput() {
     if (e.pointerType === 'mouse') { e.preventDefault(); audio(); useMouse = true; mouseAim = { x: e.clientX, y: e.clientY }; if (BR) { if (BR.ph === 'play' && !BR.self.sky && !paused) { if (e.button === 1) held.brCmd = 'ball'; else { press(e.button === 2 ? 1 : 0); mvHoldSet('m' + e.button, e.button === 2 ? 1 : 0); } } } else if (e.button === 2) press(0); else held.basic = true; } }
   window.addEventListener('pointerup', function (e) { if (BR && BR.dropHold && BR.dropHold.pid === e.pointerId) BR.dropHold = null; if (e.pointerType === 'mouse') mvHoldBtns(e.buttons); if (e.pointerType === 'mouse' && (e.button === 0 || !(e.buttons & 1))) held.basic = false; if (BR && BR.uiHold && BR.uiHold.pid === e.pointerId) BR.uiHold = null; });
   window.addEventListener('pointercancel', function (e) { if (BR && BR.uiHold && BR.uiHold.pid === e.pointerId) BR.uiHold = null; if (BR && BR.dropHold && BR.dropHold.pid === e.pointerId) BR.dropHold = null; });
-  cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  $('battle').addEventListener('contextmenu', function (e) { e.preventDefault(); }); document.addEventListener('contextmenu', function (e) { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); }); // (since 1.76.0 all of a match's screen, not just its canvas: holding a team button on Android opened the picture's menu; a Pokemon's picture in the menu neither)
   { let wAcc = 0, wT = 0, wLock = 0; cv.addEventListener('wheel', function (e) { if (!BR || paused || BR.mgr) return; e.preventDefault(); const now = performance.now(); if (now < wLock) return; if (now - wT > 300) wAcc = 0; wT = now; wAcc += e.deltaY * (e.deltaMode === 1 ? 40 : 1); // the wheel: one camera step per notch (a trackpad's flick adds up to one)
     if (Math.abs(wAcc) >= 60) { brCamStep(BR, wAcc < 0 ? 1 : -1); wAcc = 0; wLock = now + 280; } }, { passive: false }); }
   window.addEventListener('resize', function () { if (S || BR) resize(); });
   $('pz').addEventListener('pointerdown', function (e) { e.preventDefault(); togglePause(); }); // pointerdown, not click: a click never fires while another finger is on the joystick
   window.addEventListener('blur', function () { mvHold.length = 0; held.up = held.dn = held.lf = held.rt = 0; held.basic = false; held.sx = held.sy = 0; held.sneak = 0; brAimReset(); }); $('resume').addEventListener('click', togglePause); $('quit').addEventListener('click', brQuitAsk);
   $('again').addEventListener('click', function () { if (netGame) netAgain(); else startBattle(true); }); $('back').addEventListener('click', endBattle);
-  document.addEventListener('visibilitychange', function () { if (document.hidden && S && !S.over && !paused && !netGame) togglePause(); if (document.hidden && BR && BR.ph !== 'pick' && BR.self.alive && !BR.won && !paused) togglePause(); if (document.hidden && NET && NET.role === 'guest' && NET.live) { NET.inS = ''; netTx('{"k":"i","i":' + JSON.stringify(IDLE) + '}'); } musBusSet(); }) // online: tabbing away lets go of the controls, it cannot stop the match;
+  document.addEventListener('visibilitychange', function () { if (document.hidden && S && !S.over && !paused && !netGame) togglePause(); if (document.hidden && BR && BR.ph !== 'pick' && BR.self.alive && !BR.won && !paused) togglePause(); if (document.hidden && NET && NET.role === 'guest' && NET.live) { NET.inS = ''; netTx('{"k":"i","i":' + JSON.stringify(IDLE) + '}'); } if (!document.hidden && AC) audio(); musBusSet(); }) // online: tabbing away lets go of the controls, it cannot stop the match;
   window.addEventListener('pagehide', function () { if (NET && NET.open) netTx('{"k":"bye"}'); }); // closing the tab mid-match: say goodbye, so the rival reads 'Your rival left' at once (since 1.62.0)
   // settings
   const sr = $('setrow'), drs = [], mk = function (key, on, off, par) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; drs.push(draw); b.onclick = function () { st[key] = !st[key]; save(); for (let i = 0; i < drs.length; i++) drs[i](); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'mfx' && !st.mfx) dfxStop(); if (key === 'hd' && st.hd) { hdSlow = false; hdLoad(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); (par || sr).appendChild(b); return b; }; // par: SOUND and MUSIC sit on the pause screen too (since 1.56.0)
