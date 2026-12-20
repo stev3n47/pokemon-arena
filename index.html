@@ -452,7 +452,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.70.0', VDATE = '19 December 2026';
+const VERSION = '1.71.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -3927,10 +3927,15 @@ function islRoomCv(R) { // a room drawn once: floor, back wall, side and front w
 function islTerAt(M, x, y) { const cx = Math.floor(x / ISL_C), cy = Math.floor(y / ISL_C); return cx < 0 || cy < 0 || cx >= ISL_N || cy >= ISL_N ? TT.DEEP : M.ter[cy * ISL_N + cx]; }
 function islFree(M, x, y) { return !islSol(M, x - 6, y) && !islSol(M, x + 6, y) && !islSol(M, x, y - 3) && !islSol(M, x, y + 3); } // the feet are a flat 12x6 oval
 function islMove(M, e, dx, dy) { // slide along walls one axis at a time; returns true when something stopped us
-  let hit = false;
-  if (dx) { if (islFree(M, e.x + dx, e.y)) e.x += dx; else hit = true; }
-  if (dy) { if (islFree(M, e.x, e.y + dy)) e.y += dy; else hit = true; }
+  let hit = false; const ax = Math.abs(dx), ay = Math.abs(dy);
+  if (dx) { if (islFree(M, e.x + dx, e.y)) e.x += dx; else if (!(ax >= ay * 2 && islNudge(M, e, dx, 0, Math.sign(dy)))) hit = true; }
+  if (dy) { if (islFree(M, e.x, e.y + dy)) e.y += dy; else if (!(ay >= ax * 2 && islNudge(M, e, 0, dy, Math.sign(dx)))) hit = true; }
   return hit;
+}
+function islNudge(M, e, dx, dy, pref) { // (since 1.71.0) pushing nearly straight at the corner of a tree or wall: if a step of up to 5 px to one side clears it, slide that way, 1.5 px a tick. A quarter of the dead stops while walking had been such corners
+  for (let o = 1; o <= 5; o++) for (let k = 0; k < 2; k++) { const sg = (pref || 1) * (k ? -1 : 1), m = Math.min(o, 1.5), nx = dy ? sg * o : 0, ny = dx ? sg * o : 0, mx = dy ? sg * m : 0, my = dx ? sg * m : 0;
+    if (islFree(M, e.x + dx + nx, e.y + dy + ny) && islFree(M, e.x + mx, e.y + my)) { e.x += mx; e.y += my; return true; } }
+  return false;
 }
 function islFreeA(M, x, y) { // the water-body version of islFree: open water is the floor, land and walls are solid (aquatic wilds only)
   const ok = function (px, py) { return islTerAt(M, px, py) <= TT.SHAL && islSol(M, px, py) !== 2; };
@@ -5037,7 +5042,9 @@ function brTrMove(M, t, dx, dy) { // a trainer's step: on foot (swimming where i
     let hit = islMove(M, t, dx, dy);
     if (hit && t.swims !== false) { // blocked: if that edge is open water you paddle across, at half speed — Rookies never try
       const sw = function (x, y) { return islTerAt(M, x, y) <= TT.SHAL && islSol(M, x, y) !== 2; };
-      if (dx && sw(t.x + dx, t.y)) { t.x += dx * 0.55; hit = false; } if (dy && sw(t.x, t.y + dy)) { t.y += dy * 0.55; hit = false; } }
+      const x0 = t.x, y0 = t.y; if (dx && sw(t.x + dx, t.y)) { t.x += dx * 0.55; hit = false; } if (dy && sw(t.x, t.y + dy)) { t.y += dy * 0.55; hit = false; }
+      if (Math.hypot(t.x - x0, t.y - y0) < 0.25 * Math.hypot(dx, dy)) hit = true; // (since 1.71.0 a stroke that barely moves is blocked, so a bot pinned at a bank gets help)
+      if (hit && islTerAt(M, t.x, t.y) <= TT.SHAL) { const l = Math.hypot(dx, dy) || 1, q = islShore(M, t.x + dx / l * 8, t.y + dy / l * 8, 10); if (q && (q.x - t.x) * dx + (q.y - t.y) * dy > 0 && Math.hypot(q.x - t.x, q.y - t.y) < 18) { t.x = q.x; t.y = q.y; hit = false; } } } // swimming against a bank with no shallows (a path, a pier, a wall of land): climb out where you push
     t.swim = !t.room && islTerAt(M, t.x, t.y) === TT.DEEP; if (t.swim) t.sneak = false; // mid-stroke there is no sneaking
     return hit;
   }
@@ -5719,10 +5726,42 @@ function brDoors(B, inp) { // walk up into a door to go in; walk down through th
     if (!(t.self ? (inp.my || 0) < -0.3 : t.goIn)) continue;
     for (let k = 0; k < M.rooms.length; k++) { const R = M.rooms[k]; if (R.dead || (!t.self && R !== t.goR)) continue; if (Math.abs(t.x - R.dx) < 12 && t.y > R.dy - 2 && t.y < R.dy + 12) { brWarp(B, t, R, true); break; } } }
 }
+function brThreat0(B, t, o) { // (since 1.71.0) is o a danger to bot t, whose Pokemon is low? A wild one; a trainer that hurt it in the last 5 s; or one with a Pokemon fit to fight that is you, is after it, or stands within 130 px. A trainer busy with someone else is not
+  if (o.wild) return true; const H = t.hurtBy, oi = o._i !== undefined ? o._i : (o._i = B.tr.indexOf(o)); if (H && H[oi] > B.t - 300) return true;
+  if (!(o.poke && o.poke.hp > o.poke.mhp * 0.3)) return false;
+  return !!o.self || (o.chase === t && B.t - (o.chaseT || -1e9) < 60) || (o.x - t.x) * (o.x - t.x) + (o.y - t.y) * (o.y - t.y) < 130 * 130;
+}
+function brThreat(B, t, o) { if (t.thrO === o && t.thrT > B.t) return true; const r = brThreat0(B, t, o); if (r && !o.wild) { t.thrO = o; t.thrT = B.t + 150; } return r; } // (a threat stays one for 2.5 s: at a fixed distance the bot had flipped between running and heading for the Center every tick)
+function brAfter(B, t, o) { if (o.wild || o.self) return true; const H = t.hurtBy, oi = o._i !== undefined ? o._i : (o._i = B.tr.indexOf(o)); return (o.chase === t && B.t - (o.chaseT || -1e9) < 90) || !!(H && H[oi] > B.t - 300); } // is it after this bot?
+function brFleeDir(B, t, near, zx, zy, zr, dz) { // away from every threat at once (the nearer, the stronger), turned along the safe circle's edge rather than out into the storm
+  let vx = 0, vy = 0; const dn = Math.hypot(near.x - t.x, near.y - t.y) || 1, R = Math.max(260, dn * 1.6);
+  for (let j = 0; j < B.all.length; j++) { const o = B.all[j]; if (o === t || !o.alive || o.sky || o.cap || (o.room || null) !== (t.room || null)) continue;
+    if (o !== near && (o.wild ? o.foe !== t : !brThreat0(B, t, o))) continue;
+    const ex = t.x - o.x, ey = t.y - o.y, dd = Math.hypot(ex, ey) || 1; if (dd > R && o !== near) continue; vx += ex / (dd * dd); vy += ey / (dd * dd); }
+  let l = Math.hypot(vx, vy); if (l < 1e-9) { vx = t.x - near.x; vy = t.y - near.y; l = Math.hypot(vx, vy) || 1; } let ux = vx / l, uy = vy / l;
+  const px = t.x + ux * 160, py = t.y + uy * 160;
+  if (dz > 1 && (px - zx) * (px - zx) + (py - zy) * (py - zy) > zr * zr) { const rx = (t.x - zx) / dz, ry = (t.y - zy) / dz, out = ux * rx + uy * ry;
+    if (out > 0) { const tx = -ry, ty = rx, sg = ux * tx + uy * ty >= 0 ? 1 : -1; ux = tx * sg - rx * 0.35; uy = ty * sg - ry * 0.35; const k = Math.hypot(ux, uy) || 1; ux /= k; uy /= k; } }
+  return { x: ux, y: uy };
+}
+function brStuck(B, t, d, near) { // (since 1.71.0) a watchdog: no step closer to where it is going in 4 s, and the errand is given up for a while. The old count of blocked steps (blk > 150) was undone by every sidestep, and never fired
+  if (Math.abs(t.destX - (t.pgX || 0)) > 30 || Math.abs(t.destY - (t.pgY || 0)) > 30 || (t.room || null) !== (t.pgR || null)) { t.pgX = t.destX; t.pgY = t.destY; t.pgR = t.room || null; t.pgD = d; t.pgT = B.t; return false; }
+  if (d < t.pgD - 12) { t.pgD = d; t.pgT = B.t; return false; }
+  if (B.t - t.pgT < 240 || d < 4) return false;
+  t.pgT = B.t; t.pgD = 1e9; const w = t.why;
+  if (w === 'loot' && t.loot) { t.lootNo = t.loot; t.lootNoT = B.t + 1800; t.loot = null; }
+  else if (w === 'pc') t.pcCd = Math.max(t.pcCd || 0, 600);
+  else if (w === 'fight' && near) { t.ign = near; t.ignT = B.t + 300; }
+  else if (w === 'bait' && t.bait) { t.ign = t.bait; t.ignT = B.t + 600; t.bait = null; }
+  else if (w === 'chase') t.chase = null;
+  else if (t.room) t.inT = Math.max(t.inT || 0, 900);
+  if (t.ride && !(t.downT > B.t)) { if (brDismount(B, t, 0)) t.rideNo = B.t + 240; } // a mount that cannot get through: get down
+  return true;
+}
 function brNavStep(B, t, d) { // the next corner on the way to the bot's destination; null: walk straight at it
   const M = B.map; if (t.room || !M.nav || d < 40) { t.nav = null; return null; }
   let N = t.nav; const gx = t.destX, gy = t.destY;
-  if (N && (Math.abs(N.gx - gx) > 40 || Math.abs(N.gy - gy) > 40 || B.t - N.t > 360 || (N.pts && t.blk > 40 && B.t - N.t > 30))) N = t.nav = null; // somewhere new, an old plan, or stuck on it: plan again
+  if (N && (Math.abs(N.gx - gx) > 40 || Math.abs(N.gy - gy) > 40 || B.t - N.t > 360 || (B.t - N.t > 30 && ((N.pts && t.blk > 40) || (!N.pts && t.blk > 24) || (N.pts && (B.t + (t.dex | 0)) % 10 === 0 && !islClear(M, t.x, t.y, N.pts[N.i].x, N.pts[N.i].y)))))) N = t.nav = null; // somewhere new, an old plan, or stuck on it: plan again (since 1.71.0 also when the corner it walks to has gone out of sight, or a straight line turned out blocked)
   if (!N) { if (B.navN >= 3) return null; B.navN++; // a few plans a tick at most; the rest walk straight for now
     if (islClear(M, t.x, t.y, gx, gy)) { t.nav = { gx: gx, gy: gy, t: B.t, pts: null }; return null; }
     N = t.nav = { gx: gx, gy: gy, t: B.t, pts: islPath(M, t.x, t.y, gx, gy, 12000), i: 0 }; }
@@ -5827,7 +5866,7 @@ function brStep(B, inp) {
     const P = t.poke, hasPoke = P && P.hp > 0, lowPoke = !hasPoke || P.hp < P.mhp * 0.3;
     const quiet = B.t - (t.landT || 0) < BR_QUIET, seek = quiet ? 160 + 80 * t.agg : (0.45 + 0.55 * t.agg) * BR_SEEK; let near = null, nd2 = seek * seek; // after landing a bot trains on wild Pokemon for a while (only a trainer right beside it starts a fight); after that some hunt and some keep to themselves
     for (let j = 0; j < all.length; j++) { const o = all[j]; if (o === t || !o.alive || o.cap || (o.room || null) !== (t.room || null)) continue; const dxs = o.x - t.x, dys = o.y - t.y; let d2 = dxs * dxs + dys * dys;
-      if (!o.wild && o.shieldT > B.t) continue;
+      if (!o.wild && o.shieldT > B.t) continue; if (t.ignT > B.t && t.ign === o) continue; // (one it could not get to: left alone for a while)
       if (o.wild) { if (o.foe !== t && (lowPoke || o.poke.lv > P.lv + 8 || (o.raid && (o.poke.lv > P.lv + 5 || P.hp < P.mhp * 0.5)))) continue; d2 *= o.foe === t ? 0.6 : 1.7; } /* (one already on you: fight back, or run when hurt) */ else { if (o.sneak) d2 *= 2.4; if (quiet && d2 > 110 * 110) continue; if (o === me0 && fresh && !(t.hurtBy && t.hurtBy[mi] > B.t - 900)) continue; if (o === me0 && ((t.mercyT > B.t && !(t.hurtBy && t.hurtBy[mi] >= t.mercyS)) || (cap1 && cap1 !== t && !(t.hurtBy && t.hurtBy[mi] > B.t - 300)))) continue; } if (d2 < nd2) { nd2 = d2; near = o; } } // (a sneaking trainer is seen at about two thirds of the distance)
     if (near && !near.wild) { const SM = t.seenM || (t.seenM = new Map()), at = SM.get(near); if (at === undefined || B.t - at > 120) t.think = Math.max(t.think, Math.max(14, Math.round((18 + Math.random() * 6) * (0.55 + 0.45 * brTdf(t, 2))))); SM.set(near, B.t); } // a trainer just come into view (or back after 2 s away) is noticed after a person's reaction time: 0.25 s for a Leader to 0.5 s for a Rookie (since 1.63.0: before, the next think tick, often within 0.1 s)
     if (near === me0 && (!cap1 || cap1 === t) && !(B.meHuntT > B.t)) { B.meHunt = t; B.meHuntT = B.t; } // (a hunt held over a mercy runs on to its end)
@@ -5836,42 +5875,44 @@ function brStep(B, inp) {
     if ((B.t + i) % 20 === 0) brBotItems(B, t);
     if (near && near.wild && hasPoke && t.ballCd <= 0 && (B.t + i) % 12 === 0) { const W = near.poke; let worst = 0; if (t.party.length >= BR_PARTY) { worst = 99; for (let k = 0; k < t.party.length; k++) if (t.party[k] !== P) worst = Math.min(worst, t.party[k].lv); } // weakened or asleep: throw a ball (with a full party, only for something better than the weakest on the bench)
       if ((near.raid ? W.hp < W.mhp * 0.15 : W.hp < W.mhp * 0.45 || W.nap) && nd2 < 300 * 300 && W.lv > worst + 1) { const id = brBestBall(t, near); if (id) brThrow(B, t, id, W.x, W.y - 12); } }
-    if (hasPoke || t.party.some(function (p) { return p.hp > 0; })) t.bait = null; else if (t.ballCd <= 0 && (B.t + i) % 10 === 0) { let bd = 700 * 700, bt = null; for (let k = 0; k < B.wilds.length; k++) { const w = B.wilds[k], W = w.poke; if (!w.alive || w.cap || w.raid || (w.room || null) !== (t.room || null)) continue; const d2 = ((W.x - t.x) * (W.x - t.x) + (W.y - t.y) * (W.y - t.y)) * (W.nap ? 0.5 : 1); if (d2 < bd) { bd = d2; bt = w; } } // no Pokemon left: catch one (a wild Pokemon never hurts a trainer); a sleeping one first
+    if (hasPoke || t.party.some(function (p) { return p.hp > 0; })) t.bait = null; else if (t.ballCd <= 0 && (B.t + i) % 10 === 0) { let bd = 700 * 700, bt = null; for (let k = 0; k < B.wilds.length; k++) { const w = B.wilds[k], W = w.poke; if (!w.alive || w.cap || w.raid || (w.room || null) !== (t.room || null) || (t.ignT > B.t && t.ign === w)) continue; const d2 = ((W.x - t.x) * (W.x - t.x) + (W.y - t.y) * (W.y - t.y)) * (W.nap ? 0.5 : 1); if (d2 < bd) { bd = d2; bt = w; } } // no Pokemon left: catch one (a wild Pokemon never hurts a trainer); a sleeping one first
       t.bait = bt; if (bt && (bt.poke.x - t.x) * (bt.poke.x - t.x) + (bt.poke.y - t.y) * (bt.poke.y - t.y) < 230 * 230) { const id = brBestBall(t, bt); if (id) brThrow(B, t, id, bt.poke.x, bt.poke.y - 12); else t.bait = null; } }
     const zx = Z.closing ? Z.tcx : Z.cx, zy = Z.closing ? Z.tcy : Z.cy, zr = (Z.closing ? Z.targetR : Z.r) * 0.85, dzx = zx - t.x, dzy = zy - t.y, dz = Math.hypot(dzx, dzy) || 1; // the circle a bot keeps to: the next one once it is marked
-    if ((B.t + i) % 40 === 0) { t.loot = null; if (!near || nd2 > 260 * 260) { let bd = 340 * 340; for (let k = 0; k < B.loot.length; k++) { const L = B.loot[k], lx = L.room ? L.room.dx : L.x, ly = L.room ? L.room.dy : L.y, d2 = (lx - t.x) * (lx - t.x) + (ly - t.y) * (ly - t.y); if (d2 < bd && brResOk(B, t, L) && !(L.room && t.noRoom && t.noRoom.R === L.room && t.noRoom.until > B.t) && (lx - zx) * (lx - zx) + (ly - zy) * (ly - zy) < zr * zr && brFits(t, L)) { bd = d2; t.loot = L; } } } } // item balls close by, inside the circle, with something it has room for
+    if ((B.t + i) % 40 === 0) { t.loot = null; if (!near || nd2 > 260 * 260) { let bd = 340 * 340; for (let k = 0; k < B.loot.length; k++) { const L = B.loot[k], lx = L.room ? L.room.dx : L.x, ly = L.room ? L.room.dy : L.y, d2 = (lx - t.x) * (lx - t.x) + (ly - t.y) * (ly - t.y); if (d2 < bd && !(L.room && L.room.dead) && !(t.lootNoT > B.t && t.lootNo === L) && brResOk(B, t, L) && !(L.room && t.noRoom && t.noRoom.R === L.room && t.noRoom.until > B.t) && (lx - zx) * (lx - zx) + (ly - zy) * (ly - zy) < Math.max(0, zr - 100) * Math.max(0, zr - 100) && brFits(t, L)) { bd = d2; t.loot = L; } } } } // item balls close by, well inside the circle, with something it has room for (since 1.71.0 never in a fallen building, whose door nobody can use, nor one it gave up on)
     if (t.rollT <= 0 && t.rollCd <= 0 && B.proj.length && !t.ride) brBotRoll(B, t);
     if (t.rollT > 0) { t.rollT--; const ox = t.x, oy = t.y, rs = BR_ROLL_SP * (islTerAt(M, t.x, t.y) === TT.SHAL ? 0.8 : 1); islMove(M, t, t.rx * rs, t.ry * rs); t.vx = t.x - ox; t.vy = t.y - oy; t.step++; continue; }
     if (t.zinT > 0) t.zinT--;
-    t.goIn = false; if (t.room) brBotRoom(B, t); else { // indoors: its own errand
-    const pc = (lowPoke || (P && P.st) || t.hp < t.mhp * 0.5) && t.pcCd <= 0 && !(near && hasPoke && nd2 < 200 * 200) ? brCenterFor(B, t, zx, zy, zr) : null; // (with no Pokemon left it always goes: a Pokemon-less trainer can do nothing else)
+    t.goIn = false; if (t.room) { t.why = 'room'; brBotRoom(B, t); } else { // indoors: its own errand
+    const pc = (lowPoke || (P && P.st) || t.hp < t.mhp * 0.5) && t.pcCd <= 0 && !(near && hasPoke && nd2 < 200 * 200 && brThreat(B, t, near)) ? brCenterFor(B, t, zx, zy, zr) : null; // (with no Pokemon left it always goes: a Pokemon-less trainer can do nothing else)
     if (zr < 12 && dz < 10) { t.vx = t.vy = 0; continue; } // overtime: the last spot, stand on it
     const pcFirst = pc && !hasPoke && !t.party.some(function (p) { return p.hp > 0; }) && (t.x - Z.cx) * (t.x - Z.cx) + (t.y - Z.cy) * (t.y - Z.cy) < (Z.r - 20) * (Z.r - 20); // no Pokemon left: heal first, while still clear of the storm
     if (!pcFirst && (dz > zr || (t.zinT > 0 && dz > zr - 60)) && !(near && hasPoke && !lowPoke && nd2 < t.pref * t.pref * 2.2 && t.hp > t.mhp * 0.6 && dz < zr + 250)) { // outside the safe circle: walk in (well inside, not just over the line), unless healthy, near the edge and already trading blows
-      if (dz > zr) t.zinT = 90; const f = Z.flow && islFlowDir(Z.flow, t.x, t.y); if (f) { const ux = f.x - t.x, uy = f.y - t.y, ul = Math.hypot(ux, uy) || 1; t.destX = t.x + ux / ul * 40; t.destY = t.y + uy / ul * 40; t.detT = 0; } else { t.destX = t.x + dzx / dz * 120; t.destY = t.y + dzy / dz * 120; } t.holdT = 0;
+      t.why = 'z'; if (dz > zr) t.zinT = 90; if (t.loot && B.t - (t.lootGoT || -1e9) < 30) { t.lootNo = t.loot; t.lootNoT = B.t + 1200; t.loot = null; } const f = Z.flow && islFlowDir(Z.flow, t.x, t.y); if (f) { const ux = f.x - t.x, uy = f.y - t.y, ul = Math.hypot(ux, uy) || 1; t.destX = t.x + ux / ul * 40; t.destY = t.y + uy / ul * 40; t.detT = 0; } else { t.destX = t.x + dzx / dz * 120; t.destY = t.y + dzy / dz * 120; } t.holdT = 0;
     } else if (pc) {
-      t.destX = pc.x; t.destY = pc.y; t.holdT = 0;
+      t.destX = pc.x; t.destY = pc.y; t.holdT = 0; t.why = 'pc';
       if ((t.x - pc.x) * (t.x - pc.x) + (t.y - pc.y) * (t.y - pc.y) < 16 * 16) { t.vx = t.vy = 0; continue; } // on the mat: wait for the heal
     } else if (near && hasPoke && !lowPoke) {
       const dxs = near.x - t.x, dys = near.y - t.y, d = Math.sqrt(nd2) || 1, pr = near.self ? Math.min(t.pref, Math.max(100, vw / (B.zoom || 1) * 0.45)) : t.pref; // (since 1.68.0) at you, it fights from where your screen shows it, as a wild one does
-      if (d > pr * 1.15) { t.destX = t.x + dxs / d * 60; t.destY = t.y + dys / d * 60; }
+      t.why = 'fight'; if (d > pr * 1.15 && !(dz < zr && (near.x - zx) * (near.x - zx) + (near.y - zy) * (near.y - zy) > zr * zr)) { if (t.room || islClear(M, t.x, t.y, near.x, near.y)) { t.destX = t.x + dxs / d * 60; t.destY = t.y + dys / d * 60; } else { t.destX = near.x; t.destY = near.y; } } // (since 1.71.0 not after a foe out past the circle it keeps to, and round trees to the foe itself: a spot 60 px on was often inside a tree)
       else if (d < pr * 0.6 && pr > 120) { t.destX = t.x - dxs / d * 60; t.destY = t.y - dys / d * 60; }
       else { if (--t.strT <= 0) { t.strT = 40 + Math.floor(Math.random() * 70); t.strD = Math.random() < 0.5 ? -1 : 1; } t.destX = t.x - dys / d * 40 * t.strD; t.destY = t.y + dxs / d * 40 * t.strD; }
+      { const ex = t.destX - zx, ey = t.destY - zy, ed = Math.hypot(ex, ey), lim = Math.max(dz, zr - 30); if (ed > lim && ed > 1) { t.destX = zx + ex / ed * lim; t.destY = zy + ey / ed * lim; } } // (since 1.71.0) backing off or circling a foe, never further out from the circle than it stands now or than just inside the line
       t.holdT = 0;
     } else if (t.bait && t.bait.alive && !t.bait.cap && !(near && !near.wild && nd2 < 200 * 200)) { // to the wild Pokemon it means to catch, and stop in throwing range
-      const W = t.bait.poke; t.destX = W.x; t.destY = W.y; t.holdT = 0; if ((W.x - t.x) * (W.x - t.x) + (W.y - t.y) * (W.y - t.y) < 170 * 170) { t.vx = t.vy = 0; continue; }
-    } else if (near && lowPoke) {
-      const dxs = t.x - near.x, dys = t.y - near.y, d = Math.sqrt(nd2) || 1;
-      t.destX = clamp(t.x + dxs / d * 160, 40, BR_MAP_W - 40); t.destY = clamp(t.y + dys / d * 160, 40, BR_MAP_H - 40);
+      const W = t.bait.poke; t.destX = W.x; t.destY = W.y; t.holdT = 0; t.why = 'bait'; if ((W.x - t.x) * (W.x - t.x) + (W.y - t.y) * (W.y - t.y) < 170 * 170) { t.vx = t.vy = 0; continue; }
+    } else if (near && lowPoke && brThreat(B, t, near)) { // hurt, with a threat close: run (since 1.71.0 from every threat at once and along the circle; a fight that is not with it, it keeps clear of and waits)
+      if (!brAfter(B, t, near) && nd2 > 70 * 70) { t.vx = t.vy = 0; continue; }
+      const fv = brFleeDir(B, t, near, zx, zy, zr, dz); t.why = 'run';
+      t.destX = clamp(t.x + fv.x * 160, 40, BR_MAP_W - 40); t.destY = clamp(t.y + fv.y * 160, 40, BR_MAP_H - 40);
       t.holdT = 0;
     } else if (hasPoke && !lowPoke && t.chase && t.chase.alive && t.chase.room && B.t - t.chaseT < 480 && (t.chase !== me0 || (t.hurtBy && t.hurtBy[mi] > B.t - 480)) && (t.chase.room.dx - t.x) * (t.chase.room.dx - t.x) + (t.chase.room.dy - t.y) * (t.chase.room.dy - t.y) < 520 * 520) { // they ducked into a building: after them (no hiding indoors)
-      const R = t.chase.room; t.destX = R.dx; t.destY = R.dy + 6; t.goIn = true; t.goR = R; t.holdT = 0;
-    } else if (t.loot && B.loot.indexOf(t.loot) >= 0) { const R = t.loot.room; t.destX = R ? R.dx : t.loot.x; t.destY = R ? R.dy + 6 : t.loot.y; t.goIn = !!R; t.goR = R; t.holdT = 0; // indoors: to the door first
+      const R = t.chase.room; t.destX = R.dx; t.destY = R.dy + 6; t.goIn = true; t.goR = R; t.holdT = 0; t.why = 'chase';
+    } else if (t.loot && B.loot.indexOf(t.loot) >= 0) { const R = t.loot.room; t.destX = R ? R.dx : t.loot.x; t.destY = R ? R.dy + 6 : t.loot.y; t.goIn = !!R; t.goR = R; t.holdT = 0; t.why = 'loot'; t.lootGoT = B.t; // indoors: to the door first
     } else if (t.holdT > 0) { t.holdT--; t.vx = t.vy = 0; continue; } }
     const dx = t.destX - t.x, dy = t.destY - t.y, d = Math.hypot(dx, dy);
-    if (d < 4 || t.blk > 150) { // arrived, or boxed in for too long: wander to a fresh spot inside the safe circle
+    if (d < 4 || t.blk > 150 || brStuck(B, t, d, near)) { // arrived, boxed in, or no nearer in 4 s: wander to a fresh spot inside the safe circle
       const q = islLand(M, Math.random, t.x + dzx / dz * Math.min(200, dz * 0.3), t.y + dzy / dz * Math.min(200, dz * 0.3), 360, 16);
-      t.destX = q ? q.x : t.x; t.destY = q ? q.y : t.y; t.blk = 0; t.detT = 0; t.holdT = 50 + Math.floor(Math.random() * 180); t.vx = t.vy = 0; continue;
+      t.destX = q ? q.x : t.x; t.destY = q ? q.y : t.y; t.blk = 0; t.detT = 0; t.holdT = 50 + Math.floor(Math.random() * 180); t.vx = t.vy = 0; t.why = 'w'; continue;
     }
     if ((!t.ride && dz > zr + 160 && !(t.rideCd > 0) && !(t.rideNo > B.t) && !t.room) || (t.ride && !(t.downT > B.t))) { let tn = 1e12; for (let j = 0; j < B.tr.length; j++) { const o = B.tr[j]; if (o === t || !o.alive || o.sky) continue; const d2 = (o.x - t.x) * (o.x - t.x) + (o.y - t.y) * (o.y - t.y); if (d2 < tn) tn = d2; } // (the nearest trainer, whatever it is doing: a steady reason to get on or off)
       if (!t.ride) { if (tn > 320 * 320 && t.canRide !== false) brRide(B, t); } // far out in the storm: fly (or swim) back in
