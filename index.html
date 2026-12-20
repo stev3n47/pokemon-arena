@@ -107,7 +107,7 @@ h1 small{display:block;font-size:11px;font-weight:400;color:#8f9ac0;margin-top:2
 #pzk,#ovk{margin:2px 0 0;font-size:12px;color:#9aa6c8;display:none}@media (hover:hover) and (pointer:fine){#pzk,#ovk{display:block}}#pzk.pad,#ovk.pad{display:block} /* the pause card's and the result card's keys, on a computer */
 #battle.br #btns{transform:scale(var(--hk,1));transform-origin:100% 100%}#battle.br #stick{transform:scale(var(--hk,1));transform-origin:0 100%}#battle.br.lefty #btns{transform-origin:0 100%}#battle.br.lefty #stick{transform-origin:100% 100%} /* (since 1.51.0) the HUD size setting scales the Royale's touch buttons from their corners */
 #pzhud,#pzview,#pzcam{display:none}#battle.br #pzhud,#battle.br #pzview,#battle.br #pzcam{display:inline-block} /* the HUD size on the pause screen: the Royale only */
-#pzset .pill{background:none;color:#8f9abb;box-shadow:inset 0 0 0 1.5px #3a4570;font-size:11px;padding:8px 6px}#pzset .pill.on{background:none;color:#fff;box-shadow:inset 0 0 0 1.5px #6d7cb0} /* switches, not buttons: RESUME stays the one lit button (since 1.56.0) */
+#pzset .pill{background:#131a33;color:#8f9abb;box-shadow:inset 0 0 0 1.5px #3a4570;font-size:11px;padding:8px 6px}#pzset .pill.on{background:#131a33;color:#fff;box-shadow:inset 0 0 0 1.5px #6d7cb0}@media (pointer:coarse){#paused .pill{min-height:44px}} /* (since 1.66.0 a solid fill, so a tip under the card cannot show through, and 44 px tall on touch) */ /* switches, not buttons: RESUME stays the one lit button (since 1.56.0) */
 @media (pointer:fine){.key{position:absolute;right:4px;top:2px;font-size:9px;color:rgba(255,255,255,.88);text-shadow:0 1px 2px rgba(0,0,0,.8)}}
 @media (pointer:coarse){.key{display:none}}
 @media (min-width:760px){#btns{width:260px}#teambar{bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}}
@@ -447,7 +447,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.65.0', VDATE = '19 December 2026';
+const VERSION = '1.66.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 const SD_BASE = QS.get('sd') || 'https://raw.githubusercontent.com/smogon/pokemon-showdown-client/master/play.pokemonshowdown.com/fx/';
 const ESS_BASE = QS.get('ess') || 'https://raw.githubusercontent.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack/main/';
@@ -1712,7 +1712,7 @@ function musLoad(k) {
 }
 function musKeep(k) { for (const q in musBuf) if (q !== k && q !== 'victory' && q !== 'defeat' && !(musCur && musCur.k === q)) delete musBuf[q]; } // let the garbage collector have the rest
 function musBusOn() { if (!musBus) { musBus = AC.createGain(); musBus.connect(AC.destination); } return musBus; }
-function musLevel() { return document.hidden ? 0 : paused && S && !S.over ? 0.45 : 1; } // quieter on the pause screen, silent while the tab is hidden
+function musLevel() { return document.hidden ? 0 : paused && ((S && !S.over) || BR) ? 0.45 : 1; } // quieter on the pause screen (the Royale's too, since 1.66.0), silent while the tab is hidden
 function musBusSet() { if (musBus) musBus.gain.setTargetAtTime(musLevel(), AC.currentTime, 0.12); }
 function music(k) { // fade over to track k; '' fades to silence. Before the first tap there is no audio yet: the track is remembered and starts then.
   musWant = k || ''; if (!AC || !st.mus) { musStop(0.3); return; }
@@ -3388,7 +3388,7 @@ function brTrainer(dex, x, y) { // a trainer on the island and the Pokemon fight
 function brInput() { // keys, buttons and clicks; a press is remembered for a moment so it still counts during a wind-up
   const inp = { mx: held.rt - held.lf + held.sx + held.gx, my: held.dn - held.up + held.sy + held.gy, move: -1, roll: held.dodgeT > 0, sneak: !!held.sneak, cmd: held.brCmd || (held.basicT > 0 ? 'heal' : null), at: held.lockAt || null }; held.brCmd = null; held.basicT = 0; held.lockAt = null; // on touch the HEAL button stands in for R
   if (held.dodgeT > 0) held.dodgeT--; if (!held.moveT && mvHold.length && !held.aimDir) press(mvHold[mvHold.length - 1][1]); // a move key or button held down keeps using the move, as a held trigger does (since 1.60.0)
-  if (held.moveT > 0) { inp.move = held.move; inp.aim = held.aimDir || null; held.moveT--; if (!held.moveT) held.aimDir = null; }
+  if (held.moveT > 0) { inp.move = held.move; inp.aim = held.aimDir || null; const Pb = BR && BR.self.alive ? BR.self.poke : null; if (!(Pb && Pb.hp > 0 && (Pb.gcd > 0 || Pb.cast) && Pb.gcd <= 90 && !(Pb.cds[held.move] > Pb.gcd))) held.moveT--; if (!held.moveT) held.aimDir = null; } // a press in the recovery after a move waits for it to end (since 1.66.0: one up to half a second early was lost)
   const a0 = BR ? BR.sa || 0 : 0; if (!(inp.mx || inp.my) || held.ia === undefined || Math.abs(Math.atan2(Math.sin(a0 - held.ia), Math.cos(a0 - held.ia))) < 0.6) held.ia = a0; // the view jumped (in or out of a building with the camera turned): keep walking the same way until the key or stick lets go (since 1.62.0)
   const a = held.ia; if (a) { const c = Math.cos(a), s = Math.sin(a), mx = inp.mx, my = inp.my; inp.mx = c * mx + s * my; inp.my = c * my - s * mx; } // the stacked view's camera is turned: up the screen is not north
   if (a0 && inp.aim) { const c = Math.cos(a0), s = Math.sin(a0), A = inp.aim; inp.aim = { x: c * A.x + s * A.y, y: c * A.y - s * A.x, f: A.f }; }
@@ -4488,13 +4488,26 @@ function brAimDir(B, t, mi, A) { // a dragged aim: that way, as far as the drag 
   if (mv && (mv.k === 'melee' || mv.k === 'flurry' || mv.k === 'dash')) { let best = null, bd = 300 * 300; for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || o.sky || (o.room || null) !== (t.room || null)) continue; const q = brTgtPt(o), dx = q.x - P.x, dy = q.y - (P.y - 12), d2 = dx * dx + dy * dy; if (d2 < bd && dx * A.x + dy * A.y > Math.sqrt(d2) * 0.85) { bd = d2; best = q; } } if (best) return { x: best.x, y: best.y }; }
   return { x: P.x + A.x * L, y: P.y - 12 + A.y * L };
 }
-function brAimPt(B, t) { // where you are pointing: a locked target, the cursor, or with no mouse the nearest rival (led a little)
-  const LK = brLockOk(B, t); if (LK) { const p = brTgtPt(LK); return { x: p.x + (LK.vx || 0) * 10, y: p.y + (LK.vy || 0) * 10 }; }
+function brAimPt(B, t, mi) { // where you are pointing: a locked target, the cursor, or with no mouse the nearest rival (led); mi: the move about to be used
+  const LK = brLockOk(B, t); if (LK) return brLeadPt(t, LK, mi);
   if (t.self && useMouse && mouseAim) return brMousePt(B);
-  if (t.self && held.padAim) { const A = held.padAim, a = B.sa || 0, c = Math.cos(a), sn = Math.sin(a), P0 = t.poke; return { x: P0.x + (c * A.x + sn * A.y) * 220, y: P0.y - 12 + (c * A.y - sn * A.x) * 220 }; } // (since 1.52.0) a controller's right stick, turned with the camera
-  const P = t.poke, fr = t.self && !t.sky && B.t - (t.landT || 0) < BR_FRESH, f = (fr && brFoe(B, t, 600, 1)) || brFoe(B, t, 600); if (f) { const p = brTgtPt(f); /* while you are new on the ground a wild Pokemon comes first, so a tap meant for it doesn't hit a rival and end your cover (since 1.63.0) */ return { x: p.x + (f.vx || 0) * 10, y: p.y + (f.vy || 0) * 10 }; }
+  if (t.self && held.padAim) { const A = held.padAim, a = B.sa || 0, c = Math.cos(a), sn = Math.sin(a), P0 = t.poke, pt = { x: P0.x + (c * A.x + sn * A.y) * 220, y: P0.y - 12 + (c * A.y - sn * A.x) * 220 }, f = brPadSnap(B, t, pt); return f ? brLeadPt(t, f, mi) : pt; } // (since 1.52.0) a controller's right stick, turned with the camera; since 1.66.0 it snaps to a rival a few degrees off it
+  const P = t.poke, fr = t.self && !t.sky && B.t - (t.landT || 0) < BR_FRESH, f = (fr && brFoe(B, t, 600, 1)) || (t.self && !fr && brHitBy(B, t, 600)) || brFoe(B, t, 600); if (f) return brLeadPt(t, f, mi); /* while you are new on the ground a wild Pokemon comes first, so a tap meant for it doesn't hit a rival and end your cover (since 1.63.0); after that a trainer who has just hit you comes before a nearer wild one (since 1.66.0) */
   return { x: P.x + (t.fx || 0) * 200, y: P.y - 12 + (t.fy || 1) * 200 };
 }
+function brLeadPt(t, f, mi) { // aim ahead of a moving target: for a shot, by its wind-up and its flight to there (since 1.66.0: 10 ticks for all, so from about 180 px a shot always fell behind someone walking)
+  const p = brTgtPt(f), P = t.poke, id = P && mi >= 0 ? P.mv[mi] : undefined, mv = id !== undefined ? MOVES[id] : null; let k = 10;
+  if (mv && (mv.k === 'shot' || mv.k === 'multi' || mv.k === 'hex')) k = Math.min(48, 0.8 * (Math.max(3, Math.round(mv.q.wind * 0.75)) + Math.max(0, Math.hypot(p.x - P.x, p.y - (P.y - 12)) - 16) / mv.q.spd)); // (0.8 of it: a rival who turns is still near the line; in tests the best share for walkers and strafers both)
+  return { x: p.x + (f.vx || 0) * k, y: p.y + (f.vy || 0) * k }; }
+function brHitBy(B, t, R) { // the nearest trainer who hit you or your Pokemon in the last 3 s, within R
+  const H = t.hurtBy; if (!H) return null; const P = t.poke, ox = P ? P.x : t.x, oy = P ? P.y : t.y; let best = null, bd = R * R;
+  for (const k in H) { if (B.t - H[k] > 180) continue; const o = B.tr[k]; if (!o || o === t || !o.alive || (o.room || null) !== (t.room || null)) continue; const q = brTgtPt(o), d2 = (q.x - ox) * (q.x - ox) + (q.y - oy) * (q.y - oy); if (d2 < bd) { bd = d2; best = o; } }
+  return best; }
+function brPadSnap(B, t, pt) { // aim help for a thumb: the rival nearest the stick's line, if one is within about 11 degrees of it and in reach (since 1.66.0)
+  const P = t.poke; if (!P) return null; const a0 = Math.atan2(pt.y - (P.y - 12), pt.x - P.x); let best = null, bs = 0.2;
+  for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || (o.room || null) !== (t.room || null)) continue; const q = brTgtPt(o), dx = q.x - P.x, dy = q.y - (P.y - 12), d = Math.hypot(dx, dy); if (d > 560 || d < 1) continue;
+    const da = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - a0), Math.cos(Math.atan2(dy, dx) - a0))), sc = da + d / 6000; if (da < 0.2 && sc < bs) { bs = sc; best = o; } }
+  return best; }
 function brDmg(A, mv, frac, D) { // the main-series damage formula; D null is a trainer with no Pokemon in front of them
   const sp = mv.sp === undefined ? (A.spa > A.atk ? 1 : 0) : mv.sp, at = (sp ? A.spa : A.atk) * (A.power > 0 ? 1.3 : 1) * (!sp && A.st && A.st.k === 4 ? 0.75 : 1);
   const df = D ? (sp ? D.sdf : D.def) : brSt(70, A.lv), e = D ? typeMul(mv.t, D.m) : 1, stab = A.m.ty.indexOf(mv.t) >= 0 ? 1.3 : 1, L = D ? A.lv : Math.min(A.lv, 25); // a trainer's 100 HP does not grow, so blows on one stop growing at Lv 25
@@ -4605,10 +4618,10 @@ function brCast(B, t, mi, ax, ay) { // start a move: a short wind-up, then brFir
   if (t.ride) { if (t.self && !(t.rideMsgT > B.t)) { t.rideMsgT = B.t + 60; brTxt(B, t.x, t.y - 66 - brRideLift(t), 'Get down to attack (' + brKey(B, 'M', 'D-pad left', 'GET DOWN') + ')', '#c5cde4', false, t.y); } return false; } // (a Pokemon carrying you cannot attack)
   if (P.st && (P.st.k === 2 || P.st.k === 3)) return false;
   const id = P.mv[mi]; if (id === undefined) return false; if (!t.wild) { t.shieldT = 0; if (t.pcT > 0) { t.pcT = 0; t.pcNo = B.t + 120; } } // attacking from the mat ends its protection and stops the heal
-  if (P.conf > 0) { if (Math.random() < 0.33) { const v = Math.max(1, Math.round(((2 * P.lv / 5 + 2) * 40 * P.atk / P.def / 50 + 2) * BR_DMGX)); P.hp = Math.max(0, P.hp - v); P.hit = 8; P.cds[mi] = MOVES[id].q.cd; P.gcd = 40; brTxt(B, P.x, P.y - 36, String(v), STAT_CNF.c, false, P.y); brTxt(B, P.x, P.y - 54, 'IT HURT ITSELF!', STAT_CNF.c, !!t.self, P.y); if (P.hp <= 0) brFaint(B, t, null); return true; } // confused: a third of the time it hits itself
+  if (P.conf > 0) { if (Math.random() < 0.33) { const v = Math.max(1, Math.round(((2 * P.lv / 5 + 2) * 40 * P.atk / P.def / 50 + 2) * BR_DMGX)); P.hp = Math.max(0, P.hp - v); P.hit = 8; P.cds[mi] = MOVES[id].q.cd; P.gcd = P.gcd0 = 40; brTxt(B, P.x, P.y - 36, String(v), STAT_CNF.c, false, P.y); brTxt(B, P.x, P.y - 54, 'IT HURT ITSELF!', STAT_CNF.c, !!t.self, P.y); if (P.hp <= 0) brFaint(B, t, null); return true; } // confused: a third of the time it hits itself
     const a = Math.atan2(ay - P.y, ax - P.x) + (Math.random() * 2 - 1) * 0.55, r = Math.hypot(ax - P.x, ay - P.y); ax = P.x + Math.cos(a) * r; ay = P.y + Math.sin(a) * r; } // and its aim wanders
   const mv = MOVES[id], q = mv.q, dx = ax - P.x, dy = ay - (P.y - 12), d = Math.hypot(dx, dy) || 1, w = Math.max(3, Math.round(q.wind * 0.75));
-  P.fx = dx / d; P.fy = dy / d; P.aimT = 40; P.cds[mi] = q.cd; if (P.held === 'claw' && Math.random() < 0.2) { P.cds[mi] = q.cd / 2; if (brNear(B, P.x, P.y)) brTxt(B, P.x, P.y - 50, 'QUICK CLAW!', '#ffe08a', false, P.y); } P.gcd = w + 30; // a beat of recovery after every move, so a kit can't be dumped in one go
+  P.fx = dx / d; P.fy = dy / d; P.aimT = 40; P.cds[mi] = q.cd; if (P.held === 'claw' && Math.random() < 0.2) { P.cds[mi] = q.cd / 2; if (brNear(B, P.x, P.y)) brTxt(B, P.x, P.y - 50, 'QUICK CLAW!', '#ffe08a', false, P.y); } P.gcd = P.gcd0 = w + 30; // a beat of recovery after every move, so a kit can't be dumped in one go
   const C = P.cast = { mi: mi, mv: mv, t: w, t0: w, ax: ax, ay: ay, lx: 0, ly: 0 };
   if (mv.k === 'melee' || mv.k === 'flurry') { const s = Math.max(0, Math.min(d - 30, 100)) / w; C.lx = dx / d * s; C.ly = dy / d * s; } // dart in to strike
   if (brNear(B, P.x, P.y) && (mv.k === 'beam' || mv.k === 'nova')) sfx('charge');
@@ -5758,7 +5771,7 @@ function brStep(B, inp) {
         s.step++;
       } else { s.vx = s.vy = 0; }
     }
-    if (inp.move >= 0 && s.poke && s.poke.hp > 0) { const a = inp.aim ? brAimDir(B, s, inp.move, inp.aim) : brAimPt(B, s); if (brCast(B, s, inp.move, a.x, a.y)) { held.moveT = 0; held.aimDir = null; } }
+    if (inp.move >= 0 && s.poke && s.poke.hp > 0) { const a = inp.aim ? brAimDir(B, s, inp.move, inp.aim) : brAimPt(B, s, inp.move); if (brCast(B, s, inp.move, a.x, a.y)) { held.moveT = 0; held.aimDir = null; } }
   }
   // Bots: fight at the range their moves like (strafing round you), walk into the circle, limp to a Pokemon Center when hurt
   const AI_SP = 1.45, me0 = B.self, fresh = !me0.sky && B.t - (me0.landT || 0) < BR_FRESH, mi = me0._i !== undefined ? me0._i : (me0._i = B.tr.indexOf(me0)); // fresh: you only just landed
@@ -6032,6 +6045,7 @@ function brMoveBar(B) { // PRR-style move bar along the bottom: name, type, cool
     ctx.save(); hudRound(ctx, x, y0, sw, sh, 10); ctx.clip();
     ctx.globalAlpha = 0.22; ctx.fillStyle = TCOL[mv.t]; ctx.fillRect(x, y0, sw, sh); ctx.globalAlpha = 1; ctx.fillRect(x, y0 + sh - 5, sw, 5);
     if (cd > 0) { ctx.fillStyle = 'rgba(4,8,20,.7)'; ctx.fillRect(x, y0, sw, sh * k); }
+    { const g = off ? 0 : P.gcd || 0; if (g > cd && P.gcd0) { ctx.fillStyle = 'rgba(4,8,20,.42)'; ctx.fillRect(x, y0, sw, sh * Math.min(1, g / P.gcd0)); } } // the recovery after any move, lighter (since 1.66.0)
     if (off) { ctx.fillStyle = 'rgba(4,8,20,.55)'; ctx.fillRect(x, y0, sw, sh); }
     ctx.restore();
     hudRound(ctx, x + 7, y0 + 7, 17, 17, 4); ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fill();
@@ -6082,7 +6096,7 @@ function brLearnCard(B, touch, narrow, lefty) { // "X wants to learn Y": pick th
 function brBtns(B) { // on touch screens the 1v1 move buttons come back, labelled with this Pokemon's moves
   const s = B.self, P = s.poke; if (!P) return;
   const mk = P.dex + ':' + P.mv.join(','); if (hc.brMon !== mk) { hc.brMon = mk; for (let i = 0; i < 4; i++) { const b = $('m' + i), id = P.mv[i]; b.textContent = ''; if (id === undefined) { b.style.visibility = 'hidden'; continue; } const mv = MOVES[id]; b.style.visibility = 'visible'; b.style.setProperty('--c', TCOL[mv.t]); b.appendChild(el('b', '', brMvN(P, i))); b.appendChild(el('span', '', KLABEL[mv.k])); const cd = el('div', 'cdw'); cd.id = 'mc' + i; b.appendChild(cd); const cn = el('i', 'cdn'); cn.id = 'mt' + i; b.appendChild(cn); delete hc['mc' + i + 'height']; delete hc['mt' + i + 'txt']; } }
-  for (let i = 0; i < 4; i++) { const id = P.mv[i]; if (id === undefined) continue; const off = P.hp <= 0 || !!s.ride || (P.st && (P.st.k === 2 || P.st.k === 3)); setc('mc' + i, 'height', Math.round((off ? 1 : P.cds[i] / MOVES[id].q.cd) * 100) + '%'); setc('mt' + i, 'txt', P.cds[i] > 0 && P.hp > 0 ? String(Math.ceil(P.cds[i] / 60)) : ''); /* (a fainted Pokémon's timers stand still: no numbers) */ const b = $('m' + i), v = P.cds[i] > 0 || off ? '1' : '0'; if (b.dataset.cd !== v) b.dataset.cd = v; }
+  for (let i = 0; i < 4; i++) { const id = P.mv[i]; if (id === undefined) continue; const off = P.hp <= 0 || !!s.ride || (P.st && (P.st.k === 2 || P.st.k === 3)); setc('mc' + i, 'height', Math.round((off ? 1 : Math.max(P.cds[i] / MOVES[id].q.cd, P.gcd0 ? Math.min(1, (P.gcd || 0) / P.gcd0) : 0)) * 100) + '%'); /* (and the recovery after any move: since 1.66.0) */ setc('mt' + i, 'txt', P.cds[i] > 0 && P.hp > 0 ? String(Math.ceil(P.cds[i] / 60)) : ''); /* (a fainted Pokémon's timers stand still: no numbers) */ const b = $('m' + i), v = P.cds[i] > 0 || off ? '1' : '0'; if (b.dataset.cd !== v) b.dataset.cd = v; }
   setc('dcd', 'height', Math.round(s.rollCd / BR_ROLL_CD * 100) + '%');
 }
 // ---- drawing the new pieces ----
@@ -6872,27 +6886,32 @@ function brDrawRes(B) { // the result: your placing, what you did, your team, an
   let best = 0; for (let i = 0; i < me.party.length; i++) best = Math.max(best, me.party[i].lv);
   const surv = Math.floor(((B.won && B.wonSelf ? B.wonT : me.alive ? B.t : B.outT || B.t) - (B.t0 || 0)) / 60); // (a winner's time stops when they win: since 1.57.0)
   ctx.fillStyle = 'rgba(8,12,24,.55)'; ctx.fillRect(0, 0, vw, vh);
-  const W = 460, H = 342, sc = Math.min(1, (vw - 16) / W, (vh - 16) / H); ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0);
+  const nar = vw < 470, W = nar ? 340 : 460, H = nar ? 452 : 342, sc = Math.min(1, (vw - 16) / W, (vh - 16) / H); ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0); // nar: a phone held upright gets a card made for it, at full size (the wide one shrank to 75%, its labels to 7 px: since 1.66.0)
   const X = (vw / sc - W) / 2, Y = (vh / sc - H) / 2;
   hudRound(ctx, X, Y, W, H, 18); ctx.fillStyle = 'rgba(14,20,40,.97)'; ctx.fill(); hudRound(ctx, X, Y, W, 8, 18); ctx.fillStyle = win ? '#ffd23f' : '#ff8a8a'; ctx.fill();
-  drawPortraitCircle(ctx, me.dex, X + 56, Y + 62, 34);
-  ctx.textAlign = 'left'; ctx.font = '900 30px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = '#16203a';
-  const ttl = win ? 'ROYALE WINNER!' : 'ELIMINATED'; ctx.strokeText(ttl, X + 104, Y + 56); ctx.fillStyle = win ? '#ffd23f' : '#ff8a8a'; ctx.fillText(ttl, X + 104, Y + 56);
-  ctx.font = '800 15px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('#' + place + ' of ' + BR_ROSTER + ' · ' + (tr.name || 'Trainer'), X + 104, Y + 80);
+  drawPortraitCircle(ctx, me.dex, X + (nar ? 44 : 56), Y + (nar ? 56 : 62), nar ? 28 : 34); const tx = X + (nar ? 84 : 104);
+  ctx.textAlign = 'left'; ctx.font = '900 ' + (nar ? 24 : 30) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 5; ctx.strokeStyle = '#16203a';
+  const ttl = win ? 'ROYALE WINNER!' : 'ELIMINATED'; ctx.strokeText(ttl, tx, Y + (nar ? 52 : 56)); ctx.fillStyle = win ? '#ffd23f' : '#ff8a8a'; ctx.fillText(ttl, tx, Y + (nar ? 52 : 56));
+  ctx.font = '800 ' + (nar ? 14 : 15) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('#' + place + ' of ' + BR_ROSTER + ' · ' + (tr.name || 'Trainer'), tx, Y + (nar ? 76 : 80));
   if (B.rec && B.rec.best && !B.rec.first) { ctx.textAlign = 'right'; ctx.font = '900 12px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText('NEW BEST!', X + W - 18, Y + 30); ctx.textAlign = 'left'; }
-  if (!win && B.place) { ctx.font = '700 11px system-ui,sans-serif'; ctx.fillStyle = '#c5cde4'; ctx.fillText((B.outBy ? 'Knocked out by ' + B.outBy : 'Caught in the storm') + (B.won && B.winnerDex ? ' · ' + ((TRAINER[B.winnerDex] || {}).name || 'A rival') + ' took the crown' : ''), X + 104, Y + 98); } // who or what ended your run
+  if (!win && B.place) { const a = B.outBy ? 'Knocked out by ' + B.outBy : 'Caught in the storm', b = B.won && B.winnerDex ? ((TRAINER[B.winnerDex] || {}).name || 'A rival') + ' took the crown' : ''; ctx.font = '700 11px system-ui,sans-serif'; ctx.fillStyle = '#c5cde4'; if (nar) { ctx.fillText(a, tx, Y + 96, W - 98); if (b) ctx.fillText(b, tx, Y + 110, W - 98); } else ctx.fillText(a + (b ? ' · ' + b : ''), tx, Y + 98); } // who or what ended your run
   const st4 = [['KOs', String(me.kills || 0)], ['CAUGHT', String(me.caught || 0)], ['BEST LV', String(best)], ['SURVIVED', mmss(surv)]];
-  for (let i = 0; i < 4; i++) { const x = X + 20 + i * 106; hudRound(ctx, x, Y + 116, 98, 50, 10); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.textAlign = 'center'; ctx.font = '900 20px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(st4[i][1], x + 49, Y + 142); ctx.font = '800 9px system-ui,sans-serif'; ctx.fillStyle = '#9aa6c8'; ctx.fillText(st4[i][0], x + 49, Y + 158); }
-  for (let i = 0; i < me.party.length; i++) { const P = me.party[i], x = X + 20 + i * 142, set = scGet(P.dex); hudRound(ctx, x, Y + 178, 134, 70, 10); ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fill();
+  for (let i = 0; i < 4; i++) { const x = nar ? X + 20 + (i % 2) * 154 : X + 20 + i * 106, y = Y + (nar ? 122 + Math.floor(i / 2) * 56 : 116), w = nar ? 146 : 98; hudRound(ctx, x, y, w, 50, 10); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.textAlign = 'center'; ctx.font = '900 20px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(st4[i][1], x + w / 2, y + 26); ctx.font = '800 ' + (nar ? 10 : 9) + 'px system-ui,sans-serif'; ctx.fillStyle = '#9aa6c8'; ctx.fillText(st4[i][0], x + w / 2, y + 42); } // (two by two on a narrow phone)
+  if (nar) for (let i = 0; i < me.party.length; i++) { const P = me.party[i], x = X + 20 + i * 102, y = Y + 236, set = scGet(P.dex); hudRound(ctx, x, y, 96, 86, 10); ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fill(); // a narrow phone: each one stands over its name
+    if (set) { const k = clamp(36 / set.h, 0.8, 1.8); ctx.save(); hudRound(ctx, x, y, 96, 86, 10); ctx.clip(); scDraw(ctx, set, P.hp > 0 ? 'Idle' : 'Sleep', B.t + i * 11, 0, x + 48, y + 50, k); ctx.restore(); }
+    ctx.textAlign = 'center'; let nm = P.m.name, fs = 12; ctx.font = '800 12px "Trebuchet MS",system-ui,sans-serif'; while (fs > 10 && ctx.measureText(nm).width > 86) ctx.font = '800 ' + (--fs) + 'px "Trebuchet MS",system-ui,sans-serif'; if (ctx.measureText(nm).width > 86) { while (nm.length > 3 && ctx.measureText(nm + '…').width > 86) nm = nm.slice(0, -1); nm += '…'; }
+    ctx.fillStyle = '#ffffff'; ctx.fillText(nm, x + 48, y + 67); ctx.font = '800 10px system-ui,sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText('Lv ' + P.lv, x + 48, y + 80); }
+  else for (let i = 0; i < me.party.length; i++) { const P = me.party[i], x = X + 20 + i * 142, set = scGet(P.dex); hudRound(ctx, x, Y + 178, 134, 70, 10); ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fill();
     if (set) { const k = clamp(44 / set.h, 0.9, 2.2); ctx.save(); hudRound(ctx, x, Y + 178, 134, 70, 10); ctx.clip(); scDraw(ctx, set, P.hp > 0 ? 'Idle' : 'Sleep', B.t + i * 11, 0, x + 34, Y + 236, k); ctx.restore(); }
     ctx.textAlign = 'left'; let nm = P.m.name, fs = 12; ctx.font = '800 12px "Trebuchet MS",system-ui,sans-serif'; while (fs > 9 && ctx.measureText(nm).width > 62) ctx.font = '800 ' + (--fs) + 'px "Trebuchet MS",system-ui,sans-serif'; if (ctx.measureText(nm).width > 62) { while (nm.length > 3 && ctx.measureText(nm + '…').width > 62) nm = nm.slice(0, -1); nm += '…'; } // (a long name fits its box, since 1.55.0)
     ctx.fillStyle = '#ffffff'; ctx.fillText(nm, x + 66, Y + 206); ctx.font = '800 10px system-ui,sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText('Lv ' + P.lv, x + 66, Y + 222); }
   ctx.textAlign = 'left';
   const canSpec = !me.alive && !B.won && B.others.some(function (o) { return o.alive; }), bw = canSpec ? 132 : 200, by = Y + H - 66;
-  let bx = X + (W - (canSpec ? 3 * bw + 16 : 2 * bw + 8)) / 2;
-  if (canSpec) { brBtn(B, bx, by, bw, 44, 'SPECTATE', false, function () { if (BR) { BR.specOn = true; if (!BR.spec || !BR.spec.alive) brSpecNext(BR, 1); } }, sc); bx += bw + 8; }
+  let bx = X + (W - (canSpec ? 3 * bw + 16 : 2 * bw + 8)) / 2; const spec = function () { if (BR) { BR.specOn = true; if (!BR.spec || !BR.spec.alive) brSpecNext(BR, 1); } };
+  if (nar) { const w2 = (W - 48) / 2, y2 = Y + 334; brBtn(B, X + 20, y2, W - 40, 44, 'PLAY AGAIN', true, brRestart, sc); if (canSpec) { brBtn(B, X + 20, y2 + 52, w2, 44, 'SPECTATE', false, spec, sc); brBtn(B, X + 28 + w2, y2 + 52, w2, 44, 'MENU', false, brQuit, sc); } else brBtn(B, X + 20, y2 + 52, W - 40, 44, 'MENU', false, brQuit, sc); } // stacked on a narrow phone, full size (since 1.66.0)
+  else { if (canSpec) { brBtn(B, bx, by, bw, 44, 'SPECTATE', false, spec, sc); bx += bw + 8; }
   brBtn(B, bx, by, bw, 44, 'PLAY AGAIN', true, brRestart, sc); bx += bw + 8;
-  brBtn(B, bx, by, bw, 44, 'MENU', false, brQuit, sc);
+  brBtn(B, bx, by, bw, 44, 'MENU', false, brQuit, sc); }
   ctx.font = '700 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#8f99b8'; ctx.fillText(B.touch ? '' : (canSpec ? (padOn ? 'X spectate · ' : 'SPACE spectate · ') : '') + (padOn ? 'A play again · Menu leaves' : 'ENTER play again · ESC menu'), X + W / 2, Y + H - 10); ctx.textAlign = 'left';
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -7500,7 +7519,7 @@ function brRender(B) {
   const mmW = B.touch ? (vw < 640 ? 104 : 132) : 180, mmX = vw - mmW - 16, mmY = B.touch ? 16 : vh - mmW - 16;
   const touch = B.touch, narrow = vw < 640, hs = narrow || vh < 500 ? 0.8 : 1, alW = narrow ? 118 : 150, stX = narrow ? 16 + alW + 8 : 174, stY = 18, stW = narrow ? Math.min(200, (mmX - 8) / hs - stX) : 200, cardY = 66; // phones: a smaller top-left block; on narrow screens the ALIVE chip is narrower so the storm chip fits beside it, under the minimap's left edge (since 1.59.0: it was stacked, and pushed your card down)
   ctx.setTransform(dpr * hs, 0, 0, dpr * hs, 0, 0);
-  const fz = hs < 1 ? 2 : 0; // (since 1.63.0) the card's smallest words are 2 px bigger where the card is drawn at 0.8, so none is under 8 px on a phone
+  const ek = hs * brK, fz = ek < 1 ? Math.min(3, Math.ceil(8 / ek - 0.01) - 8) : 0; // (since 1.63.0) the card's smallest words are bigger where the card is drawn small, so none is under 8 px on a phone (since 1.66.0 the HUD size counts too: a 360 px phone draws it at 0.95, which left them at 7.6 px)
   hudRound(ctx, 16, 18, alW, 38, 10); ctx.fillStyle = 'rgba(14,20,40,.78)'; ctx.fill();
   ctx.font = '800 ' + (narrow ? 20 : 22) + 'px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.65)';
   ctx.strokeText(aliveN + ' ALIVE', narrow ? 27 : 30, 45); ctx.fillStyle = '#ffd23f'; ctx.fillText(aliveN + ' ALIVE', narrow ? 27 : 30, 45);

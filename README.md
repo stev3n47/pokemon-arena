@@ -170,6 +170,17 @@ Real-time 3 v 3 Pokémon arena fan game in a single file (`index.html`), with a 
     - Over the Royale's buttons the cursor is a pointing hand; over the field it stays the crosshair.
     - Upright on a phone, while a new move's card is up the camera lifts the field a little, so your trainer is not under the card.
     - On the big map, place names keep clear of the Pokémon Center pins and of your arrow.
+  - A playtest of the Royale's trainer fights, sound, tablets and odd screen sizes (1.66.0):
+    - Aiming at a trainer without a mouse:
+      - A shot leads its target by how far they will walk before it gets there: the move's wind-up plus its flight, taken at 0.8 so a rival who turns is still near the line. It had always aimed a sixth of a second ahead. In tests against a rival walking one way, hits went from 0% to 79% at 200 px and at 300 px. Against one strafing back and forth they went up at 200 px and 300 px but down at 100 px, from 88% to 79%.
+      - Hit by a trainer, your aim goes back at them for 3 s, even with a wild Pokémon nearer. It had gone at the nearer wild one.
+      - With a controller, the right stick snaps to a rival within about 11° of where it points and leads them. In tests aimed 5° to 10° off, hits at 150 px to 250 px went from between 0% and 21% to between 30% and 73%.
+    - A move pressed while your Pokémon is still recovering from the last one waits and goes as soon as it can. A quick second tap had often been lost.
+    - After a move, the other move buttons show the recovery with a lighter shade that drains, so you can see when the next move will go.
+    - The music drops while the Royale is paused, as it does in Battle.
+    - On a phone the result card is laid out for the screen: a smaller portrait, the stats two by two, larger party cells and full-width buttons. Its smallest text is 9.5 px on a 360 px phone and 10 px on an iPhone. It had been the computer's card shrunk to fit.
+    - On a touch screen the pause screen's switches and buttons are 44 px tall and solid, so the tip behind no longer shows through.
+    - On a 360 px phone the panel's smallest text (the TRAINER, HP and EXP labels and the type labels) is drawn a size larger. It had come out at 7.6 px.
   - A playtest of the Royale's opening, riding and interiors (1.65.0):
     - The drop:
       - Hold the mouse button or your finger down and your landing spot keeps moving on ahead of you, so you can glide past the edge of the screen. A click or tap had only reached what was on screen, a small part of where you could land on an upright phone.
