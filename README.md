@@ -170,6 +170,14 @@ Real-time 3 v 3 Pokémon arena fan game in a single file (`index.html`), with a 
     - Over the Royale's buttons the cursor is a pointing hand; over the field it stays the crosshair.
     - Upright on a phone, while a new move's card is up the camera lifts the field a little, so your trainer is not under the card.
     - On the big map, place names keep clear of the Pokémon Center pins and of your arrow.
+  - A playtest of the Royale's opening, riding and interiors (1.65.0):
+    - The drop:
+      - Hold the mouse button or your finger down and your landing spot keeps moving on ahead of you, so you can glide past the edge of the screen. A click or tap had only reached what was on screen, a small part of where you could land on an upright phone.
+      - A waypoint set on the big map during the drop steers the glide by itself until you steer. The message said "Your drop glides toward it", but it had not. The prompt says when you are gliding to your waypoint.
+      - Your parachute is drawn over the airship as you jump. It had been hidden under the ship.
+    - A tip about something on screen (a wild Pokémon, a sleeping one, an angry one, a shy one, or wading in shallow water) cuts in within a second instead of waiting behind the general tips. If what it was about has gone by the time it would show, it is dropped and comes again next time. A general tip it cut short comes back later if it had shown less than half its time.
+    - Knocked off a flying Pokémon over deep water, you land in the water and swim. You had been moved to the nearest shore, or to a random spot on the island when no shore was near. A Rookie, who never swims, is still put ashore, and over a roof or a wall you are still moved off it.
+    - A starter whose later form carries you another way says so on its card: Dratini reads "→ Dragonite at 35 · surfs now · flies at 35". A line too long for the card goes onto two lines.
   - A playtest of the Royale's items, catching, evolution and the Pokémon screen (1.64.0):
     - A downed raid boss is caught as often as its chance says. The ball tiles showed 80% to 99%, but the roll left out your share of the damage, so a Poké Ball caught it about 3% of the time.
     - A ball tapped in your item bar goes at the wild Pokémon you have been weakening, even with a healthy one a little nearer. A gold ring round its catch chance shows which one the ball will go at.
