@@ -170,6 +170,20 @@ Real-time 3 v 3 Pokémon arena fan game in a single file (`index.html`), with a 
     - Over the Royale's buttons the cursor is a pointing hand; over the field it stays the crosshair.
     - Upright on a phone, while a new move's card is up the camera lifts the field a little, so your trainer is not under the card.
     - On the big map, place names keep clear of the Pokémon Center pins and of your arrow.
+  - A playtest of Battle's screens on every device, from a 360 px phone to a wide monitor (1.70.0):
+    - Battle, what covers what on screen (CPU-against-CPU fights at nine screen sizes, with every word drawn and each fighter measured against the cards and buttons):
+      - On a phone held sideways and on a computer, the camera frames both fighters between the cards at the top and the team bar at the bottom, as it already did on an upright phone. It had kept you near the middle and the foe above you half under its card, with the bottom of the screen empty. In the test fights the foe had touched a card, the clock or a button a quarter to a third of the time on a computer (now 0 to 10%), and 41% of the time on a phone held sideways (now 14%).
+      - On a phone, the camera's frame starts under the clock and leaves room over the top wall for the words above a fighter standing there.
+      - The numbers and words that float over a fighter (damage, SUPER EFFECTIVE!, a move's or an ultimate's name) stay in the open field: never under the name cards, the clock or the pause button, nor past a side of the screen. On a computer 10 to 25% of them had been partly hidden; now none are, at any of the nine sizes.
+      - On a computer, where the buttons stand in the bottom-right corner, the camera scrolls far enough down that a fighter at the bottom wall stands above them. In the seaside arena the fighters' feet had been under a button about 7% of the time.
+      - Left-handed on a screen 760 px or wider, the team bar is centred again. Your third Pokémon had sat under the stick.
+      - On a phone held sideways, an ultimate's banner puts its portrait and name in the strip between the stick and the buttons. The foe's had been under the ULTIMATE button ("FRENZY PLANT!" read "FRENZY").
+      - A long ultimate name breaks onto two lines, or gets smaller, instead of running off the screen. "FATHER-SON KAMEHAMEHA!" had run 70 px off a 360 px phone.
+      - The name cards keep the type tags on one line, and the name gives way instead. With a held item the tags had stacked, the card grew under the clock, and a status chip pushed them off the screen. On a phone, a status chip takes the type tags' place while it lasts (the move buttons still show the matchups), so the name has room: "Venusaur BRN", not "V…".
+      - The hit counter sits under the cards wherever they are; under an iPhone's top inset it had been hidden.
+      - On an iPhone held sideways, the stick, buttons, cards and pause button keep clear of the notch.
+      - A move name with a word of 12 letters or more is set a size smaller ("Futsunomitama" had read "utsunomitam"), in the Royale's buttons too.
+      - In the draft on a phone held sideways, tapping a Pokémon brings the Pick button into view.
   - A playtest of the Royale's screens on every device and view, and of new players losing fights to trainers (1.69.0):
     - Royale, losing a fight to a trainer (a stand-in player played 12 whole matches on a phone, and set-up scenes of you at Lv 10 against a bot at Lv 18, 24 tries each):
       - Mercy. When a rival beats your Pokémon, every rival that hurt you in the last 10 seconds holds fire on you for 5 seconds, unless you hit it. A tip says to run the first two times. Before, one lost fight sent your low-level bench in one at a time and then knocked you out: 22 of the stand-in's 29 times with no Pokémon left came straight after two or more faints in a row.
