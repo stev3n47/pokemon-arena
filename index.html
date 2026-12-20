@@ -469,7 +469,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.83.0', VDATE = '19 December 2026';
+const VERSION = '1.84.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -2675,7 +2675,7 @@ function bindInput() {
   window.addEventListener('blur', function () { mvHold.length = 0; held.up = held.dn = held.lf = held.rt = 0; held.basic = false; held.sx = held.sy = 0; held.sneak = 0; brAimReset(); }); $('resume').addEventListener('click', togglePause); $('quit').addEventListener('click', brQuitAsk);
   $('again').addEventListener('click', function () { if (netGame) netAgain(); else startBattle(true); }); $('back').addEventListener('click', endBattle);
   document.addEventListener('visibilitychange', function () { if (NET && !document.hidden) NET.visAt = performance.now(); if (document.hidden && S && !S.over && !paused && !netGame) togglePause(); if (document.hidden && BR && BR.ph !== 'pick' && BR.self.alive && !BR.won && !paused) togglePause(); if (NET && NET.live && NET.open) { if (document.hidden) { if (NET.role === 'guest') { NET.inS = ''; NET.tick++; netTx('{"k":"i","n":' + NET.tick + ',"i":' + JSON.stringify(IDLE) + '}'); } netTx('{"k":"away"}'); } else netTx('{"k":"back"}'); } if (!document.hidden && AC) audio(); musBusSet(); }) // online: tabbing away lets go of the controls, it cannot stop the match (since 1.81.0 the let-go carries a tick number, as the host's queue from 1.79.0 played the last controls on over it, and the rival is told you are away);
-  window.addEventListener('pagehide', function () { if (NET && NET.open) netTx('{"k":"bye"}'); }); // closing the tab mid-match: say goodbye, so the rival reads 'Your rival left' at once (since 1.62.0)
+  window.addEventListener('pagehide', function () { if (NET && NET.open) { netTx('{"k":"bye"}'); netRjForget(); } }); // closing the tab mid-match: say goodbye, so the rival reads 'Your rival left' at once (since 1.62.0)
   // settings
   const sr = $('setrow'), drs = [], mk = function (key, on, off, par) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; drs.push(draw); b.onclick = function () { st[key] = !st[key]; save(); for (let i = 0; i < drs.length; i++) drs[i](); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'mfx' && !st.mfx) dfxStop(); if (key === 'hd' && st.hd) { hdSlow = false; hdLoad(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); (par || sr).appendChild(b); return b; }; // par: SOUND and MUSIC sit on the pause screen too (since 1.56.0)
   mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('mfx', 'MOVE ART: MYSTERY DUNGEON', 'MOVE ART: CLASSIC'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED').id = 'setleft'; { const h = el('h3', 'setsub'); h.textContent = 'ROYALE'; sr.appendChild(h); } sr.appendChild(brViewPill()); // the Royale's view: stacked (since 1.37.0), 3D or flat
@@ -3405,9 +3405,10 @@ function netGo(m) { // guest: the host started a match (or, with re, took you ba
   const re = !!(m.re && NET.rjT0 && NET.live && S && netGame); NET.tk = typeof m.tk === 'string' ? m.tk : null;
   S = { t: 0, ev: [], fx: [], pl: [mkSide([], 240), mkSide([], AW - 240)], ais: [mkAI(), mkAI()] };
   Object.assign(NET, { ph: [], pw: false, kx: 0, ky: 0, kHb: 0, fz: 0, ds: null, bm: [0, 0], haS: 0, haE: 0, boE: 0, swS: 0, swTo: 0, cw: 0, cmi: 0, fired: 0, cax: 1, cay: 0, ccr: false, busy: 0, busyR: 0, lastA: -1, rxS: performance.now(), cdTo: [0, 0, 0, 0], mcd: [], pAct: -1, c0: 0, ce: 0, cm: 1, re: 0, hold: 0, ultOff: false, dgTo: 0, ldT: 0, ldx: 0, ldy: 0, ldE: 0, pgT: 0, prd: false }); netApply(m.d); S.pl.forEach(function (P) { P.snSeen = P.sn; });
-  if (re) { NET.rjT0 = 0; NET.peerAway = false; NET.inS = ''; aimTgt = null; cut = null; buildHud(); toastTop('Back in the match!'); return; }
+  if (re) { NET.rjT0 = 0; NET.peerAway = false; NET.inS = ''; aimTgt = null; cut = null; buildHud(); toastTop('Back in the match!'); netRjSave(); return; }
+  const back = !!(m.re && NET.rjT0); NET.rjT0 = 0; NET.rs = false; // (a page that reloaded mid-match, netResume: the match starts on it as it stands)
   NET.live = true; NET.again = NET.peerAgain = false; NET.overShown = false; NET.rxS = performance.now(); curDiff = 'normal'; mode = null;
-  battleSetup(S.pl[0].team.concat(S.pl[1].team).map(function (T) { return T.m.dex; }), 'Online battle!');
+  battleSetup(S.pl[0].team.concat(S.pl[1].team).map(function (T) { return T.m.dex; }), back ? '' : 'Online battle!'); if (back) toastTop('Back in the match!'); netRjSave();
 }
 function netRx(raw) {
   let m; try { m = JSON.parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw), netRev); } catch (e) { return; }
@@ -3443,12 +3444,12 @@ function netCodeIn(v) { v = String(v || ''); const m = /[?&#]room=([A-Za-z0-9]{5
 function netCode() { let s = ''; const r = new Uint32Array(5); crypto.getRandomValues(r); for (let i = 0; i < 5; i++) s += NET_ABC.charAt(r[i] % NET_ABC.length); return s; }
 function netReset(role, code) { netClose(); NET = { role: role, code: code, peer: null, conn: null, open: false, live: false, their: null, rin: IDLE, seen: {}, evq: [], evN: 0, fxs: new WeakSet(), tick: 0, inS: '', inT: 0, ph: [], pk: QS.get('pred') !== '0', pw: false, q: [], offs: [], offIg: 0, ht: 0, cur: null, dPress: null, dgT: 0, rtt: 0, rxAt: 0, rxS: 0, txB: 0, rxB: 0, again: false, peerAgain: false, overShown: false, pingI: 0, joinT: 0, tk: null, rjT0: 0, rjN: 0, hdT: 0, rgT: 0, visAt: 0 }; } // (tk to hdT, since 1.82.0: netRjOk)
 function netClose() {
-  const N = NET; NET = null; if (!N) return; clearInterval(N.pingI); clearTimeout(N.joinT);
+  const N = NET; NET = null; if (!N) return; netRjForget(); clearInterval(N.pingI); clearTimeout(N.joinT);
   try { if (N.conn) N.conn.close(); } catch (e) { } try { if (N.peer) N.peer.destroy(); } catch (e) { }
 }
-function netLeave() { const N = NET; if (!N) return; if (N.open) netTx('{"k":"bye"}'); NET = null; clearInterval(N.pingI); clearTimeout(N.joinT); setTimeout(function () { try { if (N.conn) N.conn.close(); } catch (e) { } try { if (N.peer) N.peer.destroy(); } catch (e) { } }, 300); } // a moment for the goodbye to go out
+function netLeave() { const N = NET; if (!N) return; netRjForget(); if (N.open) netTx('{"k":"bye"}'); NET = null; clearInterval(N.pingI); clearTimeout(N.joinT); setTimeout(function () { try { if (N.conn) N.conn.close(); } catch (e) { } try { if (N.peer) N.peer.destroy(); } catch (e) { } }, 300); } // a moment for the goodbye to go out
 function netPing() { // every 2 s: a ping, for the round trip shown by the clock, and the end of a match whose rival has gone quiet for too long
-  if (!NET) return; const now = performance.now(), q = now - Math.max(NET.rxAt, NET.visAt); // (not counting the time your own page was stopped: its messages come in as it starts again)
+  if (!NET) return; if (NET.role === 'guest' && !NET.rjT0) netRjSave(); const now = performance.now(), q = now - Math.max(NET.rxAt, NET.visAt); // (not counting the time your own page was stopped: its messages come in as it starts again)
   if (NET.rjT0) { if (now - NET.rjT0 > 40000) netDrop('lost', true); else if (now - NET.rjN > 6000) netRjTry(); return; } // guest, coming back after the link dropped: a new try every 6 s, for 40 s (since 1.82.0)
   if (netRjOk()) {
     if (NET.role === 'guest') { if (!NET.open || q > (NET.peerAway ? 30000 : 3000)) { netRejoin(); return; } } // (also checked each frame while your ticks wait, in frame)
@@ -3498,6 +3499,17 @@ function netHeld() { // host, each frame: the guest's link is down (closed, or n
   else if (!h && NET.hdT) { if (now - NET.hdT > 2500) S.intro = Math.max(S.intro | 0, 60); NET.hdT = 0; } // the same link came back: after a long wait, a READY, GO! first
   return h;
 }
+// A guest's page that reloads mid-match (a phone drops a page from memory while you are in another app, or it crashed) comes back into it too,
+// since 1.84.0: the match's room and pass are kept in this tab (sessionStorage) while it runs, and a page that starts with them fresh joins with them
+// as netRjTry does. Saying goodbye (closing the tab, Leave), the match's end and any other close forget them.
+const RJ_KEY = 'pa.rj';
+function netRjSave() { try { if (NET && NET.role === 'guest' && NET.tk && NET.live && S && !S.over) sessionStorage.setItem(RJ_KEY, JSON.stringify({ c: NET.code, tk: NET.tk, t: Date.now() })); else if (NET && NET.live && S && S.over) netRjForget(); } catch (e) { } }
+function netRjForget() { try { sessionStorage.removeItem(RJ_KEY); } catch (e) { } }
+function netResume() { // a page starting: a match this tab was in a moment ago, if any (the pass is refreshed every 2 s, so one older than a minute and a half belongs to a match the host has called off)
+  let p = null; try { p = JSON.parse(sessionStorage.getItem(RJ_KEY) || 'null'); } catch (e) { } if (!p) return;
+  if (typeof p.c !== 'string' || !/^[A-Z0-9]{5}$/.test(p.c) || typeof p.tk !== 'string' || !(Date.now() - p.t < 90000)) { netRjForget(); return; }
+  openOnline(); netReset('guest', p.c); NET.tk = p.tk; NET.rjT0 = performance.now(); NET.rs = true; NET.puN = 0; NET.pingI = setInterval(netPing, 2000); netUi('wait'); netStatus('Getting you back into your match…', 'wait'); netRjTry();
+}
 function netRejoin() { // guest: the link to the host dropped mid-match: a new one to the same room (netRjTry, again from netPing)
   const now = performance.now(), o = NET.conn; if (!NET.rjT0) NET.rjT0 = now; NET.conn = null; NET.open = false; try { if (o) o.close(); } catch (e) { }
   if (now - NET.rjN > 4000) netRjTry();
@@ -3507,7 +3519,7 @@ function netRjTry() { // guest: a fresh line to the matchmaking server each time
   netLoad().then(function () {
     if (NET !== N || !N.rjT0 || N.peer) return; const p = N.peer = new Peer(netOpts());
     p.on('open', function () { if (NET !== N || N.peer !== p || N.conn || !N.rjT0) return; netBind(p.connect(NET_PFX + N.code, { reliable: true, serialization: 'raw' })); });
-    p.on('error', function () { }); // (tried again from netPing)
+    p.on('error', function (e) { if (NET === N && N.peer === p && N.rs && e && e.type === 'peer-unavailable' && ++N.puN >= 2) netDrop('lost', true); }); // (tried again from netPing; after a reload, a room missing twice running means the host has ended the match: say so now, not after 40 s)
   }).catch(function () { });
 }
 function netWaitTxt() { // the words across the screen while the link is down (since 1.82.0)
@@ -3554,11 +3566,11 @@ const NET_ERR = {
 function netFail(e) { const t = (e && e.type) || 'error'; netClose(); netUi('main'); netStatus(NET_ERR[t] || 'Connection failed (' + t + ').', 'err'); }
 function netDrop(why, fin) { // the connection ended after it had opened (fin: a goodbye, or too long without a word)
   if (!NET) return; if (!fin && netRjOk()) { if (NET.role === 'guest') netRejoin(); else NET.open = false; return; } // (since 1.82.0, mid-match: the guest connects again and the host's match waits for it, netHeld)
-  const live = NET.live; netClose();
+  const live = NET.live, rs = NET.rs; netClose();
   if (live && S && netGame) {
     if (!S.over) { S.over = { win: 0, t: S.t, dc: true, why: why }; showOver(); }
     else { $('again').classList.add('hid'); const n = $('onnote'); if (n) n.textContent = why === 'left' ? 'Your rival left.' : 'The connection was lost.'; }
-  } else { netUi('main'); netStatus(why === 'left' ? 'Your rival left.' : 'The connection was lost.', 'err'); }
+  } else { netUi('main'); netStatus(rs ? 'Could not get back into that match: it has ended.' : why === 'left' ? 'Your rival left.' : 'The connection was lost.', 'err'); }
 }
 function netAgain() { if (!NET || !NET.open) return; NET.again = true; netTx('{"k":"again"}'); netAgainUi(); if (NET.role === 'host' && NET.peerAgain) netStartMatch(); }
 function netAgainUi() { const a = $('again'), n = $('onnote'); if (!NET) return; a.textContent = NET.again ? 'WAITING…' : 'REMATCH'; if (n) n.textContent = NET.peerAgain && !NET.again ? 'Your rival wants a rematch!' : NET.again && !NET.peerAgain ? 'Waiting for your rival…' : ''; }
@@ -3591,7 +3603,8 @@ function bindOnline() {
   $('onx').onclick = function () { closeSheet('online'); };
   bindSheet('online');
   const rc = (QS.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  if (rc.length === 5) { history.replaceState(null, '', location.pathname); setTimeout(function () { openOnline(rc); }, 300); } // opened from a friend's invite link
+  if (rc.length === 5) { history.replaceState(null, '', location.pathname); netRjForget(); setTimeout(function () { openOnline(rc); }, 300); } // opened from a friend's invite link
+  else setTimeout(netResume, 300); // (or reloaded mid-match, since 1.84.0)
 }
 function netClock() { if (!NET) return ' · offline'; if ((NET.rjT0 || NET.hdT) && !S.over) return ' · reconnecting…'; if (NET.peerAway && !S.over) return ' · rival away'; const q = S.over ? 0 : performance.now() - (NET.role === 'guest' ? NET.rxS : NET.rxAt); if (q > 2500) return ' · connection trouble…'; if (NET.role === 'guest' && q > 1000) return ' · waiting…'; return NET.rtt ? ' · ' + Math.round(NET.rtt) + ' ms' : ''; }
 // ===== BATTLE ROYALE (phase 1 skeleton) =====

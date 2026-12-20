@@ -283,6 +283,49 @@ rematch came back in 4.7 s. With one player on 1.81.0 (either side) a drop
 plays out as before (host alone for 12.9 to 13.2 s, then over). Pages
 switched away from (`mp/hide.js`) behave as in 1.81.0.
 
+### A guest's page that loads again (since 1.84.0)
+
+A phone may throw away a page in the background and load it afresh when its
+tab is opened again, and a page can crash. Until 1.83.0 the pass went with the
+page: the guest came back to the menu, and the host's match waited for it
+(above) until it ended as "connection lost".
+
+- **The guest keeps the pass** in `sessionStorage` under `pa.rj`:
+  `{c: room code, tk: pass, t: Date.now()}`. `netRjSave` writes it when `go`
+  arrives and from `netPing` every 2 s while the match runs (not while the
+  guest is already reconnecting). It is per tab and never sent anywhere but
+  in `rj` to the same room.
+- **`netResume`** runs 300 ms after the page loads (unless the page was opened
+  from an invite link). A pass with a well-formed code under 90 s old opens the
+  Online battle sheet with "Getting you back into your match…" and takes the
+  `netRejoin` path: `rjT0` set, `netRjTry` at once, again every 6 s for 40 s.
+  `NET.rs` marks the attempt as a resume.
+- When `go` with `re` arrives, the guest builds the match from it with no
+  start card, shows **Back in the match!**, and saves the pass again.
+- **When the host has ended the match**, its room is gone from the
+  matchmaking server: a resume (`rs`) that gets `peer-unavailable` twice in a
+  row stops at once ("Could not get back into that match: it has ended.").
+  Plain reconnects after a dropped link keep trying for the full 40 s, as the
+  host's own line to the server may be down for a while.
+- **The pass is dropped** (`netRjForget`) by the goodbye on `pagehide` (closing
+  the tab, or a reload the player starts), `netLeave`, `netClose` (Cancel), the end of
+  the match, an invite link, a stale or malformed pass, or a failed resume.
+
+Measured with `mp/reload.js` (the guest's page reloads or goes for `AWAY`
+seconds without a goodbye, as when the phone drops it; 60 ms round trip):
+
+| Guest's page… | 1.84.0 |
+|---|---|
+| reloads at once | back 0.5 to 0.65 s after its page loads (0.8 s after it went); the host held the match for one 250 ms sample; the guest's Pokémon moves on the host straight away |
+| gone for 6 s | back 0.53 s after load, 6.7 s after it went |
+| gone for 20 s | back 0.65 s after load, 20.8 s after it went |
+| gone for 50 or 60 s (the host ended at 45 s) | "Could not get back into that match: it has ended." 12 s after load (40 s before the `peer-unavailable` rule); pass dropped |
+| gone for 100 s | pass too old: dropped, the menu as usual |
+| says goodbye first (`bye`) | over as **Your rival left**, as before; pass dropped |
+
+The online smoke tests (`duo3`, `duo4`, `duo5`, `mfx_net`, `castcmp`, `lag`,
+`hide`, `drop` cut and close) give the same results as on 1.83.0.
+
 ## Known limits and next steps
 
 1. **Hits still take a round trip.** Since 1.79.0 the guest's own movement
@@ -296,10 +339,11 @@ switched away from (`mp/hide.js`) behave as in 1.81.0.
    PeerServer (or a Cloudflare Worker) and a default `?peer=` baked in.
 3. **Reliable channel.** One lost packet holds the next ones back briefly.
    Fine on good links; an unreliable channel for `s` would need acked baselines.
-4. **A page that reloads can't come back.** The pass lives only in the page:
-   if a phone throws the page away in the background and reloads it, that
-   player joins as new and the room is full. Keeping the pass in
-   `sessionStorage` would let it come back.
+4. **The host's page can't come back.** Since 1.84.0 a guest's page that
+   loads again rejoins (above), but the match lives on the host's page: if
+   that page is thrown away or crashes, the match is gone. A reload a player
+   starts on purpose says goodbye and ends the match, on either side, since
+   the page can't tell a reload from closing the tab.
 5. **Battle Royale.** The same host-authoritative design scales to a 24-player
    lobby with the host running `brStep` and bots filling empty seats, but the
    island state is far bigger: it needs interest management (send each player
