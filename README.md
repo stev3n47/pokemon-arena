@@ -170,6 +170,23 @@ Real-time 3 v 3 Pokémon arena fan game in a single file (`index.html`), with a 
     - Over the Royale's buttons the cursor is a pointing hand; over the field it stays the crosshair.
     - Upright on a phone, while a new move's card is up the camera lifts the field a little, so your trainer is not under the card.
     - On the big map, place names keep clear of the Pokémon Center pins and of your arrow.
+  - A playtest of the Royale's items, catching, evolution and the Pokémon screen (1.64.0):
+    - A downed raid boss is caught as often as its chance says. The ball tiles showed 80% to 99%, but the roll left out your share of the damage, so a Poké Ball caught it about 3% of the time.
+    - A ball tapped in your item bar goes at the wild Pokémon you have been weakening, even with a healthy one a little nearer. A gold ring round its catch chance shows which one the ball will go at.
+    - Learning a move on a computer:
+      - The move card's slots read [T, 1] to [T, 4] and [T, N] until you press T, because a bare 1 to 4 uses a move. They had read [1] to [4].
+      - A bare N opens the map, as it does with no card up. It had thrown the move away.
+      - A move card you leave alone for 15 s is kept instead of lost. The news line says so, and the card comes back the next time you open your Pokémon, where the match waits while you choose. Most cards turn up in the middle of a fight.
+    - HEAL (R) no longer spends a Potion on a Pokémon missing a hit point or two while you, the trainer, are hurt.
+    - USE (X) no longer uses an evolution stone. It had used one on Eevee before a Rare Candy. You choose who gets a stone in your bag.
+    - With one free slot left in your pen, a second ball waits until the first catch is done. Both had been caught, and the second let go.
+    - The item bar puts balls first, then medicine, drinks, X items, and the rest. What doesn't fit goes into the bag's +N. Potions had been the ones pushed off by the slots for TMs, held items and vitamins.
+    - The Pokémon screen asks twice before a fainted Pokémon from your pen takes a healthy one's place in your party, and tells you to revive it first. After a release it says to bring one in from your pen only if one there can fight.
+    - On a phone:
+      - The party bar is taller held upright, with each name on its own line in larger letters, cut short with a dot as the games do. The names had been 6 to 7 px, cut to three letters.
+      - The item bar's tiles are 40 px instead of 36.
+      - A wild Pokémon's catch chance is 2 px bigger.
+      - On the Pokémon and bag screens, Lv, FAINTED, FREE, status, pocket names and NEW are a point bigger, and the tabs are easier to hit.
   - A playtest of the Royale's bots, storm endgame and spectating on a phone, against a stand-in player with human reaction times (1.63.0):
     - Rival trainers react as a person does. A rival that sees you takes 0.25 to 0.5 s to notice you (a Rookie the longest, a Leader the least), and its first move at someone new is a wider snap shot. They had started a move at you within about 0.1 to 0.25 s of you coming near, faster than anyone could. Against the stand-in player, the median time to a rival's first move went from 233, 117, 117 and 83 ms (Rookie, Ace, Veteran, Leader) to 450, 367, 283 and 267 ms. Rookies, Aces and Veterans also aim less far ahead of a moving target, and Rookies aim wider. A match still lasts about 15 minutes, and rivals knock each other out at the same pace as before.
     - For your first half minute on the ground, no rival picks a fight with you unless you hit it first. With nothing locked on, your moves now aim at a wild Pokémon before a rival in that time. Before, a move meant for a wild Pokémon could hit a rival standing nearer, and that ended your cover.
