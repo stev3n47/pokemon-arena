@@ -63,7 +63,7 @@ h1 small{display:block;font-size:11px;font-weight:400;color:#8f9ac0;margin-top:2
 .sub{display:flex;justify-content:space-between;align-items:center;font-size:10px;margin-top:4px;color:rgba(255,255,255,.8)}
 .pips{display:flex;gap:4px}.pips i{width:9px;height:9px;border-radius:50%;background:#48d868}.pips i.dead{background:#55607c}.pips i.act{box-shadow:0 0 0 2px #fff}
 #clock{position:absolute;left:50%;top:calc(78px + env(safe-area-inset-top));transform:translateX(-50%);padding:3px 10px;font-size:11px;font-weight:700;pointer-events:none}
-#pz{position:absolute;right:8px;top:calc(78px + env(safe-area-inset-top));font-weight:800;z-index:8}
+#pz{position:absolute;right:8px;top:calc(78px + env(safe-area-inset-top));font-weight:800;z-index:8}.pzb{display:inline-block;width:4px;height:14px;margin:0 2px;border-radius:1.5px;background:currentColor;vertical-align:middle} /* (the pause sign: two bars drawn, since 1.83.0, not the letters II that a screen reader would read out beside its name) */
 #teambar{position:absolute;left:10px;bottom:calc(158px + env(safe-area-inset-bottom));display:flex;gap:7px}
 .tb{position:relative;width:54px;height:60px;padding:3px;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:2px}
 .tb img{width:38px;height:38px;image-rendering:pixelated;border-radius:8px}
@@ -125,7 +125,7 @@ h1 small{display:block;font-size:11px;font-weight:400;color:#8f9ac0;margin-top:2
 #over .row,#paused .row{width:min(360px,90%)}
 #credits .sheet>div a,#credits a{color:#2a5cc0}
 /* ---- team screen ---- */
-:root{--bg:#0f1424;--panel:#1a2138;--panel2:#232c4a;--line:rgba(255,255,255,.08);--txt:#eef1fa;--dim:#8f9ac0;--acc:#ffd23f;--red:#f0503c}
+:root{--bg:#0f1424;--panel:#1a2138;--panel2:#232c4a;--line:rgba(255,255,255,.08);--txt:#eef1fa;--dim:#8f9ac0;--acc:#ffd23f;--red:#d63b27} /* (--red: since 1.83.0 a deeper red, as white words on the old #f0503c were too faint to read, 3.5:1, now 4.65:1) */
 html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 html,body{background:var(--bg);font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",system-ui,sans-serif}
 button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -151,7 +151,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 .slot canvas.on{opacity:1}
 .slot b{position:relative;font-size:13px;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .slot em{position:absolute;left:8px;top:7px;font-style:normal;font-size:9px;font-weight:800;letter-spacing:.06em;color:var(--acc)}
-.slot .x{position:absolute;right:0;top:0;width:38px;height:38px;border-radius:50%;background:transparent;color:rgba(255,255,255,.8);font-size:20px;line-height:1}
+.sw{position:relative;min-width:0}.sw>.x{position:absolute;right:0;top:0;width:38px;height:38px;border-radius:50%;background:transparent;color:rgba(255,255,255,.8);font-size:20px;line-height:1}
 .dots{display:flex;gap:3px;position:relative}.dots u{width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
 @keyframes nudge{20%{transform:translateX(-5px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}#dock.nudge #slots{animation:nudge .28s ease-out}
 .lbl{font-size:11px;font-weight:700;color:var(--dim);margin:2px 2px -6px;text-transform:uppercase;letter-spacing:.07em}
@@ -183,13 +183,13 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 #bar{background:rgba(15,20,36,.84);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:10px}
 #rand{flex:none;height:56px;padding:0 18px;border-radius:16px;background:var(--panel2);color:var(--txt);font-weight:700;font-size:14px;transition:transform .12s ease-out}
 #go{flex:1;max-width:520px!important;height:56px;padding:0 16px;border-radius:16px;background:var(--red);color:#fff;box-shadow:inset 0 -4px 0 rgba(0,0,0,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:transform .12s ease-out}
-#go b{font-size:18px;font-weight:800;letter-spacing:-0.01em}#go span{font-size:11px;font-weight:600;opacity:.88}
+#go b{font-size:18px;font-weight:800;letter-spacing:-0.01em}#go span{font-size:11px;font-weight:600}
 .sheet{align-items:flex-end;background:rgba(6,9,20,0);transition:background-color .22s ease-out}
 .sheet.open{background:rgba(6,9,20,.62)}
 .sheet>div{background:#fff;border-radius:22px 22px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));gap:12px;transform:translateY(100%);transition:transform .26s cubic-bezier(.32,.72,0,1);will-change:transform;overscroll-behavior:contain}
 .sheet.open>div{transform:translateY(0)}
 .grab{flex:none;width:40px;height:5px;border-radius:99px;background:#c8cede;margin:2px auto 4px}
-.dtop h2{font-size:24px;letter-spacing:-0.02em;margin:0}.num{font-size:12px;color:#7a84a3;font-variant-numeric:tabular-nums}
+.dtop h2{font-size:24px;letter-spacing:-0.02em;margin:0}.num{font-size:12px;color:#646e8c;font-variant-numeric:tabular-nums}
 .dtop img{background:#eef1f8}
 .mvl div{border-radius:12px;padding:10px 12px}.mvl b{font-size:14px}.mvl span{font-size:11px}
 .ultl{grid-column:1/3;background:#fff7d6!important;border-left:5px solid var(--acc)!important}
@@ -206,7 +206,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 #settings .col{display:flex;flex-direction:column;gap:8px}
 #settings .pill{flex:none;height:50px;border-radius:14px;font-size:15px;background:#eef1f8;color:#55607c;box-shadow:none}
 #settings .pill.on{background:#16203a;color:#fff;box-shadow:none}
-.ver{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#7a85a0;padding-top:2px}.ver #verl{font-weight:700;color:#55607c}.ver #vers{width:100%;text-align:center}.ver .btn{width:100%}
+.ver{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#646e8c;padding-top:2px}.ver #verl{font-weight:700;color:#55607c}.ver #vers{width:100%;text-align:center}.ver .btn{width:100%}
 #modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mode{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;min-height:68px;padding:9px 12px;border-radius:16px;background:var(--panel);color:var(--txt);text-align:left;transition:transform .12s ease-out}
 #onb{grid-column:1/-1;background:linear-gradient(135deg,#11806c,#1fae8a);color:#fff}#onb span{color:#d2fff0}
@@ -264,14 +264,14 @@ html{scroll-padding-top:calc(190px + env(safe-area-inset-top));scroll-padding-bo
 @media (max-width:374px){#top h1{font-size:16px}#top .icon{width:34px}#brgo{min-width:92px}}@media (max-width:339px){#top h1{font-size:14px}#tseg button{min-width:26px;padding:0 4px}}
 body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps aside for the keyboard */
 .lrow .btn:not(.primary){background:#fff;box-shadow:inset 0 0 0 1.5px #c8cede} /* (not the next trainer's Battle: since 1.61.0, as this had made it white on white) */
-.setsub{margin:8px 0 0;font-size:12px;font-weight:800;letter-spacing:.08em;color:#7a84a6}
+.setsub{margin:8px 0 0;font-size:12px;font-weight:800;letter-spacing:.08em;color:#646e8c}
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:14px;background:#16203a;color:#fff;font-weight:700;font-size:14px;box-shadow:0 6px 22px rgba(0,0,0,.4);white-space:nowrap}#toast.top{bottom:auto;top:calc(128px + env(safe-area-inset-top));pointer-events:none}
 #toast.wrap{white-space:normal;width:max-content;max-width:min(460px,calc(100vw - 32px));line-height:1.3}
 #toast button{background:#ffd23f;color:#16203a;border-radius:10px;padding:9px 14px;font-weight:900;font-size:14px}
 </style>
 </head>
 <body class="boot">
-<div id="menu" aria-busy="true">
+<main id="menu" aria-busy="true">
   <button id="skipb" type="button">Skip to Battle and Royale</button>
   <header id="top"><div><h1>Pokémon Arena</h1><div id="recs"></div></div><div id="tseg" class="seg" aria-label="Saved teams"></div><button id="helpq" class="icon" type="button" aria-label="How to play">?</button><button id="gear" class="icon" type="button" aria-label="Settings and help">⚙</button></header>
   <div id="dock"><div id="slots"></div></div>
@@ -287,12 +287,12 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
   <div id="recent" class="scroller hid"></div>
   <div id="count"></div>
   <div id="grid"></div>
-</div>
+</main>
 <div id="toast" class="hid" role="status"><span id="toastt"></span><button id="toastb" type="button">UNDO</button></div>
-<div id="bar"><button id="rand" type="button">Random</button><button id="go" type="button"><b>Battle</b><span id="gosub"></span></button><button id="brgo" type="button"><b>Royale</b><span>24-player BR</span></button></div>
-<div id="detail" class="sheet hid"><div id="dbox"></div></div>
-<div id="settings" class="sheet hid"><div><div class="grab"></div><h2 style="margin:0">Settings</h2><button class="btn" id="howb" type="button">How to play</button><div id="setrow" class="col"></div><button class="btn" id="credb" type="button">Credits</button><button class="btn primary" id="setx" type="button">Done</button><div class="ver"><span id="verl"></span><span id="vers"></span></div></div></div>
-<div id="credits" class="sheet hid"><div>
+<div id="bar" role="region" aria-label="Start a match"><button id="rand" type="button">Random</button><button id="go" type="button"><b>Battle</b><span id="gosub"></span></button><button id="brgo" type="button"><b>Royale</b><span>24-player BR</span></button></div>
+<div id="detail" class="sheet hid" role="dialog" aria-modal="true" aria-label="Pokémon"><div id="dbox"></div></div>
+<div id="settings" class="sheet hid" role="dialog" aria-modal="true" aria-label="Settings"><div><div class="grab"></div><h2 style="margin:0">Settings</h2><button class="btn" id="howb" type="button">How to play</button><div id="setrow" class="col"></div><button class="btn" id="credb" type="button">Credits</button><button class="btn primary" id="setx" type="button">Done</button><div class="ver"><span id="verl"></span><span id="vers"></span></div></div></div>
+<div id="credits" class="sheet hid" role="dialog" aria-modal="true" aria-label="Credits"><div>
   <h2 style="margin:0">Credits</h2>
   <p>All Pokémon sprites and portraits are loaded live from the PMD Sprite Collab (<a href="https://sprites.pmdcollab.org" target="_blank" rel="noopener">sprites.pmdcollab.org</a>, <a href="https://github.com/PMDCollab/SpriteCollab" target="_blank" rel="noopener">github.com/PMDCollab/SpriteCollab</a>), shared under CC BY-NC 4.0. Each Pokémon's own page here lists the artists of its sprites; entries marked CHUNSOFT are official Pokémon Mystery Dungeon sprites.</p>
   <p>Crossover fighters (the Jump Ultimate, SEGA and Capcom chips in the pick screen's series row) are cut from fan-ripped sprite sheets of other games, kept in this site's <code>cross/</code> folder: 71 characters from Jump Ultimate Stars (Ganbarion / Nintendo), among them Goku, Naruto, Luffy, Ichigo, Gon, Yusuke, Kenshin, Jotaro, Kenshiro and Gintoki; Sonic, Tails, Knuckles, Shadow, Amy, Rouge and five more from Sonic Battle (Sonic Team / SEGA) and Ryu, Ken, Chun-Li, Akuma, M. Bison and 23 more from Street Fighter Alpha 3 (Capcom), all from <a href="https://www.spriters-resource.com" target="_blank" rel="noopener">The Spriters Resource</a>; Mega Man, Proto Man, Bass and Duo from Mega Man: The Power Fighters and Zero from Mega Man Zero (Capcom / Inti Creates), from <a href="https://sprites-inc.com" target="_blank" rel="noopener">Sprites INC</a>. The Jump characters belong to their creators, Shueisha and the studios that adapted them; the others to SEGA and Capcom.</p>
@@ -313,7 +313,7 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
   <p>Pokémon and all related names © Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial, non-commercial fan project and is not affiliated with them.</p>
   <button class="pill on" id="credx" type="button">CLOSE</button>
 </div></div>
-<div id="how" class="sheet hid"><div>
+<div id="how" class="sheet hid" role="dialog" aria-modal="true" aria-label="How to play"><div>
   <h2 style="margin:0">How to play</h2>
   <p><b>Phone:</b> left thumb moves. Hold ATTACK for your quick basic attack. Tap a move to use it; attacks aim by themselves at the nearest target, the foe or a wild critter (a yellow marker shows when a critter is the target). Move toward the one you want. DODGE rolls through attacks and cancels your own wind-up. Tap a teammate's picture to switch. ULTIMATE fills as you deal and take damage; tap it when it glows.</p>
   <p><b>Computer:</b> WASD or arrows move, mouse aims. Hold left click (or F) for the basic attack, right click or J K L ; (or 1 to 4) use moves. Space dodges, Q and E switch, R is the ultimate, P or Esc pauses. When it ends, Enter is REMATCH (or NEXT) and Esc is TEAMS; REMATCH keeps both teams and the arena. Esc also closes any open panel on the menu, and a phone's Back button pauses or closes a panel instead of leaving the page. On the list, the arrow keys move from Pokémon to Pokémon (Tab goes on to Battle and Royale), Enter opens one and + (or A) puts it on your team or takes it off. The first Tab on the page can skip straight to Battle and Royale.</p>
@@ -327,13 +327,13 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
   <p><b>Trainer ladder:</b> eight trainers, each with a favourite type, a home arena and a set team. Beat them in order with your own team to collect their badges; progress and best times are saved in this browser. Each trainer fights at its own difficulty, and the menu’s Easy or Hard makes every one of them a step easier or harder. Nothing else is locked: every Pokémon, arena and item is open from the start. <b>Draft:</b> ten random Pokémon appear and you take turns with the computer picking them (you 1, computer 2, you 2, computer 1). On Hard the computer goes for Pokémon that beat yours and leads with its best answer to your lead; on Easy and Normal it cares less about types and leads with a random one of its three. Then the two drafted teams fight.</p>
   <button class="pill on" id="howx" type="button">CLOSE</button>
 </div></div>
-<div id="ladder" class="sheet hid"><div><div class="grab"></div>
+<div id="ladder" class="sheet hid" role="dialog" aria-modal="true" aria-label="Trainer ladder"><div><div class="grab"></div>
   <h2 style="margin:0">Trainer ladder</h2>
   <p id="ladp"></p>
   <div id="ladl"></div>
   <button class="pill on" id="ladx" type="button">CLOSE</button>
 </div></div>
-<div id="draft" class="sheet hid"><div><div class="grab"></div><button class="shx" id="drx" type="button" aria-label="Close">×</button>
+<div id="draft" class="sheet hid" role="dialog" aria-modal="true" aria-label="Draft"><div><div class="grab"></div><button class="shx" id="drx" type="button" aria-label="Close">×</button>
   <h2 style="margin:0">Draft</h2>
   <p id="drp"></p>
   <div id="drpool"></div>
@@ -342,7 +342,7 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
   <div class="drside"><span>CPU</span><div id="drfoe"></div></div>
   <div class="acts" id="dracts"></div>
 </div></div>
-<div id="online" class="sheet hid"><div><div class="grab"></div>
+<div id="online" class="sheet hid" role="dialog" aria-modal="true" aria-label="Online battle"><div><div class="grab"></div>
   <h2 style="margin:0">Online battle</h2>
   <p>Battle a friend with your team, browser to browser. One of you makes a room and sends the code or link; the other joins with it.</p>
   <div id="onteam" class="onteam"></div>
@@ -355,7 +355,7 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
   <button class="btn hid" id="oncancel" type="button">Cancel</button>
   <button class="pill on" id="onx" type="button">CLOSE</button>
 </div></div>
-<div id="battle" class="hid">
+<div id="battle" class="hid" role="main">
   <canvas id="cv"></canvas>
   <div id="hud">
     <div class="glass"><div class="nm"><b id="n0"></b><i class="hit" id="i0"></i><i class="stt" id="s0"></i><span id="t0"></span></div><div class="hp"><u id="h0"></u></div><div class="sub"><div class="pips" id="p0"></div><span id="v0"></span></div></div>
@@ -363,7 +363,7 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
   </div>
   <div id="clock" class="glass">0:00</div>
   <div id="vs" class="hid"></div>
-  <button id="pz" class="glass" type="button" aria-label="Pause">II</button>
+  <button id="pz" class="glass" type="button" aria-label="Pause"><span class="pzb"></span><span class="pzb"></span></button>
   <div id="teambar"></div>
   <div id="stick" class="glass"><div id="knob"></div></div>
   <div id="btns">
@@ -373,8 +373,8 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
     <button class="mv glass" id="basic" type="button"><b>ATTACK</b><span>hold</span><i class="key">F</i></button><button class="mv glass" id="dodge" type="button"><b>DODGE</b><div class="cdw" id="dcd"></div><i class="key">SPACE</i></button>
   </div>
   <div id="coach" class="hid"><div class="glass"><b>How to fight</b><p><i>1</i> <span class="tc">Left thumb on the stick to move.</span><span class="kb">WASD or the arrows move; the mouse aims.</span><span class="pd">The left stick moves; your attacks aim at the foe.</span></p><p><i>2</i> <span class="tc">Hold ATTACK for quick hits. Tap a move to use it.</span><span class="kb">Hold left click (or F) for quick hits. Right click, J K L ; or 1 to 4 use moves.</span><span class="pd">Hold RB for quick hits. RT, LT, X and Y use moves.</span></p><p><i>3</i> Red rings on the ground are the foe's attack. <span class="tc">Walk out or DODGE.</span><span class="kb">Walk out, or dodge with Space.</span><span class="pd">Walk out, or dodge with A.</span></p><p><i>4</i> <span class="tc">Tap a teammate's picture to switch. ULTIMATE glows when ready.</span><span class="kb">Q and E switch. R is the ultimate, once it glows. P or Esc pauses.</span><span class="pd">LB or the D-pad switch. B is the ultimate, once it glows. Menu pauses.</span></p><em><span class="tc">Tap anywhere to start</span><span class="kb">Click or press any key to start</span><span class="pd">Press A to start</span></em></div></div>
-  <div id="paused" class="hid"><h2>Paused</h2><div class="row" id="pzset"></div><div class="row"><button class="pill on" id="resume" type="button">RESUME</button><button class="pill" id="quit" type="button">QUIT</button></div><p id="pzk">Esc or P resumes · Tab or the arrows move · Enter chooses</p></div>
-  <div id="over" class="hid"><h2 id="ot"></h2><div id="oi"></div><button class="pill on hid" id="nextb" type="button"></button><div class="row"><button class="pill on" id="again" type="button">REMATCH</button><button class="pill" id="back" type="button">TEAMS</button></div><p id="ovk"></p></div>
+  <div id="paused" class="hid" role="dialog" aria-label="Paused"><h2>Paused</h2><div class="row" id="pzset"></div><div class="row"><button class="pill on" id="resume" type="button">RESUME</button><button class="pill" id="quit" type="button">QUIT</button></div><p id="pzk">Esc or P resumes · Tab or the arrows move · Enter chooses</p></div>
+  <div id="over" class="hid" role="dialog" aria-labelledby="ot"><h2 id="ot"></h2><div id="oi"></div><button class="pill on hid" id="nextb" type="button"></button><div class="row"><button class="pill on" id="again" type="button">REMATCH</button><button class="pill" id="back" type="button">TEAMS</button></div><p id="ovk"></p></div>
 </div>
 <script>
 'use strict';
@@ -469,7 +469,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.82.0', VDATE = '19 December 2026';
+const VERSION = '1.83.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -1489,11 +1489,11 @@ function drawTeam() {
   const tt = $('tseg'); tt.textContent = '';
   for (let i = 0; i < 3; i++) { const b = el('button', i === st.cur ? 'on' : '', String(i + 1)); b.type = 'button'; b.setAttribute('aria-label', 'Team ' + (i + 1)); b.title = 'Saved team ' + (i + 1); b.onclick = function () { st.cur = i; save(); drawTeam(); }; tt.appendChild(b); }
   const sl = $('slots'); sl.textContent = ''; slotCv = [];
-  for (let i = 0; i < 3; i++) { const d = team()[i], b = el('div', 'slot' + (d ? ' full' : '')); b.setAttribute('role', 'button'); b.tabIndex = 0; b.onkeydown = function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === b) { e.preventDefault(); b.click(); } }; // (the team slots take keyboard focus too)
+  for (let i = 0; i < 3; i++) { const d = team()[i], w = el('div', 'sw'), b = el('div', 'slot' + (d ? ' full' : '')); let x = null; b.setAttribute('role', 'button'); b.tabIndex = 0; b.onkeydown = function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === b) { e.preventDefault(); b.click(); } }; // (the team slots take keyboard focus too)
     if (d) { const m = BYDEX[d], cvs = el('canvas'); cvs.width = cvs.height = 144; b.style.setProperty('--c', TCOL[m.ty[0]]); const im = pimg(d, true); b.appendChild(im); b.appendChild(cvs); slotCv.push({ cv: cvs, dex: d, img: im });
-      const nm = el('b', '', m.name), x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + m.name); x.onclick = function (e) { e.stopPropagation(); toggleMon(d); }; b.appendChild(nm); b.appendChild(typeDots(m)); b.appendChild(x); b.onclick = function () { openDetail(m); }; if (i === 0) b.appendChild(el('em', '', 'LEAD')); if (st.held[d]) { const ic = el('i', 'ic hi'); ic.style.setProperty('--i', ICON[st.held[d]]); ic.title = ITEMS[ICON[st.held[d]]].n; b.appendChild(ic); } }
+      const nm = el('b', '', m.name); x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + m.name); x.onclick = function (e) { e.stopPropagation(); toggleMon(d); }; b.appendChild(nm); b.appendChild(typeDots(m)); b.onclick = function () { openDetail(m); }; if (i === 0) b.appendChild(el('em', '', 'LEAD')); if (st.held[d]) { const ic = el('i', 'ic hi'); ic.style.setProperty('--i', ICON[st.held[d]]); ic.title = ITEMS[ICON[st.held[d]]].n; b.appendChild(ic); } }
     else { b.appendChild(el('span', 'plus', '+')); b.appendChild(el('span', '', i === 0 && !team().length ? (matchMedia('(pointer:fine)').matches ? 'Click + on a Pokémon' : 'Tap + on a Pokémon') : 'Empty')); b.onclick = function () { const f = $('find'); f.scrollIntoView({ block: 'start', behavior: 'smooth' }); if (matchMedia('(pointer:fine)').matches) $('q').focus({ preventScroll: true }); }; } // an empty slot takes you to the list (since 1.56.0)
-    sl.appendChild(b); }
+    w.appendChild(b); if (x) w.appendChild(x); sl.appendChild(w); } // (since 1.83.0 the remove button stands beside the slot, not inside it: a button inside a button is one control to a screen reader)
   for (const k in cards) { const on = team().indexOf(+k) >= 0; cards[k].classList.toggle('in', on); cards[k].lastChild.textContent = on ? '✓' : '+'; }
   const n = team().length, rc = st.rec && st.rec[st.diff];
   $('gosub').textContent = (n === 0 ? 'Random team' : n < 3 ? (3 - n) + ' random teammate' + (n === 2 ? '' : 's') + ' will join' : st.diff.charAt(0).toUpperCase() + st.diff.slice(1)) + ' · ' + (st.arena < 0 ? 'Random arena' : ARENAS[st.arena].n);
@@ -1587,11 +1587,11 @@ function buildMenu() {
 // the chosen team stands in the dock as live sprites
 function menuLoop(now) {
   requestAnimationFrame(menuLoop); if (S || $('menu').classList.contains('hid')) return;
-  for (let i = 0; i < slotCv.length; i++) { const s = slotCv[i], set = scGet(s.dex, true); if (!set) continue; const g = s.cv.getContext('2d'); g.clearRect(0, 0, 144, 144); g.imageSmoothingEnabled = false; if (!s.on) { s.on = true; s.cv.classList.add('on'); s.img.classList.add('off'); }
+  for (let i = 0; i < slotCv.length; i++) { const s = slotCv[i], set = scGet(s.dex, true); if (!set) continue; if (!set.ow) { const C = scCell(set, 'Idle', now / 16.7, 0); if (s.on && s.ka === C.a && s.kc === C.col && s.kr === C.r) continue; s.ka = C.a; s.kc = C.col; s.kr = C.r; } /* (since 1.83.0 a slot is drawn only when its picture changes, not 60 times a second: the menu's idle work about halves) */ const g = s.cv.getContext('2d'); g.clearRect(0, 0, 144, 144); g.imageSmoothingEnabled = false; if (!s.on) { s.on = true; s.cv.classList.add('on'); s.img.classList.add('off'); }
     scDraw(g, set, 'Idle', now / 16.7, 0, 72, 118, Math.min(4, 92 / set.h), null); }
 }
 function openDetail(m) {
-  const box = $('dbox'); box.textContent = ''; box.appendChild(el('div', 'grab')); box.scrollTop = 0;
+  $('detail').setAttribute('aria-label', m.name); const box = $('dbox'); box.textContent = ''; box.appendChild(el('div', 'grab')); box.scrollTop = 0;
   { const xb = el('button', 'shx', '×'); xb.type = 'button'; xb.setAttribute('aria-label', 'Close'); xb.onclick = function () { closeSheet('detail'); }; box.appendChild(xb); }
   const top = el('div', 'dtop'), im = pimg(m.dex, true), meta = el('div'); im.width = im.height = 80;
   meta.appendChild(el('h2', '', m.name)); meta.appendChild(el('span', 'num', CROSS[m.dex] ? 'Crossover · ' + CROSS[m.dex].from : '#' + ('000' + m.dex).slice(-4))); const tg = el('div'); m.ty.forEach(function (t) { tg.appendChild(tagEl(t)); }); meta.appendChild(tg);
@@ -1603,9 +1603,9 @@ function openDetail(m) {
   { const u = m.ultMv, c2 = el('div', 'ultl'); c2.appendChild(el('b', '', '★ ' + mvName(m, 9))); c2.appendChild(el('span', '', 'Ultimate · ' + TY[u.t] + ' · ' + KLABEL[u.k])); ml.appendChild(c2); } box.appendChild(ml);
   const sts = el('div', 'stats2'); ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'].forEach(function (n, i) { const r = el('div', 'stat'), bar = el('i'), u = el('u'); u.style.width = Math.min(100, m.st[i] / 1.8) + '%'; bar.appendChild(u); r.appendChild(el('span', '', n)); r.appendChild(bar); r.appendChild(el('b', '', String(m.st[i]))); sts.appendChild(r); }); box.appendChild(sts);
   { const wrap = el('div', 'itm'), row = el('div', 'itrow'), desc = el('p', 'itd'); wrap.appendChild(el('h3', '', 'Held item'));
-    const show = function () { const k = st.held[m.dex]; row.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', (b.dataset.k || '') === (k || '')); }); desc.textContent = k ? ITEMS[ICON[k]].n + ': ' + ITEMS[ICON[k]].d : 'No item. Pick one to bring into battle.'; };
+    const show = function () { const k = st.held[m.dex]; row.querySelectorAll('button').forEach(function (b) { const on = (b.dataset.k || '') === (k || ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); desc.textContent = k ? ITEMS[ICON[k]].n + ': ' + ITEMS[ICON[k]].d : 'No item. Pick one to bring into battle.'; };
     const add = function (k, lab) { const b = el('button', 'itb'); b.type = 'button'; b.dataset.k = k; b.setAttribute('aria-label', lab); b.title = lab; if (k) { const ic = el('i', 'ic'); ic.style.setProperty('--i', ICON[k]); b.appendChild(ic); } else b.textContent = 'None'; b.onclick = function () { if (k) st.held[m.dex] = k; else delete st.held[m.dex]; save(); show(); drawTeam(); }; row.appendChild(b); };
-    add('', 'No item'); ITEMS.forEach(function (it) { add(it.id, it.n); }); wrap.appendChild(row); wrap.appendChild(desc); box.appendChild(wrap); show(); artImg(ITEM_URL); }
+    add('', 'None'); ITEMS.forEach(function (it) { add(it.id, it.n); }); wrap.appendChild(row); wrap.appendChild(desc); box.appendChild(wrap); show(); artImg(ITEM_URL); }
   const cr = el('p', '', 'Sprites: loading artist credits…'); box.appendChild(cr);
   if (CROSS[m.dex]) cr.textContent = CROSS[m.dex].from + ' crossover fighter. ' + CROSS[m.dex].credit + '.';
   else scCredit(m.dex).then(function (by) { cr.textContent = by.length ? 'Sprites by ' + by.join(', ') + ' via PMD Sprite Collab.' : 'Sprites via PMD Sprite Collab (artist list needs a connection).'; });
@@ -1968,10 +1968,10 @@ function camBand() { // the open part of the screen the Battle camera frames on 
   if (k.width && b.width) { const L = k.right < b.left ? k.right : b.right, R = k.right < b.left ? b.left : k.left; if (R - L > 200) { camFL = L; camFR = R; } } // Battle on a phone held sideways: the open strip between the stick and the buttons, which the camera frames (since 1.58.0)
   const m0 = camFL + (camFR - camFL) / 3, m1 = camFR - (camFR - camFL) / 3; let B = vh; for (const r of [b, k, tb]) if (r.height && r.left < m1 && r.right > m0 && r.top > vh * 0.5) B = Math.min(B, r.top); if (B - T > 160) { camFT = T; camFB = B; if (b.height && camFR - camFL >= vw - 1 && b.top > T + 160 && b.top < B) camBB = b.top; } // (since 1.70.0) sideways and on a computer, a band too: under the health bars and clock, over the team bar. The foe above you had been framed half under its card, with the bottom of the screen empty
 }
-function resize() { dpr = Math.min(rsCap, window.devicePixelRatio || 1); vw = cv.clientWidth; vh = cv.clientHeight; cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); zoomBase = zoom = clamp(Math.min(vw, vh) / 400, 0.9, 1.7);
+function resize() { rsGen++; dpr = Math.min(rsCap, window.devicePixelRatio || 1); vw = cv.clientWidth; vh = cv.clientHeight; cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr); zoomBase = zoom = clamp(Math.min(vw, vh) / 400, 0.9, 1.7);
   camBand();
   vig = document.createElement('canvas'); vig.width = Math.max(2, vw >> 1); vig.height = Math.max(2, vh >> 1); const g = vig.getContext('2d'), vg = g.createRadialGradient(vig.width / 2, vig.height * 0.44, Math.min(vig.width, vig.height) * 0.35, vig.width / 2, vig.height * 0.44, Math.max(vig.width, vig.height) * 0.8); vg.addColorStop(0, 'rgba(8,10,30,0)'); vg.addColorStop(1, 'rgba(8,10,30,.42)'); g.fillStyle = vg; g.fillRect(0, 0, vig.width, vig.height); }
-let rsCap = 2, rsLast = 0, rsAcc = 0, rsCnt = 0, rsBad = 0, rsDue = false; // (since 1.75.0) the most canvas pixels per screen pixel: a phone too slow to draw at its full sharpness draws at 1.5, then 1 (the pixel art looks the same; only the text softens)
+let rsCap = 2, rsLast = 0, rsAcc = 0, rsCnt = 0, rsBad = 0, rsDue = false, rsGen = 0; // (since 1.75.0) the most canvas pixels per screen pixel: a phone too slow to draw at its full sharpness draws at 1.5, then 1 (the pixel art looks the same; only the text softens)
 function rsWatch() { const t = performance.now(), d = t - rsLast; rsLast = t; if (paused || d > 1000 || rsCap <= 1 || dpr <= 1) return; rsAcc += Math.min(d, 250); rsCnt++; if (rsAcc < 3000) return; const avg = rsAcc / rsCnt; rsAcc = rsCnt = 0;
   if (avg < 40) { rsBad = 0; return; } if (++rsBad >= 2) { rsBad = 0; rsCap = dpr > 1.5 ? 1.5 : 1; rsDue = true; } } // under 25 frames a second for 6 s running (a phone held to 30 in low power mode stays as it is); for the rest of the visit
 let vig = null, camFL = 0, camFR = 0, camFT = 0, camFB = 0, camHB = 0, camBB = 0, camPZ = null; // camBB: on a computer, the top of the buttons in the corner, when they stand higher than the band's foot
@@ -8127,9 +8127,10 @@ function brFrame(now) {
   else if (BR.mgr) { acc = 0; const c = held.brCmd; held.brCmd = null; if (c === 'nolearn') brLearnPick(BR, BR.self, -1); else if (c && c.slice(0, 5) === 'learn') brLearnPick(BR, BR.self, +c.slice(5)); } // the Pokemon screen: the match waits (a move card over it still takes its answer)
   if (!!BR.mgr !== !!BR.mgrCls) { BR.mgrCls = !!BR.mgr; $('battle').classList.toggle('brmgr', BR.mgrCls); } // (the touch controls step aside)
   if (paused || BR.mgr) BR.uiHold = null; else brUiHoldTick(BR);
-  const B = BR; brCamTurn(B, dt); brLerp(B, paused || B.mgr ? 1 : acc / BR_DT); try { brRender(B); } finally { brUnlerp(B); if (brLoadEl && brLoadEl.old !== B) { brLoadEl.remove(); brLoadEl = null; } } brCursor(B); // (the new match's first frame: PLAY AGAIN's old match draws on till then)
+  const B = BR; brCamTurn(B, dt); if (!(paused && now - restAt < 100 && restRs === rsGen)) { restAt = now; restRs = rsGen; brLerp(B, paused || B.mgr ? 1 : acc / BR_DT); try { brRender(B); } finally { brUnlerp(B); if (brLoadEl && brLoadEl.old !== B) { brLoadEl.remove(); brLoadEl = null; } } } brCursor(B); /* (paused, the island is drawn 10 times a second, not 60: since 1.83.0, as in Battle) */ // (the new match's first frame: PLAY AGAIN's old match draws on till then)
 }
 
+let restAt = 0, restRs = -1, overT = 0; // (the last still frame drawn, the canvas it was drawn on, when the match ended)
 function frame(now) {
   raf = requestAnimationFrame(frame); if (!S) return; padPoll(); if (!S) return; padLabels(); rsWatch(); if (rsDue) { rsDue = false; resize(); } // (a controller, since 1.52.0; rsWatch: too slow, a softer canvas, since 1.75.0, at the start of a frame as resizing clears the canvas)
   if (now - last > 250 && NET && NET.role === 'host' && NET.live) netStall();
@@ -8137,12 +8138,13 @@ function frame(now) {
   if (NET && NET.role === 'guest' && NET.live) { if (!S.over && performance.now() - NET.rxS > 500) { acc = 0; if (!NET.rjT0 && netRjOk() && performance.now() - Math.max(NET.rxAt, NET.visAt) > (NET.peerAway ? 30000 : 3000)) netRejoin(); } else { acc += dt; let n = 0; while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; netGuestTick(); } if (n === 4) acc = 0; } } // online guest: the host runs the match (since 1.81.0, while the host has sent nothing for half a second your ticks wait: its page has stopped, and you are not walked about where it will never play you)
   else if (NET && NET.role === 'host' && netHeld()) acc = 0; // online host: the guest's link is down, the match waits for it to come back (since 1.82.0)
   else if ((!paused || netGame) && !S.over) { acc += S.slowT > 0 ? dt * S.slowK : dt; let n = 0; /* (slow motion on the last KO) */ while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; btMark(); step(S, [S.hitstop > 0 || S.intro > 0 ? IDLE : playerInput(), NET ? netRin() : aiInput(S, 1)]); if (NET) netCollect(); if (S.over) { showOver(); break; } } if (n === 4) acc = 0; if (NET && n) netSendState(); } // an online match never pauses
-  dK = 0; if (!paused) { fxAcc += dt; while (fxAcc >= BR_DT && dK < 4) { fxAcc -= BR_DT; dK++; } if (dK === 4) fxAcc = 0; } // the effects' own 60 Hz ticks (they go on at full speed in the last KO's slow motion and on the result screen, as before)
+  const skip = !netGame && (paused || (S.over && now - overT > 4000)) && now - restAt < 100 && restRs === rsGen; // a paused match, and a result card 4 s on, are drawn 10 times a second, not 60 (since 1.83.0, for the battery: the scene is still, under a dark veil)
+  dK = 0; if (!paused) { fxAcc += dt; if (!skip) { while (fxAcc >= BR_DT && dK < 4) { fxAcc -= BR_DT; dK++; } if (dK === 4) fxAcc = 0; } } // the effects' own 60 Hz ticks (they go on at full speed in the last KO's slow motion and on the result screen, as before)
   if (!paused) trauma = Math.max(0, trauma - dt / 1000 * 1.1);
-  drainEvents(); zoomTick(dt); btLerp(paused || S.over || (NET && NET.role === 'guest') || (dt >= BR_DT - 1 && !(S.slowT > 0)) ? 1 : acc / (1000 / 60)); try { render(); } finally { brUnlerpL(); } updateHud(); // (at 60 Hz and slower the newest step is drawn as it is, with no added delay; faster, and in slow motion, a frame is drawn part of the way through the step)
+  drainEvents(); zoomTick(dt); if (!skip) { restAt = now; restRs = rsGen; btLerp(paused || S.over || (NET && NET.role === 'guest') || (dt >= BR_DT - 1 && !(S.slowT > 0)) ? 1 : acc / (1000 / 60)); try { render(); } finally { brUnlerpL(); } } updateHud(); // (at 60 Hz and slower the newest step is drawn as it is, with no added delay; faster, and in slow motion, a frame is drawn part of the way through the step)
 }
 function showOver() {
-  if (netGame) { netOver(); return; }
+  overT = performance.now(); if (netGame) { netOver(); return; }
   const win = S.over.win === 0, sec = Math.floor(S.t / 60), tm = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2); $('ot').textContent = win ? 'You win!' : 'You lose'; $('ot').style.color = win ? '#ffd23f' : '#ff8a8a';
   const D = curDiff, L = mode && mode.k === 'lad' ? LADDER[mode.i] : null, nb = $('nextb'); let note = ''; music(win ? 'victory' : 'defeat');
   if (!st.rec) st.rec = {}; const R = st.rec[D] || (st.rec[D] = { w: 0, l: 0, streak: 0, best: 0 }); if (win) { R.w++; R.streak++; if (!R.best || sec < R.best) R.best = sec; } else { R.l++; R.streak = 0; }
