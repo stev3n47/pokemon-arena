@@ -63,7 +63,8 @@ h1 small{display:block;font-size:11px;font-weight:400;color:#8f9ac0;margin-top:2
 .sub{display:flex;justify-content:space-between;align-items:center;font-size:10px;margin-top:4px;color:rgba(255,255,255,.8)}
 .pips{display:flex;gap:4px}.pips i{width:9px;height:9px;border-radius:50%;background:#48d868}.pips i.dead{background:#55607c}.pips i.act{box-shadow:0 0 0 2px #fff}
 #clock{position:absolute;left:50%;top:calc(78px + env(safe-area-inset-top));transform:translateX(-50%);padding:3px 10px;font-size:11px;font-weight:700;pointer-events:none}
-#pz{position:absolute;right:8px;top:calc(78px + env(safe-area-inset-top));font-weight:800;z-index:8}.pzb{display:inline-block;width:4px;height:14px;margin:0 2px;border-radius:1.5px;background:currentColor;vertical-align:middle} /* (the pause sign: two bars drawn, since 1.83.0, not the letters II that a screen reader would read out beside its name) */
+#pz{position:absolute;right:8px;top:calc(78px + env(safe-area-inset-top));font-weight:800;z-index:8}.pzb{display:inline-block;width:4px;height:14px;margin:0 2px;border-radius:1.5px;background:currentColor;vertical-align:middle}
+html.ts1 #menu,html.ts1 .sheet>div,html.ts1 #paused,html.ts1 #over,html.ts1 #toast{zoom:1.15}html.ts2 #menu,html.ts2 .sheet>div,html.ts2 #paused,html.ts2 #over,html.ts2 #toast{zoom:1.3}html.ts1 #bar{zoom:1.08}html.ts2 #bar{zoom:1.15}@media (max-width:340px){html.ts2 #bar{zoom:1.08}}#bar>button{height:auto;min-height:56px;padding-top:4px;padding-bottom:4px}html.ts1 .mode span,html.ts2 .mode span{white-space:normal}html.ts1 #top h1,html.ts2 #top h1{white-space:normal;line-height:1.05} /* TEXT SIZE in Settings (since 1.85.0): pinch-zoom stays off, as a game needs; the bottom bar's buttons are big already, so it grows less, and at any size a button grows to fit its words (a 320 px phone too) */ /* (the pause sign: two bars drawn, since 1.83.0, not the letters II that a screen reader would read out beside its name) */
 #teambar{position:absolute;left:10px;bottom:calc(158px + env(safe-area-inset-bottom));display:flex;gap:7px}
 .tb{position:relative;width:54px;height:60px;padding:3px;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:2px}
 .tb img{width:38px;height:38px;image-rendering:pixelated;border-radius:8px}
@@ -469,7 +470,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.84.0', VDATE = '19 December 2026';
+const VERSION = '1.85.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -1444,13 +1445,14 @@ function simBatch(n, diff) {
 
 // ===== MENU =====
 const SAVE = 'pokemon-arena-v1';
-let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, efk: true, pfx: true, mfx: true, hd: false, stk: true, cam: 'close', hudz: 'auto', tilt: true, left: false, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 } };
+let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, efk: true, pfx: true, mfx: true, hd: false, stk: true, cam: 'close', hudz: 'auto', tilt: true, left: false, ts: 0, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 } };
 try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'), cnt = function (v) { v = Math.floor(+v); return v > 0 ? Math.min(v, 1e9) : 0; }; if (s && typeof s === 'object') { // (a count: a whole number, 0 up; before 1.62.0 a broken one could read as negative, or wrap past two billion. And a save with no teams kept nothing else either)
   if (Array.isArray(s.teams)) st.teams = [0, 1, 2].map(function (i) { return (Array.isArray(s.teams[i]) ? s.teams[i] : []).filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 3); }); st.cur = clamp(s.cur | 0, 0, 2);
   if (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard') st.diff = s.diff; if (s.arena >= -1 && s.arena < ARENAS.length) st.arena = s.arena | 0;
   ['snd', 'mus', 'shake', 'efk', 'pfx', 'mfx', 'hd', 'stk', 'tilt', 'left', 'seen'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
   if (typeof s.stk !== 'boolean') { st.stk = true; st.hd = false; } // (a save from before 1.37.0: the Royale opens in the new stacked view; 3D and flat are in Settings)
   if (s.hudz === 's' || s.hudz === 'm' || s.hudz === 'l') st.hudz = s.hudz; // (since 1.51.0) the Royale's HUD size; anything else is auto
+  if (s.ts === 1 || s.ts === 2) st.ts = s.ts; // (since 1.85.0) TEXT SIZE: 0 normal, 1 large, 2 largest
   if (s.cam === 'close' || s.cam === 'mid' || s.cam === 'far') st.cam = s.cam; // (a save from before 1.38.0 has none: the camera starts close)
   if (s.rec && typeof s.rec === 'object') ['easy', 'normal', 'hard'].forEach(function (k) { const q = s.rec[k]; if (q && typeof q === 'object') st.rec[k] = { w: cnt(q.w), l: cnt(q.l), streak: cnt(q.streak), best: cnt(q.best) }; });
   if (s.held && typeof s.held === 'object') for (const k in s.held) if (BYDEX[+k] && ICON[s.held[k]] !== undefined && ICON[s.held[k]] < 6) st.held[+k] = s.held[k];
@@ -1458,6 +1460,18 @@ try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'), cnt = function
   if (s.lad && typeof s.lad === 'object') { st.lad.n = clamp(s.lad.n | 0, 0, LADDER.length); if (Array.isArray(s.lad.t)) st.lad.t = s.lad.t.slice(0, LADDER.length).map(cnt); }
   if (Array.isArray(s.recent)) st.recent = s.recent.filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 10); } } catch (e) { }
 try { if (matchMedia('(prefers-reduced-motion: reduce)').matches && !/"shake":/.test(localStorage.getItem(SAVE) || '')) st.shake = false; } catch (e) { } // a device set to reduce motion starts with SHAKE off (Settings still turns it on): since 1.57.0
+const TS_N = ['TEXT SIZE: NORMAL', 'TEXT SIZE: LARGE', 'TEXT SIZE: LARGEST'];
+function tsApply() { const h = document.documentElement; h.classList.toggle('ts1', st.ts === 1); h.classList.toggle('ts2', st.ts === 2); tsFit(); } // the menus, sheets and cards at 1.15 or 1.3 times
+function tsFit() { // at a larger size the header (its title on two lines) and the team row are taller: the team row sticks right under the header, and focus scrolls clear of both and of the bottom bar
+  const h = document.documentElement, t = $('top'), d = $('dock'), b = $('bar'); if (!t || !d || !b) return;
+  if (!st.ts) { d.style.top = h.style.scrollPaddingTop = h.style.scrollPaddingBottom = ''; return; } if (!t.offsetHeight) return; // (normal: as the style sheet has it; and not while the menu is hidden)
+  const z = function (e) { return parseFloat(getComputedStyle(e).zoom) || 1; }, zm = z($('menu')); // (offsetHeight is in the zoomed box's own pixels; the page's scroll padding is in the screen's)
+  d.style.top = t.offsetHeight + 'px'; h.style.scrollPaddingTop = getComputedStyle(t).position === 'sticky' ? Math.round((t.offsetHeight + d.offsetHeight) * zm + 8) + 'px' : '';
+  if (b.offsetHeight) h.style.scrollPaddingBottom = Math.round(b.offsetHeight * z(b) + 13) + 'px';
+}
+tsApply(); try { const ro = new ResizeObserver(tsFit); ['top', 'dock', 'bar'].forEach(function (k) { ro.observe($(k)); }); } catch (e) { addEventListener('resize', tsFit); }
+function tsPill() { const b = el('button', 'pill on'); b.type = 'button'; b.id = 'setts'; b.textContent = TS_N[st.ts];
+  b.onclick = function () { st.ts = (st.ts + 1) % 3; save(); tsApply(); b.textContent = TS_N[st.ts]; }; return b; }
 function verCheck() {
   $('verl').textContent = 'Version ' + VERSION + ' · ' + VDATE; const s = $('vers'); s.textContent = '';
   if (!/^https?:$/.test(location.protocol)) return; s.textContent = 'Checking for a newer version…';
@@ -2678,7 +2692,7 @@ function bindInput() {
   window.addEventListener('pagehide', function () { if (NET && NET.open) { netTx('{"k":"bye"}'); netRjForget(); } }); // closing the tab mid-match: say goodbye, so the rival reads 'Your rival left' at once (since 1.62.0)
   // settings
   const sr = $('setrow'), drs = [], mk = function (key, on, off, par) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; drs.push(draw); b.onclick = function () { st[key] = !st[key]; save(); for (let i = 0; i < drs.length; i++) drs[i](); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'mfx' && !st.mfx) dfxStop(); if (key === 'hd' && st.hd) { hdSlow = false; hdLoad(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); (par || sr).appendChild(b); return b; }; // par: SOUND and MUSIC sit on the pause screen too (since 1.56.0)
-  mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('mfx', 'MOVE ART: MYSTERY DUNGEON', 'MOVE ART: CLASSIC'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED').id = 'setleft'; { const h = el('h3', 'setsub'); h.textContent = 'ROYALE'; sr.appendChild(h); } sr.appendChild(brViewPill()); // the Royale's view: stacked (since 1.37.0), 3D or flat
+  mk('snd', 'SOUND ON', 'SOUND OFF'); mk('mus', 'MUSIC ON', 'MUSIC OFF'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('mfx', 'MOVE ART: MYSTERY DUNGEON', 'MOVE ART: CLASSIC'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED').id = 'setleft'; sr.appendChild(tsPill()); { const h = el('h3', 'setsub'); h.textContent = 'ROYALE'; sr.appendChild(h); } sr.appendChild(brViewPill()); // the Royale's view: stacked (since 1.37.0), 3D or flat
   sr.appendChild(brCamPill()); // the Royale's camera distance
   sr.appendChild(brHudPill()); // the Royale's HUD size (since 1.51.0)
   mk('tilt', '3D CAMERA TILTED', '3D CAMERA TOP-DOWN').id = 'settilt';
