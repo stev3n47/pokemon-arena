@@ -309,7 +309,7 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
   <p>Status, speed, pickup, level-up, heal, faint and confetti effects, and the crossover fighters' attacks: <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">pixelfx</a> by Patch (MIT), with parts adapted from Hugo Duprez's Sprite Fusion pixel art VFX (MIT).</p>
   <p>Music: original music by Marllon Silva (xDeviruchi), from <a href="https://xdeviruchi.itch.io/16-bit-fantasy-adventure-music-pack" target="_blank" rel="noopener">16-Bit Fantasy &amp; Adventure</a>. More of his music: <a href="https://www.youtube.com/xdeviruchi" target="_blank" rel="noopener">youtube.com/xdeviruchi</a>.</p>
   <p>Online battle: <a href="https://peerjs.com" target="_blank" rel="noopener">PeerJS</a> (MIT), with free public STUN and TURN servers.</p>
-  <p>Sound effects for Poké Balls, hits, fainting, menus, doors, level-ups and items: Pokémon Emerald, ripped by iteachvader, and Pokémon HeartGold/SoulSilver, ripped by spaceemotion, both for <a href="https://www.sounds-resource.com" target="_blank" rel="noopener">The Sounds Resource</a>. The models and sounds are official game assets and belong to Nintendo, Creatures and GAME FREAK.</p>
+  <p>Sound effects for Poké Balls, hits, fainting, menus, doors, level-ups and items: Pokémon Emerald, ripped by iteachvader, and Pokémon HeartGold/SoulSilver, ripped by spaceemotion, both for <a href="https://www.sounds-resource.com" target="_blank" rel="noopener">The Sounds Resource</a>. These sounds are official game assets and belong to Nintendo, Creatures and GAME FREAK.</p>
   <p>Pokémon and all related names © Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial, non-commercial fan project and is not affiliated with them.</p>
   <button class="pill on" id="credx" type="button">CLOSE</button>
 </div></div>
@@ -437,7 +437,7 @@ function assetCache() { if (!assetCacheP) assetCacheP = Promise.resolve().then(f
 function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
 function assetPrune() { // a while after the page opens: drop stored copies of an older version of our own files, and anything unused for two months
   assetCache().then(function (c) { if (!c) return; return c.keys().then(function (ks) { ks.forEach(function (rq) { const u = rq.url, m = u.match(/\?v=\d+$/), want = /br_items\.png/.test(u) ? BR_IT_V : ART_V;
-    if (m && u.indexOf(location.origin) === 0 && m[0] !== want) { c.delete(rq); return; }
+    if (u.indexOf(location.origin) === 0 && ((m && m[0] !== want) || /\/assets\/models\//.test(u))) { c.delete(rq); return; } // (since 1.108.0 also the 3D view's models, which 1.101.0 to 1.105.0 kept here: taken out in 1.106.0)
     c.match(rq).then(function (r) { if (r && Date.now() - (+r.headers.get('x-t') || 0) > 2 * ASSET_TTL) c.delete(rq); }); }); }); }).catch(function () { });
 }
 setTimeout(assetPrune, 9000);
@@ -478,7 +478,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.107.0', VDATE = '19 December 2026';
+const VERSION = '1.108.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -802,7 +802,7 @@ const scTmp = document.createElement('canvas'), scTG = scTmp.getContext('2d', { 
 const XV = '?v=' + CROSS_V;
 const TR_V = '?v=2'; // the trainers' sheets (trainers/sprite/): bump when they're cut again, so the 30-day cache lets go
 function portrait(dex) { return CROSS[dex] ? 'cross/portrait/' + dex + '/Normal.png' + XV : SC_BASE + 'portrait/' + pad4(dex) + '/Normal.png'; }
-function scQFront(dex) { let i = 0; while (i < scQ.length && scBo[scQ[i]]) i++; scQ.splice(i, 0, dex); } // an urgent one waits behind your own team, in team order (since 1.105.0: each had gone to the very front, so with the slots busy the last one asked for came first)
+function scQFront(dex) { let i = 0; while (i < scQ.length && scBo[scQ[i]]) i++; scQ.splice(i, 0, dex); } // an urgent one waits behind your own team (since 1.105.0: each had gone to the very front, so with the slots busy the last one asked for came first)
 function scGet(dex, urgent) {
   let set = SC[dex]; if (urgent === 2 && !scBo[dex]) scBoost(dex);
   if (!set) { set = SC[dex] = { st: 0, an: {}, h: 24, foot: 8, s: 1.7 }; if (urgent) scQFront(dex); else scQ.push(dex); scPump(); }
@@ -2527,7 +2527,7 @@ function startBattle(rematch) {
 function battleSetup(dexes, vsTxt, own) { // everything a match needs on screen, offline or online; S is ready (own: your three, whose files go first)
   netGame = !!NET; music(battleTrack()); setTimeout(function () { if (S && AC && st.mus) { musLoad('victory'); musLoad('defeat'); } }, 8000);
   { const vs = $('vs'); vs.textContent = vsTxt; vs.classList.toggle('hid', !vs.textContent); vs.style.animation = 'none'; void vs.offsetWidth; vs.style.animation = ''; }
-  for (const k in scBo) delete scBo[k]; /* (since 1.105.0 an earlier match's team no longer goes first) */ dexes.forEach(function (d) { scGet(d, own && own.indexOf(d) >= 0 ? 2 : true); cryLoad(d); cutPortrait(d); }); cut = null; zp = null; zk = 1; kickX = kickY = 0; comboSeen[0].n = comboSeen[1].n = 0; msndWant(dexes); if (mfxOn()) mfxWant(dexes); else essWant(dexes); artPrefetch(); efkLoad(); efkStop(); pfxLoad(); pfxStop(); if (netGame) hideSheet('online');
+  for (const k in scBo) delete scBo[k]; for (let k = 0; k < 3; k++) scX[k].forEach(function (f) { if (f.pr < 0) f.pr = 0; }); /* (since 1.105.0 an earlier match's team no longer goes first; since 1.108.0 nor do its files still waiting) */ dexes.forEach(function (d) { scGet(d, own && own.indexOf(d) >= 0 ? 2 : true); cryLoad(d); cutPortrait(d); }); cut = null; zp = null; zk = 1; kickX = kickY = 0; comboSeen[0].n = comboSeen[1].n = 0; msndWant(dexes); if (mfxOn()) mfxWant(dexes); else essWant(dexes); artPrefetch(); efkLoad(); efkStop(); pfxLoad(); pfxStop(); if (netGame) hideSheet('online');
   if (!$('menu').classList.contains('hid')) menuY = window.scrollY; histOpen(); $('toast').classList.add('hid');
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('over').classList.add('hid'); $('paused').classList.add('hid'); $('battle').classList.toggle('lefty', !!st.left); $('battle').classList.toggle('online', netGame); paused = false;
   resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; aimTgt = null; aimMx = aimMy = 0; swapA = [{ t0: 40, out: 0 }, { t0: 52, out: 0 }]; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = held.basicT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
@@ -3421,7 +3421,7 @@ function netStep(inp) { // guest, each tick: your own moves, as stepSide will pl
   if (!(g >= NET.c0 && g < NET.ce)) { P.fx = ix / il; P.fy = iy / il; } netPush(g, ix * sp, iy * sp, 0, m);
 }
 function netTx(s) { const c = NET && NET.conn; if (!c || !NET.open) return; try { c.send(s); NET.txB += s.length; } catch (e) { } }
-function netStall() { NET.offs.length = 0; NET.offIg = performance.now() + 150; NET.stJ = true; } // host: your page stopped for over a quarter of a second while the guest's ticks ran on. What the queue knew of how late its messages come no longer holds (it would play the guest that much later from now on), so it learns it again from the messages that come next, not from those that waited for your page (since 1.81.0)
+function netStall() { NET.offs.length = 0; NET.offIg = performance.now() + 150; NET.stJ = true; NET.stK = 0; } // host: your page stopped for over a quarter of a second while the guest's ticks ran on. What the queue knew of how late its messages come no longer holds (it would play the guest that much later from now on), so it learns it again from the messages that come next, not from those that waited for your page (since 1.81.0)
 function netCollect() { for (let i = NET.evN; i < S.ev.length; i++) if (NET.evq.length < 300) NET.evq.push(S.ev[i]); NET.evN = S.ev.length; } // host, after each tick
 function netSendState() { // host, once per frame that ran ticks
   const f = []; for (let i = 0; i < S.fx.length; i++) { const o = S.fx[i]; if (!NET.fxs.has(o)) { NET.fxs.add(o); f.push(o); } }
@@ -3449,7 +3449,7 @@ function netRin() { // host, each tick: the guest's controls for its next tick. 
   NET.ht++; const q = NET.q, P = S.pl[1];
   if (NET.cur !== null) {
     let h1 = -1e9, h2 = -1e9, h3 = -1e9; for (let i = 0; i < NET.offs.length; i++) { const o = NET.offs[i]; if (o > h1) { h3 = h2; h2 = h1; h1 = o; } else if (o > h2) { h3 = h2; h2 = o; } else if (o > h3) h3 = o; } // the third slowest of the last 90: one or two stray late messages do not hold the guest back for long, a slower network is followed within three
-    const want = (h3 > -1e9 ? h3 : h2 > -1e9 ? h2 : h1) + 1, lag = NET.ht - NET.cur - 1; if (!NET.offs.length) NET.cur++; else if (NET.stJ && lag > want + 1) { let to = NET.ht - 1 - want; for (let i = 1; i < q.length && q[i].n <= to; i++) { const a = q[i - 1].i, b = q[i].i; if (q[i].n > NET.cur && ((b.basic && !a.basic) || (b.move >= 0 && b.move !== a.move) || (b.ult && !a.ult) || (b.swap >= 0 && b.swap !== a.swap))) { to = q[i].n; break; } } NET.cur = to; } /* (since 1.105.0 the jump stops at a press the guest made in the gap: a basic attack's 6-tick tap had been jumped over) */ else NET.cur += lag > want + 1 ? 2 : lag < want ? 0 : 1; if (NET.offs.length) NET.stJ = false; /* (since 1.91.0: while nothing yet says how late its messages now come, a tick at a time, not standing still; and once your page has stopped and started again, straight to where they now come, not one tick closer each tick: for about a second after you came back from another app the guest's controls were played 20 to 50 ticks late) */ // one tick behind the slowest recent message, so none arrives after its tick has been played (a slower network: further behind at once; a quicker one: catch up a tick at a time, once two ahead: each tick played twice or skipped is a step the guest must be put right on)
+    const want = (h3 > -1e9 ? h3 : h2 > -1e9 ? h2 : h1) + 1, lag = NET.ht - NET.cur - 1; if (!NET.offs.length) NET.cur++; else if (NET.stJ && lag > want + 1) { if (NET.stK > 1) { NET.stK--; NET.cur++; } else { NET.stK = 0; let to = NET.ht - 1 - want; for (let i = 1; i < q.length && q[i].n <= to; i++) { const a = q[i - 1].i, b = q[i].i; if (q[i].n > NET.cur && ((b.basic && !a.basic) || (b.move >= 0 && b.move !== a.move) || (b.ult && !a.ult) || (b.swap >= 0 && b.swap !== a.swap))) { to = q[i].n; NET.stK = 6; break; } } NET.cur = to; } } /* (since 1.105.0 the jump stops at a press the guest made in the gap: a basic attack's 6-tick tap had been jumped over; since 1.108.0 it plays that press's 6 ticks and then jumps on, where the rest of the gap had been played late, two ticks a tick) */ else { NET.cur += lag > want + 1 ? 2 : lag < want ? 0 : 1; NET.stK = 0; } if (NET.offs.length && !(NET.stK > 0)) NET.stJ = false; /* (since 1.91.0: while nothing yet says how late its messages now come, a tick at a time, not standing still; and once your page has stopped and started again, straight to where they now come, not one tick closer each tick: for about a second after you came back from another app the guest's controls were played 20 to 50 ticks late) */ // one tick behind the slowest recent message, so none arrives after its tick has been played (a slower network: further behind at once; a quicker one: catch up a tick at a time, once two ahead: each tick played twice or skipped is a step the guest must be put right on)
     while (q.length > 1 && q[1].n <= NET.cur) q.shift(); if (q.length && q[0].n <= NET.cur) NET.rin = q[0].i;
   }
   const r = NET.rin; if (NET.dPress !== null && (NET.cur === null || NET.dPress <= NET.cur)) { NET.dgT = 12; NET.dPress = null; }
@@ -4935,7 +4935,7 @@ function brConfFx(P, T) { // three little stars circling its head
 }
 function brFaint(B, t, src) {
   if (t.wild) { brWildDown(B, t, src); return; }
-  const D = t.poke, evoTo = D.evo && D.evo.to; D.hp = 0; D.faintT = 30; D.st = null; D.conf = 0; D.cast = null; D.act = null; D.z = 0; D.guard = D.haste = D.power = 0; D.evo = null;
+  const D = t.poke, evoTo = D.evo && D.evo.to; D.hp = 0; D.ko = 0; /* (since 1.108.0 every faint starts its 45 s afresh: a count left from before a Revive or a Center had been cleared only at the next half second) */ D.faintT = 30; D.st = null; D.conf = 0; D.cast = null; D.act = null; D.z = 0; D.guard = D.haste = D.power = 0; D.evo = null;
   if (evoTo) brEvoDone(B, t, D, evoTo); // knocked out mid-evolution (a status tick): it still evolves
   const next = t.party.some(function (p) { return p.hp > 0; }) || !!brPenBest(t); if (next) t.sendT = BR_SEND_T; // (the pen's fighter counts: it swaps in)
   if (t.self || (src && src.self) || brNear(B, D.x, D.y)) B.feed.push({ msg: t.self ? 'Your ' + D.m.name + (next ? ' fainted!' : ' fainted! You are exposed') : brName(t) + "'s " + D.m.name + ' fainted', col: t.self ? '#ff9a5a' : '#ffb060', life: 200, dex: t.dex }); // (a rival's faint far away is not news)

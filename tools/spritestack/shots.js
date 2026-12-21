@@ -13,7 +13,7 @@ const ANGLES = (process.env.ANGLES || '0,35,90,200').split(',').map(Number), ORB
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto('http://127.0.0.1:8099/' + (process.env.PAGE || 'index.html'), { waitUntil: 'load' }); await p.waitForTimeout(1500);
   if (process.env.SEED) await p.evaluate(sd => { let a = sd >>> 0; Math.random = function () { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, +process.env.SEED); // the same island every run
-  await p.evaluate(() => { st.hd = false; st.stk = false; st.seen = true; const c = document.getElementById('coach'); if (c) c.classList.add('hid'); document.getElementById('brgo').click(); }); await p.waitForTimeout(800);
+  await p.evaluate(() => { st.stk = false; st.seen = true; const c = document.getElementById('coach'); if (c) c.classList.add('hid'); document.getElementById('brgo').click(); }); await p.waitForTimeout(800);
   const where = await p.evaluate(async ([TOWN, DX, DY]) => { const B = BR, M = B.map; brPickStarter(B, 1); B.tips = [];
     for (let i = 0; i < 100 && !artImg(ATL_URL); i++) await new Promise(r => setTimeout(r, 100));
     const I = (o) => Object.assign({ mx: 0, my: 0, move: -1, roll: false, sneak: false, cmd: null }, o || {});

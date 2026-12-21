@@ -31,4 +31,4 @@ sprite-gen pixel-draw --grid tools/surf/grid.txt --kind effect --out-dir runs/su
 The surf spots are the same as before (`M.waves`: three in ten of the shallow cells next to sand or grass). `islWaves`
 plays the six frames through once in the half of each spot's cycle that it shows, at two world px a pixel, turned to face
 the nearest land and rolling up to 4 px in towards it. They took the place of the white curves drawn by code until
-1.44.0. The 3D view does not draw them: its sea has its own shader.
+1.44.0.

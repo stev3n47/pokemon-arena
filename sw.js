@@ -25,7 +25,7 @@ function code(u) { return /\.(m?js|wasm|webmanifest)$/.test(u.pathname); }
 function mine(req, u) { return req.destination !== '' || code(u); } // the page, code, styles, icons: a fetch() of anything else is the game's own download, which it keeps itself
 function same(a, b) { const h = function (r, k) { return r.headers.get(k) || ''; }; return !!a && (h(a, 'etag') || h(a, 'last-modified')) !== '' && h(a, 'etag') === h(b, 'etag') && h(a, 'last-modified') === h(b, 'last-modified') && h(a, 'content-length') === h(b, 'content-length'); } // (the saved copy is this file already: not written again)
 function save(req, res) {
-  const u = new URL(req.url); if (page(u)) req = new Request(PAGE);
+  const u = new URL(req.url); if (GONE.test(u.pathname)) return Promise.resolve(); if (page(u)) req = new Request(PAGE); // (since 1.108.0) the 3D view's code, asked for by a page from before 1.106.0 still open: passed on, not saved again
   return caches.open(CORE).then(function (c) {
     return c.match(req).then(function (m) { if (!same(m, res)) return c.put(req, res); }).then(function () {
       if (!u.search || page(u)) return; // a file with ?v= keeps only its newest version
@@ -54,7 +54,7 @@ self.addEventListener('message', function (e) {
     return d.urls.slice(0, 500).reduce(function (p, s) {
       return p.then(function () {
         let u; try { u = new URL(s, self.location.href); } catch { return; }
-        if (u.origin !== self.location.origin || page(u)) return; // (the page itself was saved on install)
+        if (u.origin !== self.location.origin || page(u) || GONE.test(u.pathname)) return; // (the page itself was saved on install; since 1.108.0 the 3D view's code, taken out in 1.106.0, is not saved again)
         return c.match(u.href).then(function (m) { if (m) return; return fetch(u.href).then(function (res) { if (keep(res)) return c.put(u.href, res); }).catch(function () { }); });
       });
     }, Promise.resolve());
