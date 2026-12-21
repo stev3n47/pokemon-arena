@@ -193,6 +193,45 @@ Nothing changes while both pages run: in `mp/lag.js` (walking and rolling at
 time were 4, 7, 8 and 9 on 1.80.0 and 5, 7, 6 and 6 on 1.81.0, with every
 roll coming out and no NO DASH!.
 
+**The guest comes back** (since 1.89.0). The guest's ticks stand still while
+its page is stopped, but the host's `NET.cur` ran on, one a tick. So on the
+guest's return its new ticks were numbered far below what the host had
+played, and the host's word (`a`) on which of the guest's ticks it had played
+was ahead of the guest's own `NET.tick`. `netAim` then set the guest's
+prediction timers (`NET.busy`, `NET.cdTo` and the rest) that far ahead, and
+the guest's own fighter answered its controls only through the host until
+the host's count came back in line: as long as the guest had been away.
+
+- The host's `back` handler now calls `netRjReset()` (with no 150 ms wait on
+  offsets: the messages come as they always do), so it counts again from the
+  guest's next message. The guest's `netIsBack()` clears `NET.inS`, so that
+  message is sent at once; before, controls that had not changed waited up
+  to 20 ticks.
+- The guest's `netAim` ignores a word more than 30 ticks ahead of its own and
+  sets `NET.lastA = -1`, so its moves wait for the host's next word rather
+  than for timers set by words sent while its page was stopped.
+- A page stopped for over a second with no app switch (`frame` sees a gap,
+  `netGap`) stamps `NET.visAt`, so its own silence does not count as the
+  rival's, and a guest sends `back` too.
+- A rematch both players asked for waits while the guest is away, and starts
+  on its `back`.
+
+Measured with `mp/hidewalk.js` (`hide.js` with the guest walking after it
+comes back, 60 ms round trip, 10 s away): how many ticks behind the guest the
+host played it was -590 in the first second, -509 at 1 to 3 s and -361 at 3 to
+6 s on 1.88.0 (`hide.js`), and 4, 3 and 3 on 1.89.0, as before the guest left
+(4 to 6). The guest's own prediction was held for 70 to 110 ms after the
+return (one round trip). With `FREEZE=1` (`mp/freeze.js`: frames stopped for
+3 s with no `visibilitychange`) the host was 3 ticks behind straight after.
+
+**A basic attack in a hit's freeze** (since 1.89.0). The host plays the
+guest's ticks through a freeze (`S.hitstop`), and the guest held a touch tap
+for 6 ticks, so a tap during a freeze of more than 6 ticks never reached
+`stepSide`. `netRin` now keeps a basic press played in a freeze (`NET.bgT`)
+for 6 ticks after it, as `NET.dgT` keeps a dodge. `mp/basictap.js` (a 3-tick
+tap that lands in a 12-tick freeze, 5 times): 0 of 5 on 1.88.0, 5 of 5 on
+1.89.0.
+
 ## Measured (two Chromium windows through a local PeerServer)
 
 - Host upload about **16–22 KB/s** in a busy fight (roughly 1.3 MB a minute);
