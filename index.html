@@ -478,7 +478,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.106.0', VDATE = '19 December 2026';
+const VERSION = '1.107.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -4943,20 +4943,20 @@ function brFaint(B, t, src) {
   if (brNear(B, D.x, D.y)) { cry(D.dex, 0.8, 0.2); burstParts(D.m.ty[0], D.x, D.y - 14, 12); sfx('ko'); efkPlay('burst', D.x, D.y, { z: 20, life: 24 }); pfxPlay('spawn/poof', D.x, D.y + 2); }
   if (t.self) { B.shake = 14; padRumble(280, 0.8, 0.4); }
   if (t.self && src && src !== t && !src.wild) { // (since 1.69.0) mercy: every rival that hurt you in the last 10 s holds fire on you for 5 s, unless you hit it. One lost fight sent the bench in one by one and then the trainer out: 22 of 29 wipes on a phone
-    for (let k = 0; k < B.tr.length; k++) { const o = B.tr[k]; if (o === t || !o.alive || !(o === src || (t.hurtBy && t.hurtBy[k] > B.t - 600))) continue; o.mercyT = B.t + BR_MERCY_T; o.mercyS = B.t; if (o.chase === t) o.chase = null; }
+    for (let k = 0; k < B.tr.length; k++) { const o = B.tr[k]; if (o === t || !o.alive || !(o === src || (t.hurtBy && t.hurtBy[k] > B.t - 600) || (t.dotBy && t.dotBy[k] > B.t - 600))) continue; o.mercyT = B.t + BR_MERCY_T; o.mercyS = B.t; if (o.chase === t) o.chase = null; }
     B.meHunt = src; B.meHuntT = B.t + BR_MERCY_T; // and no one else takes up the hunt meanwhile (while more than four are left)
     if ((B.tipMercy || 0) < 2) { B.tipMercy = (B.tipMercy || 0) + 1; brTip(B, 'Rivals hold fire for a few seconds after beating your Pokémon: run, and ' + brKey(B, 'roll (Space)', 'roll (A)', 'tap DODGE') + ' to get away', 2, '', 240); }
   }
 }
-function brHurtBy(B, tgt, src, A) { // (since 1.99.0) a status move landing on a trainer or its Pokemon, or its poison biting, counts for the assist list as brHit's hits do; one landing on yours raises UNDER ATTACK (A: the Pokemon that threw it)
-  if (!src.wild) { const si = src._i !== undefined ? src._i : (src._i = B.tr.indexOf(src)); tgt.hurtBy = tgt.hurtBy || {}; tgt.hurtBy[si] = B.t; }
+function brHurtBy(B, tgt, src, A, dot) { // (since 1.99.0) a status move landing on a trainer or its Pokemon, or its poison biting, counts for the assist list as brHit's hits do; one landing on yours raises UNDER ATTACK (A: the Pokemon that threw it)
+  if (!src.wild) { const si = src._i !== undefined ? src._i : (src._i = B.tr.indexOf(src)); const H = dot ? (tgt.dotBy = tgt.dotBy || {}) : (tgt.hurtBy = tgt.hurtBy || {}); H[si] = B.t; } // (since 1.107.0) a poison or burn tick (dot) goes in its own mark: it counts for assists and mercy, but the bots do not read it as a fresh hit, so it ends no mercy and lifts no one-hunter cap
   if (tgt.self && A && (!src.wild || tgt.room || !brOnScr(B, A.x, A.y, 8))) brUnderAttack(B, A, src);
 }
 function brElim(B, t, src, storm) { // storm: lost to the storm (since 1.99.0 that comes here too)
   if (t.self) { B.wp = null; padRumble(450, 1, 0.7); } // (since 1.50.0) your waypoint goes when you are out
   t.hp = 0; t.alive = false; t.elimT = 45; t.rollT = 0; t.ride = null; if (t.poke) { t.poke.cast = null; t.poke.act = null; t.poke.z = 0; }
   const who = src && src !== t ? brName(src) : null; let asN = '';
-  if (t.hurtBy) { const L = []; for (const k in t.hurtBy) { const o = B.tr[+k]; if (o && o !== src && o.alive && B.t - t.hurtBy[k] < 900) L.push(brName(o)); } if (L.length) asN = ' (assist: ' + L.join(', ') + ')'; } // anyone who hurt them in the last 15 s shares the credit
+  if (t.hurtBy || t.dotBy) { const HB = Object.assign({}, t.dotBy || {}); if (t.hurtBy) for (const k in t.hurtBy) HB[k] = Math.max(HB[k] === undefined ? -1e9 : HB[k], t.hurtBy[k]); const L = []; for (const k in HB) { const o = B.tr[+k]; if (o && o !== src && o.alive && B.t - HB[k] < 900) L.push(brName(o)); } if (L.length) asN = ' (assist: ' + L.join(', ') + ')'; } // anyone who hurt them in the last 15 s, a hit or their poison, shares the credit
   B.feed.push({ msg: storm ? (t.self ? 'The storm got you' : brName(t) + ' lost to the storm') + asN : t.self ? (who ? who + ' eliminated you' : 'You were eliminated') + asN : (who ? who + ' eliminated ' + brName(t) : brName(t) + ' was eliminated') + asN, col: t.self ? '#ff6060' : storm ? '#c98fff' : src && src.self ? '#ffd23f' : '#8fd0ff', life: 240, dex: t.dex });
   if (src && src !== t) { src.kills = (src.kills || 0) + 1; if (src.poke) brXp(B, src, brXpFor(t.poke ? t.poke.lv : 10, src.poke.lv) * 1.25); } // (since 1.68.0: was twice)
   brGone(B, t, src);
@@ -5055,8 +5055,8 @@ function brMonTick(B, t) { // timers, status, wind-up and moves for one trainer'
   if (P.guard > 0) P.guard--; if (P.haste > 0) P.haste--; if (P.power > 0) P.power--; if (P.conf > 0 && !--P.conf && P.hp > 0 && brNear(B, P.x, P.y)) brTxt(B, P.x, P.y - 56, 'SNAPPED OUT OF IT!', STAT_CNF.c, !!t.self, P.y);
   if (P.evo) { P.moving = false; if (++P.evo.t >= P.evo.T) brEvoDone(B, t, P, P.evo.to); return; }
   if (P.st) { const s = P.st; s.t--;
-    if ((s.k === 4 || s.k === 5) && s.t > 0 && s.t % 120 === 0) { const v = Math.max(1, Math.round(P.mhp / (P.hpx || 1) / (s.k === 4 ? 16 : 20))); P.hp = Math.max(t.wild && !t.raid ? 1 : 0, P.hp - v); P.hit = 6; brTxt(B, P.x, P.y - 36, String(v), STAT[s.k].c, false, P.y); if (s.src && !s.src.wild && !t.wild) brHurtBy(B, t, s.src, null); if (P.hp <= 0) { brFaint(B, t, s.src); return; } } // (poison and burn leave a wild Pokemon at 1 HP: ready to catch)
-    else if (s.k === 6 && s.t > 0 && s.t % 120 === 0) { s.n = Math.min(8, (s.n || 0) + 1); const v = Math.max(1, Math.round(P.mhp / (P.hpx || 1) / 16 * s.n)); P.hp = Math.max(t.wild && !t.raid ? 1 : 0, P.hp - v); P.hit = 6; brTxt(B, P.x, P.y - 36, String(v), STAT[6].c, false, P.y); if (s.src && !s.src.wild && !t.wild) brHurtBy(B, t, s.src, null); if (P.hp <= 0) { brFaint(B, t, s.src); return; } } // badly poisoned: every tick bites deeper, up to half its HP each time
+    if ((s.k === 4 || s.k === 5) && s.t > 0 && s.t % 120 === 0) { const v = Math.max(1, Math.round(P.mhp / (P.hpx || 1) / (s.k === 4 ? 16 : 20))); P.hp = Math.max(t.wild && !t.raid ? 1 : 0, P.hp - v); P.hit = 6; brTxt(B, P.x, P.y - 36, String(v), STAT[s.k].c, false, P.y); if (s.src && !s.src.wild && !t.wild) brHurtBy(B, t, s.src, null, true); if (P.hp <= 0) { brFaint(B, t, s.src); return; } } // (poison and burn leave a wild Pokemon at 1 HP: ready to catch)
+    else if (s.k === 6 && s.t > 0 && s.t % 120 === 0) { s.n = Math.min(8, (s.n || 0) + 1); const v = Math.max(1, Math.round(P.mhp / (P.hpx || 1) / 16 * s.n)); P.hp = Math.max(t.wild && !t.raid ? 1 : 0, P.hp - v); P.hit = 6; brTxt(B, P.x, P.y - 36, String(v), STAT[6].c, false, P.y); if (s.src && !s.src.wild && !t.wild) brHurtBy(B, t, s.src, null, true); if (P.hp <= 0) { brFaint(B, t, s.src); return; } } // badly poisoned: every tick bites deeper, up to half its HP each time
     if (s.t <= 0) P.st = null; }
   if (P.held) brHeldTick(B, t, P);
   if (P.cast && P.st && (P.st.k === 2 || P.st.k === 3)) P.cast = null; // fell asleep or froze mid wind-up
@@ -5091,7 +5091,7 @@ function brBotFight(B, t, foe) { // pick the best move for the range and fire it
     else if (k === 'guard') { ok = dd < 220 && P.hp < P.mhp * 0.7 && Math.random() < 0.3; s = 45; }
     else if (k === 'haste') { ok = !P.haste; s = 50; }
     else { ok = !P.power && dd < 360; s = 70; }
-    if (!ok || (far && (k === 'beam' || k === 'cone' || k === 'nova' || k === 'dash') && brOnScr(B, P.x, P.y - 12, -40 - (k === 'beam' ? q.len : k === 'cone' ? q.range : k === 'nova' ? q.r : q.spd * q.t)))) continue; // (since 1.103.0) one you cannot see sends no lane, wedge, blast or charge that reaches onto your screen, even at someone else: you could be the first thing in its way
+    if (!ok || (far && (k === 'beam' || k === 'cone' || k === 'nova' || k === 'dash') && brOnScr(B, P.x, P.y - 12, -40 - (k === 'beam' ? q.len : k === 'cone' ? q.range : k === 'nova' ? q.r : q.spd * q.t))) || (far && (k === 'air' || k === 'leap' || k === 'burrow') && brOnScr(B, tp.x, tp.y, -40 - q.r))) continue; // (since 1.103.0) one you cannot see sends no lane, wedge, blast or charge that reaches onto your screen, even at someone else: you could be the first thing in its way; (since 1.107.0) nor a leap, flight or dig that comes down in a blast there
     if (!s) s = mv.p * (D ? typeMul(mv.t, D.m) : 1) * (P.m.ty.indexOf(mv.t) >= 0 ? 1.3 : 1);
     s *= 0.8 + Math.random() * 0.4; if (s > bs) { bs = s; best = i; } }
   if (best < 0) return;
@@ -7911,7 +7911,7 @@ function brRender(B) {
       if (!B.lgt) B.lgt = { next: B.t + 300, x: 0, y: 0, a: 0, s: -1 }; const L = B.lgt;
       if (B.t >= L.next) { L.next = B.t + Math.max(200, 520 - Z.phase * 60 + Math.random() * 300); L.a = 1; L.s = B.t; const ang = Math.random() * 6.2832, rr = Z.r + Math.random() * 500; L.x = Z.cx + Math.cos(ang) * rr; L.y = Z.cy + Math.sin(ang) * rr; }
       L.a = L.s >= 0 ? Math.pow(0.9, B.t - L.s) : 0; /* (since 1.99.0 by the clock: it had faded a tenth a frame drawn, faster on a 144 Hz screen) */ if (L.a > 0.02 && !RMQ.matches) { ctx.fillStyle = 'rgba(235,240,255,' + (L.a * 0.2 * dep).toFixed(3) + ')'; ctx.fillRect(x0 - 100, y0 - 100, vw + 200, vh + 200);
-        if (L.a > 0.55) { ctx.strokeStyle = 'rgba(250,250,255,' + (L.a * 0.85).toFixed(3) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); let bx = L.x, by = L.y - 150; ctx.moveTo(bx, by); for (let k = 0; k < 6; k++) { bx += (Math.random() - 0.5) * 38; by += 25; ctx.lineTo(bx, by); } ctx.stroke(); } } }
+        if (L.a > 0.55) { if (L.jt !== B.t) { L.jt = B.t; L.j = [0, 1, 2, 3, 4, 5].map(function () { return (Math.random() - 0.5) * 38; }); } ctx.strokeStyle = 'rgba(250,250,255,' + (L.a * 0.85).toFixed(3) + ')'; ctx.lineWidth = 2.5; ctx.beginPath(); let bx = L.x, by = L.y - 150; ctx.moveTo(bx, by); for (let k = 0; k < 6; k++) { bx += L.j[k]; by += 25; ctx.lineTo(bx, by); } ctx.stroke(); } } } // (since 1.107.0) the bolt's kinks change once a game tick, so it holds still while the match waits
     const gr = ctx.createRadialGradient(B.camX, B.camY, Math.min(vw, vh) * 0.3, B.camX, B.camY, Math.max(vw, vh) * 0.75);
     gr.addColorStop(0, 'rgba(10,6,24,0)'); gr.addColorStop(1, 'rgba(10,6,24,' + (0.45 * dep).toFixed(3) + ')'); ctx.fillStyle = gr; ctx.fillRect(x0 - 100, y0 - 100, vw + 200, vh + 200); } }
   brDrawSky(B, cx, cy, halfW, halfH, turned ? up : null, turned ? ground : null, 0); brDrawShip(B, SO ? { stk: true, ground: ground, a: SA, rest: B.ca === B.caT, plain: turned ? null : function () { ctx.setTransform(zd, 0, 0, zd, ox, oy); },
