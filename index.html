@@ -433,7 +433,7 @@ const clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
 // a visitor downloads each file once instead of on every visit. A rate limit (429) or a dropped connection pauses all
 // downloads and retries with a growing wait, so a busy moment delays art instead of losing it; a 404 fails at once.
 const ASSET_CACHE = 'pokemon-arena-assets-v1', ASSET_TTL = 30 * 864e5;
-let assetCacheP = null, netPause = 0, netBack = 0, netOk = false, netWarned = false; const inflight = {}; // netOk: a remote file has come in this session (a game file's success no longer resets the remote backoff: since 1.75.0)
+let assetCacheP = null, netPause = 0, netBack = 0, netOk = false, netWarned = false, netFails = 0; const inflight = {}; // netOk: a remote file has come in this session (a game file's success no longer resets the remote backoff: since 1.75.0)
 function assetCache() { if (!assetCacheP) assetCacheP = Promise.resolve().then(function () { return window.caches && window.isSecureContext ? caches.open(ASSET_CACHE) : null; }).catch(function () { return null; }); return assetCacheP; }
 function wait(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
 function assetPrune() { // a while after the page opens: drop stored copies of an older version of our own files, and anything unused for two months
@@ -441,17 +441,17 @@ function assetPrune() { // a while after the page opens: drop stored copies of a
     if (m && u.indexOf(location.origin) === 0 && m[0] !== want) { c.delete(rq); return; }
     c.match(rq).then(function (r) { if (r && Date.now() - (+r.headers.get('x-t') || 0) > 2 * ASSET_TTL) c.delete(rq); }); }); }); }).catch(function () { });
 }
-setTimeout(assetPrune, 9000);
+setTimeout(function () { assetPrune(); if (st.hd && navigator.serviceWorker && navigator.serviceWorker.controller && navigator.onLine !== false) fetch('./js/hd2d.js?v=' + VERSION).catch(function () { }); }, 9000); // (with the 3D view on, since 1.90.0: this version's 3D code is saved for playing offline, as the worker no longer hands an older one to a newer page)
 function netLocal(url) { return !/^[a-z][a-z0-9+.-]*:/i.test(url) || url.indexOf(location.origin + '/') === 0; } // the game's own files: never held up by a remote host's backoff
 function netFetch(url, tries) {
   const loc = netLocal(url), d = loc ? 0 : netPause - Date.now(); if (d > 0) return wait(d).then(function () { return netFetch(url, tries); });
   const ac = !loc && window.AbortController ? new AbortController() : null, tm = ac ? setTimeout(function () { ac.abort(); }, 15000) : 0; // (since 1.75.0) a remote host that never answers (a network that drops it) fails after 15 s, as a refusal does, instead of holding a loading slot for good; only until it answers, so a slow download is not cut off
-  return fetch(url, ac ? { signal: ac.signal } : undefined).then(function (r) { clearTimeout(tm); if (r.ok) { if (!loc) { netBack = 0; netOk = true; } return r; } const e = new Error('HTTP ' + r.status); e.missing = r.status === 404 || r.status === 410; throw e; }).catch(function (e) {
+  return fetch(url, ac ? { signal: ac.signal } : undefined).then(function (r) { clearTimeout(tm); if (r.ok) { if (!loc) { netBack = 0; netOk = true; netFails = 0; } return r; } const e = new Error('HTTP ' + r.status); e.missing = r.status === 404 || r.status === 410; throw e; }).catch(function (e) {
     clearTimeout(tm);
     if (e.missing || (tries | 0) >= 5) throw e;
     if (loc) return wait(1500 * ((tries | 0) + 1)).then(function () { return netFetch(url, (tries | 0) + 1); });
     if (Date.now() >= netPause) { netBack = Math.min(240000, netBack ? netBack * 2 : 15000); netPause = Date.now() + netBack; }
-    if (!netOk || netBack >= 30000) netWarn(); // (since 1.75.0) the picture host failing from the start, or twice running: say so once
+    if ((!netOk && ++netFails >= 3) || netBack >= 30000) netWarn(); // (since 1.75.0) the picture host failing from the start, or twice running: say so once (from the start, since 1.90.0, three downloads in a row: one dropped connection said it at once)
     return netFetch(url, (tries | 0) + 1);
   });
 }
@@ -479,7 +479,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.89.0', VDATE = '19 December 2026';
+const VERSION = '1.90.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -2280,7 +2280,7 @@ function drawShot(p, t) {
     poly(gA, kd === 'wind' ? '#b8d4f0' : dk, [r * 1.5, 0, r * 0.6, r * 1.5, -r * 0.9, r * 2.1, r * 0, r * 1.0, r * 0.3, 0, 0, -r * 1.0, -r * 0.9, -r * 2.1, r * 0.6, -r * 1.5]);
     poly(gA, kd === 'wind' ? '#eef6ff' : lt, [r * 1.3, 0, r * 0.6, r * 1.2, -r * 0.3, r * 1.6, r * 0.5, r * 0.8, r * 0.75, 0, r * 0.5, -r * 0.8, -r * 0.3, -r * 1.6, r * 0.6, -r * 1.2]);
     poly(gL, '#ffffff', [r * 1.25, 0, r * 0.75, r * 0.8, r * 0.95, 0, r * 0.75, -r * 0.8]); }
-  if (dK && (!p.small || tkN(2))) trail(p.hex ? 'magic' : kd, ty, x - p.vx, y + 12 - p.vy, 12, p.vx, p.vy);
+  if (p.small ? tkN(2) : dK) trail(p.hex ? 'magic' : kd, ty, x - p.vx, y + 12 - p.vy, 12, p.vx, p.vy);
 }
 // What a shot does when it lands: a flash, a ground ring, and a burst of whatever it was made of, thrown mostly onward.
 function impactFx(e) {
@@ -2520,7 +2520,7 @@ function battleSetup(dexes, vsTxt) { // everything a match needs on screen, offl
   $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('over').classList.add('hid'); $('paused').classList.add('hid'); $('battle').classList.toggle('lefty', !!st.left); $('battle').classList.toggle('online', netGame); paused = false;
   resize(); bake(S.arena); buildHud(); camX = S.pl[0].x; camY = S.pl[0].y; aimTgt = null; aimMx = aimMy = 0; swapA = [{ t0: 40, out: 0 }, { t0: 52, out: 0 }]; held.move = -1; held.swap = -1; held.moveT = held.dodgeT = held.ultT = held.swapT = held.basicT = 0; held.basic = false; held.sx = held.sy = 0; held.up = held.dn = held.lf = held.rt = 0; trauma = 0; parts = []; vfx = []; pops = []; essOn.length = 0; ghosts = []; lights = []; lightsNext = []; for (const k in obCache) delete obCache[k];
   if (!st.seen && !netGame) { paused = true; $('coach').classList.remove('hid'); $('coach').classList.toggle('pad', padOn); }
-  last = performance.now(); acc = 0; GS.length = 0; spBuild(S.arena); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+  last = performance.now(); acc = fxAcc = 0; GS.length = 0; spBuild(S.arena); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); // (fxAcc: since 1.90.0, as left over from the last match, on a 90 to 144 Hz screen the effects' ticks could fall between the steps for a whole match, and status sparks, walking dust and small shots' trails, which need both, never showed)
 }
 let menuY = 0; // where the Pokemon list was scrolled to before a match (since 1.56.0 you come back to it)
 function endBattle() { netLeave(); netGame = false; cancelAnimationFrame(raf); S = null; efkStop(); pfxStop(); $('coach').classList.add('hid'); $('battle').classList.add('hid'); $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); drawTeam(); window.scrollTo(0, menuY); music('town'); histDone(); }
@@ -8180,7 +8180,12 @@ function tkN(n) { return Math.floor(dT1 / n) !== Math.floor(dT0 / n); } // a mul
 function btMark() { const L = S.pl, P = S.proj; for (let i = 0; i < L.length; i++) { L[i]._px = L[i].x; L[i]._py = L[i].y; } for (let i = 0; i < P.length; i++) { P[i]._px = P[i].x; P[i]._py = P[i].y; } } // Battle, before a step: where the fighters and shots stand
 function btLerp(a) { brLL.length = 0; if (a >= 1) return; const L = S.pl, P = S.proj; for (let i = 0; i < L.length; i++) brLerp1(L[i], a); for (let i = 0; i < P.length; i++) brLerp1(P[i], a); } // drawn part of the way through the last step on a screen faster than 60 Hz, as the Royale is; brUnlerpL puts them back
 function brUnlerpL() { for (let i = 0; i < brLL.length; i += 3) { brLL[i].x = brLL[i + 1]; brLL[i].y = brLL[i + 2]; } brLL.length = 0; }
-function brSnapDt(dt) { for (let i = 0; i < BR_HZ.length; i++) if (Math.abs(dt - BR_HZ[i]) < 1) return BR_HZ[i]; return dt; }
+const snapR = new Float64Array(60), snapW = new Float64Array(60); let snapK = 0, snapN = 0, snapC = 0, snapB = 0, snapM = 0; // the last 60 frame times; the screen's rate (ms a frame) when it is one of BR_HZ, else 0; the usual frame time
+function brSnapDt(dt) { // a frame's time, snapped to a whole number of the screen's frames (since 1.90.0: each frame was snapped on its own to the nearest rate within 1 ms, so a 155 to 175 Hz screen's frames came out as 144 Hz ones and the game ran up to 14% fast)
+  if (dt > 0 && dt < 70) { snapR[snapK] = dt; snapK = (snapK + 1) % 60; if (snapN < 60) snapN++; if (++snapC >= 15 && snapN >= 8) { snapC = 0; brSnapRate(); } }
+  if (snapB) { const q = Math.round(dt / snapB); if (q >= 1 && q <= 4 && Math.abs(dt - q * snapB) < 1) return q * snapB; } return dt;
+}
+function brSnapRate() { const n = snapN, w = snapW.subarray(0, n); w.set(snapR.subarray(0, n)); w.sort(); const md = w[n >> 1]; let a = 0, c = 0; for (let i = 0; i < n; i++) if (w[i] > md * 0.6 && w[i] < md * 1.5) { a += w[i]; c++; } snapM = a / c; snapB = 0; for (let i = 0; i < BR_HZ.length; i++) if (Math.abs(snapM - BR_HZ[i]) < BR_HZ[i] * 0.03) { snapB = BR_HZ[i]; break; } } // the mean of the frames near the median (a dropped frame or a stall is left out); within 3% of a known rate, that rate
 function brMark(B) { // before a step: where everything that moves stands
   B._pcx = B.camX; B._pcy = B.camY; const A = B.all, P = B.proj, L = B.balls;
   for (let i = 0; i < A.length; i++) { const o = A[i], q = o.poke; o._px = o.x; o._py = o.y; if (q) { q._px = q.x; q._py = q.y; } }
@@ -8222,7 +8227,7 @@ function frame(now) {
   const skip = !netGame && (paused || (S.over && now - overT > 4000)) && now - restAt < 100 && restRs === rsGen; // a paused match, and a result card 4 s on, are drawn 10 times a second, not 60 (since 1.83.0, for the battery: the scene is still, under a dark veil)
   dK = 0; if (!paused) { fxAcc += dt; if (!skip) { const kc = S.over ? 8 : 4; while (fxAcc >= BR_DT && dK < kc) { fxAcc -= BR_DT; dK++; } if (dK === kc) fxAcc = 0; } } // the effects' own 60 Hz ticks (they go on at full speed in the last KO's slow motion and on the result screen, as before: there, drawn 10 times a second, a frame covers 6 of them, so up to 8 since 1.89.0, as at 4 they ran at two thirds speed)
   if (!paused) trauma = Math.max(0, trauma - dt / 1000 * 1.1);
-  drainEvents(); zoomTick(dt); if (!skip) { restAt = now; restRs = rsGen; btLerp(paused || S.over || (NET && NET.role === 'guest') || (dt >= BR_DT - 1 && !(S.slowT > 0)) ? 1 : acc / (1000 / 60)); try { render(); } finally { brUnlerpL(); } } updateHud(); // (at 60 Hz and slower the newest step is drawn as it is, with no added delay; faster, and in slow motion, a frame is drawn part of the way through the step)
+  drainEvents(); zoomTick(dt); if (!skip) { restAt = now; restRs = rsGen; btLerp(paused || S.over || (NET && NET.role === 'guest') || ((snapM || dt) >= BR_DT - 1 && !(S.slowT > 0)) ? 1 : acc / (1000 / 60)); try { render(); } finally { brUnlerpL(); } } updateHud(); // (at 60 Hz and slower the newest step is drawn as it is, with no added delay; faster, and in slow motion, a frame is drawn part of the way through the step; by the screen's usual frame time since 1.90.0, as by this frame's a dropped frame on a 120 Hz screen jumped a step)
 }
 function showOver() {
   overT = performance.now(); if (netGame) { netOver(); return; }
@@ -8299,7 +8304,7 @@ function drawFighter(pi) {
   if (a) { const q = a.q, mv = MV(M, a.mi), left = q.T - a.t, tx = a.k === 'leap' ? a.tx : x, ty = a.k === 'leap' ? a.ty : y; reticle(tx, ty, q.r, 1 - left / q.T, pi === 1, TCOL[mv.t]); }
   if (hidden) { const mv = MV(M, a.mi), gh = mv.t === T_GHOST, wt = mv.t === T_WATER; gA.fillStyle = gh ? '#1e143c' : wt ? '#2a6ab8' : SCARP[S.arena][1]; gA.globalAlpha = 0.85; gA.beginPath(); gA.ellipse(x, y + 3, 20 + Math.sin(t * 0.5) * 2, 9, 0, 0, 6.2832); gA.fill(); if (!gh && !wt) { gA.fillStyle = SCARP[S.arena][2]; gA.beginPath(); gA.ellipse(x - 3, y, 11, 4, 0, 0, 6.2832); gA.fill(); } gA.globalAlpha = 1; if (!paused) { if (gh) emit('shade', x, y, 2, 1, { spd: 0.6, up: 0.6, life: 18, s: 4, jx: 26, ty: T_GHOST }); else if (wt) emit('water', x, y, 2, 1, { spd: 1.2, up: 2, life: 18, s: 3, jx: 20, c: WATC[t % 3] }); else { emit('debris', x, y, 2, 1, { spd: 1.6, up: 2.6, life: 20, s: 3, jx: 20, c: pcol('debris', 0, t) }); emit('dust', x, y, 2, 1, { spd: 0.8, life: 18, s: 5, jx: 20 }); } } return; }
   ctx.globalAlpha = z > 0 ? 0.42 : 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, y + 2, 17 * sk, 7 * sk, 0, 0, 6.2832); ctx.fill();
-  if (dK && !a && !ko) { if (P.dash) { const dt = MV(M, P.dash.mi).t; for (let q = 0; q < 4; q++) trail(PKIND[TSTY[dt]], dt, x + (Math.random() - 0.5) * 22, y, 6 + Math.random() * 26, P.dash.dx * 4, P.dash.dy * 4); emit('dust', x, y + 4, 0, 1, { spd: 0.9, up: 0.2, life: 18, s: 5 }); } else if (P.dodgeT > 0) emit('dust', x, y + 4, 0, 1, { spd: 0.9, up: 0.2, life: 16, s: 5 }); else if (P.moving && tkN(9) && M.lo !== 'f' && M.lo !== 'h' && M.lo !== 'g') emit('dust', x - P.fx * 6, y + 4, 0, 1, { spd: 0.3, up: 0.15, life: 14, s: 3 }); }
+  if (!a && !ko) { if (P.dash) { if (dK) { const dt = MV(M, P.dash.mi).t; for (let q = 0; q < 4; q++) trail(PKIND[TSTY[dt]], dt, x + (Math.random() - 0.5) * 22, y, 6 + Math.random() * 26, P.dash.dx * 4, P.dash.dy * 4); emit('dust', x, y + 4, 0, 1, { spd: 0.9, up: 0.2, life: 18, s: 5 }); } } else if (P.dodgeT > 0) { if (dK) emit('dust', x, y + 4, 0, 1, { spd: 0.9, up: 0.2, life: 16, s: 5 }); } else if (P.moving && tkN(9) && M.lo !== 'f' && M.lo !== 'h' && M.lo !== 'g') emit('dust', x - P.fx * 6, y + 4, 0, 1, { spd: 0.3, up: 0.15, life: 14, s: 3 }); }
   if (!a) { ctx.globalAlpha = 0.35; ctx.strokeStyle = '#10141e'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.ellipse(x, y + 2, 21, 9, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 0.7; ctx.strokeStyle = pi ? '#ff5a5a' : '#ffffff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y + 2, 21, 9, 0, 0, 6.2832); ctx.stroke(); } ctx.globalAlpha = 1;
   if (P.cast) { const C = P.cast, mv = MV(M, C.mi), q = mv.q, kd = mv.k === 'shot' && mv.ult ? 'beam0' : mv.k, k = 1 - C.t / C.t0, tc = TCOL[mv.t], warn = pi ? '#ff4040' : '#8fd0ff', an = Math.atan2(C.ay, C.ax);
     ctx.lineWidth = 2.5; ctx.strokeStyle = warn; ctx.fillStyle = tc;
@@ -8336,7 +8341,7 @@ function drawFighter(pi) {
   if (F.st) { const s = STAT[F.st.k]; ctx.font = '800 10px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = s.c; ctx.fillRect(x - 15, top - 9, 30, 12); ctx.fillStyle = '#16203a'; ctx.fillText(s.n, x, top + 1);
     if (pfx) { }
     else if (F.st.k === 2) { ctx.fillStyle = '#fff'; ctx.font = '800 13px sans-serif'; ctx.fillText('z', x + 18 + Math.sin(t * 0.1) * 2, top - 6 - (t % 40) * 0.3); }
-    else if (dK) { if (F.st.k === 4 && tkN(3)) emit('fire', x, y, 8, 1, { spd: 0.3, up: 0.9, life: 16, s: 4, jx: 22, jz: 22 }); else if (F.st.k === 5 && tkN(7)) emit('magic', x, y, 14, 1, { spd: 0.2, up: 0.5, life: 22, s: 4, jx: 22, jz: 16, ty: T_POISON }); else if (F.st.k === 1 && tkN(4)) emit('elec', x, y, 6, 1, { spd: 0.5, life: 6, s: 3, jx: 28, jz: 30 }); else if (F.st.k === 3 && tkN(6)) emit('ice', x, y, 20, 1, { spd: 0.6, up: 0.5, life: 16, s: 3, jx: 24 }); } }
+    else { if (F.st.k === 4 && tkN(3)) emit('fire', x, y, 8, 1, { spd: 0.3, up: 0.9, life: 16, s: 4, jx: 22, jz: 22 }); else if (F.st.k === 5 && tkN(7)) emit('magic', x, y, 14, 1, { spd: 0.2, up: 0.5, life: 22, s: 4, jx: 22, jz: 16, ty: T_POISON }); else if (F.st.k === 1 && tkN(4)) emit('elec', x, y, 6, 1, { spd: 0.5, life: 6, s: 3, jx: 28, jz: 30 }); else if (F.st.k === 3 && tkN(6)) emit('ice', x, y, 20, 1, { spd: 0.6, up: 0.5, life: 16, s: 3, jx: 24 }); } }
   if (P.guard > 0 && !xGuard('xg' + pi, M.dex, x, y + 2)) { gA.globalAlpha = 0.2; gA.fillStyle = '#bfe6fa'; gA.beginPath(); gA.ellipse(x, y - 16, 28, 30, 0, 0, 6.2832); gA.fill(); gA.globalAlpha = 0.9; gA.strokeStyle = (t >> 2) % 2 ? '#ffffff' : '#8fd0ff'; gA.lineWidth = PXS; gA.stroke(); gA.globalAlpha = 1; for (let q = 0; q < 3; q++) { const an = t * 0.12 + q * 2.1; gL.fillStyle = '#ffffff'; gL.fillRect(x + Math.cos(an) * 26, y - 16 + Math.sin(an) * 28, PXS, PXS); } }
   if (P.power > 0 && tkN(3)) emit('fire', x, y, 2, 1, { spd: 0.3, up: 1.4, life: 16, s: 3, jx: 26 });
   if ((P.haste > 0 || P.boost > 0) && tkN(2) && !pfx) emit('wind', x - P.fx * 14, y, 4 + Math.random() * 26, 1, { dir: Math.atan2(-P.fy, -P.fx), arc: 0.2, spd: 3, life: 9 });

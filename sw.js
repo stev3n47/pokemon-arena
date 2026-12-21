@@ -33,7 +33,7 @@ function save(req, res) {
 function saved(req) {
   return caches.open(CORE).then(function (c) {
     if (page(new URL(req.url))) return c.match(PAGE);
-    return c.match(req).then(function (m) { return m || c.match(req, { ignoreSearch: true }); });
+    return c.match(req); // (exactly this version: since 1.90.0 an older ?v= copy is no longer handed to a newer page, whose code it may not fit; the page saves its own 3D code)
   });
 }
 self.addEventListener('fetch', function (e) {
