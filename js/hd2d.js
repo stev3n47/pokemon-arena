@@ -176,6 +176,13 @@ export function create(G) {
   const cutMat = function (m) { m.onBeforeCompile = cutF; m.hdKeep = true; return m; };
   const solid = {}; const colMat = function (c) { return solid[c] || (solid[c] = cutMat(new MeshLambertMaterial({ color: new Color(c) }))); };
   const bldTex = {};
+  function crackPlane(p, pw, ph, x, y, z) { // a damaged building's cracks, on a see-through sheet pw wide and ph high centred on (x, y, z), just in front of its wall
+    const cw = Math.max(16, Math.round(pw)), ch = Math.max(16, Math.round(ph / S)), cc = document.createElement('canvas'); cc.width = cw; cc.height = ch; const q = cc.getContext('2d');
+    q.strokeStyle = 'rgba(28,20,14,' + (0.3 + p.stg * 0.14).toFixed(2) + ')'; q.lineWidth = 1.6;
+    for (let k = 0; k < p.stg + 1; k++) { const sx = 6 + Math.abs((p.y * 7 + k * 41) % 53) / 53 * (cw - 12), sy = 2 + k * Math.max(2, (ch - 14) / 5); q.beginPath(); q.moveTo(sx, sy); q.lineTo(sx + 10 - k * 5, sy + 7); q.lineTo(sx - 4 + k * 3, sy + 13); q.stroke(); }
+    const cm = new MeshLambertMaterial({ map: pix(new CanvasTexture(cc)), transparent: true, depthWrite: false }); cm.onBeforeCompile = cutF; // (made again with the chunk, and thrown away with it)
+    const ck = new Mesh(new PlaneGeometry(pw, ph), cm); ck.position.set(x, y, z); return ck;
+  }
   function building(p) {
     const b = G.bld(p), w = p.w, wh = b.wh, rd = b.rd, key = b.key || p.kind + p.w + 'x' + p.d + p.roof + (p.sign || ''), g = new Group();
     let T = bldTex[key];
@@ -195,6 +202,7 @@ export function create(G) {
     const side = colMat(G.mix(T.wallC, -0.12)), wallsH = (wh + 2) * S, dz = rd * S;
     const box = new Mesh(new BoxGeometry(w - 2, wallsH, dz), [side, side, side, side, T.wall, side]); // +x -x +y -y +z -z
     box.position.set(p.x, wallsH / 2, p.y * S - dz / 2); box.castShadow = box.receiveShadow = true; g.add(box);
+    if (p.stg > 0) g.add(crackPlane(p, w - 2, wallsH, p.x, wallsH / 2, p.y * S + 0.3)); // cracks on the front wall, as the 2D views draw them (since 1.99.0: it had shown none until the building fell)
     // the roof: a ridge along x; front and back slopes hang 4 px over the walls
     const ov = b.flat ? 1 : 4, rh = b.flat ? 3 : p.sty === 'tower' ? rd * 1.1 : rd * 0.42, y0 = (wh - 4) * S, yR = (wh + rh) * S, zF = (p.y + ov) * S, zB = (p.y - rd - ov) * S, zR = (p.y - rd / 2) * S, xa = p.x - w / 2 - 3, xb = p.x + w / 2 + 3;
     const rp = new Float32Array([xa, y0, zF, xb, y0, zF, xb, yR, zR, xa, yR, zR, xb, y0, zB, xa, y0, zB, xa, yR, zR, xb, yR, zR]);
@@ -238,7 +246,9 @@ export function create(G) {
     out.makeTranslation(x + (sp.x || 0), (sp.y || 0) * S, y * S); _s.makeScale(1, S, S); out.multiply(_s); _r.makeRotationY((sp.yaw || 0) * Math.PI / 180); out.multiply(_r);
     _s.makeScale(k, k, k); out.multiply(_s); _t.makeTranslation(-ax, -bb.min.y, -az); out.multiply(_t); return out; }
   function placeModel(e, p) { const g = new Group(), mm = modelMatrix(e, p.x, p.y, p.k === 'bld' ? p.w : G.propW(p), new Matrix4());
-    e.parts.forEach(function (q) { const m = new Mesh(q.g, q.m); m.matrixAutoUpdate = false; m.matrix.copy(mm); m.castShadow = m.receiveShadow = true; g.add(m); }); return g; }
+    e.parts.forEach(function (q) { const m = new Mesh(q.g, q.m); m.matrixAutoUpdate = false; m.matrix.copy(mm); m.castShadow = m.receiveShadow = true; g.add(m); });
+    if (p.k === 'bld' && p.stg > 0 && e.bb) { const wb = e.bb.clone().applyMatrix4(mm), hh = (wb.max.y - wb.min.y) * 0.5; g.add(crackPlane(p, (wb.max.x - wb.min.x) * 0.8, hh, (wb.min.x + wb.max.x) / 2, wb.min.y + hh / 2 + 1, wb.max.z + 0.3)); } // a house drawn from a model cracks too: on the lower half of its front, clear of the roof (since 1.99.0)
+    return g; }
 
   // ----- trainers and Pokemon: cards drawn from the same sheets and frames as the 2D view (index.html's scDraw hands them over) -----
   const SB = new Map(), washC = new Map(), tmpC = new Color(); let foot = 0, footSet = false, self = false, layer = 0, frameNo = 0, wvVer = -1;
