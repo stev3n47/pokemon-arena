@@ -479,7 +479,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.100.0', VDATE = '19 December 2026';
+const VERSION = '1.101.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -1893,7 +1893,7 @@ function sfxrLoad() {
     const dec = {}; // (a file several sounds share is fetched and decoded once)
     Object.keys(L).forEach(function (k) { const got = SFXR.b[k] = []; (Array.isArray(L[k]) ? L[k] : [L[k]]).forEach(function (f) {
       (dec[f] || (dec[f] = new Promise(function (res, rej) { scLater(2, [function () { const q = getAsset(at(f)).then(function (r) { return r.arrayBuffer(); }).then(decodeBuf); q.then(res, rej); return q.then(null, function () { }); }], 0, 3); }))).then(function (buf) { got.push(buf); }, function () { }); }); }); // (since 1.74.0 as files that can wait, scX: on a slow network the sprites come first)
-  }, function () { SFXR.st = 2; });
+  }, function (e) { SFXR.st = 2; if (!(e && e.missing)) setTimeout(function () { SFXR.st = 0; }, 20000); }); // (offline or a dropped connection: asked for again 20 s on, at the next sound; since 1.101.0, before which the drawn sounds stayed all session)
 }
 function sfxrPlay(n) {
   const l = SFXR.b[n]; if (!l || !l.length) return false;
@@ -5984,10 +5984,10 @@ function brHudK() { // how big the Royale's HUD is drawn (1: as before 1.51.0). 
   const A = touch ? q(Math.max(0.8, port ? Math.min(1, W / 375) : Math.min(1, W / 667, H / 375))) : q(Math.min(fit, clamp(1 + (Math.min(W / 1280, H / 720) - 1) * 0.75, 1, 1.5)));
   const v = st.hudz, M = Math.min(1, q(fit)); return v === 's' ? q(Math.max(0.7, A * 0.85)) : v === 'm' ? M : v === 'l' ? Math.max(A, M, q(Math.min(fit, A * 1.2))) : A; } // (since 1.69.0 Normal is no bigger than the screen has room for: on a 360 px phone it ran the card under the minimap; and Large is never smaller than Normal)
 function brHudLbl() { return (BR_HUDN[st.hudz] || BR_HUDN.auto) + ' · ' + Math.round(brHudK() * 100) + '%'; }
-function brHudPills() { document.querySelectorAll('.hudpill').forEach(function (q) { q.textContent = brHudLbl(); }); const v = brViewCur(); document.querySelectorAll('.viewpill').forEach(function (q) { q.textContent = BR_VIEWN[v] + (v === 'hd' && hdSlow ? ' (TOO SLOW: OFF)' : ''); q.classList.toggle('on', v !== 'flat'); }); document.querySelectorAll('.campill').forEach(function (q) { q.textContent = BR_CAMN[st.cam] || BR_CAMN.close; }); const tl = $('settilt'), lf = $('setleft'); if (tl) tl.classList.toggle('hid', v !== 'hd' || hdSlow); if (lf) lf.classList.toggle('hid', matchMedia('(pointer:fine)').matches); } // (3D CAMERA only with VIEW: 3D, and the hand the touch controls suit only on a touch screen: since 1.63.0) // (and the VIEW and CAMERA buttons: the camera's distance also changes in a match, from the wheel or - and =)
+function brHudPills() { document.querySelectorAll('.hudpill').forEach(function (q) { q.textContent = brHudLbl(); }); const v = brViewCur(); document.querySelectorAll('.viewpill').forEach(function (q) { q.textContent = BR_VIEWN[v] + (v === 'hd' && hdSlow ? ' (TOO SLOW: OFF)' : v === 'hd' && HD3L < 0 ? ' (UNAVAILABLE)' : ''); q.classList.toggle('on', v !== 'flat'); }); document.querySelectorAll('.campill').forEach(function (q) { q.textContent = BR_CAMN[st.cam] || BR_CAMN.close; }); const tl = $('settilt'), lf = $('setleft'); if (tl) tl.classList.toggle('hid', v !== 'hd' || hdSlow || HD3L < 0); if (lf) lf.classList.toggle('hid', matchMedia('(pointer:fine)').matches); } // (3D CAMERA only with VIEW: 3D, and the hand the touch controls suit only on a touch screen: since 1.63.0) // (and the VIEW and CAMERA buttons: the camera's distance also changes in a match, from the wheel or - and =)
 const BR_VIEWS = ['stk', 'hd', 'flat'], BR_VIEWN = { stk: 'VIEW: STACKED', hd: 'VIEW: 3D', flat: 'VIEW: FLAT' };
 function brViewCur() { return st.hd ? 'hd' : st.stk ? 'stk' : 'flat'; }
-function brViewPill() { const b = el('button', 'pill on'); b.type = 'button'; b.classList.add('viewpill'); b.onclick = function () { const cur = brViewCur(), nx = cur === 'hd' && hdSlow ? 'hd' : BR_VIEWS[(BR_VIEWS.indexOf(cur) + 1) % 3]; /* (since 1.94.0 with 3D turned off as too slow, the first press tries it again, as the news line says: it had gone on to FLAT, three presses from 3D) */ st.hd = nx === 'hd'; st.stk = nx === 'stk'; save(); if (st.hd) { hdSlow = false; hdBad = 0; hdLoad(); } brHudPills(); }; return b; }
+function brViewPill() { const b = el('button', 'pill on'); b.type = 'button'; b.classList.add('viewpill'); b.onclick = function () { const cur = brViewCur(), nx = cur === 'hd' && hdSlow ? 'hd' : BR_VIEWS[(BR_VIEWS.indexOf(cur) + 1) % 3]; /* (since 1.94.0 with 3D turned off as too slow, the first press tries it again, as the news line says: it had gone on to FLAT, three presses from 3D) */ st.hd = nx === 'hd'; st.stk = nx === 'stk'; save(); if (st.hd) { hdSlow = false; hdBad = 0; if (HD3L < 0) HD3L = 0; hdLoad(); } brHudPills(); }; return b; }
 function brCamPill() { const b = el('button', 'pill on'); b.type = 'button'; b.classList.add('campill'); b.onclick = function () { st.cam = BR_CAMS[(BR_CAMS.indexOf(st.cam) + 1) % BR_CAMS.length]; save(); brHudPills(); }; return b; }
 function brHudPill() { const b = el('button', 'pill on'); b.type = 'button'; b.classList.add('hudpill'); b.textContent = brHudLbl(); // a button that steps through the HUD sizes, with the size it gives on this screen
   b.onclick = function () { st.hudz = BR_HUDZ[(BR_HUDZ.indexOf(st.hudz) + 1) % BR_HUDZ.length]; save(); brHudPills(); }; return b; }
@@ -6171,6 +6171,7 @@ function brZoneCenter(M, Z, nr) { // a land spot for the next circle, chosen so 
 function brQuit() {
   if (!BR) return; brAimReset(); mvHold.length = 0; brCurW = ''; cv.style.cursor = '';
   cancelAnimationFrame(raf); BR = null; brEnts.length = 0; paused = false; efkStop(); pfxStop(); $('paused').classList.add('hid'); // drop entity refs so eliminated trainers can be GC'd
+  if (HD3) { HD3.canvas.style.display = 'none'; HD3.reset(); } if (hdW) hdW.style.display = 'none'; hdShown = hdTilted = hdNow = false; // (the 3D layers go with the match, and its island's chunks are let go: since 1.101.0; they stayed under the 1v1 canvas)
   $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); $('battle').classList.add('hid'); $('battle').classList.remove('br', 'brsky', 'brout', 'brnostk'); $('over').classList.add('hid');
   window.scrollTo(0, menuY); histDone();
   $('basic').innerHTML = '<b>ATTACK</b><span>hold</span><i class="key">F</i>';
@@ -6460,9 +6461,10 @@ function brDrawMon(B, t) {
   const P = t.poke, set = brSet(P.dex, t.self ? 2 : true); if (cries[P.dex] === undefined) cryLoad(P.dex);
   if (!set) { if (HDREC && P.hp > 0 && !(P.act && P.act.k === 'burrow')) { const c = brStandIn(P.m.ty[0]); HDREC.foot(P.y, t.self); HDREC.spr(c, 0, 0, 18, 22, P.x - 9, P.y - 23 - P.z, 18, 22, null); } /* (since 1.92.0 in the 3D view too, a card that casts its own shadow) */ else if (!HDREC && P.hp > 0 && !(P.act && P.act.k === 'burrow')) { ctx.globalAlpha = 0.26; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9, 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 0.6; ctx.fillStyle = TCOL[P.m.ty[0]] || '#c5cde4'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 12 - P.z, 9, 11, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } if (!t.self && P.cast && P.hp > 0) brTell(B, t); return; } // (since 1.74.0) its sprite not in yet: a shadow and a pale body stand in, and its wind-up is marked, so nothing attacks unseen // on screen: fetch its sprite (and cry) ahead of the rest
   const faintF = P.hp > 0 ? 1 : P.faintT / 30; if (faintF <= 0) return;
-  const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y); if (HDREC) HDREC.foot(P.y, t.self);
+  const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y);
   const rd = t.ride && t.alive && t.ride.P === P, sink = !bur && !P.evo && P.z < 3 ? (rd ? (t.ride.k === 'surf' && islTerAt(B.map, P.x, P.y) <= TT.SHAL ? 7 : 0) : brHovers(P) ? 0 : islSinkPx(B.map, P.x, P.y, Math.min(10, (set.h || 30) * 1.3 * (P.big || 1) * 0.28))) : 0;
   const sy = sink + (sink && HDREC ? HDREC.sea : 0); // in the water: sunk to the waterline (in 3D the sea also lies a little below the land, and hides what is under it)
+  if (HDREC) HDREC.foot(P.y, t.self && !sink); // (yours seen through what stands in front, but not while in the water: since 1.101.0)
   if (!HDREC && !sink) { ctx.globalAlpha = 0.26 * faintF * Math.max(0.3, 1 - P.z / 110); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9 * Math.max(0.5, 1 - P.z / 160), 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } // (in 3D the sun casts its shadow)
   if (bur) { ctx.fillStyle = '#6a4a2a'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 13, 6, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#8a6a40'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 2, 10, 4, 0, 0, 6.2832); ctx.fill(); return; } // a mound tunnelling along
   if (!t.self && P.cast && P.hp > 0) brTell(B, t); // (since 1.73.0 another trainer's as well as a wild one's)
@@ -7426,19 +7428,20 @@ function brBotItems(B, t) { // a bot evolves what it can, eats its candy, and pa
 let HD3 = null, HD3L = 0, HDREC = null, hdNow = false, hdShown = false, hdSlow = false, hdW = null, hdWg = null, hdWcss = '', hdTilted = false; // the 3D view; 0 not asked, 1 loading, 2 ready, -1 failed; the 3D view while it takes sprites
 const HD3_DBG = /[?&]hd3=(hi|lo)/.exec(location.search); // (testing: force the high or low setting, no slowness check)
 function hdLowEnd() { return HD3_DBG ? HD3_DBG[1] === 'lo' : matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 2; }
+let hdTry = 0; // (since 1.101.0 a 3D view that could not start is tried again when VIEW: 3D is chosen again, under a new address: a module that failed once is not asked for twice)
 function hdLoad() {
   if (HD3L) return; HD3L = 1;
-  import('./js/hd2d.js?v=' + VERSION).then(function (mod) {
-    HD3 = mod.create({ TT: TT, CH: ISL_CH, CB: ISL_CB, NCH: ISL_NCH, ATL: ATL, atlas: function () { return artImg(ATL_URL); }, bld: islBld, propW: islPropW, mix: mix, lowEnd: hdLowEnd(),
+  import('./js/hd2d.js?v=' + VERSION + (hdTry++ ? '&r=' + hdTry : '')).then(function (mod) {
+    HD3 = mod.create({ getAsset: getAsset, TT: TT, CH: ISL_CH, CB: ISL_CB, NCH: ISL_NCH, ATL: ATL, atlas: function () { return artImg(ATL_URL); }, bld: islBld, propW: islPropW, mix: mix, lowEnd: hdLowEnd(),
       onLost: function (back) { if (BR) BR.feed.push({ msg: back ? '3D view is back' : '3D view lost the graphics card; 2D until it returns', col: '#ffe08a', life: 300 }); } });
     hdW = document.createElement('canvas'); hdW.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;pointer-events:none;display:none'; hdWg = hdW.getContext('2d');
     $('battle').insertBefore(HD3.canvas, cv); $('battle').insertBefore(hdW, cv); HD3L = 2; // under this canvas: the 3D view, then the warped 2D layer (tilted camera)
-  }).catch(function (e) { HD3L = -1; console.warn('3D view unavailable:', e); });
+  }).catch(function (e) { HD3L = -1; console.warn('3D view unavailable:', e); brHudPills(); });
 }
-function hdReady() { if (!st.hd || hdSlow) return false; if (!HD3L) hdLoad(); return HD3L === 2 && !HD3.lost(); }
-let hdLast = 0, hdAcc = 0, hdCnt = 0, hdBad = 0;
+function hdReady() { if (!st.hd || hdSlow) return false; if (!HD3L) hdLoad(); if (HD3L < 0 && BR && !BR.hdNo) { BR.hdNo = 1; BR.feed.push({ msg: '3D view could not start; showing the flat view', col: '#ffe08a', life: 300 }); } return HD3L === 2 && !HD3.lost(); } // (said once a match since 1.101.0: the pill also says UNAVAILABLE)
+let hdLast = 0, hdAcc = 0, hdCnt = 0, hdBad = 0, hdGrace = 0; // (hdGrace: for 4 s after the 3D view shows, its first frames, which build the shaders and the first chunks, are not counted: since 1.101.0)
 function hdWatch() { // too slow on the high setting: drop to the low one (no bloom or blur, smaller shadows); still too slow: back to 2D
-  const t = performance.now(), d = t - hdLast; hdLast = t; if (HD3_DBG || paused || d > 1000) return; hdAcc += Math.min(d, 250); hdCnt++; // (a frame of a quarter second or more counts as a quarter: before 1.62.0 such frames were skipped, so a view that slow never gave up. A gap over a second is a tab put away or a load)
+  const t = performance.now(), d = t - hdLast; hdLast = t; if (HD3_DBG || paused || d > 1000) return; if (t < hdGrace) { hdAcc = hdCnt = 0; return; } hdAcc += Math.min(d, 250); hdCnt++; // (a frame of a quarter second or more counts as a quarter: before 1.62.0 such frames were skipped, so a view that slow never gave up. A gap over a second is a tab put away or a load)
   if (hdAcc < 3000) return; const avg = hdAcc / hdCnt; hdAcc = hdCnt = 0;
   if (avg < 26) { hdBad = 0; return; } if (HD3.high()) { HD3.quality(false); return; }
   if (avg > 34 && ++hdBad >= 2) { hdSlow = true; if (BR) BR.feed.push({ msg: '3D view off: too slow on this device (VIEW on the pause screen turns it back on)', col: '#ffe08a', life: 300 }); }
@@ -7793,7 +7796,7 @@ function brRender(B) {
   const M = B.map; B.zoom = brZoom(B.zk); fxAr = 1; pfxTick(B.t); B.uiP = B.ui.slice(); B.ui.length = 0; B.covP = B.cov || []; B.cov = []; // (uiP: last frame's tap targets, so the waypoint arrow can keep off buttons drawn after it) the shared effects take the forest's light and dust
   const zt = B.zoom, shk = st.shake && !paused && !B.mgr ? B.shake : 0, shkX = shakeX(shk), shkY = shakeY(shk); // SHAKE OFF holds the camera still here too
   const VR = B.vr = !B.self.alive && !B.specOn && !B.won && B.outT > 0 ? null : (!B.self.alive && B.spec ? B.spec : B.self).room || null; // the room on screen, if any (none while the camera pulls back over the island when you are out)
-  const H3 = hdNow = !VR && hdReady(); if (H3 !== hdShown) { hdShown = H3; if (HD3) HD3.canvas.style.display = H3 ? '' : 'none'; } // the 3D view (not indoors)
+  const H3 = hdNow = !VR && hdReady(); if (H3 !== hdShown) { hdShown = H3; if (HD3) HD3.canvas.style.display = H3 ? '' : 'none'; if (H3) hdGrace = performance.now() + 4000; } // the 3D view (not indoors)
   const TL = H3 && st.tilt ? HD3.tiltK : 0, z = TL ? zt * TL : zt; if (!!TL !== hdTilted) { hdTilted = !!TL; hdW.style.display = TL ? '' : 'none'; if (!TL) B.tw = null; } // tilted: this 2D layer is drawn zoomed out (it then covers the far ground) and warped onto the ground
   const SO = !H3 && !!st.stk, SA = SO && !VR ? B.ca || 0 : 0, turned = SA !== 0; B.sa = SA; gsOff = turned; if (SO) { STK.frame(B.ca || 0, B.caT || 0); if (B.ph !== 'play' || B.self.sky) STK.prebake(M, 8); if (B.ship && B.ph === 'pick') STK.ship(B.ship.a); } // the stacked view, and how far its camera is turned (indoors: never)
   const DG = Math.hypot(vw, vh) / 2, cx = B.camX + shkX, cy = B.camY + shkY, halfW = (turned ? DG : vw / 2) / z + 40, halfH = (turned ? DG : vh / 2) / z + 40, x0 = cx - halfW, x1 = cx + halfW, y0 = cy - halfH, y1 = cy + halfH; // (turned: the whole circle the screen sweeps)
@@ -7851,7 +7854,7 @@ function brRender(B) {
     const dx = o.x - cx, dy = o.y - cy; peek.push({ x: o.x, y: o.y, sx: cs * dx - sn * dy, sy: sn * dx + cs * dy }); } // (the 3D view gets the list too, since 1.96.0: hd2d.js dithers away what stands in front of the four nearest the middle)
   for (let i = 0; i < ents.length; i++) {
     const e = ents[i];
-    if (!e.e && H3) continue; // (the 3D view has the scenery)
+    if (!e.e && H3) { if (e.k === 'bld' && e.gone) islDrawProp(ctx, e, B.t, false); continue; } // (the 3D view has the scenery; a fallen building's rubble is drawn as in 2D, since 1.101.0: there was bare ground)
     if (!e.e && SO) { const S = STK.model(e); if (S) { // stacked scenery: its picture for this angle, leaning in the wind, see-through while you stand behind it
         const dx = STK.footX(e) - cx, dy = STK.footY(e) - cy, ex = cs * dx - sn * dy, ey = sn * dx + cs * dy, sx = vw / 2 + ex * z, sy = vh * 0.5 + ey * z, br = (Math.hypot(S.W, S.D) / 2 + 2) * STK.V * z;
         if (sx < -br || sx > vw + br || sy + br < 0 || sy - br - S.H * STK.V * z > vh) continue; // (off screen, by the model's own size: no picture needed)
@@ -7885,7 +7888,7 @@ function brRender(B) {
     const hopY = !t.alive ? 0 : roll ? -Math.sin((1 - t.rollT / BR_ROLL_T) * Math.PI) * 8 : moving ? -Math.abs(Math.sin(B.t * 0.35 + trPhase)) * 2.2 : Math.sin(B.t * 0.08 + trPhase) * 0.6;
     const tyD = t.y + hopY - (lift ? lift + (t.ride.k === 'fly' ? Math.sin(B.t * 0.09) * 2.5 : 0) : 0) + sy; // (riding: up on its back)
     const clip = sink && !lift && !H3; if (clip) { ctx.save(); ctx.beginPath(); ctx.rect(t.x - 120, t.y - 400, 240, 400); ctx.clip(); }
-    if (H3) HD3.foot(t.y, e.self); scDraw(ctx, set, moving ? 'Walk' : 'Idle', roll ? B.t * 3 : B.t, tdir, t.x, tyD, trSc, wash);
+    if (H3) HD3.foot(t.y, e.self && !sink /* (no see-through outline while wading or swimming: it showed the part under the water through the sea; since 1.101.0) */); scDraw(ctx, set, moving ? 'Walk' : 'Idle', roll ? B.t * 3 : B.t, tdir, t.x, tyD, trSc, wash);
     if (clip) ctx.restore(); if (sink && !lift) { ctx.globalAlpha = elimF; islWaterline(ctx, t.x, t.y + sy - sink, 9); ctx.globalAlpha = elimF * (t.sneak && t.alive ? 0.6 : 1); }
     if (roll && !sink && tkN(2) && brNear(B, t.x, t.y)) emit('dust', t.x, t.y, 2, 1, { spd: 0.7, life: 16, s: 4 });
     if (!lift && islTerAt(M, t.x, t.y) === TT.TALL) islSkirt(ctx, t.x, t.y, 30);

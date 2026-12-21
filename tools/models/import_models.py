@@ -10,7 +10,8 @@ The map (JSON) lists the models to use, each with:
   src     the ripped file, relative to the source folder
   out     the .glb name to write in assets/models/
   keys    what it replaces: a scenery key from the game's sprite atlas (ATL in index.html: sv_tree1, cp_lantern, ...)
-          or bld:<kind> for a building (bld:center, bld:mart, bld:gym, bld:house, bld:lab, ...)
+          or bld:<kind> for a building (bld:center, bld:mart, bld:gym, bld:house; a town's landmark and a house of
+          two storeys never take a model: the 3D view builds them from their own 2D drawing)
   up      "y" (default) or "z": the axis that is up in the ripped file (most DS rips are Y-up)
   yaw     degrees to turn it so its front faces the camera (south, +Z)
   w       its width in world pixels (default: the width of what it replaces), scale: a factor on that
@@ -218,6 +219,7 @@ def main():
         json.dump({'models': entries}, f, indent=1)
         f.write('\n')
     print('%d models, %.1f KB, written to %s' % (len(entries), total / 1024, os.path.relpath(a.out, ROOT)))
+    print('now bump MDL_V in js/hd2d.js, so the copies players have kept are replaced')
 
 
 if __name__ == '__main__':

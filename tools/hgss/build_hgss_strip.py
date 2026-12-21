@@ -5,14 +5,19 @@
 
 The folder is searched (with its subfolders) for the texture files named below, which come with The Models Resource's
 HGSS location rips (Route 29, New Bark Town and Olivine City, by Kuramapika1). They are packed into a strip under the
-LimeZu and Cainos pieces of assets/arena.png (whose first BASE_H rows are kept exactly as they are, so running this
-again replaces the strip and nothing else), and their places are written into the ATL table in index.html as hg_* keys.
+LimeZu and Cainos pieces of assets/arena.png (its first BASE_H rows are kept exactly as they are), and their places are
+written into the ATL table in index.html as hg_* keys. Everything packed under the old strip since (the towns' tw_*
+pieces, tools/town/town_sprites.py) is kept too: moved down or up by as much as the strip grew or shrank, with its ATL
+places moved to match (since 1.101.0; before, running this again cut them off the atlas). Running it again with the same
+files changes nothing but hg_tuft (see below).
 
   hg_tree, hg_rock, hg_tuft, hg_fl1, hg_fl2    scenery, cut to their visible pixels so they stand on their bottom edge
-  hg_g_*                                       whole ground tiles, which the island's ground is painted with
+  hg_g_*                                       whole ground tiles
 
-The island's chunks sample the hg_g_ tiles at one texel to two world pixels (the scale the ground is baked at), and
-stand the scenery up as cards in the 3D view like the rest of the atlas. 1v1 arenas never use the hg_ keys.
+The island draws hg_tree and hg_rock (at several sizes) and stands them up as cards in the 3D view like the rest of the
+atlas. The ground tiles and flowers are no longer drawn (the island's ground has been painted by the game since 1.40.0),
+and hg_tuft is redrawn by tools/ground/grid_sprites.py: this puts the ripped tuft back, so run that afterwards.
+1v1 arenas never use the hg_ keys.
 
 Downloaded files are data: run this with python3 -I. Needs Pillow.
 """
@@ -70,25 +75,38 @@ def main():
             x, y, row = 0, y + row + 1, 0
         places[key] = (x, y, w, h)
         x, row = x + w + 1, max(row, h)
-    H = y + row
-    base = load(ATLAS)
-    out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    out.paste(base.crop((0, 0, W, BASE_H)), (0, 0))
-    for key, name, im in pieces:
-        out.paste(im, places[key][:2])
-    out.save(ATLAS, optimize=True)
-    # the ATL table: drop old hg_ keys, add these
+    end = y + row  # the new strip's last row + 1
     page = open(PAGE, encoding='utf-8').read()
     m = re.search(r'^const ATL = (\{.*?\});$', page, re.M)
     if not m:
         sys.exit('no ATL table in index.html')
     atl = json.loads(m.group(1))
+    base = load(ATLAS)
+    # what was packed under the old strip (the towns' pieces) moves with its bottom edge
+    old_end = max([v[1] + v[3] for k, v in atl.items() if k.startswith('hg_')] or [BASE_H])
+    clash = [k for k, v in atl.items() if not k.startswith('hg_') and v[1] + v[3] > BASE_H and v[1] < old_end]
+    if clash:
+        sys.exit('these pieces lie beside the old strip, where they would be lost: ' + ', '.join(sorted(clash)))
+    shift = end - old_end
+    H = max(end, base.size[1] + shift)
+    out = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    out.paste(base.crop((0, 0, W, BASE_H)), (0, 0))
+    if base.size[1] > old_end:
+        out.paste(base.crop((0, old_end, W, base.size[1])), (0, old_end + shift))
+    for key, name, im in pieces:
+        out.paste(im, places[key][:2])
+    out.save(ATLAS, optimize=True)
+    # the ATL table: drop old hg_ keys, add these, move what lies under them
     atl = {k: v for k, v in atl.items() if not k.startswith('hg_')}
+    moved = [k for k, v in atl.items() if v[1] >= old_end]
+    for k in moved:
+        atl[k] = [atl[k][0], atl[k][1] + shift, atl[k][2], atl[k][3]]
     for key, _, _ in pieces:
         atl[key] = list(places[key])
     page = page[:m.start(1)] + json.dumps(atl, separators=(',', ':')) + page[m.end(1):]
     open(PAGE, 'w', encoding='utf-8').write(page)
-    print('assets/arena.png is now %dx%d; %d hg_ pieces in ATL' % (W, H, len(pieces)))
+    print('assets/arena.png is now %dx%d; %d hg_ pieces in ATL; %d pieces under the strip moved by %d rows' % (W, H, len(pieces), len(moved), shift))
+    print('now run tools/ground/grid_sprites.py to redraw hg_tuft')
     for key, name, im in pieces:
         print('  %-12s %-10s %dx%d at %d,%d' % (key, name, im.size[0], im.size[1], places[key][0], places[key][1]))
 

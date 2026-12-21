@@ -94,9 +94,9 @@ export function create(G) {
       'diffuseColor.rgb *= col;'].join('\n'));
     sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - 0.16 * hdCloud(vHdW.xz, uTime);');
   };
-  const swayV = function (sh) { // scenery leans in the wind, more at the top, and hops as a ground shock passes
-    sh.vertexShader = 'attribute float sway;\nuniform float uTime;\n' + GSV + sh.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\ntransformed.x += sway * sin(uTime * 1.25 + position.x * 0.031 + position.z * 0.017) + sway * 0.4 * sin(uTime * 2.7 + position.z * 0.05);\ntransformed.y += hdGsLift(vec2(position.x, position.z * 0.70710678)) * 1.41421356;');
+  const swayV = function (sh) { // scenery leans in the wind, more at the top, and hops as a ground shock passes (swx: the card's middle, so the whole top leans one way, as in 2D: since 1.101.0)
+    sh.vertexShader = 'attribute float sway;\nattribute float swx;\nuniform float uTime;\n' + GSV + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\ntransformed.x += sway * sin(uTime * 1.25 + swx * 0.031 + position.z * 0.017) + sway * 0.4 * sin(uTime * 2.7 + position.z * 0.05);\ntransformed.y += hdGsLift(vec2(swx, position.z * 0.70710678)) * 1.41421356;');
     sh.uniforms.uTime = U.time; sh.uniforms.uGs = U.gs;
   };
   const spriteShader = function (sh) { // per-card wash (hit flash, freeze, paralysis) and fade, from vertex attributes
@@ -126,6 +126,7 @@ export function create(G) {
   const disposeObj = function (o) { o.traverse(function (m) { if (m.geometry && m.geometry !== plane && !m.geometry.hdKeep) m.geometry.dispose(); if (m.material) { const a = Array.isArray(m.material) ? m.material : [m.material]; a.forEach(function (q) { if (q.hdKeep) return; if (q.map && !q.map.hdKeep) q.map.dispose(); q.dispose(); }); } if (m.customDepthMaterial && !m.customDepthMaterial.hdKeep) m.customDepthMaterial.dispose(); }); };
   const dropChunk = function (key) { const C = CHK.get(key); if (!C) return; scene.remove(C.g); disposeObj(C.g); if (C.tex) C.tex.dispose(); CHK.delete(key); };
   const reset = function () { Array.from(CHK.keys()).forEach(dropChunk); };
+  const stale = function () { CHK.forEach(function (C) { C.src = null; }); }; // (a model or the model list arrived: each chunk is built again as it is drawn, two a frame, and shown as it was until then; since 1.101.0, before which every chunk was dropped and the island blinked out once per model)
 
   const propMat = new MeshLambertMaterial({ alphaTest: 0.5, shadowSide: DoubleSide }); propMat.onBeforeCompile = function (sh) { swayV(sh); cutF(sh); }; propMat.hdKeep = true; // (cards cast from both faces)
   const propDepth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, alphaTest: 0.5 }); propDepth.onBeforeCompile = swayV; propDepth.hdKeep = true;
@@ -156,7 +157,7 @@ export function create(G) {
   }
   function propCards(list) { // the scenery as cards standing at their feet, merged into one mesh per chunk
     if (!list.length) return null; const im = atlasIm, iw = im.width, ih = im.height, n = list.length;
-    const pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), uv = new Float32Array(n * 8), sw = new Float32Array(n * 4), idx = new Uint32Array(n * 6);
+    const pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), uv = new Float32Array(n * 8), sw = new Float32Array(n * 4), sx = new Float32Array(n * 4), idx = new Uint32Array(n * 6);
     let k = 0;
     for (let i = 0; i < n; i++) { const p = list[i], q = G.ATL[p.k]; if (!q) continue;
       const s = p.s || (p.k.charAt(0) === 's' ? 2 : 1), w = q[2] * s, h = q[3] * s, sn = function (v) { return Math.round(v / 2) * 2; };
@@ -164,11 +165,11 @@ export function create(G) {
       const P = [x0, yb, x0 + w, yb, x0 + w, yb + h, x0, yb + h], o = k * 12;
       for (let v = 0; v < 4; v++) { pos[o + v * 3] = P[v * 2]; pos[o + v * 3 + 1] = P[v * 2 + 1] * S; pos[o + v * 3 + 2] = zf; nor[o + v * 3 + 1] = 0.7071; nor[o + v * 3 + 2] = 0.7071; }
       const u0 = q[0] / iw, u1 = (q[0] + q[2]) / iw, fl = atlasTex.flipY, vt = fl ? 1 - q[1] / ih : q[1] / ih, vb = fl ? 1 - (q[1] + q[3]) / ih : (q[1] + q[3]) / ih, ou = k * 8;
-      uv.set([u0, vb, u1, vb, u1, vt, u0, vt], ou); sw.set([0, 0, amp, amp], k * 4);
+      uv.set([u0, vb, u1, vb, u1, vt, u0, vt], ou); sw.set([0, 0, amp, amp], k * 4); sx.fill(p.x, k * 4, k * 4 + 4);
       const b = k * 4; idx.set([b, b + 1, b + 2, b, b + 2, b + 3], k * 6); k++; }
     if (!k) return null;
     const geo = new BufferGeometry(); geo.setAttribute('position', new BufferAttribute(pos.subarray(0, k * 12), 3)); geo.setAttribute('normal', new BufferAttribute(nor.subarray(0, k * 12), 3));
-    geo.setAttribute('uv', new BufferAttribute(uv.subarray(0, k * 8), 2)); geo.setAttribute('sway', new BufferAttribute(sw.subarray(0, k * 4), 1)); geo.setIndex(new BufferAttribute(idx.subarray(0, k * 6), 1));
+    geo.setAttribute('uv', new BufferAttribute(uv.subarray(0, k * 8), 2)); geo.setAttribute('sway', new BufferAttribute(sw.subarray(0, k * 4), 1)); geo.setAttribute('swx', new BufferAttribute(sx.subarray(0, k * 4), 1)); geo.setIndex(new BufferAttribute(idx.subarray(0, k * 6), 1));
     geo.computeBoundingSphere(); const m = new Mesh(geo, propMat); m.customDepthMaterial = propDepth; m.castShadow = true; m.receiveShadow = true; return m;
   }
 
@@ -218,15 +219,18 @@ export function create(G) {
 
   // ----- ripped models (assets/models/models.json), standing in for buildings and scenery -----
   const MD = { list: null, byKey: {}, cache: {} }; let loader = null;
-  fetch('assets/models/models.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+  const MDL_V = '1.101.0'; // (bump when the files in assets/models change: since 1.101.0 they come through the game's own asset cache, getAsset, kept 30 days, so a player who has used the 3D view has them offline)
+  const getA = G.getAsset || function (u) { return fetch(u).then(function (r) { if (!r.ok) throw new Error(r.status); return r; }); };
+  getA('assets/models/models.json?v=' + MDL_V).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !Array.isArray(j.models)) return; MD.list = j.models;
-    j.models.forEach(function (m) { (m.keys || [m.key]).forEach(function (k) { (MD.byKey[k] = MD.byKey[k] || []).push(m); }); });
+    j.models.forEach(function (m) { (m.keys || [m.key]).forEach(function (k) { (MD.byKey[k] = MD.byKey[k] || []).push(m); }); }); stale(); // (chunks built before the list came have stand-in buildings)
   }).catch(function () { });
   function modelFor(key, p) { // the model for this prop if one is listed and has loaded (and start loading it if not)
     const l = MD.byKey[key]; if (!l) return null; const m = l.length > 1 ? l[Math.floor(Math.abs(Math.sin(p.x * 12.9898 + p.y * 78.233) * 43758.5) % l.length)] : l[0];
     const c = MD.cache[m.file]; if (c && c.ok) return c; if (c) return null;
     const e = MD.cache[m.file] = { ok: false, spec: m };
-    (loader || (loader = new GLTFLoader())).load('assets/models/' + m.file, function (gl) { prepModel(e, gl.scene); e.ok = true; reset(); }, undefined, function () { e.bad = true; });
+    getA('assets/models/' + m.file + '?v=' + MDL_V).then(function (r) { return r.arrayBuffer(); }).then(function (buf) {
+      (loader || (loader = new GLTFLoader())).parse(buf, 'assets/models/', function (gl) { prepModel(e, gl.scene); e.ok = true; stale(); }, function () { e.bad = true; }); }).catch(function () { e.bad = true; });
     return null;
   }
   function prepModel(e, root) { // one merged geometry per material, Nearest-filtered like the sprites
@@ -342,10 +346,11 @@ export function create(G) {
     for (let cj = j0; cj <= j1; cj++) for (let ci = i0; ci <= i1; ci++) { const key = cj * NCH + ci, have = CHK.get(key);
       const C = have && have.src === V.M.chunks[key] && (have.props || !atlas()) ? have : built < 2 ? (built++, buildChunk(V.M, key)) : have;
       if (C) { C.g.visible = true; C.used = frameNo; } }
-    if (CHK.size > 24) { const old = Array.from(CHK.values()).sort(function (a, b) { return a.used - b.used; }); for (let i = 0; i < old.length - 24; i++) dropChunk(old[i].key); }
+    if (CHK.size > 24) { const old = Array.from(CHK.values()).sort(function (a, b) { return a.used - b.used; }); for (let i = 0; i < old.length - 24 && old[i].used < frameNo; i++) dropChunk(old[i].key); } // (at most 24 kept besides those in view: since 1.101.0 one in view is never dropped, so a big screen pulled back has no holes)
     SB.forEach(function (b, k) { b.geo.setDrawRange(0, b.n * 6); b.mesh.visible = b.n > 0; if (b.xm) b.xm.visible = b.n > 0;
       if (b.n) ['position', 'uv', 'wash', 'fade'].forEach(function (a) { const at = b.geo.attributes[a]; at.clearUpdateRanges(); at.addUpdateRange(0, b.n * at.itemSize * 4); at.needsUpdate = true; });
-      else if (frameNo - b.seen > 900) { scene.remove(b.mesh); if (b.xm) { scene.remove(b.xm); b.xm.material.dispose(); } b.geo.dispose(); b.mesh.material.dispose(); b.mesh.customDepthMaterial.dispose(); SB.delete(k); } });
+      else if (frameNo - b.seen > 900) { scene.remove(b.mesh); if (b.xm) { scene.remove(b.xm); b.xm.material.dispose(); } b.geo.dispose(); b.mesh.material.dispose(); b.mesh.customDepthMaterial.dispose(); SB.delete(k);
+        let sh = false; SB.forEach(function (o) { if (o.img === b.img) sh = true; }); if (!sh && b.img.hdTex === b.tex) { b.tex.dispose(); b.img.hdTex = null; } } }); // (and its picture's texture once no other batch draws it: since 1.101.0 it stayed on the graphics card all session)
     // the camera: the 2D view's exact mapping (its offsets are rounded to whole device pixels, so these are too)
     let camA = cam, warp = null, hw, hh;
     if (V.tilt) { // perspective, through the view's centre, at the 2D view's scale there (V.zt: the real zoom; V.z: the 2D layer's, zoomed out)
@@ -401,9 +406,9 @@ export function create(G) {
     shock: function (L) { for (let i = 0; i < 4; i++) { const s = L[i], v = U.gs.value[i]; if (s) v.set(s.x, s.y, s.r, s.a); else v.w = 0; } }, // the ground shocks: [{x, y, r, a}] (world px)
     foot: function (y, me) { if (!(footSet && Math.abs(y - foot) < 0.5)) layer = 0; foot = y; footSet = y !== null; self = !!me; },
     ring: function (x, y, rx, ry, a) { ring.visible = true; ring.position.set(x, 0.6, y * S); ring.scale.set(rx, ry * S, 1); ring.material.opacity = a; },
-    quality: function (h) { if (h === hi) return; hi = h; setShadow(); },
+    quality: function (h) { if (h === hi) return; hi = h; setShadow(); if (!h && comp) { comp.passes.forEach(function (q) { if (q.dispose) q.dispose(); }); comp.dispose(); comp = passes = null; } }, // (since 1.101.0 the low setting also lets go of the blur and bloom buffers; made again if it goes back up)
     high: function () { return hi; },
-    reset: reset, lost: function () { return lost; },
+    reset: function () { reset(); curM = null; }, lost: function () { return lost; }, // (a match is over: its chunks are let go)
     forget: function (x, y) { dropChunk(Math.floor(y / CH) * NCH + Math.floor(x / CH)); }, // (scenery there changed, e.g. a building came down: that chunk is built again when next in view)
     stats: function () { let q = 0, v = 0; SB.forEach(function (b) { q += b.n; if (b.mesh.visible) v++; }); return { batches: SB.size, quads: q, visible: v, chunks: CHK.size, calls: R.info.render.calls, tris: R.info.render.triangles }; },
     dispose: function () { reset(); R.dispose(); }
