@@ -479,7 +479,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.101.0', VDATE = '19 December 2026';
+const VERSION = '1.102.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -5029,9 +5029,9 @@ function brAct(B, t) { // a move that plays out over several ticks
   if (A.k === 'flurry') { if (A.t % A.gap === 0) { brMonMove(M, P, P.fx * 5, P.fy * 5); brStrike(B, t, A.mv, 0.45); if (--A.n <= 0) P.act = null; } A.t++; }
   else if (A.k === 'dash') {
     let stop = false; for (let s = 0; s < 3 && !stop; s++) if (!brMonMove(M, P, A.ux * A.sp / 3, A.uy * A.sp / 3)) stop = true;
-    for (let i = 0; i < B.all.length && !stop; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || (o.wild && t.wild)) continue; const D = o.poke, bx = P.x - A.ux * 30, by = P.y - A.uy * 30;
-      if (D && D.hp > 0 && A.hit.indexOf(o) < 0 && (D.x - P.x) * (D.x - P.x) + (D.y - P.y) * (D.y - P.y) < 26 * 26 && brHit(B, t, A.mv, 1, o, true, bx, by)) { A.hit.push(o); stop = true; if (brNear(B, D.x, D.y)) brImp({ ty: A.mv.t, x: D.x, y: D.y - 14, vx: A.ux, vy: A.uy, big: true, pw: A.mv.p, d: P.dex, mn: A.mv.n, br: 1 }); if (t.self || o.self) B.shake = Math.min(14, B.shake + 5); }
-      else if (A.hitT.indexOf(o) < 0 && (o.x - P.x) * (o.x - P.x) + (o.y - P.y) * (o.y - P.y) < 22 * 22 && brHit(B, t, A.mv, 1, o, false, bx, by)) A.hitT.push(o); }
+    for (let i = 0; i < B.all.length && !stop; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || (o.wild && t.wild)) continue; const D = o.poke, ly = brLy(o), bx = P.x - A.ux * 30, by = P.y - A.uy * 30; // (since 1.102.0 a flier is met up where it is drawn, as by every other hit: a dash from the side had passed under it)
+      if (D && D.hp > 0 && A.hit.indexOf(o) < 0 && (D.x - P.x) * (D.x - P.x) + (D.y - ly - P.y) * (D.y - ly - P.y) < 26 * 26 && brHit(B, t, A.mv, 1, o, true, bx, by)) { A.hit.push(o); stop = true; if (brNear(B, D.x, D.y)) brImp({ ty: A.mv.t, x: D.x, y: D.y - 14 - ly, vx: A.ux, vy: A.uy, big: true, pw: A.mv.p, d: P.dex, mn: A.mv.n, br: 1 }); if (t.self || o.self) B.shake = Math.min(14, B.shake + 5); }
+      else if (A.hitT.indexOf(o) < 0 && (o.x - P.x) * (o.x - P.x) + (o.y - ly - P.y) * (o.y - ly - P.y) < 22 * 22 && brHit(B, t, A.mv, 1, o, false, bx, by)) A.hitT.push(o); }
     if (near && B.t % 2 === 0) emit('dust', P.x, P.y, 2, 1, { spd: 0.6, life: 16, s: 4 });
     if (stop || --A.t <= 0) P.act = null;
   } else if (A.k === 'beam') {
@@ -5406,6 +5406,7 @@ function brRide(B, t) { // M: climb onto a Pokemon that can carry you, or get do
   const can = function (p) { return p.hp > 0 && !p.evo && brRideKind(p); }, j = t.poke && can(t.poke) ? t.party.indexOf(t.poke) : t.party.findIndex(can);
   if (j < 0) return say(t.party.some(function (p) { return brRideKind(p); }) ? 'Too hurt to carry you' : 'A big bird or beast can carry you — a Charizard to fly, an Arcanine to ride, a Water type to surf');
   const sw = t.party[j] !== t.poke, O = t.poke; if (sw && (t.swapCd > 0 || (O && O.hp > 0 && (O.evo || O.cast || O.act)) || !brSwap(B, t, j, true))) return say(O && O.evo ? 'Not while it evolves' : 'Not yet'); // (never mid-move or mid-evolution)
+  if (!sw && O && (O.cast || O.act)) return say('Not while it uses a move'); // (since 1.102.0, as How to play says: climbing on had cut the move short, Dig and Fly included)
   const P = t.poke; if (P !== t.party[j]) return false; P.cast = P.act = null; P.z = 0; P.x = t.x; P.y = t.y + 1;
   t.ride = { k: brRideKind(P), P: P }; t.rollT = 0; t.sneak = false; if (t.self) { B.used = B.used || {}; B.used.ride = B.t + 1; } // (the ride tip is done with once you have ridden)
   if (!sw && brNear(B, t.x, t.y)) { sfx('swap'); cry(P.dex, 1.05, 0.3); } // (a switch made its own sounds)
@@ -5615,6 +5616,7 @@ function brThrow(B, t, id, ax, ay, tw) { // a ball in an arc at (ax, ay), a body
   if (brNear(B, t.x, t.y)) sfx('throw'); return true;
 }
 function brThrowSmart(B, t, id, useAim) { // G: at the wild Pokemon you are pointing at (or the nearest), with the right ball
+  if (t.self && t.lock && t.lock.wild && t.lock.alive && t.lock.cap) { brTxt(B, t.x, t.y - 62, 'A ball is on it: wait', '#c5cde4', false, t.y); return false; } // (since 1.102.0) the one you locked onto is in a ball: a second ball had gone at another wild Pokemon in reach
   if (t.ride) { if (t.self) brTxt(B, t.x, t.y - 66, 'Get down to throw (' + brKey(B, 'M', 'D-pad left', 'GET DOWN') + ')', '#c5cde4', false, t.y); return false; }
   const lk = t.self && useAim ? brLockOk(B, t) : null, lw = !!(lk && lk.wild); let ax, ay; if (lw || (useAim === true && t.self && (lk || (useMouse && mouseAim)))) { const a = brAimPt(B, t); ax = a.x; ay = a.y; } // at the locked target, or the cursor (from the bag: only at a wild one you locked onto)
   if (lw && lk.free === t) { if (t.self) brTxt(B, t.x, t.y - 62, 'You let it go: it won’t come back to you', '#c5cde4', false, t.y); return false; } // (since 1.98.0: a ball had gone at a wild one beside it, or said Too far)
@@ -5696,7 +5698,7 @@ function brCaught(B, w, t) {
     if (pen && !B.tipPen) { B.tipPen = true; brTip(B, 'Your party is full, so ' + N.m.name + ' waits in your pen. ' + brKey(B, 'Press Tab', 'Press View', 'Tap POKÉMON under your party') + ' to see your Pokémon: SWAP it in for one of your party', true, 'mon'); } }
   if (w.raid) B.feed.push({ msg: brName(t) + ' caught ' + N.m.name + '!', col: '#ffd23f', life: 300, dex: t.dex });
   scGet(N.dex, !!t.self); brOw(N.dex);
-  if (pen) { if (t.poke) t.act = t.party.indexOf(t.poke); } else if (!t.poke || t.poke.hp <= 0) brSwap(B, t, t.party.indexOf(N), true); else t.act = t.party.indexOf(t.poke);
+  if (pen) { if (t.poke) t.act = t.party.indexOf(t.poke); if (!(t.sendT > 0) && !t.party.some(function (p) { return p.hp > 0; })) brPenIn(B, t); /* (since 1.102.0: with the whole party down it had waited in the pen, and the bots' catches came out) */ } else if (!t.poke || t.poke.hp <= 0) brSwap(B, t, t.party.indexOf(N), true); else t.act = t.party.indexOf(t.poke);
   brXp(B, t, brXpFor(P.lv, t.poke ? t.poke.lv : P.lv));
 }
 // ---- wild Pokemon ----
@@ -5755,7 +5757,7 @@ function brWildSpawn(B, far, nr) { // one wild Pokemon in its habitat inside the
     const base = brWildPick(hab, tier); let dex = brWildForm(base, L); const ag = brWildAgg(B, dex);
     if (ag && L > brMedLv(B) - 1) { L = Math.max(2, brMedLv(B) - 1); dex = brWildForm(base, L); } // one that attacks on sight is a level below the middle trainer at most
     if (ag) { const sk = Math.max(0, Math.round(((BYDEX[dex] ? BYDEX[dex].bst : 400) - 400) / 50)); if (sk) { L = Math.max(2, L - sk); dex = brWildForm(base, L); } } // (since 1.67.0) and a strong kind a level lower for each 50 its base stats run past 400: Aerodactyl, Scyther and Pinsir had beaten your Pokémon more often than not
-    const w0 = brWild(B, dex, L, x, y, false, ag), pk = BR_PACK[dex];
+    const w0 = brWild(B, dex, L, x, y, false, ag && !BR_SHY.has(dex)), pk = BR_PACK[dex]; // (since 1.102.0 a Gyarados rolled red and moved down to a Magikarp is a shy Magikarp: it had hunted your Pokemon, then run when hit)
     if (hab === 'water') w0.aqua = 1; // swims in the water it spawned in; it never comes ashore
     if (B.zone.phase >= 4 && !w0.cocoon && Math.random() < 0.5) w0.poke.nap = Math.max(w0.poke.nap || 0, 1800 + Math.floor(Math.random() * 1800)); // late in a match half of them doze: a trainer whose team is down can still sneak up and catch one
     if (brNear(B, x, y)) { pfxPlay('spawn/poof', x, y + 2); brTxt(B, x, y - 40, '!', '#9fe0ff', true, y); } // (in sight, late on: it comes out of the grass)
@@ -5782,7 +5784,7 @@ function brWildTick(B, w) { // a wild Pokemon: dozes, ambles round its patch, an
   if (w.fleeCd > 0) w.fleeCd--;
   if ((B.t + (w.hx | 0) * 97) % 2400 === 1 && brNear(B, P.x, P.y)) cry(P.dex, 1, 0.15); // now and then it calls out: you can hear the island's wildlife around you
   if (!F && w.agg && !(w.calmT > B.t) && (B.t + (w.hx | 0)) % 20 === 0) { const R = w.raid ? 300 : BR_AGG_R; let bd = R * R;
-    for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || o.shieldT > B.t || !(o.poke && o.poke.hp > 0) || (w.raid ? o.poke.lv < P.lv - 5 : B.t - (o.landT || 0) < BR_AGG_GRACE || o.poke.lv < P.lv - 4)) continue; /* (just landed: left alone a while; nor does it pick on a Pokemon far weaker than itself) */ const tp = brTgtPt(o), d2 = (tp.x - P.x) * (tp.x - P.x) + (tp.y + 12 - P.y) * (tp.y + 12 - P.y); const e2 = d2 * (o.sneak ? (islTerAt(M, o.x, o.y) === TT.TALL ? 9 : 4.8) : 1); if (e2 < bd) { bd = e2; F = o; } } // (sneaking: under half the distance, a third of it in tall grass)
+    for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || o.shieldT > B.t || !(o.poke && o.poke.hp > 0) || (w.raid ? o.poke.lv <= P.lv - 5 : B.t - (o.landT || 0) < BR_AGG_GRACE || o.poke.lv < P.lv - 4)) continue; /* (just landed: left alone a while; nor does it pick on a Pokemon far weaker than itself) */ const tp = brTgtPt(o), d2 = (tp.x - P.x) * (tp.x - P.x) + (tp.y + 12 - P.y) * (tp.y + 12 - P.y); const e2 = d2 * (o.sneak ? (islTerAt(M, o.x, o.y) === TT.TALL ? 9 : 4.8) : 1); if (e2 < bd) { bd = e2; F = o; } } // (sneaking: under half the distance, a third of it in tall grass)
     if (F) { w.foe = F; w.foeT = w.raid ? 600 : BR_HUNT_T; w.hunt = !w.raid; w.warnT = w.raid ? 0 : BR_WARN; w.warnD = Math.sqrt(bd / (F.sneak ? (islTerAt(M, F.x, F.y) === TT.TALL ? 9 : 4.8) : 1)); if (!w.raid && brNear(B, P.x, P.y)) cry(P.dex, 1, 0.22); } } // (the red '!' badge: brWildTag)
   if (!F && w.shy && !(w.fleeT > 0) && w.fleeCd <= 0 && (B.t + (w.hx | 0)) % 10 === 3) { let bd = 120 * 120, T = null; // a trainer close by: it runs (a sneaking one gets under half as close)
     for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || o.room) continue; const e2 = ((o.x - P.x) * (o.x - P.x) + (o.y - P.y) * (o.y - P.y)) * (o.sneak ? (islTerAt(M, o.x, o.y) === TT.TALL ? 9 : 4.8) : 1); if (e2 < bd) { bd = e2; T = o; } }
@@ -5820,7 +5822,7 @@ function brFarFrom(P, F, r) { const tp = brTgtPt(F), dx = tp.x - P.x, dy = tp.y 
 function brWildFlee(B, w, t) { // a shy wild Pokemon runs from trainer t; Abra and Kadabra teleport (then they're too tired to for a while)
   const P = w.poke; w.foe = null; w.awake = true; P.nap = 0;
   if (!t || P.hp <= 0 || w.cap || (P.st && (P.st.k === 2 || P.st.k === 3))) return; // asleep or frozen: it can't
-  if (w.tele && w.fleeCd <= 0 && !P.act && !P.cast) { const ax = P.x - t.x, ay = P.y - t.y, l = Math.hypot(ax, ay) || 1, Z = B.zone;
+  if (w.tele && w.fleeCd <= 0 && !P.act && !P.cast && !(w.dazeT > B.t)) { /* (since 1.102.0 not while dazed from breaking out of a ball: the time for another throw; they had teleported on the spot) */ const ax = P.x - t.x, ay = P.y - t.y, l = Math.hypot(ax, ay) || 1, Z = B.zone;
     let q = islLand(B.map, Math.random, P.x + ax / l * 210, P.y + ay / l * 210, 80, 40); if (q && (q.x - Z.cx) * (q.x - Z.cx) + (q.y - Z.cy) * (q.y - Z.cy) > (Z.r - 60) * (Z.r - 60)) q = null;
     if (q) { if (brNear(B, P.x, P.y)) { if (!pfxPlay('spawn/poof', P.x, P.y + 2)) emit('magic', P.x, P.y, 12, 10, { spd: 1.6, life: 14, s: 3, ty: 0 }); brTxt(B, P.x, P.y - 44, 'TELEPORT', '#d8b0ff', true, P.y); sfx('warp'); }
       P.x = w.x = q.x; P.y = w.y = q.y; w.hx = w.wx = q.x | 0; w.hy = w.wy = q.y | 0; w.fleeT = 0; w.fleeCd = 420; P.hit = 0; return; } }
@@ -5899,7 +5901,9 @@ function brPickup(B, t) { // walk over an item ball, or a fallen trainer's bag, 
   }
 }
 function brRecord(B) { // your Royale record, kept in this browser: played, wins, best place, KOs, catches
-  if (B.rec || !B.place) return; const R = st.br, me = B.self; B.rec = { best: !R.n || B.place < R.best, first: !R.n };
+  if (!B.place) return; const R = st.br, me = B.self;
+  if (B.rec) { if (B.place < B.rec.place) { if (B.place === 1) R.w++; if (B.place < R.best) { R.best = B.place; B.rec.best = true; } B.rec.place = B.place; save(); brgoSub(); } return; } // (since 1.102.0) the crown on KOs after you and the last rival went out on the same tick: the match had stayed saved as 2nd place, with no win
+  B.rec = { best: !R.n || B.place < R.best, first: !R.n, place: B.place };
   R.n++; if (B.place === 1) R.w++; if (!R.best || B.place < R.best) R.best = B.place; R.k += me.kills || 0; R.c += me.caught || 0; save(); brgoSub();
 }
 function brgoSub() { const s = $('brgo').lastElementChild, R = st.br; if (s) s.textContent = R && R.n ? (R.w ? R.w + (R.w === 1 ? ' win · ' : ' wins · ') : '') + 'best #' + R.best + ' · ' + R.n + ' played' : '24-player BR'; } // the menu button
@@ -6041,7 +6045,7 @@ function brStart() {
   // Kick portrait loads for the whole roster — 26 small PNGs, non-blocking
   loadTrainerPortrait(selfDex); for (let i = 0; i < others.length; i++) loadTrainerPortrait(others[i].dex);
   if (!$('menu').classList.contains('hid')) menuY = window.scrollY; histOpen(); $('toast').classList.add('hid'); // Back pauses the match, and leaving comes back to where the list was (since 1.56.0)
-  $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('battle').classList.add('br', 'brsky'); $('battle').classList.toggle('lefty', !!st.left); $('battle').classList.remove('brout'); $('over').classList.add('hid'); $('coach').classList.add('hid'); $('paused').classList.add('hid');
+  $('menu').classList.add('hid'); $('bar').classList.add('hid'); $('battle').classList.remove('hid'); $('battle').classList.add('br', 'brsky'); $('battle').classList.toggle('lefty', !!st.left); $('battle').classList.remove('brout', 'brmgr'); $('over').classList.add('hid'); $('coach').classList.add('hid'); $('paused').classList.add('hid');
   audio(); music(battleTrack()); paused = false; held.up = held.dn = held.lf = held.rt = 0; held.sx = held.sy = 0; held.sneak = 0; held.brCmd = null; held.basicT = 0;
   $('basic').innerHTML = '<b>HEAL</b><span>best item</span><i class="key">R</i>'; // on touch: the Royale's R key
   resize(); BR.zoom = brZoom(BR.zk); last = performance.now(); acc = 0; GS.length = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(brFrame);
@@ -6172,7 +6176,7 @@ function brQuit() {
   if (!BR) return; brAimReset(); mvHold.length = 0; brCurW = ''; cv.style.cursor = '';
   cancelAnimationFrame(raf); BR = null; brEnts.length = 0; paused = false; efkStop(); pfxStop(); $('paused').classList.add('hid'); // drop entity refs so eliminated trainers can be GC'd
   if (HD3) { HD3.canvas.style.display = 'none'; HD3.reset(); } if (hdW) hdW.style.display = 'none'; hdShown = hdTilted = hdNow = false; // (the 3D layers go with the match, and its island's chunks are let go: since 1.101.0; they stayed under the 1v1 canvas)
-  $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); $('battle').classList.add('hid'); $('battle').classList.remove('br', 'brsky', 'brout', 'brnostk'); $('over').classList.add('hid');
+  $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); $('battle').classList.add('hid'); $('battle').classList.remove('br', 'brsky', 'brout', 'brnostk', 'brmgr'); $('over').classList.add('hid');
   window.scrollTo(0, menuY); histDone();
   $('basic').innerHTML = '<b>ATTACK</b><span>hold</span><i class="key">F</i>';
   music('town'); drawTeam();
@@ -6319,7 +6323,7 @@ function brStep(B, inp) {
       if (D && D.hp > 0 && (D.x - p.x) * (D.x - p.x) + (D.y - 12 - ly - p.y) * (D.y - 12 - ly - p.y) < (BR_PR + p.r * 0.6) * (BR_PR + p.r * 0.6)) mon = 1;
       else if ((o.x - p.x) * (o.x - p.x) + (o.y - 14 - ly - p.y) * (o.y - 14 - ly - p.y) < (BR_TR + p.r * 0.5) * (BR_TR + p.r * 0.5)) mon = 0;
       if (mon < 0 || (mon === 0 && (o.wild || p.own.wild))) continue; // wild Pokemon's shots fly past trainers
-      if (p.hex) { if ((!mon && o.rollT > 0) || (mon && (D.z > 6 || D.evo || (D.act && D.act.k === 'burrow')))) continue;
+      if (p.hex) { if (o.rollT > 0 && (!mon || p.own.wild || o.self)) { if (mon && B.t % 8 === 0) brTxt(B, D.x, D.y - 46, 'DODGE', '#8fd0ff', false, D.y); continue; } if (mon && (D.z > 6 || D.evo || (D.act && D.act.k === 'burrow'))) continue; // (since 1.102.0 a roll keeps a status shot off your Pokemon as it does a hit, by brHit's rule: Sleep Powder had put it to sleep through the roll)
         if (!o.wild && o.shieldT > B.t) { dead = true; continue; } if (!p.own.wild) { p.own.fightT = B.t; if (!o.wild) p.own.pvpT = o.pvpT = B.t; } if (!o.wild) { o.fightT = B.t; if (o.ride) brDismount(B, o, 1); } else if (!p.own.wild) brWildRile(B, o, p.own, 600);
         if (mon && typeMul(p.mv.t, D.m) === 0) brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4', false, D.y); else if (mon && !(D.guard > 0)) { brStatus(B, D, p.mv.ail === 5 && p.mv.n === 'Toxic' ? 6 : p.mv.ail, p.own); if (p.mv.cf) brConfuse(B, D, p.own); } else if (!mon && D && D.hp > 0) o.stagT = 22; if (!o.wild) brHurtBy(B, o, p.own, p.P || p.own.poke); dead = true; }
       else dead = brHit(B, p.own, p.mv, p.frac, o, mon === 1, ax, ay, p.P);
@@ -6471,10 +6475,10 @@ function brDrawMon(B, t) {
   const tm = brMonAnim(B, P), ph = P.dex * 0.7 + t.dex * 0.3, still = P.hp > 0 && !P.cast && !P.act && !P.fireT;
   const hop = still && !P.nap ? (P.moving ? -Math.abs(Math.sin(B.t * 0.3 + ph)) * 1.6 : Math.sin(B.t * 0.07 + ph) * 0.5) : 0, sc = (1.3 + (still && !P.moving ? Math.sin(B.t * 0.055 + ph) * 0.018 : 0)) * (P.big || 1);
   if (P.evo) { // evolving: a white shape flickering between the old form and the new, faster and faster, then a flash
-    const E = P.evo, k = E.t / E.T, s2 = brSet(E.to), nw = !!s2 && Math.sin(k * k * 80) > 0, a = 0.3 + Math.sin(B.t * 0.3) * 0.15;
+    const E = P.evo, k = E.t / E.T, s2 = brSet(E.to), nw = !!s2 && (RMQ.matches ? k > 0.5 : Math.sin(k * k * 80) > 0), a = 0.3 + throb(B.t * 0.3) * 0.15; // (since 1.102.0, with the device set to reduce motion, the shape changes once, halfway, and the flash stays soft: it had flickered between the forms 26 times)
     ctx.globalAlpha = a; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 14, 26 + k * 10, 30 + k * 10, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
     scDraw(ctx, nw ? s2 : set, 'Idle', B.t, P.row, P.x, P.y, sc * (nw ? 1.08 : 1), 'rgba(255,255,255,' + Math.min(1, 0.45 + k).toFixed(2) + ')');
-    if (k > 0.9) { ctx.globalAlpha = (k - 0.9) * 10; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(P.x, P.y - 14, 40 + (k - 0.9) * 300, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
+    if (k > 0.9) { ctx.globalAlpha = (k - 0.9) * (RMQ.matches ? 4 : 10); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(P.x, P.y - 14, 40 + (k - 0.9) * 300, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
     return; }
   const fr = P.st && P.st.k === 3, par = P.st && P.st.k === 1 && (B.t >> 2) % 4 === 0;
   const wash = P.hit > 4 ? 'rgba(255,255,255,1)' : P.hit > 0 ? 'rgba(255,255,255,.45)' : fr ? 'rgba(150,220,255,.55)' : par ? 'rgba(255,230,80,.45)' : P.power > 0 && (B.t >> 3) % 2 ? 'rgba(255,120,60,.22)' : null;
@@ -6568,13 +6572,13 @@ function brBtns(B) { // on touch screens the 1v1 move buttons come back, labelle
 function brStar(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.5708 + i * 0.6283, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
 function brDrawLoot(B, x0, y0, x1, y1, put) { // item balls (Poke, Great or Ultra Ball by tier) and fallen trainers' bags, flat on the ground; put: the stacked view's camera is turned (each stands up where it lies)
   for (let i = 0; i < B.loot.length; i++) { const L = B.loot[i]; if (L.x < x0 || L.x > x1 || L.y < y0 || L.y > y1 || (L.room || null) !== B.vr) continue; if (put) put(L.x, L.y);
-    const bob = Math.sin(B.t * 0.06 + L.ph) * 1.2 - (GS.length ? gsLift(L.x, L.y) * 1.6 : 0) - (L.sup !== undefined && B.t - L.sup < 45 ? Math.pow(45 - (B.t - L.sup), 2) * 0.12 : 0); // (a ground shock passing bounces it; a supply ball falls in from the sky)
+    const bob = throb(B.t * 0.06 + L.ph) * 1.2 - (GS.length ? gsLift(L.x, L.y) * 1.6 : 0) - (L.sup !== undefined && B.t - L.sup < 45 ? Math.pow(45 - (B.t - L.sup), 2) * 0.12 : 0); // (a ground shock passing bounces it; a supply ball falls in from the sky)
     ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(L.x, L.y + 1, L.drop ? 13 : 9, 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
-    if (L.drop) { const ids = Object.keys(L.items || {}).slice(0, 3), a = 0.4 + Math.sin(B.t * 0.1 + L.ph) * 0.2;
+    if (L.drop) { const ids = Object.keys(L.items || {}).slice(0, 3), a = 0.4 + throb(B.t * 0.1 + L.ph) * 0.2;
       ctx.globalAlpha = a; ctx.strokeStyle = '#d9a8ff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(L.x, L.y, 17, 7, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
       for (let k = 0; k < ids.length; k++) brIcon(ctx, ids[k], L.x + (k - (ids.length - 1) / 2) * 11, L.y - 9 + bob - (k === 1 ? 3 : 0), 0.55);
       continue; }
-    const gc = L.tier === 2 ? '255,210,63' : L.tier === 1 ? '124,196,255' : '255,255,255', pu = 0.5 + Math.sin(B.t * 0.08 + L.ph) * 0.5; // a soft pulse on the ground and a thin beam of light, so items read from a distance
+    const gc = L.tier === 2 ? '255,210,63' : L.tier === 1 ? '124,196,255' : '255,255,255', pu = 0.5 + throb(B.t * 0.08 + L.ph) * 0.5; // a soft pulse on the ground and a thin beam of light, so items read from a distance
     ctx.globalAlpha = 0.2 + pu * 0.14; ctx.fillStyle = 'rgb(' + gc + ')'; ctx.beginPath(); ctx.ellipse(L.x, L.y, 15, 6, 0, 0, 6.2832); ctx.fill();
     const bg = ctx.createLinearGradient(0, L.y - 46, 0, L.y); bg.addColorStop(0, 'rgba(' + gc + ',0)'); bg.addColorStop(1, 'rgba(' + gc + ',' + (0.22 + L.tier * 0.1 + pu * 0.1).toFixed(2) + ')');
     ctx.globalAlpha = 1; ctx.fillStyle = bg; ctx.fillRect(L.x - 4, L.y - 46, 8, 46);
@@ -7106,7 +7110,7 @@ function brBagNone(B, id) { const s = B.self; if (BR_IT[id][2] === 'drink') retu
 function brBagWild(B) { const s = B.self, lk = brLockOk(B, s); if (lk && lk.wild) { const P = lk.poke; return Math.hypot(P.x - s.x, P.y - s.y) <= BR_BALL_R + 30 ? lk : null; } return brBallTarget(B, s); } // the wild Pokemon a ball from here would go at (the one you locked onto, else the nearest in reach)
 function brBallNo(B, s, w) { const pend = B.balls.filter(function (b) { return b.own === s; }).length + B.wilds.filter(function (x) { return x.cap && x.cap.by === s; }).length; return w.free === s ? 'You let it go: it won’t come back to you' : w.raid && !w.downed ? 'Too strong: knock it below the gold mark first' : s.party.length + pend >= BR_PARTY && (s.pen ? s.pen.length : 0) + Math.max(0, s.party.length + pend - BR_PARTY) >= BR_PEN ? (pend ? 'Your last free slot is for the catch under way' : 'Party and pen full: release one first (POKÉMON tab)') : ''; } // (since 1.97.0) why brThrowSmart would refuse a ball at wild w ('' if it would go): the bag had promised A SURE CATCH, closed, and then the throw was refused
 function brBagThrow(B, id) { const s = B.self, wd = brBagWild(B); // close the bag and throw, as a tap on the ball in your item bar does
-  const no = s.ride ? 'Get down to throw first (' + brKey(B, 'M', 'D-pad left', 'GET DOWN') + ')' : !wd ? 'No wild Pokémon in reach: walk up to one first' : s.ballCd > 0 ? 'Your last ball is still in the air' : brBallNo(B, s, wd);
+  const no = s.lock && s.lock.wild && s.lock.alive && s.lock.cap ? 'A ball is on it: wait' : s.ride ? 'Get down to throw first (' + brKey(B, 'M', 'D-pad left', 'GET DOWN') + ')' : !wd ? 'No wild Pokémon in reach: walk up to one first' : s.ballCd > 0 ? 'Your last ball is still in the air' : brBallNo(B, s, wd);
   if (no) { brMgrMsg(B, no, '#ffb0a0'); sfx('deny'); return; } brMgrClose(B); brUse(B, s, id); }
 function brBagOn(B, id, P) { if (BR_IT[id][2] === 'ball') { brBagThrow(B, id); return; } brItemOn(B, id, P); brBagFix(B); }
 function brBagGo(B) { const id = B.mgr.it; if (!id) return; if (BR_IT[id][2] === 'ball') { brBagThrow(B, id); return; } const P = brBagBest(B, id, true); if (!P) { brMgrMsg(B, brBagNone(B, id), '#ffb0a0'); sfx('deny'); return; } brBagOn(B, id, P); }
@@ -7355,9 +7359,9 @@ function brDrawPick(B) { // choose your partner, before the airship sets off
 }
 function brDrawRes(B) { // the result: your placing, what you did, your team, and what next
   const me = B.self, win = B.won && B.wonSelf, tr = TRAINER[me.dex] || {}, place = win ? 1 : B.place || 0;
-  let best = 0; for (let i = 0; i < me.party.length; i++) best = Math.max(best, me.party[i].lv);
+  let best = 0; const all = me.party.concat(me.pen || []); for (let i = 0; i < all.length; i++) best = Math.max(best, all[i].lv); // (since 1.102.0 the pen counts: a fainted Pokemon that swapped out for one from the pen had dropped out of it)
   const surv = Math.floor(((B.won && B.wonSelf ? B.wonT : me.alive ? B.t : B.outT || B.t) - (B.t0 || 0)) / 60); // (a winner's time stops when they win: since 1.57.0)
-  ctx.fillStyle = 'rgba(8,12,24,.55)'; ctx.fillRect(0, 0, vw, vh);
+  ctx.fillStyle = 'rgba(8,12,24,.55)'; ctx.fillRect(0, 0, vw, vh); brUi(B, 0, 0, vw, vh, function () {}); brUiBg(B); /* (since 1.102.0 a tap on the card is not a tap on your party under it: it had sent a Pokemon out, or a hold released one, after the win) */
   const nar = vw < 470, W = nar ? 340 : 460, H = nar ? 452 : 342, sc = Math.min(1, (vw - 16) / W, (vh - 16) / H); ctx.setTransform(dpr * sc, 0, 0, dpr * sc, 0, 0); // nar: a phone held upright gets a card made for it, at full size (the wide one shrank to 75%, its labels to 7 px: since 1.66.0)
   const X = (vw / sc - W) / 2, Y = (vh / sc - H) / 2;
   hudRound(ctx, X, Y, W, H, 18); ctx.fillStyle = 'rgba(14,20,40,.97)'; ctx.fill(); hudRound(ctx, X, Y, W, 8, 18); ctx.fillStyle = win ? '#ffd23f' : '#ff8a8a'; ctx.fill();
@@ -8233,7 +8237,7 @@ function brFrame(now) {
   else if (BR.mgr) { acc = 0; if (!paused && BR.self.swapCd > 0) BR.self.swapCd -= dt / BR_DT; const c = held.brCmd; held.brCmd = null; if (c === 'nolearn') brLearnPick(BR, BR.self, -1); else if (c && c.slice(0, 5) === 'learn') brLearnPick(BR, BR.self, +c.slice(5)); } // the Pokemon screen: the match waits (a move card over it still takes its answer; since 1.98.0 the switch wait runs down, so a swap it refused goes through a second later: it had never run out while the screen was open)
   if (!!BR.mgr !== !!BR.mgrCls) { BR.mgrCls = !!BR.mgr; $('battle').classList.toggle('brmgr', BR.mgrCls); brStkT = -1e9; } // (the touch controls step aside)
   if (paused || BR.mgr) BR.uiHold = null; else brUiHoldTick(BR);
-  const B = BR; brCamTurn(B, dt); if (!(paused && now - restAt < 100 && restRs === rsGen)) { restAt = now; restRs = rsGen; brLerp(B, paused || B.mgr ? 1 : acc / BR_DT); try { brRender(B); } finally { brUnlerp(B); if (brLoadEl && brLoadEl.old !== B) { brLoadEl.remove(); brLoadEl = null; } } } brCursor(B); /* (paused, the island is drawn 10 times a second, not 60: since 1.83.0, as in Battle) */ // (the new match's first frame: PLAY AGAIN's old match draws on till then)
+  const B = BR, idle = paused || (B.won && B.t - B.wonT > 240); brCamTurn(B, dt); if (!(idle && now - restAt < 100 && restRs === rsGen)) { restAt = now; restRs = rsGen; brLerp(B, paused || B.mgr ? 1 : acc / BR_DT); try { brRender(B); } finally { brUnlerp(B); if (brLoadEl && brLoadEl.old !== B) { brLoadEl.remove(); brLoadEl = null; } } } brCursor(B); /* (paused, the island is drawn 10 times a second, not 60: since 1.83.0, as in Battle; since 1.102.0 also 4 s after the match is decided, as Battle's result card) */ // (the new match's first frame: PLAY AGAIN's old match draws on till then)
 }
 
 let restAt = 0, restRs = -1, overT = 0; // (the last still frame drawn, the canvas it was drawn on, when the match ended)
