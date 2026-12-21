@@ -478,7 +478,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.109.0', VDATE = '19 December 2026';
+const VERSION = '1.110.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -5080,7 +5080,7 @@ function brBotFight(B, t, foe) { // pick the best move for the range and fire it
   const seen = function () { if (los < 0) los = brLos(B.map, P.x, P.y - 12, tp.x, tp.y) ? 1 : 0; return los === 1; };
   for (let i = 0; i < 4; i++) { if (P.cds[i] > 0) continue; const id = P.mv[i]; if (id === undefined) continue; const mv = MOVES[id], q = mv.q, k = mv.k; let ok = false, s = 0;
     if (k === 'shot' || k === 'multi') ok = dd < q.spd * q.life * 0.8 && seen();
-    else if (k === 'hex') { const im = STIMM[mv.ail]; ok = D && (mv.ail ? !D.st : !(D.conf > 0) && !(D.confNo > B.t)) && typeMul(mv.t, D.m) > 0 && dd < q.spd * q.life * 0.7 && !(im && im.some(function (ty) { return D.m.ty.indexOf(ty) >= 0; })) && seen(); s = 55; }
+    else if (k === 'hex') { const im = STIMM[mv.ail]; ok = D && (mv.ail ? !D.st : !(D.conf > 0) && !(D.confNo > B.t)) && (mv.n !== 'Thunder Wave' || typeMul(mv.t, D.m) > 0) && dd < q.spd * q.life * 0.7 && !(im && im.some(function (ty) { return D.m.ty.indexOf(ty) >= 0; })) && seen(); s = 55; } // (since 1.110.0 type stops only Thunder Wave, as for your own casts)
     else if (k === 'beam') ok = dd < q.len * 0.9 && seen();
     else if (k === 'melee' || k === 'flurry') ok = dd < 118;
     else if (k === 'dash') ok = dd < q.spd * q.t + 16;
@@ -5427,7 +5427,7 @@ function brSwap(B, t, j, force, scr) { // send out party member j (scr: from the
   if (!force && (t.swapCd > 0 || (O && O.hp > 0 && (O.evo || (!scr && (O.cast || O.act)))))) return false;
   if (t.ride && !brDismount(B, t, force ? 2 : 0)) return false; // switching gets you off your ride first (once the switch can happen)
   if (O && O.evo && O.hp > 0) { const to = O.evo.to; O.evo = null; brEvoDone(B, t, O, to); } // forced out mid-evolution: it finishes evolving in its ball
-  if (O) { O.cast = O.act = null; O.z = 0; O.guard = O.haste = O.power = 0; O.conf = 0; if (O.hp > 0 && brNear(B, O.x, O.y)) { pfxPlay('spawn/poof', O.x, O.y + 2); sfx('recall'); } } // boosts end when it goes back in its ball
+  if (O) { O.cast = O.act = null; O.z = 0; O.guard = O.haste = O.power = 0; O.conf = 0; if (O.st && O.st.k === 6) O.st.n = 0; /* (since 1.110.0 badly poisoned starts again from the first bite after a rest in the ball, as in the main games: it had come back out at the bite it had reached and fainted in 8.7 s at full HP) */ if (O.hp > 0 && brNear(B, O.x, O.y)) { pfxPlay('spawn/poof', O.x, O.y + 2); sfx('recall'); } } // boosts end when it goes back in its ball
   N.x = t.x + (t.dir === 6 ? -24 : 24); N.y = t.y + 5; if (!islFree(B.map, N.x, N.y)) { N.x = t.x; N.y = t.y + 2; }
   N.cast = N.act = null; N.z = 0; N.faintT = 0; N.gcd = 20; N.an = ''; N.hit = 0; N.fx = t.fx || 0; N.fy = t.fy || 1;
   t.poke = N; t.act = j; t.swapCd = BR_SWAP_CD; t.sendT = 0; t.pref = brPref(N);
@@ -5581,13 +5581,14 @@ function brUseSmart(B, t) { // X: an evolution item that works, else a Rare Cand
   if (t.self && t.itemCd <= 0) brTxt(B, t.x, t.y - 62, stone ? 'Evolution stones: choose who in your bag (' + brKey(B, 'B', 'View, then RB', 'BAG') + ')' : 'Nothing to use', '#c5cde4', false, t.y); return false;
 }
 // ---- catching ----
-function brCatchA(t, w, id) { // the Gen 3-4 catch value: 255 is a sure catch
+function brCatchUn(t, w) { const P = w.poke; return (!w.foe && !w.fleeT ? 2 : 1) + (P.fx * (t.x - P.x) + P.fy * (t.y - P.y) < 0 ? 1 : 0) + (t.sneak && islTerAt(BR.map, t.x, t.y) === TT.TALL ? 1 : 0); } /* (since 1.110.0) the ambush bonus; a ball thrown at a wild Pokemon keeps the one you had when you threw it, the chance shown: letting go of the stick to watch the ball had cut a 94% catch to 71% */
+function brCatchA(t, w, id, un0) { // the Gen 3-4 catch value: 255 is a sure catch
   if (id === 'master') return 255; const P = w.poke, M = P.mhp, H = Math.max(1, P.hp), rate = w.raid ? 3 : brRate(P.m);
   const lvm = t.poke ? clamp(1 - (P.lv - t.poke.lv) * 0.03, 0.45, 1.15) : 1, stt = P.nap || (P.st && (P.st.k === 2 || P.st.k === 3)) ? 2.5 : P.st ? 1.5 : 1;
-  const un = (!w.foe && !w.fleeT ? 2 : 1) + (P.fx * (t.x - P.x) + P.fy * (t.y - P.y) < 0 ? 1 : 0) + (t.sneak && islTerAt(BR.map, t.x, t.y) === TT.TALL ? 1 : 0); // Rivals' ambush bonus: unaware x2, +1 behind it, +1 sneaking in the grass
+  const un = un0 || brCatchUn(t, w); // Rivals' ambush bonus: unaware x2, +1 behind it, +1 sneaking in the grass
   return Math.min(255, (3 * M - 2 * H) * rate * BR_IT[id][3] / (3 * M) * stt * lvm * un * BR_CATCHX);
 }
-function brCatchP(t, w, id) { const a = brCatchA(t, w, id); if (a >= 255) return 1; const b = 1048560 / Math.sqrt(Math.sqrt(16711680 / Math.max(1, a))); let p = Math.pow(b / 65536, 4);
+function brCatchP(t, w, id, un0) { const a = brCatchA(t, w, id, un0); if (a >= 255) return 1; const b = 1048560 / Math.sqrt(Math.sqrt(16711680 / Math.max(1, a))); let p = Math.pow(b / 65536, 4);
   if (w.raid && w.downed && w.dmgAll > 0 && t._i !== undefined) p = Math.max(p, Math.min(0.99, ((w.dmg[t._i] || 0) / w.dmgAll) * BR_IT[id][3])); // Rivals: your share of the damage is the catch floor — you earn it
   return p; }
 function brBestBall(t, w) { // the cheapest ball with a fair chance, else the best you have; the Master Ball only for a legendary or as the last ball
@@ -5608,7 +5609,7 @@ function brBallTarget(B, t, ax, ay) { // the wild Pokemon you meant: the one nea
 function brThrow(B, t, id, ax, ay, tw) { // a ball in an arc at (ax, ay), a body-height point; tw: the wild Pokemon it is thrown at (the ball curves toward it)
   if (!t.alive || t.sky || t.ballCd > 0 || !brHas(t, id)) return false;
   const gx = ax, gy = ay + 12, dx = gx - t.x, dy = gy - t.y, d = Math.hypot(dx, dy) || 1, s = Math.min(d, BR_BALL_R);
-  B.balls.push({ id: id, own: t, x0: t.x + dx / d * 8, y0: t.y, x1: t.x + dx / d * s, y1: t.y + dy / d * s, t: 0, T: Math.round(clamp(s / 9, 12, 36)), x: t.x, y: t.y, z: 22, spin: Math.random() * 6, tw: tw || null });
+  B.balls.push({ id: id, own: t, x0: t.x + dx / d * 8, y0: t.y, x1: t.x + dx / d * s, y1: t.y + dy / d * s, t: 0, T: Math.round(clamp(s / 9, 12, 36)), x: t.x, y: t.y, z: 22, spin: Math.random() * 6, tw: tw || null, un: tw ? brCatchUn(t, tw) : 0 });
   t.bag[id]--; t.ballCd = BR_BALL_CD; t.fx = dx / d; t.fy = dy / d; if (Math.abs(dx) > Math.abs(dy)) t.dir = dx > 0 ? 2 : 6; else t.dir = dy > 0 ? 0 : 4;
   if (brNear(B, t.x, t.y)) sfx('throw'); return true;
 }
@@ -5633,7 +5634,7 @@ function brBallTick(B) {
     const b = B.balls[i]; b.t++; const k = b.t / b.T; let done = false;
     { const w = b.tw; if (w && w.alive && !w.cap && w.poke.hp > 0) { const n = b.T - b.t, tx = w.poke.x + (w.vx || 0) * n - b.x1, ty = w.poke.y + (w.vy || 0) * n - b.y1, l = Math.hypot(tx, ty); if (l > 0.5) { const m = Math.min(l, BR_HOME) / l; b.x1 += tx * m; b.y1 += ty * m; } } } // it curves toward where its target will be when it comes down
     b.x = b.x0 + (b.x1 - b.x0) * k; b.y = b.y0 + (b.y1 - b.y0) * k; b.z = 22 * (1 - k) + Math.sin(k * Math.PI) * (20 + b.T * 1.4);
-    if (k > 0.3) for (let j = 0; j < B.all.length && !done; j++) { const o = B.all[j]; if (o === b.own || !o.alive) continue; const D = o.poke; if (!D || (D.hp <= 0 && !o.cap) || D.z > 6) continue;
+    if (k > 0.3) for (let j = 0; j < B.all.length && !done; j++) { const o = B.all[j]; if (o === b.own || !o.alive || (b.tw && o !== b.tw && b.tw.alive && !b.tw.cap)) continue; /* (since 1.110.0 a ball thrown at a wild Pokemon passes the others while that one is still there to catch: a healthy one beside it, or a rival's, had caught 26% of such balls) */ const D = o.poke; if (!D || (D.hp <= 0 && !o.cap) || D.z > 6) continue;
       const r = o.wild ? BR_PR + 9 + (o.raid ? 12 : 0) : 16, ex = D.x - b.x, ey = D.y - 12 - (b.y - b.z); if (ex * ex + ey * ey > r * r) continue;
       if (o.cap) { if (b.own.bag) b.own.bag[b.id] = (b.own.bag[b.id] || 0) + 1; if (b.own.self) brTxt(B, D.x, D.y - 40, 'ALREADY IN A BALL', '#c5cde4', false, D.y); if (brNear(B, D.x, D.y)) sfx('deny'); } // someone else got there first: you get the ball back
       else if (o.wild) brCapStart(B, o, b); else { brTxt(B, D.x, D.y - 40, "CAN'T CATCH THAT!", '#c5cde4', false, D.y); if (brNear(B, D.x, D.y)) sfx('deny'); }
@@ -5649,9 +5650,9 @@ function brCapStart(B, w, b) { // the ball opens, the Pokemon goes in, and the s
   const P = w.poke, t = b.own;
   if (w.raid && !w.downed) { if (t.bag) t.bag[b.id] = (t.bag[b.id] || 0) + 1; if (brNear(B, P.x, P.y)) { sfx('deny'); brTxt(B, P.x, P.y - 48, "It's too strong! Knock it down first", '#ffb060', true, P.y); } return; } // Rivals: a raid boss shrugs off any ball until it is downed (since 1.67.0 the ball comes back)
   if (w.free && w.free === t) { if (t.bag) t.bag[b.id] = (t.bag[b.id] || 0) + 1; if (brNear(B, P.x, P.y)) { sfx('deny'); brTxt(B, P.x, P.y - 48, "It won't come back to you!", '#c5cde4', true, P.y); } return; } // one you let go stays free of you (the ball comes back)
-  let ok = false, sh = 0; const a = brCatchA(t, w, b.id);
+  let ok = false, sh = 0; const un0 = b.tw === w ? b.un : 0, a = brCatchA(t, w, b.id, un0);
   if (a >= 255) { ok = true; sh = 3; } else { const bb = 1048560 / Math.sqrt(Math.sqrt(16711680 / Math.max(1, a))); let n = 0; while (n < 4 && Math.random() * 65536 < bb) n++; ok = n === 4; sh = Math.min(3, n); }
-  if (!ok && w.raid && w.downed && a < 255) { const p = brCatchP(t, w, b.id), p0 = Math.pow(1048560 / Math.sqrt(Math.sqrt(16711680 / Math.max(1, a))) / 65536, 4); if (p > p0 && Math.random() < (p - p0) / (1 - p0)) { ok = true; sh = 3; } } // a downed raid boss: your share of the damage is a floor on the catch chance, as the ball tiles show (since 1.64.0: they showed it, but the roll left it out, so 80% was really about 3%)
+  if (!ok && w.raid && w.downed && a < 255) { const p = brCatchP(t, w, b.id, un0), p0 = Math.pow(1048560 / Math.sqrt(Math.sqrt(16711680 / Math.max(1, a))) / 65536, 4); if (p > p0 && Math.random() < (p - p0) / (1 - p0)) { ok = true; sh = 3; } } // a downed raid boss: your share of the damage is a floor on the catch chance, as the ball tiles show (since 1.64.0: they showed it, but the roll left it out, so 80% was really about 3%)
   w.cap = { by: t, id: b.id, t: 0, sh: sh, ok: ok }; P.cast = P.act = null; P.z = 0; w.vx = w.vy = 0;
   if (brNear(B, P.x, P.y)) { sfx('ballin'); emit('magic', P.x, P.y, 12, 10, { spd: 1.4, life: 14, s: 3, ty: 0 }); }
 }
@@ -5782,14 +5783,14 @@ function brWildTick(B, w) { // a wild Pokemon: dozes, ambles round its patch, an
   if ((B.t + (w.hx | 0) * 97) % 2400 === 1 && brNear(B, P.x, P.y)) cry(P.dex, 1, 0.15); // now and then it calls out: you can hear the island's wildlife around you
   if (!F && w.agg && !(w.calmT > B.t) && (B.t + (w.hx | 0)) % 20 === 0) { const R = w.raid ? 300 : BR_AGG_R; let bd = R * R;
     for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || o.shieldT > B.t || !(o.poke && o.poke.hp > 0) || (w.raid ? o.poke.lv <= P.lv - 5 : B.t - (o.landT || 0) < BR_AGG_GRACE || o.poke.lv < P.lv - 4)) continue; /* (just landed: left alone a while; nor does it pick on a Pokemon far weaker than itself) */ const tp = brTgtPt(o), d2 = (tp.x - P.x) * (tp.x - P.x) + (tp.y + 12 - P.y) * (tp.y + 12 - P.y); const e2 = d2 * (o.sneak ? (islTerAt(M, o.x, o.y) === TT.TALL ? 9 : 4.8) : 1); if (e2 < bd) { bd = e2; F = o; } } // (sneaking: under half the distance, a third of it in tall grass)
-    if (F) { w.foe = F; w.foeT = w.raid ? 600 : BR_HUNT_T; w.hunt = !w.raid; w.warnT = w.raid ? 0 : BR_WARN; w.warnD = Math.sqrt(bd / (F.sneak ? (islTerAt(M, F.x, F.y) === TT.TALL ? 9 : 4.8) : 1)); if (!w.raid && brNear(B, P.x, P.y)) cry(P.dex, 1, 0.22); } } // (the red '!' badge: brWildTag)
+    if (F) { w.foe = F; w.foeT = w.raid ? 600 : BR_HUNT_T; w.hunt = !w.raid; w.warnT = w.raid ? 0 : BR_WARN; w.warnM = 1e9; w.warnD = Math.sqrt(bd / (F.sneak ? (islTerAt(M, F.x, F.y) === TT.TALL ? 9 : 4.8) : 1)); if (!w.raid && brNear(B, P.x, P.y)) cry(P.dex, 1, 0.22); } } // (the red '!' badge: brWildTag)
   if (!F && w.shy && !(w.fleeT > 0) && w.fleeCd <= 0 && (B.t + (w.hx | 0)) % 10 === 3) { let bd = 120 * 120, T = null; // a trainer close by: it runs (a sneaking one gets under half as close)
     for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o.wild || !o.alive || o.sky || o.room) continue; const e2 = ((o.x - P.x) * (o.x - P.x) + (o.y - P.y) * (o.y - P.y)) * (o.sneak ? (islTerAt(M, o.x, o.y) === TT.TALL ? 9 : 4.8) : 1); if (e2 < bd) { bd = e2; T = o; } }
     if (T) brWildFlee(B, w, T); }
   let ux = 0, uy = 0, sp = 0;
   if (F && w.warnT > 0) { // the warning: it squares up to you and hops, and does nothing else yet
-    const tp = brTgtPt(F), dx = tp.x - P.x, dy = tp.y + 12 - P.y, d = Math.hypot(dx, dy) || 1; w.warnT--; P.fx = dx / d; P.fy = dy / d; if (!P.act) P.z = w.warnT ? Math.abs(Math.sin((BR_WARN - w.warnT) * 0.21)) * 5 : 0;
-    if (!w.warnT) { w.think = 4; if (d > w.warnD + 24 || d > BR_AGG_R * 1.35) { w.foe = F = null; w.hunt = false; w.calmT = B.t + 300; } } } // you backed off in time: it lets you go
+    const tp = brTgtPt(F), dx = tp.x - P.x, dy = tp.y + 12 - P.y, d = Math.hypot(dx, dy) || 1; w.warnT--; w.warnM = Math.min(w.warnM, d); P.fx = dx / d; P.fy = dy / d; if (!P.act) P.z = w.warnT ? Math.abs(Math.sin((BR_WARN - w.warnT) * 0.21)) * 5 : 0;
+    if (!w.warnT) { w.think = 4; if (d > Math.min(w.warnD, w.warnM) + 24 || d > BR_AGG_R * 1.35) /* (since 1.110.0 from the closest you came during the warning: walking up or down the screen at it, you were never let go, as you kept closing in while you reacted) */ { w.foe = F = null; w.hunt = false; w.calmT = B.t + 300; } } } // you backed off in time: it lets you go
   else if (F) {
     if (--w.think <= 0) { w.think = w.raid ? 10 + Math.floor(Math.random() * 18) : 16 + Math.floor(Math.random() * 22); if (w.raid || brGang(B, w, F) < 2) { const c0 = P.cast, a0 = P.act; brBotFight(B, w, F); if ((P.cast && P.cast !== c0) || (P.act && P.act !== a0)) w.hitT = B.t; } } // (a wild one is a little slower to act than a trainer's: a raid boss isn't; since 1.67.0 no more than two wild ones go at the same trainer at once, as four Pidgey had knocked out a Pokémon five levels above them)
     const tp = brTgtPt(F), dx = tp.x - P.x, dy = tp.y + 12 - P.y, d = Math.hypot(dx, dy) || 1;
@@ -5854,7 +5855,7 @@ function brWildUpkeep(B) { // every half second: keep the wilds topped up inside
 function brRaidSpawn(B) { // a legendary bird lands inside the next circle
   const Z = B.zone, M = B.map, c = islLand(M, Math.random, Z.tcx, Z.tcy, Math.max(60, Z.targetR * 0.6), 120) || islLand(M, Math.random, Z.cx, Z.cy, Math.max(80, Z.r * 0.5), 120); if (!c) return;
   const lv = Math.min(28, Math.max(15, brMedLv(B) + 5)), w = brWild(B, [144, 145, 146][Math.floor(Math.random() * 3)], lv, Math.round(c.x), Math.round(c.y), true); // a legendary 5 levels above the middle trainer (15 to 28): since 1.42.0, as a fixed Lv 30 it landed when trainers were Lv 11-12 and was never beaten in 8 test matches; since 1.67.0 5 above, not 8, as a lone player's three lost to it every time until the middle trainer was about Lv 18
-  B.raid = w; scGet(w.dex, true); w.poke.mv = brMovesAt(w.poke.m, Math.max(lv + 10, 50)); // a legendary knows its big move (Ice Beam, Thunderbolt's kin, Flamethrower) whatever its level
+  B.raid = w; w.calmT = B.t + 180; /* (since 1.110.0 3 s before it picks a fight on its own: it had landed beside a trainer and hit at once, with no warning; hitting it still starts the fight) */ scGet(w.dex, true); w.poke.mv = brMovesAt(w.poke.m, Math.max(lv + 10, 50)); // a legendary knows its big move (Ice Beam, Thunderbolt's kin, Flamethrower) whatever its level
   let where = '', bd = 900 * 900; for (let i = 0; i < M.towns.length; i++) { const T = M.towns[i], d2 = (T.x - c.x) * (T.x - c.x) + (T.y - c.y) * (T.y - c.y); if (d2 < bd) { bd = d2; where = ' near ' + T.name; } }
   B.feed.push({ msg: 'Raid: ' + w.poke.m.name + ' Lv ' + lv + where + '! Prize: Master Ball', col: '#ffd23f', life: 360 }); B.banner = { name: 'Raid: ' + w.poke.m.name, t: B.t }; sfx('ult'); cry(w.dex, 0.9, 0.4);
 }
@@ -6322,7 +6323,7 @@ function brStep(B, inp) {
       if (mon < 0 || (mon === 0 && (o.wild || p.own.wild))) continue; // wild Pokemon's shots fly past trainers
       if (p.hex) { if (o.rollT > 0 && (!mon || p.own.wild || o.self)) { if (mon && B.t % 8 === 0) brTxt(B, D.x, D.y - 46, 'DODGE', '#8fd0ff', false, D.y); continue; } if (mon && (D.z > 6 || D.evo || (D.act && D.act.k === 'burrow'))) continue; // (since 1.102.0 a roll keeps a status shot off your Pokemon as it does a hit, by brHit's rule: Sleep Powder had put it to sleep through the roll)
         if (!o.wild && o.shieldT > B.t) { dead = true; continue; } if (!p.own.wild) { p.own.fightT = B.t; if (!o.wild) p.own.pvpT = o.pvpT = B.t; } if (!o.wild) { o.fightT = B.t; if (o.ride) brDismount(B, o, 1); } else if (!p.own.wild) brWildRile(B, o, p.own, 600);
-        if (mon && typeMul(p.mv.t, D.m) === 0) brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4', false, D.y); else if (mon && !(D.guard > 0)) { brStatus(B, D, p.mv.ail === 5 && p.mv.n === 'Toxic' ? 6 : p.mv.ail, p.own); if (p.mv.cf) brConfuse(B, D, p.own); } else if (!mon && D && D.hp > 0) o.stagT = 22; if (!o.wild) brHurtBy(B, o, p.own, p.P || p.own.poke); dead = true; }
+        if (mon && p.mv.n === 'Thunder Wave' && typeMul(p.mv.t, D.m) === 0) brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4', false, D.y); else if (mon && !(D.guard > 0)) { brStatus(B, D, p.mv.ail === 5 && p.mv.n === 'Toxic' ? 6 : p.mv.ail, p.own); if (p.mv.cf) brConfuse(B, D, p.own); } else if (!mon && D && D.hp > 0) o.stagT = 22; if (!o.wild) brHurtBy(B, o, p.own, p.P || p.own.poke); dead = true; } // (since 1.110.0 only Thunder Wave is stopped by type, as in the main games: Confuse Ray had never worked on a Normal type, nor Supersonic, Sing or Glare on a Ghost type)
       else dead = brHit(B, p.own, p.mv, p.frac, o, mon === 1, ax, ay, p.P);
       if (dead && brNear(B, p.x, p.y)) brImp({ ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: !p.small, pw: p.mv.p, d: p.d, mn: p.mv.n, br: 1 });
     }
