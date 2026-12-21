@@ -6,7 +6,8 @@
 // nameplates and the HUD, still drawn on the 2D canvas over this one, line up with everything in 3D. The tilted camera
 // (the default) is a narrow perspective one on the same 45 degrees; the 2D layer is then drawn zoomed out and warped
 // onto the ground by a CSS homography (render() returns it, and its inverse for the pointer), so it still lines up.
-// Trees and buildings between you and the camera dither away around you (cutF).
+// Trees and buildings between you and the camera dither away around you (cutF), and since 1.96.0 around the four rivals or
+// Pokemon nearest the middle of the screen too.
 //
 // What is 3D: the ground (the 2D renderer's own baked chunks), the sea sunk below the land with earth banks under the
 // shore, every building (walls, a pitched roof, its sign), scenery and every trainer and Pokemon as lit sprite cards
@@ -42,7 +43,7 @@ export function create(G) {
   const R = new WebGLRenderer({ canvas: canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
   R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.shadowMap.enabled = true;
   const scene = new Scene(), cam = new OrthographicCamera(-1, 1, 1, -1, 1, 9000), pcam = new PerspectiveCamera(FOV, 1, 10, 20000);
-  const U = { time: { value: 0 }, cut: { value: new Vector4() }, cutZ: { value: 1 }, wv: { value: null }, wvR: { value: new Vector4() }, gs: { value: [new Vector4(), new Vector4(), new Vector4(), new Vector4()] } }; // shared: the clock, where you are on screen (for the see-through cutout), and the ripples (index.html's reactive water: its pixels, and where they lie)
+  const U = { time: { value: 0 }, cut: { value: new Vector4() }, cutZ: { value: 1 }, cuts: { value: [new Vector4(), new Vector4(), new Vector4(), new Vector4()] }, wv: { value: null }, wvR: { value: new Vector4() }, gs: { value: [new Vector4(), new Vector4(), new Vector4(), new Vector4()] } }; // shared: the clock, where you are on screen (for the see-through cutout), and the ripples (index.html's reactive water: its pixels, and where they lie)
   let W = 0, H = 0, hi = !G.lowEnd, comp = null, passes = null, lost = false;
   canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); lost = true; if (G.onLost) G.onLost(false); });
   canvas.addEventListener('webglcontextrestored', function () { lost = false; if (comp) { comp.dispose(); comp = null; } reset(); if (G.onLost) G.onLost(true); }); // (three re-uploads what it had; the chunks are built again)
@@ -105,12 +106,15 @@ export function create(G) {
       .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, vWash.rgb, vWash.a);\n#include <opaque_fragment>');
   };
   const cutF = function (sh) { // scenery and buildings in front of you, near you on screen, dither away so you can see yourself
-    sh.uniforms.uCut = U.cut; sh.uniforms.uCutZ = U.cutZ;
-    sh.fragmentShader = 'uniform vec4 uCut;\nuniform float uCutZ;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', [
+    sh.uniforms.uCut = U.cut; sh.uniforms.uCutZ = U.cutZ; sh.uniforms.uCuts = U.cuts;
+    sh.fragmentShader = 'uniform vec4 uCut;\nuniform float uCutZ;\nuniform vec4 uCuts[4];\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', [
       '#include <clipping_planes_fragment>',
       'if (uCut.w > 0.5 && gl_FragCoord.z < uCutZ) { vec2 cd = (gl_FragCoord.xy - uCut.xy) * vec2(1.0, 0.8); float cr = length(cd);',
       '  if (cr < uCut.z) { vec2 q = floor(gl_FragCoord.xy), h = floor(q * 0.5); float by = fract(dot(h, vec2(0.5, h.y * 0.75))) * 0.25 + fract(dot(q, vec2(0.5, q.y * 0.75)));',
-      '    if (by < 0.8 * smoothstep(uCut.z, uCut.z * 0.5, cr)) discard; } }'].join('\n'));
+      '    if (by < 0.8 * smoothstep(uCut.z, uCut.z * 0.5, cr)) discard; } }',
+      'for (int i = 0; i < 4; i++) { vec4 c = uCuts[i]; if (c.w > 0.0 && gl_FragCoord.z < c.w) { vec2 cd = (gl_FragCoord.xy - c.xy) * vec2(1.0, 0.8); float cr = length(cd);', // (since 1.96.0) the same round rivals and Pokemon near the middle of the screen: (x, y, radius, their depth), w 0 for none
+      '  if (cr < c.z) { vec2 q = floor(gl_FragCoord.xy), h = floor(q * 0.5); float by = fract(dot(h, vec2(0.5, h.y * 0.75))) * 0.25 + fract(dot(q, vec2(0.5, q.y * 0.75)));',
+      '    if (by < 0.8 * smoothstep(c.z, c.z * 0.5, cr)) discard; } } }'].join('\n'));
   };
   const pix = function (t) { if (typeof ImageBitmap !== 'undefined' && t.image instanceof ImageBitmap) t.flipY = false; t.magFilter = NearestFilter; // (WebGL never flips an ImageBitmap)
    t.minFilter = NearestFilter; t.generateMipmaps = false; t.colorSpace = SRGBColorSpace; t.needsUpdate = true; return t; };
@@ -255,7 +259,7 @@ export function create(G) {
     b.geo = g; b.cap = cap; b.mesh.geometry = g; if (b.xm) b.xm.geometry = g; }
   const washOf = function (s) { let w = washC.get(s); if (w) return w; const m = /rgba?\(([^)]+)\)/.exec(s), c = m ? m[1].split(',').map(Number) : [255, 255, 255, 0.6];
     tmpC.setRGB(c[0] / 255, c[1] / 255, c[2] / 255, SRGBColorSpace); w = [tmpC.r, tmpC.g, tmpC.b, c.length > 3 ? c[3] : 1]; washC.set(s, w); return w; };
-  const NOW = [0, 0, 0, 0];
+  const NOW = [0, 0, 0, 0], NOPK = [];
   function spr(img, sx, sy, sw, sh, dx, dy, dw, dh, wash, alpha) { // one sprite frame, (dx, dy) its top-left on the 2D view, standing at the current foot
     if (!img.width) return; const k = (self ? 'x' : '') + (img.src || img.hdId || (img.hdId = Math.random().toString(36))); let b = SB.get(k);
     if (!b) { b = mkBatch(img, self); SB.set(k, b); } if (b.n >= b.cap) grow(b, b.cap * 2);
@@ -345,6 +349,8 @@ export function create(G) {
       _a.set(cx, 0, cy * S); cam.position.set(cx, 3000 * 0.70710678, cy * S + 3000 * 0.70710678); cam.lookAt(_a);
     }
     if (V.me) { _me.set(V.me.x, 22 * S, V.me.y * S).project(camA); U.cut.value.set((_me.x * 0.5 + 0.5) * W, (_me.y * 0.5 + 0.5) * H, 46 * (V.tilt ? V.zt : V.z) * V.dpr, 1); U.cutZ.value = _me.z * 0.5 + 0.5; } else U.cut.value.w = 0;
+    const pk = V.peek || NOPK; if (pk.length > 4) pk.sort(function (a, b) { return a.sx * a.sx + a.sy * a.sy - b.sx * b.sx - b.sy * b.sy; }); // rivals and Pokemon near the middle of the screen (since 1.96.0): the four nearest get a cut of their own
+    for (let i = 0; i < 4; i++) { const v = U.cuts.value[i], q = pk[i]; if (!q) { v.w = 0; continue; } _me.set(q.x, 22 * S, q.y * S).project(camA); v.set((_me.x * 0.5 + 0.5) * W, (_me.y * 0.5 + 0.5) * H, 40 * (V.tilt ? V.zt : V.z) * V.dpr, Math.max(1e-4, _me.z * 0.5 + 0.5)); }
     // the sun's shadow box follows the view, snapped to whole shadow texels so the edges do not crawl
     const ext = Math.max(hw, hh * S) + 260, n = sun.shadow.mapSize.x, tx = (2 * ext) / n, sc = sun.shadow.camera;
     _f.copy(sunDir).negate(); _rr.crossVectors(_f, UP).normalize(); _u.crossVectors(_rr, _f).normalize();
