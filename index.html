@@ -479,7 +479,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.102.0', VDATE = '19 December 2026';
+const VERSION = '1.103.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -1299,7 +1299,7 @@ function stepSide(S, pi, inp) {
     const mv = MV(M, P.dash.mi), q = mv.q; if (mv.ult && pi === 1 && !netGame && E.dodgeT > 0) P.dash.dodged = true; // (since 1.72.0) a CPU ultimate charge that you roll through does not wheel round for you again
     if (mv.hm && !P.tgC && alive(E) && !untarget(E)) { const cur = Math.atan2(P.dash.dy, P.dash.dx); let da = Math.atan2(E.y - P.y, E.x - P.x) - cur; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832; const na = cur + clamp(da, -0.09, 0.09); P.dash.dx = Math.cos(na); P.dash.dy = Math.sin(na); }
     const hitOb = moveP(S, P, P.dash.dx * q.spd, P.dash.dy * q.spd); P.moving = true; critsAt(S, P.x, P.y, PR + 6, critDmg(mv), P.dash.dx, P.dash.dy);
-    if (!P.dash.hit && alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < PR * 2 + (mv.ult ? 22 : 8)) { P.dash.hit = true; const last = !mv.ult || P.dash.pass >= 2; hurt(S, 1 - pi, mv, mv.ult ? (last ? 0.4 : 0.25) : 1, P.dash.dx, P.dash.dy, last ? undefined : 'm'); if (mv.ult) { ev(S, { t: 'nova', ty: mv.t, x: E.x, y: E.y, r: last ? 120 : 54, ult: last }); if (last) ev(S, { t: 'scar', k: scarKind(mv.t), x: E.x, y: E.y, r: 44 }); else ev(S, { t: 'shake', v: 0.2 }); } }
+    if (!P.dash.hit && alive(E) && Math.hypot(E.x - P.x, E.y - P.y) < PR * 2 + (mv.ult ? 22 : 8)) { P.dash.hit = true; const last = !mv.ult || P.dash.pass >= 2; hurt(S, 1 - pi, mv, mv.ult ? (last ? 0.4 : 0.25) : 1, P.dash.dx, P.dash.dy, last ? undefined : 'm'); if (mv.ult) { ev(S, { t: 'nova', ty: mv.t, x: E.x, y: E.y, r: last ? 120 : 54, ult: last, d: M.dex, k: 'dash' }); if (last) ev(S, { t: 'scar', k: scarKind(mv.t), x: E.x, y: E.y, r: 44 }); else ev(S, { t: 'shake', v: 0.2 }); } }
     if (P.dash && hitOb >= 0) { hitRock(S, hitOb, mv.p >= 100 ? 2 : 1); ev(S, { t: 'shake', v: 0.15 }); if (mv.ult && P.dash.pass < 2) P.dash.t = 1; else { dashTrail(S, P, mv); P.dash = null; P.rec = 16; P.kx = -ax * 2; P.ky = -ay * 2; return; } }
     if (P.dash && --P.dash.t <= 0) { // an ultimate charge wheels round and comes back through twice more
       if (mv.ult && P.dash.pass < 2 && alive(E) && !P.dash.dodged) { dashTrail(S, P, mv); const rx = E.x - P.x, ry = E.y - P.y, rd = Math.hypot(rx, ry) || 1; P.dash = { t: 16, dx: rx / rd, dy: ry / rd, mi: P.dash.mi, hit: false, pass: P.dash.pass + 1, x0: P.x, y0: P.y }; P.fx = rx / rd; P.fy = ry / rd; P.inv = Math.max(P.inv, 16); ev(S, { t: 'snd', n: 'dash' }); ev(S, { t: 'turn', ty: mv.t, x: P.x, y: P.y }); }
@@ -2345,7 +2345,7 @@ function drawVfx() {
     else if (f.k === 'flash') { const s = f.r * (1.25 - k * 0.55); light(f.x, f.y + 12, f.r * 4, f.rgb, 0.7 * k); gL.globalAlpha = Math.min(1, k * 1.6) * BRT[fxAr]; gL.strokeStyle = '#ffffff'; gL.lineWidth = PXS * (k > 0.5 ? 2 : 1); gL.beginPath(); for (let j = 0; j < 4; j++) { const an = f.a + 0.785 + j * 1.5708, l2 = s * (j % 2 ? 1.7 : 1.1); gL.moveTo(f.x + Math.cos(an) * s * 0.3, f.y + Math.sin(an) * s * 0.3); gL.lineTo(f.x + Math.cos(an) * l2, f.y + Math.sin(an) * l2); } gL.stroke(); gL.fillStyle = f.c; disc(gL, f.x, f.y, s * 0.62 * k); gL.fillStyle = '#ffffff'; disc(gL, f.x, f.y, s * 0.4 * k); gL.globalAlpha = 1; }
     else if (f.k === 'ripple') { gA.globalAlpha = k * 0.8; gA.strokeStyle = '#e8f6ff'; gA.lineWidth = PXS; gA.beginPath(); gA.ellipse(f.x, f.y, f.r * e, f.r * e * 0.6, 0, 0, 6.2832); gA.stroke(); gA.beginPath(); gA.ellipse(f.x, f.y, f.r * e * 0.55, f.r * e * 0.33, 0, 0, 6.2832); gA.stroke(); gA.globalAlpha = 1; }
     else if (f.k === 'frost') { gL.globalAlpha = Math.min(1, k * 2); gL.strokeStyle = '#e6f8ff'; gL.lineWidth = PXS; gL.beginPath(); for (let j = 0; j < 6; j++) { const an = f.a + j * 1.0472, l2 = f.r * e, bx = f.x + Math.cos(an) * l2 * 0.6, by = f.y + Math.sin(an) * l2 * 0.6; gL.moveTo(f.x, f.y); gL.lineTo(f.x + Math.cos(an) * l2, f.y + Math.sin(an) * l2); gL.moveTo(bx, by); gL.lineTo(bx + Math.cos(an + 0.8) * l2 * 0.3, by + Math.sin(an + 0.8) * l2 * 0.3); gL.moveTo(bx, by); gL.lineTo(bx + Math.cos(an - 0.8) * l2 * 0.3, by + Math.sin(an - 0.8) * l2 * 0.3); } gL.stroke(); gL.globalAlpha = 1; }
-    if (!paused && --f.life <= 0) vfx.splice(i, 1); }
+    if (!(paused && !netGame) && --f.life <= 0) vfx.splice(i, 1); }
 }
 function drawZones(t) {
   if (S.haz) { const h = S.haz, k = 1 - h.t / h.t0, c = h.k === 'fire' ? '#ff5a1a' : '#2a8ae0'; gG.globalAlpha = 0.12 + 0.3 * k; gG.fillStyle = c; gG.beginPath(); gG.ellipse(h.x, h.y, h.r, h.r * 0.66, 0, 0, 6.2832); gG.fill(); gG.globalAlpha = 0.95; gG.strokeStyle = !RMQ.matches && (t >> 2) % 2 ? '#ffffff' : c; /* (the edge flashes white, but not when the device asks for less motion) */ gG.lineWidth = PXS; gG.stroke(); gG.beginPath(); gG.ellipse(h.x, h.y, h.r * k, h.r * k * 0.66, 0, 0, 6.2832); gG.stroke(); gG.globalAlpha = 1; if (!paused && h.k === 'fire') emit('fire', h.x, h.y, 0, 1, { spd: 0.4, up: 1.6, life: 18, s: 4, jx: h.r * k * 2 }); else if (!paused) emit('water', h.x, h.y, 0, 1, { spd: 0.6, up: 2.4, life: 18, s: 3, jx: h.r * k * 2, c: WATC[t % 3] }); }
@@ -2592,7 +2592,7 @@ let overAt = 0; // when the result card last showed
 function overBtns() { return Array.prototype.slice.call($('over').querySelectorAll('button')).filter(function (x) { return x.offsetParent && !x.classList.contains('hid'); }); }
 function overDef() { const nb = $('nextb'), ab = $('again'); return !nb.classList.contains('hid') && nb.offsetParent ? nb : !ab.classList.contains('hid') && ab.offsetParent ? ab : null; } // the lit button: NEXT (or NEW DRAFT), else REMATCH
 function overShow() { // the result card shows (since 1.61.0 it starts on its lit button, with a line saying the keys)
-  if (!S || !S.over) return; const o = $('over'); o.classList.remove('hid'); overAt = performance.now(); document.querySelectorAll('.padf').forEach(function (x) { x.classList.remove('padf'); }); /* (a ring left on the menu behind, too) */
+  if (!S || !S.over) return; if (paused && !BR) { paused = false; $('paused').classList.add('hid'); } /* (since 1.103.0) an online match goes on under the pause card and can end there: the card had stayed up behind the result, holding the controller */ const o = $('over'); o.classList.remove('hid'); overAt = performance.now(); document.querySelectorAll('.padf').forEach(function (x) { x.classList.remove('padf'); }); /* (a ring left on the menu behind, too) */
   const d = overDef(); if (d) { d.focus({ preventScroll: true }); if (padOn) d.classList.add('padf'); }
   const k = $('ovk'); k.textContent = padOn ? 'A chooses · B: TEAMS · the D-pad moves' : 'Enter chooses · Esc: TEAMS · Tab or the arrows move'; k.classList.toggle('pad', padOn); }
 function overMove(bs, i, d) { if (!bs.length) return; const n = bs[i < 0 ? (d > 0 ? 0 : bs.length - 1) : (i + d + bs.length) % bs.length]; bs.forEach(function (x) { x.classList.remove('padf'); }); if (padOn) n.classList.add('padf'); n.focus({ preventScroll: true }); }
@@ -2764,7 +2764,7 @@ function togglePause() { if ((!S && !BR) || (S && S.over)) return; if (!$('coach
 // ===== EFFEKSEER: GPU effects for the big moments =====
 // Ultimates, Protect, heals and KOs (and level-ups, with PIXEL EFFECTS off) also play an effect made in the Effekseer editor, run by Effekseer's WebGL
 // runtime (MIT, assets/vendor/effekseer). The effects are CC0 samples that ship with the editor, exported by
-// tools/efk_export.py (credits in assets/efk/README.md). They draw into a small WebGL canvas at one pixel per world pixel,
+// tools/efk_export.py (credits in assets/efk/README.md). They draw into a small WebGL canvas at two world pixels per pixel,
 // so they keep the sprites' grain, through an orthographic camera tilted like the arena art. That canvas is drawn into the
 // battle like the other effect layers. The runtime (1.4 MB of WebAssembly) loads when the first battle starts; until it is
 // ready, or without WebGL, or with GPU EFFECTS off, the drawn effects carry on alone.
@@ -2803,7 +2803,7 @@ function efkWarm(E) {
   E.cv.width = E.cv.height = 64; c.setProjectionOrthographic(4, 4, 1, 400); c.setCameraLookAt(0, 0, 100, 0, 0, 0, 0, 1, 0); c.update(1); E.gl.viewport(0, 0, 64, 64); c.draw();
   hs.forEach(function (x) { x.stop(); }); E.cv.width = w; E.cv.height = h;
 }
-// play effect k on the ground at world (x, y). o: { z: height, s: scale, sp: speed, c: [r, g, b] tint, a: ground angle, life: frames, f: follow }
+// play effect k on the ground at world (x, y). o: { z: height, s: scale, sp: speed, c: [r, g, b] tint, a: ground angle, life: match ticks, f: follow }
 // f is called every frame and returns the position to move to, or null to let the effect end; life ends looping effects
 function efkPlay(k, x, y, o) {
   if (!efkOn() || EFK.live.length >= EFK_MAX) return null; const ef = EFK.fx[k]; if (!ef) return null; o = o || {};
@@ -2816,13 +2816,13 @@ function efkCharge(P, ty, keep) { if (P) efkPlay('power', P.x, P.y, { c: TRGB[ty
 function efkCast(e) {
   const mv = MBYN[e.mn], P = S && S.pl[e.pi]; if (!mv || !P) return;
   if (mv.k === 'guard') efkPlay('shield', P.x, P.y, { z: 4, f: function () { return P.guard > 0 && P.koT <= 0 ? { x: P.x, y: P.y } : null; } });
-  else if (mv.k === 'heal') { let n = 70; efkPlay('heal', P.x, P.y, { f: function () { return --n > 0 ? { x: P.x, y: P.y } : null; } }); }
+  else if (mv.k === 'heal') efkPlay('heal', P.x, P.y, { life: 70, f: function () { return { x: P.x, y: P.y }; } }); // (70 match ticks: since 1.103.0, not 70 drawn frames, half as long at 144 Hz)
 }
 // ultimates that land as a run of blasts (meteor rains, multi-hit charges) get one effect every 16 frames, not one per blast
 function efkUlt(ty, x, y, r) { if (!efkOn() || EFK.t - (EFK.ut[ty] || -99) < 16) return; EFK.ut[ty] = EFK.t; const u = EFK_ULT[ty] || EFK_ULT[0]; efkPlay(u[0], x, y, { c: u[1], s: clamp((r || 90) / 90, 0.7, 1.4), life: 70 }); }
 // step and draw the live effects into the view fxFrame just framed; t is the match clock, so effects freeze with the battle
 function efkDraw(t) {
-  if (!EFK) return false; const E = EFK, n = paused ? 0 : E.t < 0 ? 1 : clamp(t - E.t, 0, 6); E.t = t;
+  if (!EFK) return false; const E = EFK, n = paused && !netGame ? 0 : E.t < 0 ? 1 : clamp(t - E.t, 0, 6); E.t = t; // (online the fight goes on under the pause card, and so do its effects, since 1.103.0)
   for (let i = E.live.length - 1; i >= 0; i--) { const L = E.live[i]; if (!L.h.exists) { E.live.splice(i, 1); continue; } if (L.life && (L.age += n) >= L.life) { L.h.stopRoot(); L.life = 0; L.f = null; } if (L.f) { const p = L.f(); if (p) L.h.setLocation(p.x / EFK_U, (p.z === undefined ? L.z : p.z) / EFK_U / EFK_COS, p.y / EFK_U / EFK_SIN); else { L.h.stopRoot(); L.f = null; } } }
   if (!E.live.length || st.efk === false) return false;
   if (n) E.c.update(n);
@@ -2855,7 +2855,7 @@ function pfxOn() { return !!(PFX && st.pfx !== false); }
 function pfxLoad() {
   if (pfxLibP || st.pfx === false) return;
   pfxLibP = new Promise(function (ok, no) { if (window.PIXELFX) return ok(); const s = document.createElement('script'); s.src = PFX_LIB; s.onload = ok; s.onerror = no; document.head.appendChild(s); })
-    .then(function () { PFX = { L: window.PIXELFX, live: [], att: new Map(), t: -1, fr: 0 }; }).catch(function () { PFX = null; });
+    .then(function () { if (!window.PIXELFX || !window.PIXELFX.fx) throw new Error('pixelfx'); PFX = { L: window.PIXELFX, live: [], att: new Map(), t: -1, fr: 0 }; }).catch(function () { PFX = null; }); // (since 1.103.0 a file that loads without the library in it counts as not loaded: the first effect had thrown, every frame)
 }
 function pfxNew(id, o) {
   const mod = PFX.L.fx[id]; if (!mod) return null; const m = mod.meta || {}, sz = m.size || [64, 64], og = m.origin || [sz[0] / 2, sz[1]];
@@ -2929,7 +2929,7 @@ function pfxPlay(id, x, y, o) {
 }
 // step everything by the clock t (the match's, so effects freeze with the battle); called once a frame before drawing
 function pfxTick(t) {
-  if (!PFX) return; const n = paused ? 0 : PFX.t < 0 ? 1 : clamp(t - PFX.t, 0, 6), dt = n / 60; PFX.t = t; PFX.fr++;
+  if (!PFX) return; const n = paused && !netGame ? 0 : PFX.t < 0 ? 1 : clamp(t - PFX.t, 0, 6), dt = n / 60; PFX.t = t; PFX.fr++;
   PFX.att.forEach(function (I, k) { if (I.seen < PFX.fr - 1 || st.pfx === false) PFX.att.delete(k); else if (dt) I.fx.update(dt); });
   for (let i = PFX.live.length - 1; i >= 0; i--) { const I = PFX.live[i]; if (dt) I.fx.update(dt); if (I.life && (I.age += n) >= I.life) { I.fx.stop(); I.life = 0; } if (I.fx.done() || st.pfx === false) PFX.live.splice(i, 1); }
 }
@@ -3248,7 +3248,7 @@ function dfxSlash(f) {
 function dfxCastEv(e) {
   const P = S.pl[e.pi], mv = e.mn && MBYN[e.mn]; if (!P || !mv) return false;
   if (e.t === 'land') { const Q = S.pl[1 - e.pi], M = MFX[mv.n]; return !!(Q && M && M.h && mfxOn()) && dfxPlay(M.h, Q.x, Q.y - 18, Math.atan2(Q.y - P.y, Q.x - P.x)); }
-  return dfxCast(mv, P.x, P.y, Math.atan2(P.fy || 0, P.fx || 1), function () { return P.koT > 0 ? null : { x: P.x, y: P.y }; }, -16);
+  return dfxCast(mv, P.x, P.y, Math.atan2(P.fy || 0, P.fx || 1), function () { return P.koT > 0 ? null : { x: P.x, y: P.y }; }, -16, act(P) && act(P).m.dex); // (since 1.103.0 with the fighter's dex: a crossover fighter gets no Pokemon move's cast art, as in the Royale)
 }
 // 'burst' (1v1): a blow lands (not a critter's end, which has no attacker)
 function dfxBurst(e) {
@@ -3384,7 +3384,7 @@ function netStep(inp) { // guest, each tick: your own moves, as stepSide will pl
   if (NET.ds) { if (NET.pgT > 0) NET.pgT--; netDash(P, g, inp); return; }
   if (inp.swap >= 0 && inp.swap < P.team.length && inp.swap !== P.act && g >= NET.swTo && g > NET.busy && !(g > NET.c0 && g <= NET.ce) && !(g >= NET.bm[0] && g <= NET.bm[1]) && P.team[inp.swap].hp > 0) { NET.swS = g; NET.busy = NET.busyR = g + 40; NET.swTo = g + 210; NET.pgT = NET.ldT = P.dodgeT = 0; P.moving = false; return; } // a swap: the one sent out stands still while it is thrown in (P.lock 40)
   const M = F.m; let ix = netRep('', +inp.mx || 0), iy = netRep('', +inp.my || 0); const il = Math.hypot(ix, iy); if (il > 1) { ix /= il; iy /= il; }
-  if (!(NET.ldT > 0) && NET.pgT > 0 && g > NET.busyR && g >= NET.dgTo) { // a roll: the host starts it on this tick of yours
+  if (!(NET.ldT > 0) && NET.pgT > 0 && g > NET.busyR && g >= NET.dgTo && !(g >= NET.bm[0] && g <= NET.bm[1]) && !(NET.hold && NET.lastA < NET.hold && g >= NET.hold)) { // a roll: the host starts it on this tick of yours (since 1.103.0 not in your beam, nor once a flurry, leap, flight or dig goes off, where the host takes none: the press waits, as there)
     NET.pgT = 0;
     let dx = ix, dy = iy;
     if (il < 0.2) { const E = S.pl[1]; let ax = E.x - P.x, ay = E.y - P.y; const ad = Math.hypot(ax, ay); if (ad < 0.5) { ax = P.fx; ay = P.fy; } else { ax /= ad; ay /= ad; } const im = inp.af ? null : inp.aim; if (im && Math.abs(im.x) + Math.abs(im.y) > 0.1) { const l = Math.hypot(im.x, im.y) || 1; ax = im.x / l; ay = im.y / l; } dx = -ax; dy = -ay; }
@@ -3405,7 +3405,7 @@ function netStep(inp) { // guest, each tick: your own moves, as stepSide will pl
     if (q && mv.k === 'dash') { NET.ds = { s: e, mi: NET.cmi, t: q.t, dx: NET.cax, dy: NET.cay, pass: 0, hit: false, tg: NET.ccr }; P.moving = true; for (let k = e + 1; k <= g && NET.ds; k++) netDash(P, k, inp, g); return; } // a dash moves you from the next tick
     if (q && mv.k === 'beam') { NET.bm = [e, e + q.dur]; NET.re = e + q.dur + 12; } // a beam roots you while it lasts
     if (q && mv.k === 'haste') { NET.haS = e; NET.haE = e + q.t - 1; } }
-  if (g >= NET.bm[0] && g <= NET.bm[1]) { P.moving = false; if (NET.pgT > 0) NET.pgT--; return; }
+  if (g >= NET.bm[0] && g <= NET.bm[1]) { P.moving = false; return; } // (a press is counted down above)
   P.moving = il > 0.12; if (!P.moving) return;
   const m = netSlow(g), sp = spdOf(M) * walkMul({ haste: g <= NET.haE ? 1 : 0, boost: g <= NET.boE ? 1 : 0, rec: 0, slowZ: P.slowZ }, F, M, m); netMove(P, ix * sp, iy * sp);
   if (!(g >= NET.c0 && g < NET.ce)) { P.fx = ix / il; P.fy = iy / il; } netPush(g, ix * sp, iy * sp, 0, m);
@@ -3458,8 +3458,8 @@ function netInp(i) { // host: a guest's controls, checked before they reach the 
 function fullTeam() { const mine = team().slice(); while (mine.length < 3) { const m = rmon(); if (mine.indexOf(m.dex) < 0 && m.mv.length >= 3) mine.push(m.dex); } return mine; }
 function netTeam(t) { const out = (Array.isArray(t) ? t : []).filter(function (d, i, a) { return BYDEX[d] && a.indexOf(d) === i; }).slice(0, 3); while (out.length < 3) { const m = rmon(); if (out.indexOf(m.dex) < 0 && m.mv.length >= 3) out.push(m.dex); } return out; }
 function netStartMatch() { // host: a new match against the guest, then everything it needs to draw it
-  const mine = fullTeam(), th = netTeam(NET.their.team), its = (Array.isArray(NET.their.items) ? NET.their.items : []).map(function (k) { return ITEMS.some(function (I) { return I.id === k; }) ? k : null; });
-  const ar = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena;
+  const mine = NET.mine || (NET.mine = fullTeam()), th = netTeam(NET.their.team), its = (Array.isArray(NET.their.items) ? NET.their.items : []).map(function (k) { return ITEMS.some(function (I) { return I.id === k; }) ? k : null; });
+  const ar = NET.ar >= 0 ? NET.ar : (NET.ar = st.arena < 0 ? Math.floor(Math.random() * ARENAS.length) : st.arena); // (since 1.103.0 a REMATCH keeps your team, random slots and all, and the arena, even a random one, as offline)
   seed = (Date.now() & 0x7fffffff) | 1; curDiff = 'normal'; mode = null;
   S = newMatch(mine, th, 'normal', ar, mine.map(function (d) { return st.held[d] || null; }), th.map(function (d, i) { return its[i] || null; })); S.diff = PVP;
   NET.live = true; NET.again = NET.peerAgain = false; NET.rin = IDLE; NET.dgT = NET.bgT = 0; NET.dPress = null; NET.q = []; NET.offs = []; NET.offIg = 0; NET.cur = null; NET.evq = []; NET.evN = 0; NET.fxs = new WeakSet(); S.fx.forEach(function (o) { NET.fxs.add(o); });
@@ -3481,14 +3481,14 @@ function netRx(raw) {
   if (!m || typeof m !== 'object' || !NET) return; NET.rxAt = performance.now(); NET.rxB += raw.length || 0;
   if (m.k === 's') {
     if (NET.role !== 'guest' || !NET.live || !S || !m.d) return; netApply(m.d, typeof m.a === 'number' ? m.a : undefined); NET.rxS = NET.rxAt;
-    if (m.f) for (let i = 0; i < m.f.length; i++) S.fx.push(m.f[i]);
-    if (m.e) for (let i = 0; i < m.e.length; i++) { const e = m.e[i]; if (typeof e.pi === 'number') e.pi = 1 - e.pi; if (typeof e.ti === 'number') e.ti = 1 - e.ti; S.ev.push(e); }
+    if (Array.isArray(m.f)) for (let i = 0; i < m.f.length && i < 300; i++) { const f = m.f[i]; if (f && typeof f === 'object') S.fx.push(f); } // (since 1.103.0 only a real list, of objects, and not without end)
+    if (Array.isArray(m.e)) for (let i = 0; i < m.e.length && i < 240; i++) { const e = m.e[i]; if (!e || typeof e !== 'object') continue; if (typeof e.pi === 'number') e.pi = 1 - e.pi; if (typeof e.ti === 'number') e.ti = 1 - e.ti; if (typeof e.n === 'number') e.n = clamp(e.n | 0, 0, 40); S.ev.push(e); }
     if (S.over && !NET.overShown) { NET.overShown = true; showOver(); }
   }
   else if (m.k === 'i') { if (NET.role === 'host') netIn(m); }
   else if (m.k === 'hi') { if (NET.role !== 'host' || NET.live) return; if (m.v !== NET_V) { netTx('{"k":"no","why":"version"}'); setTimeout(function () { netFail({ type: 'no-version' }); }, 300); return; } NET.their = m; netStartMatch(); }
   else if (m.k === 'go') { if (NET.role === 'guest') netGo(m); }
-  else if (m.k === 'again') { NET.peerAgain = true; netAgainUi(); if (NET.role === 'host' && NET.again && !NET.peerAway) netStartMatch(); }
+  else if (m.k === 'again') { if (!(S && S.over)) return; NET.peerAgain = true; netAgainUi(); if (NET.role === 'host' && NET.again && !NET.peerAway) netStartMatch(); }
   else if (m.k === 'bye') netDrop('left', true);
   else if (m.k === 'away') { if (!NET.peerAway && NET.live && S && !S.over) toastTop(NET.role === 'guest' ? 'Your rival left the game for a moment. The match waits for them.' : 'Your rival left the game for a moment. Their Pokémon stands still.'); NET.peerAway = true; if (S && S.over) netAgainUi(); } // (since 1.81.0: an app switch or a locked phone)
   else if (m.k === 'back') { if (NET.peerAway && NET.live && S && !S.over) toastTop('Your rival is back!'); NET.peerAway = false; if (NET.role === 'host' && NET.live && S) { if (!S.over) { netRjReset(); NET.offIg = 0; } else if (NET.again && NET.peerAgain) netStartMatch(); else netAgainUi(); } } // (since 1.89.0 the host takes the guest's controls again from its next message: the guest's ticks stood still while it was away, and the host's count of them ran on, so its word on the guest's timers was ahead of the guest's own for as long as it had been away. Its messages come as they always do, so how late they come counts from the first, unlike after a rejoin. A rematch you both asked for waits for a rival who is away)
@@ -3524,7 +3524,7 @@ function netPing() { // every 2 s: a ping, for the round trip shown by the clock
   if (!NET.open) return; netTx('{"k":"ping","t":' + Math.round(now) + '}'); if (q > (NET.peerAway ? 30000 : 12000) && !netRjOk()) netDrop('lost', true); // (a rival who said they were switching away gets 30 s to come back, since 1.81.0)
 }
 function netBind(c) {
-  NET.conn = c;
+  NET.conn = c; if (NET.role === 'host') setTimeout(function () { if (NET && NET.conn === c && !NET.live) netDrop('lost'); }, 20000); // (since 1.103.0) a join that never gets going frees the room after 20 s: every other rival had been told it was full
   c.on('open', function () {
     if (!NET || NET.conn !== c) return; NET.open = true; NET.puN = 0; NET.rxAt = performance.now(); clearTimeout(NET.joinT); clearInterval(NET.pingI); NET.pingI = setInterval(netPing, 2000);
     if (NET.role === 'guest' && NET.rjT0) netTx(JSON.stringify({ k: 'rj', v: NET_V, tk: NET.tk })); // back after the link dropped: this match's pass, for the host to take you back (netRjIn)
@@ -3631,14 +3631,14 @@ const NET_ERR = {
 };
 function netFail(e) { const t = (e && e.type) || 'error'; netClose(); netUi('main'); netStatus(NET_ERR[t] || 'Connection failed (' + t + ').', 'err'); }
 function netDrop(why, fin) { // the connection ended after it had opened (fin: a goodbye, or too long without a word)
-  if (!NET) return; if (!fin && (netRjOk() || (NET.role === 'guest' && NET.rjT0))) { if (NET.role === 'guest') netRejoin(); else NET.open = false; return; } // (since 1.82.0, mid-match: the guest connects again and the host's match waits for it, netHeld)
+  if (!NET) return; if (NET.role === 'host' && !NET.live && NET.roomOpen) { const c = NET.conn; NET.conn = null; NET.open = false; clearInterval(NET.pingI); try { if (c) c.close(); } catch (e) { } netStatus('Your rival could not connect. Waiting for them to try again…', 'wait'); return; } /* (since 1.103.0) a join that fails before the match starts leaves the room open, so the same code works again: it had closed it */ if (!fin && (netRjOk() || (NET.role === 'guest' && NET.rjT0))) { if (NET.role === 'guest') netRejoin(); else NET.open = false; return; } // (since 1.82.0, mid-match: the guest connects again and the host's match waits for it, netHeld)
   const live = NET.live, rs = NET.rs; netClose();
   if (live && S && netGame) {
     if (!S.over) { S.over = { win: 0, t: S.t, dc: true, why: why }; showOver(); }
     else { $('again').classList.add('hid'); const n = $('onnote'); if (n) n.textContent = why === 'left' ? 'Your rival left.' : why === 'moved' ? 'The match went on in another tab.' : 'The connection was lost.'; }
   } else { netUi('main'); netStatus(rs ? (why === 'ended' ? 'Could not get back into that match: it has ended.' : navigator.onLine === false ? 'Could not get back into that match: this device is offline.' : 'Could not get back into that match.') : why === 'left' ? 'Your rival left.' : 'The connection was lost.', 'err'); }
 }
-function netAgain() { if (!NET || !NET.open) return; NET.again = true; netTx('{"k":"again"}'); netAgainUi(); if (NET.role === 'host' && NET.peerAgain && !NET.peerAway) netStartMatch(); }
+function netAgain() { if (!NET || !NET.open || NET.again) return; NET.again = true; netTx('{"k":"again"}'); netAgainUi(); if (NET.role === 'host' && NET.peerAgain && !NET.peerAway) netStartMatch(); }
 function netIsBack() { NET.bkAt = performance.now(); NET.inS = ''; netTx('{"k":"back"}'); } // your page is back: the rival is told, and a host takes your controls again from your next message (sent at once: the host has let go of the ones before)
 function netGap() { NET.visAt = performance.now(); if (NET.role === 'guest' && NET.open && !(performance.now() - NET.bkAt < 1000)) netIsBack(); } // (since 1.89.0) a page stopped over a second (a guest's over a quarter second, since 1.91.0) with no app switch, a long freeze: the rival's messages come in as it starts again, so its silence does not count, and a guest's ticks stood still, as when it is away
 function netAgainUi() { const a = $('again'), n = $('onnote'); if (!NET) return; a.textContent = NET.again ? 'WAITING…' : 'REMATCH'; if (n) n.textContent = NET.again && NET.peerAgain && NET.peerAway ? 'Your rival stepped away. The rematch starts when they are back.' : NET.peerAgain && !NET.again ? 'Your rival wants a rematch!' : NET.again && !NET.peerAgain ? 'Waiting for your rival…' : ''; }
@@ -3685,7 +3685,7 @@ const BR_MAP_W = 8192, BR_MAP_H = 8192, BR_ROSTER = 24; // the island is 8192 px
 // The storm: per phase [seconds the next circle is shown before it moves, seconds it takes to close, radius as a share of
 // the map, damage per second outside it]. Overtime starts at 14:30 and closes the last circle to nothing by 16:00.
 // (Since 1.44.0 a match runs about 15 minutes, not 12: every wait and close is longer, the circles and damage are as before.)
-const BR_STORM = [[195, 75, 0.45, 1], [80, 55, 0.28, 2], [70, 50, 0.16, 3], [50, 45, 0.08, 5], [45, 40, 0.0375, 8], [40, 55, 0.025, 12]]; // (the last circle was 0.0156, 128 px across: too small to dodge a move in)
+const BR_STORM = [[195, 75, 0.45, 1], [80, 55, 0.28, 2], [70, 50, 0.16, 3], [50, 45, 0.08, 5], [45, 40, 0.0375, 8], [40, 55, 0.025, 12]]; // (the last circle was 0.0156, 128 px wide from its centre, 256 across: too small to dodge a move in)
 const BR_STORM_CALM = 65, BR_OVERTIME = 870, BR_OVERTIME_LEN = 90, BR_OVERTIME_DPS = 20; // calm was 45 s before 1.42.0; the slower airship takes the other 20 s, so the storm closes at the same time after landing
 const BR_CLOCK_K = BR_OVERTIME / 720; // how much longer a match is than the 12-minute one the wild levels were tuned on
 const BR_SUDDEN_T = 900, BR_SUDDEN_LEN = 30; // sudden death: after 15 s with nobody able to fight, the storm closes in 30 s (it was 30 s and 90 s)
@@ -5015,9 +5015,7 @@ function brFire(B, t, C) {
   else if (k === 'cone') { brArea(B, t, mv, 1, P.x, P.y, q.range, a, q.half); if (near) { const o = { ty: mv.t, x: P.x, y: P.y - 4, a: a, r: q.range, h: q.half, d: P.dex, mn: mv.n }; if (!xSpray(o) && !dfxSpray(o)) sprayFx(o); brMvSnd('swing', mv); } }
   else if (k === 'nova') { brArea(B, t, mv, 1, P.x, P.y, q.r, 0, 0); if (near) { const o = { ty: mv.t, x: P.x, y: P.y, r: q.r, d: P.dex, k: k, mn: mv.n }; if (!xNova(o) && !dfxNova(o)) novaFx(o); brMvSnd('boom', mv); gsAdd(P.x, P.y, q.r * 1.25 + 24, mv.t === T_GROUND || mv.t === T_ROCK ? 4 : 3); } if (t.self) B.shake = Math.min(14, B.shake + 5); }
   else if (k === 'air' || k === 'leap' || k === 'burrow') { // jump, fly or tunnel to the spot you pointed at, then come down in a blast
-    const reach = k === 'leap' ? q.reach : 280, gx = C.ax - P.x, gy = C.ay + 12 - P.y, gd = Math.hypot(gx, gy) || 1, s = Math.min(gd, reach);
-    let x1 = P.x + gx / gd * s, y1 = P.y + gy / gd * s; const Rm = t.room; if (Rm) { x1 = clamp(x1, Rm.fx0 + 10, Rm.fx1 - 10); y1 = clamp(y1, Rm.fy0 + 10, Rm.fy1 - 8); } // indoors: within these walls, never in the room next door
-    for (let j = 0; j < 12 && !islFree(M, x1, y1); j++) { x1 -= gx / gd * s / 12; y1 -= gy / gd * s / 12; } if (!islFree(M, x1, y1)) { x1 = P.x; y1 = P.y; } // come down on open ground, never inside a wall
+    const L = brLandPt(B, t, k, q, C.ax, C.ay), x1 = L.x, y1 = L.y; // (since 1.103.0 the rule is shared with the foe's ring in brTell, so the ring is where it comes down)
     P.act = { k: k, mv: mv, t: 0, T: k === 'leap' ? 24 : k === 'air' ? 50 : 44, x0: P.x, y0: P.y, x1: x1, y1: y1, r: q.r }; if (near) brMvSnd(k === 'burrow' ? 'dig' : 'dash', mv);
   } else if (k === 'heal') { const rest = mv.n === 'Rest'; P.hp = rest ? P.mhp : Math.min(P.mhp, P.hp + Math.round(P.mhp * 0.5)); if (rest) P.st = { k: 2, t: BR_STT[2], src: null }; brTxt(B, P.x, P.y - 46, 'HEALED', '#6ae08a', true, P.y); if (near && !xBuff(k, P.dex, mv.t, P.x, P.y, brFol(P), pfxBrActor(B, P)) && !mc) emit('magic', P.x, P.y + 2, 4, 26, { spd: 0.8, up: 1.6, life: 30, s: 4, jx: 30, jy: 14, ty: 11 }); }
   else if (k === 'guard') { P.guard = q.t; brTxt(B, P.x, P.y - 46, 'PROTECT', '#bfe6fa', false, P.y); }
@@ -5076,10 +5074,10 @@ function brUnderHud(B, x, y) { // (since 1.73.0) is this spot of the island unde
 }
 function brBotFight(B, t, foe) { // pick the best move for the range and fire it, aimed with a little lead and a little error
   const P = t.poke; if (!P || P.hp <= 0 || P.cast || P.act || P.gcd > 0 || (P.st && (P.st.k === 2 || P.st.k === 3))) return;
-  if (foe.self && !foe.room && (!brOnScr(B, P.x, P.y - 12, 4) || brUnderHud(B, P.x, P.y - 12))) return; // nothing, wild or trainer, opens fire on you from off your screen (since 1.68.0: on a phone, 1 hit in 11 had), nor since 1.73.0 from under the HUD, where its wind-up and mark are hidden (2-3% of the casts at you had been)
+  if (foe.self && (!brOnScr(B, P.x, P.y - 12, 4) || brUnderHud(B, P.x, P.y - 12))) return; // nothing, wild or trainer, opens fire on you from off your screen (since 1.68.0: on a phone, 1 hit in 11 had), nor since 1.73.0 from under the HUD, where its wind-up and mark are hidden (2-3% of the casts at you had been); since 1.103.0 indoors too, where a Gym is wider than a phone's view
   if (foe.self && !t.wild) { if (!(B.t - (t.meT || -1e9) < 180)) t.meW = B.t + BR_TWARN; t.meT = B.t; if (t.meW > B.t) return; } // (since 1.69.0) a rival turning on you shows a red '!' first, as a wild one does: 1 first shot in 7 came within 0.5 s of it coming on screen
   const tp = brTgtPt(foe), D = foe.poke && foe.poke.hp > 0 ? foe.poke : null, dd = Math.hypot(tp.x - P.x, tp.y - (P.y - 12));
-  let best = -1, bs = 0, los = -1;
+  let best = -1, bs = 0, los = -1; const far = !foe.self && !brOnScr(B, P.x, P.y - 12, -40); // (since 1.103.0) off your screen, so not drawn, with no mark and a short wind-up
   const seen = function () { if (los < 0) los = brLos(B.map, P.x, P.y - 12, tp.x, tp.y) ? 1 : 0; return los === 1; };
   for (let i = 0; i < 4; i++) { if (P.cds[i] > 0) continue; const id = P.mv[i]; if (id === undefined) continue; const mv = MOVES[id], q = mv.q, k = mv.k; let ok = false, s = 0;
     if (k === 'shot' || k === 'multi') ok = dd < q.spd * q.life * 0.8 && seen();
@@ -5094,7 +5092,7 @@ function brBotFight(B, t, foe) { // pick the best move for the range and fire it
     else if (k === 'guard') { ok = dd < 220 && P.hp < P.mhp * 0.7 && Math.random() < 0.3; s = 45; }
     else if (k === 'haste') { ok = !P.haste; s = 50; }
     else { ok = !P.power && dd < 360; s = 70; }
-    if (!ok) continue;
+    if (!ok || (far && (k === 'beam' || k === 'cone' || k === 'nova' || k === 'dash') && brOnScr(B, P.x, P.y - 12, -40 - (k === 'beam' ? q.len : k === 'cone' ? q.range : k === 'nova' ? q.r : q.spd * q.t)))) continue; // (since 1.103.0) one you cannot see sends no lane, wedge, blast or charge that reaches onto your screen, even at someone else: you could be the first thing in its way
     if (!s) s = mv.p * (D ? typeMul(mv.t, D.m) : 1) * (P.m.ty.indexOf(mv.t) >= 0 ? 1.3 : 1);
     s *= 0.8 + Math.random() * 0.4; if (s > bs) { bs = s; best = i; } }
   if (best < 0) return;
@@ -5383,7 +5381,7 @@ function brTrMove(M, t, dx, dy) { // a trainer's step: on foot (swimming where i
   const R = t.ride;
   if (!R || R.k === 'land') { // a land mount is fast feet, not a way over things
     let hit = islMove(M, t, dx, dy);
-    if (hit && t.swims !== false) { // blocked: if that edge is open water you paddle across, at half speed — Rookies never try
+    if (hit && t.swims !== false && !t.room) { // blocked: if that edge is open water you paddle across, at half speed — Rookies never try; never indoors (since 1.103.0: the space around the rooms reads as deep water, and a push past a doorway had swum out into it)
       const sw = function (x, y) { return islTerAt(M, x, y) <= TT.SHAL && islSol(M, x, y) !== 2; };
       const x0 = t.x, y0 = t.y; if (dx && sw(t.x + dx, t.y)) { t.x += dx * 0.55; hit = false; } if (dy && sw(t.x, t.y + dy)) { t.y += dy * 0.55; hit = false; }
       if (Math.hypot(t.x - x0, t.y - y0) < 0.25 * Math.hypot(dx, dy)) hit = true; // (since 1.71.0 a stroke that barely moves is blocked, so a bot pinned at a bank gets help)
@@ -6256,7 +6254,7 @@ function brStep(B, inp) {
       t.why = 'fight'; if (d > pr * 1.15 && !(dz < zr && (near.x - zx) * (near.x - zx) + (near.y - zy) * (near.y - zy) > zr * zr)) { if (t.room || islClear(M, t.x, t.y, near.x, near.y)) { t.destX = t.x + dxs / d * 60; t.destY = t.y + dys / d * 60; } else { t.destX = near.x; t.destY = near.y; } } // (since 1.71.0 not after a foe out past the circle it keeps to, and round trees to the foe itself: a spot 60 px on was often inside a tree)
       else if (d < pr * 0.6 && pr > 120) { t.destX = t.x - dxs / d * 60; t.destY = t.y - dys / d * 60; }
       else { if (--t.strT <= 0) { t.strT = 40 + Math.floor(Math.random() * 70); t.strD = Math.random() < 0.5 ? -1 : 1; } t.destX = t.x - dys / d * 40 * t.strD; t.destY = t.y + dxs / d * 40 * t.strD; }
-      if (near.self && (brUnderHud(B, P.x, P.y - 12) || (!near.room && !brOnScr(B, P.x, P.y - 12, 12)))) { t.destX = t.x + dxs / d * 60; t.destY = t.y + dys / d * 60; } // (since 1.92.0) its Pokemon under your HUD, where it may not open fire on you: it comes out toward you, where you can see it (since 1.93.0 from off your screen too: on a wide screen its range reached past the top and bottom edges)
+      if (near.self && (brUnderHud(B, P.x, P.y - 12) || !brOnScr(B, P.x, P.y - 12, 12))) { t.destX = t.x + dxs / d * 60; t.destY = t.y + dys / d * 60; } // (since 1.92.0) its Pokemon under your HUD, where it may not open fire on you: it comes out toward you, where you can see it (since 1.93.0 from off your screen too: on a wide screen its range reached past the top and bottom edges)
       { const ex = t.destX - zx, ey = t.destY - zy, ed = Math.hypot(ex, ey), lim = Math.max(dz, zr - 30); if (ed > lim && ed > 1) { t.destX = zx + ex / ed * lim; t.destY = zy + ey / ed * lim; } } // (since 1.71.0) backing off or circling a foe, never further out from the circle than it stands now or than just inside the line
       t.holdT = 0;
     } else if (t.bait && t.bait.alive && !t.bait.cap && !(near && !near.wild && nd2 < 200 * 200)) { // to the wild Pokemon it means to catch, and stop in throwing range
@@ -6449,12 +6447,18 @@ function brWake(B, x, y, vx, vy, k, dash, tk) { // a body in the water: a crest 
     if ((tk + (k * 7 | 0)) % (dash ? 3 : 9) === 0 && brNear(B, x, y)) emit('water', x, y, 2, dash ? 3 : 1, { spd: 0.9, up: 1.5, life: 14, s: 2.5, jx: 8 * k, c: '#e6f6ff' }); } // (and a splash at its feet)
   else if ((tk + (x | 0) + (y | 0)) % 50 === 0) wvPush(x, y, 5 * k, -0.2 * k);
 }
+function brLandPt(B, t, k, q, ax, ay) { // where a leap, a flight or a dig aimed at (ax, ay) comes down: as far as its reach, within the room's walls indoors, then back toward the start until it is open ground (never inside a wall)
+  const P = t.poke, M = B.map, reach = k === 'leap' ? q.reach : 280, gx = ax - P.x, gy = ay + 12 - P.y, gd = Math.hypot(gx, gy) || 1, s = Math.min(gd, reach);
+  let x1 = P.x + gx / gd * s, y1 = P.y + gy / gd * s; const Rm = t.room; if (Rm) { x1 = clamp(x1, Rm.fx0 + 10, Rm.fx1 - 10); y1 = clamp(y1, Rm.fy0 + 10, Rm.fy1 - 8); } // indoors: within these walls, never in the room next door
+  for (let j = 0; j < 12 && !islFree(M, x1, y1); j++) { x1 -= gx / gd * s / 12; y1 -= gy / gd * s / 12; } if (!islFree(M, x1, y1)) { x1 = P.x; y1 = P.y; }
+  return { x: x1, y: y1 };
+}
 function brTell(B, t) { // a wild Pokémon's (since 1.73.0 any but your own) move marked on the ground while it winds up: a lane for a shot, a strike or a dash, a wedge for a cone, a ring for a blast or a leap (since 1.67.0)
   const P = t.poke, C = P.cast; if (!C || HDREC || !brNear(B, P.x, P.y)) return; const q = C.mv.q, kd = C.mv.k, k = 1 - C.t / C.t0, a = Math.atan2(C.ay - (P.y - 12), C.ax - P.x), cx = Math.cos(a), cy = Math.sin(a);
   ctx.save(); ctx.globalAlpha = 0.35 + 0.5 * k; ctx.fillStyle = 'rgba(255,64,48,.2)'; ctx.strokeStyle = '#ff5040'; ctx.lineWidth = 2;
   if (kd === 'nova') { ctx.beginPath(); ctx.ellipse(P.x, P.y, q.r, q.r * 0.66, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); } // (0.66 tall, as the ring that lands and as brArea tests you, since 1.73.0)
   else if (kd === 'cone') { ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.arc(P.x, P.y, q.range, a - q.half, a + q.half); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-  else if (kd === 'leap' || kd === 'air') { const r = q.r || 60; ctx.beginPath(); ctx.ellipse(C.ax, C.ay + 12, r, r * 0.66, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); }
+  else if (kd === 'leap' || kd === 'air' || kd === 'burrow') { const r = q.r || 60, L = brLandPt(B, t, kd, q, C.ax, C.ay); ctx.beginPath(); ctx.ellipse(L.x, L.y, r, r * 0.66, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); } // (since 1.103.0) where it will come down, past its reach or off a wall as brFire has it, not where it aimed; and a Dig's ring too (it had fallen to the lane below, whose length came out NaN, so nothing was drawn)
   else { const L = Math.min(260, kd === 'beam' ? q.len : kd === 'dash' ? q.spd * q.t : kd === 'melee' || kd === 'flurry' ? Math.hypot(C.ax - P.x, C.ay + 12 - P.y) + 16 : q.spd * (q.life || 60)), W = kd === 'beam' ? q.w * 2 : kd === 'dash' ? 22 : 2 * (q.r || 9) + 6;
     ctx.lineCap = 'round'; ctx.lineWidth = W; ctx.strokeStyle = 'rgba(255,64,48,.34)'; ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(P.x + cx * L, P.y + cy * L); ctx.stroke();
     ctx.lineWidth = 3; ctx.strokeStyle = '#ff3a2a'; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(P.x + cx * L * Math.min(1, 0.3 + k), P.y + cy * L * Math.min(1, 0.3 + k)); ctx.stroke(); ctx.setLineDash([]); }
@@ -8250,8 +8254,8 @@ function frame(now) {
   else if (NET && NET.role === 'host' && netHeld()) acc = 0; // online host: the guest's link is down, the match waits for it to come back (since 1.82.0)
   else if ((!paused || netGame) && !S.over) { acc += S.slowT > 0 ? dt * S.slowK : dt; let n = 0; /* (slow motion on the last KO) */ while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; btMark(); step(S, [S.hitstop > 0 || S.intro > 0 ? IDLE : playerInput(), NET ? netRin() : aiInput(S, 1)]); if (NET) netCollect(); if (S.over) { showOver(); break; } } if (n === 4) acc = 0; if (NET && n) netSendState(); } // an online match never pauses
   const skip = !netGame && (paused || (S.over && now - overT > 4000 && !SPC.length && !spCq)) && now - restAt < 100 && restRs === rsGen; // a paused match, and a result card 4 s on, are drawn 10 times a second, not 60 (since 1.83.0, for the battery: the scene is still, under a dark veil)
-  dK = 0; if (!paused) { fxAcc += dt; if (!skip) { const kc = S.over ? 8 : 4; while (fxAcc >= BR_DT && dK < kc) { fxAcc -= BR_DT; dK++; } if (dK === kc) fxAcc = 0; } } // the effects' own 60 Hz ticks (they go on at full speed in the last KO's slow motion and on the result screen, as before: there, drawn 10 times a second, a frame covers 6 of them, so up to 8 since 1.89.0, as at 4 they ran at two thirds speed)
-  if (!paused) trauma = Math.max(0, trauma - dt / 1000 * 1.1);
+  dK = 0; if (!paused || netGame) { fxAcc += dt; if (!skip) { const kc = S.over ? 8 : 4; while (fxAcc >= BR_DT && dK < kc) { fxAcc -= BR_DT; dK++; } if (dK === kc) fxAcc = 0; } } // the effects' own 60 Hz ticks (they go on at full speed in the last KO's slow motion and on the result screen, as before: there, drawn 10 times a second, a frame covers 6 of them, so up to 8 since 1.89.0, as at 4 they ran at two thirds speed)
+  if (!paused || netGame) trauma = Math.max(0, trauma - dt / 1000 * 1.1);
   drainEvents(); zoomTick(dt); if (!skip) { restAt = now; restRs = rsGen; btLerp(paused || S.over || (NET && NET.role === 'guest') || ((snapM || dt) >= BR_DT - 1 && !(S.slowT > 0)) ? 1 : acc / (1000 / 60)); try { render(); } finally { brUnlerpL(); } } updateHud(); // (at 60 Hz and slower the newest step is drawn as it is, with no added delay; faster, and in slow motion, a frame is drawn part of the way through the step; by the screen's usual frame time since 1.90.0, as by this frame's a dropped frame on a 120 Hz screen jumped a step)
 }
 function showOver() {

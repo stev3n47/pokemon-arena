@@ -8,10 +8,18 @@ still single-player; the notes at the end cover what it would take.
 1. Menu → **Online battle** → **Create a room**. A 5-character code appears
    (letters and digits, no look-alikes such as O/0 or I/1).
 2. Send the code, or tap **Copy link** / **Share** (the link is
-   `…/index.html?room=CODE` and joins by itself when opened).
+   the page's own address with `?room=CODE`, e.g. `…/index.html?room=CODE`
+   or `…/?room=CODE`, and joins by itself when opened).
 3. The friend taps **Join** with the code. The match starts as soon as they
    connect. Each player brings their own saved team (empty slots are filled at
    random) and their own held items.
+4. If a join fails before the match starts (the friend's link breaks, they
+   press Back, or nothing comes through for 20 s), the room stays open and
+   says "Your rival could not connect": the same code works again (since
+   1.103.0; before, the room closed, and a join that hung kept it full).
+5. REMATCH is the same fight, as offline: both teams, their random slots and a
+   random arena stay as they were (since 1.103.0; the host's had been drawn
+   again).
 
 ## Architecture
 
@@ -146,10 +154,10 @@ one does.
 | `rj` | guest → host | since 1.82.0, the first message on a new connection after the link dropped mid-match: `tk`, the pass from `go` |
 | `s` | host → guest | delta `d`, new floating texts `f`, events `e`, and `a`: the last guest tick the host has played |
 | `i` | guest → host | `n`: the guest's tick; `i`: controls `mx my move basic dodge swap ult aim af tx ty` (the host checks and clamps them in `netInp`; `af`, since 1.80.0: the mouse aim assist locked on, so the host drops `aim` and aims at the guest's foe where it really is) |
-| `again` | either way | "I want a rematch"; the host starts one when both have sent it |
+| `again` | either way | "I want a rematch"; the host starts one when both have sent it (one per result: since 1.103.0 a second press, or one that arrives during a match, counts for nothing) |
 | `bye` | either way | leaving |
 | `away` / `back` | either way | since 1.81.0: the page went to the background (an app switch, a locked phone) / came back |
-| `no` | host → guest | refused: `full` (already two players, or a wrong pass) or `version` |
+| `no` | host → guest | refused: `full` (already two players, or a wrong pass), `version`, or `moved` (to an old line of a guest that came back on a new one) |
 | `ping` / `pong` | either way | every 2 s; the smoothed round trip shows beside the clock |
 
 No message for 12 s ends the match as "connection lost" (30 s once the
@@ -301,7 +309,8 @@ as **Your rival left** on both sides.
 - Both screens say so: **Reconnecting…** / **Rival reconnecting…**, then
   **The match waits** with a countdown, and "reconnecting…" beside the clock,
   which stops. After 40 s of trying (the guest) or 45 s with nothing (the
-  host), the match ends as "connection lost".
+  host; 75 s once the guest has said it is switching away), the match ends as
+  "connection lost".
 - Time away from your own page (`visAt`) is not counted as the rival's
   silence: its messages come in as the page starts again.
 
