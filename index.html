@@ -479,7 +479,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.99.0', VDATE = '19 December 2026';
+const VERSION = '1.100.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -1028,7 +1028,7 @@ function newMatch(a, b, diff, arena, ia, ib) {
 }
 const act = function (P) { return P.team[P.act]; };
 const alive = function (P) { return act(P).hp > 0 && P.koT === 0; };
-function ev(S, o) { if (S.ev.length < 240) S.ev.push(o); }
+function ev(S, o) { if (S.ev.length < 240) { if (o.t === 'shake') o.tk = S.t; S.ev.push(o); } } // (a shake carries its tick: since 1.100.0 drainEvents adds up each tick's strongest)
 // Airborne and underground Pokemon cannot be hit, except right at take-off and landing.
 function untarget(P) { const a = P.air; if (!a) return false; const T = a.q.T; return a.k === 'air' ? a.t > 8 && a.t < T - 4 : a.k === 'leap' ? a.t > 4 && a.t < T - 4 : a.t > 10 && a.t < T - 6; }
 function zOf(P) { const a = P.air; if (!a) return 0; const T = a.q.T; if (a.k === 'air') return a.t < 18 ? 72 * a.t / 18 : a.t > T - 15 ? 72 * (T - a.t) / 15 : 72; if (a.k === 'leap') { const k = a.t / T; return 190 * k * (1 - k); } return 0; }
@@ -1037,7 +1037,7 @@ function moveP(S, P, dx, dy, fly) {
   if (!fly) for (let i = 0; i < S.ob.length; i++) { const o = S.ob[i], ex = P.x - o.x, ey = P.y - o.y, d = Math.hypot(ex, ey), m = o.r + PR; if (d < m) { hit = i; if (d < 0.01) P.x += m; else { P.x = o.x + ex / d * m; P.y = o.y + ey / d * m; } } }
   P.x = clamp(P.x, 30 + PR, AW - 30 - PR); P.y = clamp(P.y, 30 + PR, AH - 30 - PR); return hit;
 }
-function fxText(S, x, y, s, c, big) { S.fx.push({ k: 'txt', x: x, y: y, s: s, c: c, life: 50, max: 50, big: big }); }
+function fxText(S, x, y, s, c, big) { for (let i = 0; i < S.fx.length; i++) { const f = S.fx[i]; if (f.k === 'txt' && f.life > f.max - 12 && Math.abs(f.x - x) < 40 && Math.abs(f.y - y) < 16) y = Math.min(y, f.y - 18); } S.fx.push({ k: 'txt', x: x, y: y, s: s, c: c, life: 50, max: 50, big: big }); } // (a word lands above a fresh one at the same spot, not on it: since 1.100.0)
 // Game feel: how hard each kind of moment lands, all in one table. hs: ticks the fight freezes; tr: screen shake (0 to 1);
 // kb: how far a hit knocks its target; kick: the camera jolts this many px along the hit; zoom: the camera leans in this
 // much on the spot for zd ms; slow: the fight runs at this speed for this many ticks. Several in one tick give the strongest
@@ -1053,7 +1053,7 @@ function feel(S, k, x, y, dx, dy, o) { const f = FEEL[k], hs = o && o.hs !== und
   if (tr > 0 || f.kick) ev(S, { t: 'shake', v: tr, kx: f.kick ? Math.round(dx * f.kick * 10) / 10 : 0, ky: f.kick ? Math.round(dy * f.kick * 10) / 10 : 0 });
   if (f.zoom) ev(S, { t: 'zoom', x: Math.round(x), y: Math.round(y), z: f.zoom, d: f.zd });
   if (f.slow) { S.slowK = f.slow[0]; S.slowT = f.slow[1]; } }
-function scarKind(t) { return t === T_FIRE || t === 15 ? 'scorch' : t === T_WATER ? 'puddle' : t === T_ICE ? 'frost' : t === T_ELEC ? 'zap' : t === 11 || t === 6 ? 'leaf' : t === T_POISON ? 'ooze' : t === T_GHOST || t === 13 || t === 17 || t === 16 ? 'burn2' : 'crater'; }
+function scarKind(t) { return t === T_FIRE ? 'scorch' : t === 15 ? 'scorchD' : t === T_WATER ? 'puddle' : t === T_ICE ? 'frost' : t === T_ELEC ? 'zap' : t === 11 || t === 6 ? 'leaf' : t === T_POISON ? 'ooze' : t === T_GHOST || t === 13 || t === 17 || t === 16 ? 'burn2' : 'crater'; }
 function hitRock(S, i, n) {
   const o = S.ob[i]; o.hp -= n;
   if (o.hp > 0) { ev(S, { t: 'chip', x: o.x, y: o.y, r: o.r }); return; }
@@ -1261,7 +1261,7 @@ function stepSide(S, pi, inp) {
   P.moving = false;
   if (P.koT > 0) {
     if (--P.koT === 0) { let n = -1; for (let i = 1; i <= P.team.length; i++) { const j = (P.act + i) % P.team.length; if (P.team[j].hp > 0) { n = j; break; } }
-      if (n < 0) S.over = { win: 1 - pi, t: S.t }; else { P.act = n; P.inv = 60; P.lock = 12; P.kx = P.ky = 0; P.haste = P.power = 0; ev(S, { t: 'ball', pi: pi, out: 0 }); } }
+      if (n < 0) S.over = { win: 1 - pi, t: S.t }; else { P.act = n; P.inv = 60; P.lock = 12; P.kx = P.ky = 0; P.haste = P.power = P.soak = 0; ev(S, { t: 'ball', pi: pi, out: 0 }); } }
     return;
   }
   const F = act(P), M = F.m; if (F.hp <= 0) return;
@@ -1274,7 +1274,7 @@ function stepSide(S, pi, inp) {
   if (P.air) { stepAir(S, pi, P, E, ix, iy, il); return; }
   const busy = P.cast || P.dash || P.beam || P.flurry;
   if (inp.swap >= 0 && inp.swap < P.team.length && inp.swap !== P.act && P.swapCd === 0 && !busy && P.team[inp.swap].hp > 0) {
-    ev(S, { t: 'ball', pi: pi, out: act(P).m.dex }); P.act = inp.swap; P.swapCd = 210; P.lock = 40; P.inv = Math.max(P.inv, 22); P.guard = P.haste = P.power = P.dodgeT = 0; ev(S, { t: 'snd', n: 'recall' }); return; // recalled into its ball, the next one thrown in (since 1.79.0 it does not finish the roll the last one was in once it lands)
+    ev(S, { t: 'ball', pi: pi, out: act(P).m.dex }); P.act = inp.swap; P.swapCd = 210; P.lock = 40; P.inv = Math.max(P.inv, 22); P.guard = P.haste = P.power = P.dodgeT = P.soak = 0; ev(S, { t: 'snd', n: 'recall' }); return; // recalled into its ball, the next one thrown in (since 1.79.0 it does not finish the roll the last one was in once it lands)
   }
   let ax = E.x - P.x, ay = E.y - P.y; const ad = Math.hypot(ax, ay); if (ad < 0.5) { ax = P.fx; ay = P.fy; } else { ax /= ad; ay /= ad; }
   if (inp.aim && Math.abs(inp.aim.x) + Math.abs(inp.aim.y) > 0.1) { ax = inp.aim.x; ay = inp.aim.y; }
@@ -1305,7 +1305,7 @@ function stepSide(S, pi, inp) {
       if (mv.ult && P.dash.pass < 2 && alive(E) && !P.dash.dodged) { dashTrail(S, P, mv); const rx = E.x - P.x, ry = E.y - P.y, rd = Math.hypot(rx, ry) || 1; P.dash = { t: 16, dx: rx / rd, dy: ry / rd, mi: P.dash.mi, hit: false, pass: P.dash.pass + 1, x0: P.x, y0: P.y }; P.fx = rx / rd; P.fy = ry / rd; P.inv = Math.max(P.inv, 16); ev(S, { t: 'snd', n: 'dash' }); ev(S, { t: 'turn', ty: mv.t, x: P.x, y: P.y }); }
       else { dashTrail(S, P, mv); P.dash = null; P.rec = 14; } } return;
   }
-  if (inp.dodge && P.dodgeCd > 12 && P.dodgeT === 0 && !(P.noDash > 0)) { P.noDash = 45; fxText(S, P.x, P.y - 58, 'NO DASH!', '#c5cde4'); } // (a press within 12 ticks of the dash coming back still goes, as it is held that long)
+  if (inp.dodge && P.dodgeCd > 11 && P.dodgeT === 0 && !(P.noDash > 0)) { P.noDash = 45; fxText(S, P.x, P.y - 58, 'NO DASH!', '#c5cde4'); } // (a press with 11 ticks or fewer left still goes, as it is held 12 ticks; since 1.100.0 one 12 ticks early says NO DASH! too, where it had done neither)
   if (inp.dodge && P.dodgeCd === 0 && P.dodgeT === 0) { let dx = ix, dy = iy; if (il < 0.2) { dx = -ax; dy = -ay; } else { const n = Math.hypot(dx, dy); dx /= n; dy /= n; } P.cast = null; P.rec = 0; P.ddx = dx; P.ddy = dy; P.dodgeT = 11; P.inv = Math.max(P.inv, 18); P.dodgeCd = 150; ev(S, { t: 'snd', n: 'dash' }); }
   if (P.dodgeT > 0) { P.dodgeT--; moveP(S, P, P.ddx * 7.4, P.ddy * 7.4); P.moving = true; return; }
   let mult = 1;
@@ -1352,7 +1352,7 @@ function step(S, inputs) {
     for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (!alive(P) || P.air || Math.hypot(P.x - z.x, (P.y - z.y) / 0.64) > z.r) continue; const F = act(P);
       if (z.k === 'water') P.wet = true; else if (z.k === 'ice') P.slowZ = true;
       else if (S.t % 30 === 0 && F.m.ty.indexOf(T_FIRE) < 0 && F.hp > 1) { const v = Math.min(F.hp - 1, Math.max(1, Math.round(F.mhp * 0.01))); F.hp -= v; fxText(S, P.x, P.y - 44, String(v), '#f07828'); } } }
-  for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (P.slowZ && !ps[k] && act(P).m.ty.indexOf(T_ICE) < 0) fxText(S, P.x, P.y - 58, 'SLOWED', '#bfe6fa'); if (P.wet && !pw[k] && !(P.soak > 0)) fxText(S, P.x, P.y - 58, 'SOAKED!', '#8fd0ff', true); }
+  for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (P.slowZ && !ps[k] && act(P).m.ty.indexOf(T_ICE) < 0) fxText(S, P.x, P.y - 58, 'SLOWED', '#bfe6fa'); if (P.wet && !pw[k] && !(P.soak > 0)) fxText(S, P.x, P.y - 58, 'SOAKED!', '#8fd0ff', true); if (pw[k] && !P.wet && alive(P)) P.soak = 240; } // (out of the water, still dripping for 4 s: since 1.100.0)
   // each arena has a hazard of its own: the volcano vents fire, waves wash over the pier
   if ((S.arena === 3 || S.arena === 2) && S.t % 1200 === 700) S.haz = { x: 130 + rnd() * (AW - 260), y: 120 + rnd() * (AH - 240), r: 66, t: 110, t0: 110, k: S.arena === 3 ? 'fire' : 'water' };
   if (S.haz && --S.haz.t <= 0) { const h = S.haz, ty = h.k === 'fire' ? T_FIRE : T_WATER; S.haz = null; ev(S, { t: 'nova', ty: ty, x: h.x, y: h.y, r: h.r, ult: false }); ev(S, { t: 'scar', k: scarKind(ty), x: h.x, y: h.y, r: h.r * 0.6 }); ev(S, { t: 'snd', n: 'boom' }); ev(S, { t: 'shake', v: 0.2 }); addZone(S, h.k, h.x, h.y, h.r * 0.8, 420);
@@ -1411,7 +1411,7 @@ function aiInput(S, pi) {
   ai.think = D.react + Math.floor(rnd() * D.react); ai.alert = rnd() < D.avoid;
   if (F.ult >= ULT_MAX) ai.ultHold = (ai.ultHold || 0) + 1; else ai.ultHold = 0;
   if (F.ult >= ULT_MAX && ultRange(S, me, foe, d) && foe.guard === 0 && foe.inv < 8) {
-    const open = (D.cdRead && foe.dodgeCd > 30) || foe.cast || foe.rec > 0 || foe.lock > 0 || (act(foe).st && act(foe).st.k <= 3);
+    const open = (D.cdRead && foe.dodgeCd > 30) || (foe.cast && foe.cast.t0 - foe.cast.t >= see) || foe.rec > 0 || foe.lock > 0 || (act(foe).st && act(foe).st.k <= 3); // (since 1.100.0 your wind-up counts only once it has been on screen as long as a person needs to see it)
     if (!D.smart ? open || rnd() < 0.2 : open || act(foe).hp <= aiDmg(M, act(foe).m, M.ultMv) * 0.9 || F.hp < F.mhp * 0.3 || ai.ultHold > 420 || rnd() < 0.04) { inp.ult = true; return inp; } } // smart: to finish, to punish, as a last stand, or before the charge goes to waste
   if (me.swapCd === 0 && rnd() < D.swap && D.smart && F.ult < ULT_MAX) { // judge the matchup by what both sides' moves can do
     const FM = act(foe).m, mine = aiReach(M, FM), theirs = aiReach(FM, M), bad = theirs >= 2 && mine < theirs;
@@ -1427,7 +1427,7 @@ function aiInput(S, pi) {
     if (mv.k === 'melee' || mv.k === 'flurry') ok = d < q.range + 6;
     else if (mv.k === 'dash') ok = d > 50 && d < q.spd * q.t + 20;
     else if (mv.k === 'shot' || mv.k === 'multi') ok = d < q.spd * q.life * 0.8 && los(S, me.x, me.y, foe.x, foe.y);
-    else if (mv.k === 'beam') { ok = d < q.len - 30 && los(S, me.x, me.y, foe.x, foe.y); if ((foe.beam || (foe.cast && MV(act(foe).m, foe.cast.mi).k === 'beam')) && rnd() < D.clash) s *= 1.7; }
+    else if (mv.k === 'beam') { ok = d < q.len - 30 && los(S, me.x, me.y, foe.x, foe.y); const fb = foe.beam ? MV(act(foe).m, foe.beam.mi) : null; if (((fb && fb.q.wind + fb.q.dur - foe.beam.t >= see) || (foe.cast && foe.cast.t0 - foe.cast.t >= see && MV(act(foe).m, foe.cast.mi).k === 'beam')) && rnd() < D.clash) s *= 1.7; } // (it meets your beam with its own only once yours has been in sight that long: since 1.100.0)
     else if (mv.k === 'cone') ok = d < q.range - 14;
     else if (mv.k === 'nova') ok = d < q.r - 16;
     else if (mv.k === 'air' || mv.k === 'burrow') { ok = d < 460; s *= 1.1; }
@@ -2384,10 +2384,11 @@ const SCDIRT = [['#2e1d10', '#4d3320', '#dcb67e', '#9c7448'], ['#28190c', '#4530
 const SCCHAR = ['#120a06', '#26150c', '#7a4020', '#3a2416'].map(scRGB); // a scorched pit
 let scBgD = null; // the baked floor's texels, read once per bake
 function stampScar(k, x, y, r, e) {
+  const drg = k === 'scorchD'; if (drg) k = 'scorch'; // (Dragon chars the ground as Fire does, but it does not melt the ice: since 1.100.0)
   const streak = k === 'skid' || k === 'trail';
   if (!streak) { r = Math.min(r, k === 'rubble' ? 60 : k === 'quake' ? 64 : 44); let near = 0; for (let i = 0; i < scarPts.length; i += 3) if (Math.hypot(scarPts[i] - x, scarPts[i + 1] - y) < Math.max(r, scarPts[i + 2]) * 0.7) near++; if (near >= 4) return; scarPts.push(x, y, r); if (scarPts.length > 240) scarPts.splice(0, 30); }
   const ar = S.arena, ty = e ? e.ty : undefined;
-  if (ar === 4 && k === 'scorch') k = 'puddle'; // fire on the ice melts it
+  if (ar === 4 && k === 'scorch' && !drg) k = 'puddle'; // fire on the ice melts it
   if (ar === 2 && (k === 'crater' || k === 'hole')) k = 'splinter'; // the pier's boards break instead
   const W = scar.width, H = scar.height, cx = x / 2, cy = y / 2, R = Math.max(2.5, r / 2), SQ = 0.62, rnd = Math.random;
   const ax = streak ? e.x2 / 2 : cx, ay = streak ? e.y2 / 2 : cy, ext = streak ? R * 2.2 + 3 : R * (k === 'quake' ? 2.5 : k === 'crack' || k === 'zap' || k === 'frost' ? 1.9 : 1.7) + 3, ey = streak ? ext : ext * 0.8;
@@ -2489,9 +2490,9 @@ function stampScar(k, x, y, r, e) {
   if (++scarN > 40 && scarN % 6 === 0) { const g = scarG; g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.07; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } // a long fight's oldest marks fade
 }
 function drainEvents() {
-  sfxN = 0; let shk = 0, kk = 0, kx = 0, ky = 0; // the frame's strongest shake and camera kick land once (FEEL)
+  sfxN = 0; let shk = 0, sm = 0, smx = 0, stk = null, kk = 0, kx = 0, ky = 0; // the frame's strongest shake and camera kick land once (FEEL)
   for (let i = 0; i < S.ev.length; i++) { const e = S.ev[i];
-    if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r, e); else if (e.t === 'shake') { if (e.v > shk) shk = e.v; const m = Math.hypot(e.kx || 0, e.ky || 0); if (m > kk) { kk = m; kx = e.kx; ky = e.ky; } } else if (e.t === 'zoom') zoomPunch(e); else if (e.t === 'snd') { if (HITSND[e.n]) { const m = msndPlay(e.mn, 'hit'); sfx(e.n, m ? -1 : e.ty); if (!m) msfxPlay(e.mn, HITSND[e.n] > 1 ? 'heavy' : 'hit', e.ty); } else if (!msndPlay(e.mn, e.n)) { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
+    if (e.t === 'scar') stampScar(e.k, e.x, e.y, e.r, e); else if (e.t === 'shake') { if (e.tk !== stk) { shk += sm; sm = 0; stk = e.tk; } if (e.v > sm) sm = e.v; if (e.v > smx) smx = e.v; const m = Math.hypot(e.kx || 0, e.ky || 0); if (m > kk) { kk = m; kx = e.kx; ky = e.ky; } } else if (e.t === 'zoom') zoomPunch(e); else if (e.t === 'snd') { if (HITSND[e.n]) { const m = msndPlay(e.mn, 'hit'); sfx(e.n, m ? -1 : e.ty); if (!m) msfxPlay(e.mn, HITSND[e.n] > 1 ? 'heavy' : 'hit', e.ty); } else if (!msndPlay(e.mn, e.n)) { sfx(e.n, e.ty); msfxPlay(e.mn, e.n, e.ty); } } else if (e.t === 'cry') cry(e.dex, e.rate, e.vol);
     else if (e.t === 'debris' || e.t === 'chip') { const n = e.t === 'chip' ? 6 : e.n; if (n >= 14) gsAdd(e.x, e.y, 60, 2.5); /* (a boulder or crate breaking) */ for (let j = 0; j < n; j++) emit('debris', e.x, e.y, 8, 1, { spd: 2.8, up: 4, life: 34, s: 4, c: pcol('debris', 0, j) }); emit('dust', e.x, e.y, 4, Math.ceil(n / 2), { spd: 2.4, up: 0.5, life: 28, s: 7 }); if (e.t === 'chip') sfx('hit'); }
     else if (e.t === 'burst') { if (!xBurst(e) && !dfxBurst(e)) { burstParts(e.ty, e.x, e.y, e.n); mvfxPlay('burst', e); if (!mfxOn()) { popsOnHit(e); essOnEvent(e); } } } else if (e.t === 'nova') { gsAdd(e.x, e.y, e.r * 1.25 + 24, e.ult ? 5 : e.ty === T_GROUND || e.ty === T_ROCK ? 4 : 3); if (!xNova(e)) { if (!dfxNova(e)) { novaFx(e); mvfxPlay('nova', e); if (!mfxOn()) popsOnNova(e); } if (e.ult) efkUlt(e.ty, e.x, e.y, e.r); } } else if (e.t === 'impact') { if (e.big && e.hit && e.pw >= 90) { gsAdd(e.x, e.y + 12, 64, 2.5); spCheer(e.x, e.y, 320, 1, 0.15); spFq += 5; }; if (xImpact(e) || dfxImpact(e)) impSnd(e); else { impactFx(e); mvfxPlay('impact', e); if (!mfxOn()) popsOnImpact(e); } } else if (e.t === 'cast' || e.t === 'land') { if (!xCast(e)) { if (mfxOn()) dfxCastEv(e); else essOnEvent(e); if (e.t === 'cast') efkCast(e); } } else if (e.t === 'turn') { vfx.push({ k: 'shock', x: e.x, y: e.y, r: 48, life: 10, max: 10, c: TLT[e.ty], rgb: TRGB[e.ty] }); emit('dust', e.x, e.y, 2, 10, { spd: 3, up: 0.5, life: 24, s: 6 }); emit('spark', e.x, e.y, 8, 8, { spd: 4.5, up: 2.6, life: 12 }); } else if (e.t === 'spray') { if (!xSpray(e) && !dfxSpray(e)) { sprayFx(e); mvfxPlay('spray', e); } }
     else if (e.t === 'ball') { const P = S.pl[e.pi]; swapA[e.pi] = { t0: S.t, out: e.out, x: P.x, y: P.y, row: P.row }; }
@@ -2499,7 +2500,7 @@ function drainEvents() {
     else if (e.t === 'ultc') { { const C = S.pl[e.pi]; spCheer(C.x, C.y, 480, 2, 0.3); spFq += 10; } efkCharge(S.pl[e.pi], e.ty, function (P) { return P.cast && P.cast.ult; }); cutIn(e.pi); }
     else if (e.t === 'ko') { padRumble(e.fin ? 420 : 240, e.fin ? 1 : 0.7, 0.5); spCheer(e.x, e.y, 0, e.fin ? 6 : 3, e.fin ? 0.85 : 0.45); spFq += e.fin ? 40 : 16; if (e.fin && !RMQ.matches) spConfetti(); /* (no confetti storm when the device asks for less motion) */ efkPlay('burst', e.x, e.y, { z: 20, life: 24 }); pfxPlay('spawn/poof', e.x, e.y + 4); emit('smoke', e.x, e.y, 10, 12, { spd: 1.6, up: 0.8, life: 30, s: 7 }); emit('spark', e.x, e.y, 14, 14, { spd: 5, up: 3, life: 14 }); light(e.x, e.y, 150, '255,255,255', 0.6); }
     else if (e.t === 'clash') { emit('spark', e.x, e.y + 12, 12, 3, { spd: 6, up: 2.5, life: 12 }); burstParts(e.ta, e.x, e.y - 4, 1); burstParts(e.tb, e.x, e.y - 4, 1); light(e.x, e.y + 12, 130, '255,255,255', 0.5); } }
-  S.ev.length = 0; if (shk > 0) { trauma = Math.min(1, trauma + shk); if (shk >= 0.12) padRumble(60 + shk * 300, shk * 1.6, shk * 2); } if (kk > 0 && st.shake) { kickX = kx; kickY = ky; }
+  S.ev.length = 0; shk += sm; if (shk > 0) { trauma = Math.min(1, trauma + shk); if (smx >= 0.12) padRumble(60 + smx * 300, smx * 1.6, smx * 2); } if (kk > 0 && st.shake) { kickX = kx; kickY = ky; }
 }
 let curDiff = 'normal', lastMine = null, lastAr = -1, lastFoes = null; // what the last battle had, so REMATCH is the same fight (since 1.56.0)
 function startBattle(rematch) {
@@ -4295,7 +4296,7 @@ function islFlowDir(D, x, y) { // the centre of the next cell downhill on a flow
 const NAV_S = 16, NAV_N = ISL_W / NAV_S, NAV_DX = [1, -1, 0, 0, 1, 1, -1, -1], NAV_DY = [0, 0, 1, -1, 1, -1, 1, -1];
 let navG = null, navF = null, navP = null, navSeen = null, navHeap = null, navId = 0;
 function islNavBuild(M) { const n = NAV_N, A = new Uint8Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = i * NAV_S + 8, y = j * NAV_S + 8; A[j * n + i] = islFree(M, x, y) && islReach(M, x, y) ? (islTerAt(M, x, y) === TT.SHAL ? 2 : 1) : 0; } M.nav = A; } // (2: shallow water, walkable but slow)
-function islClear(M, x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6); for (let i = 1; i <= n; i++) { const k = i / n; if (!islFree(M, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k)) return false; } return true; } // a straight walk with no wall, tree or water on it
+function islClear(M, x0, y0, x1, y1, dry) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 6); for (let i = 1; i <= n; i++) { const k = i / n, x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k; if (!islFree(M, x, y) || (dry && islTerAt(M, x, y) === TT.SHAL)) return false; } return true; } // a straight walk with no wall, tree or water on it (dry: and no wading, since 1.100.0)
 function islNavSnap(A, x, y) { // the grid node for a spot, or the nearest open one
   const n = NAV_N, i = clamp(Math.floor(x / NAV_S), 0, n - 1), j = clamp(Math.floor(y / NAV_S), 0, n - 1); if (A[j * n + i]) return j * n + i;
   for (let r = 1; r <= 3; r++) for (let oy = -r; oy <= r; oy++) for (let ox = -r; ox <= r; ox++) { if (Math.max(Math.abs(ox), Math.abs(oy)) !== r) continue; const a = i + ox, b = j + oy; if (a >= 0 && b >= 0 && a < n && b < n && A[b * n + a]) return b * n + a; }
@@ -4316,9 +4317,10 @@ function islPath(M, x0, y0, x1, y1, cap) { // the corners to walk through from (
       const ng = navG[c] + (ox && oy ? 1.4142 : 1) * (A[q] === 2 ? 1.6 : 1); if (navSeen[q] === op && ng >= navG[q]) continue; // (wading is slow: round the shallows when that is about as short)
       navSeen[q] = op; navG[q] = ng; navF[q] = ng + hOf(q) * 1.05; navP[q] = c; push(q); } }
   if (!found) return null;
-  const pts = []; if (s !== g) for (let c = g; c >= 0 && c !== s; c = navP[c]) pts.push({ x: (c % n) * NAV_S + 8, y: ((c / n) | 0) * NAV_S + 8 }); pts.reverse(); pts.push({ x: x1, y: y1 }); // (ending on the spot itself)
-  const out = []; let ax = x0, ay = y0, i = -1; // string-pull: from each corner, on to the farthest one still in plain sight
-  while (i < pts.length - 1) { let j = Math.min(pts.length - 1, i + 24); while (j > i + 1 && !islClear(M, ax, ay, pts[j].x, pts[j].y)) j--; out.push(pts[j]); ax = pts[j].x; ay = pts[j].y; i = j; }
+  const pts = []; if (s !== g) for (let c = g; c >= 0 && c !== s; c = navP[c]) pts.push({ x: (c % n) * NAV_S + 8, y: ((c / n) | 0) * NAV_S + 8, wet: A[c] === 2 }); pts.reverse(); pts.push({ x: x1, y: y1, wet: islTerAt(M, x1, y1) === TT.SHAL }); // (ending on the spot itself)
+  const wc = [0]; for (let k = 0; k < pts.length; k++) wc.push(wc[k] + (pts[k].wet ? 1 : 0)); // (how many of the path's points so far are in the shallows)
+  const out = []; let ax = x0, ay = y0, i = -1, aw = islTerAt(M, x0, y0) === TT.SHAL; // string-pull: from each corner, on to the farthest one still in plain sight (since 1.100.0 across the shallows only where the path itself wades, so the search's choice to go round them stands)
+  while (i < pts.length - 1) { let j = Math.min(pts.length - 1, i + 24); while (j > i + 1 && !islClear(M, ax, ay, pts[j].x, pts[j].y, !aw && wc[j + 1] === wc[i + 1])) j--; const q = pts[j]; q.wade = aw || wc[j + 1] > wc[i + 1]; out.push(q); ax = q.x; ay = q.y; aw = q.wet; i = j; }
   return out;
 }
 function islReach(M, x, y) { if (!M.reach) return true; const cx = Math.floor(x / 8), cy = Math.floor(y / 8); return cx >= 0 && cy >= 0 && cx < ISL_N && cy < ISL_N && M.reach[cy * ISL_N + cx] < 65535; }
@@ -4465,8 +4467,8 @@ function wvFit(src, mask, x0, y0, x1, y1) { // the grid under this view (world p
     WV.m2 = WV.kp = null; WV.fo = new Float32Array(W * H); WV.fo2 = new Float32Array(W * H); WV.h = new Float32Array(W * H); WV.v = new Float32Array(W * H); WV.h2 = new Float32Array(W * H); WV.v2 = new Float32Array(W * H); WV.m = new Uint8Array(W * H); WV.tl = new Uint8Array(tw * th); WV.tl2 = new Uint8Array(tw * th);
     if (!WV.cv) { WV.cv = document.createElement('canvas'); WV.g = WV.cv.getContext('2d'); } WV.cv.width = W; WV.cv.height = H; WV.id = WV.g.createImageData(W, H); WV.px = new Uint32Array(WV.id.data.buffer); WV.px8 = new Uint8Array(WV.id.data.buffer);
     WV.awake = 0; WV.ver++; wvMask(); return; }
-  const gx = WV.ox / T, gy = WV.oy / T; // keep the view inside the grid: slide it, whole tiles at a time
-  if (Math.floor(x0 / P) < gx || Math.floor(y0 / P) < gy || Math.floor(x1 / P) >= gx + WV.TW || Math.floor(y1 / P) >= gy + WV.TH) wvSlide(mx - (WV.TW >> 1) - gx, my - (WV.TH >> 1) - gy);
+  const gx = WV.ox / T, gy = WV.oy / T, sx = mx - (WV.TW >> 1) - gx, sy = my - (WV.TH >> 1) - gy; // keep the view inside the grid: slide it, whole tiles at a time
+  if ((sx || sy) && (Math.floor(x0 / P) < gx || Math.floor(y0 / P) < gy || Math.floor(x1 / P) >= gx + WV.TW || Math.floor(y1 / P) >= gy + WV.TH)) wvSlide(sx, sy); // (a view wider than the grid always sticks out of it: since 1.100.0 that no longer re-lays the whole grid every frame for no move)
 }
 function wvMask(keep) { // land, deep or shallow under every cell (keep: tiles whose mask is already there); the grid's border is land, so the step never reads past it
   const W = WV.W, H = WV.H, C = WV_C, T = WV_T, m = WV.m, f = WV.mask, src = WV.src;
@@ -6116,10 +6118,10 @@ function brNavStep(B, t, d) { // the next corner on the way to the bot's destina
   let N = t.nav; const gx = t.destX, gy = t.destY;
   if (N && (Math.abs(N.gx - gx) > 40 || Math.abs(N.gy - gy) > 40 || B.t - N.t > 360 || (B.t - N.t > 30 && ((N.pts && t.blk > 40) || (!N.pts && t.blk > 24) || (N.pts && (B.t + (t.dex | 0)) % 10 === 0 && !islClear(M, t.x, t.y, N.pts[N.i].x, N.pts[N.i].y)))))) N = t.nav = null; // somewhere new, an old plan, or stuck on it: plan again (since 1.71.0 also when the corner it walks to has gone out of sight, or a straight line turned out blocked)
   if (!N) { if (B.navN >= 3) return null; B.navN++; // a few plans a tick at most; the rest walk straight for now
-    if (islClear(M, t.x, t.y, gx, gy)) { t.nav = { gx: gx, gy: gy, t: B.t, pts: null }; return null; }
+    if (islClear(M, t.x, t.y, gx, gy, true)) { t.nav = { gx: gx, gy: gy, t: B.t, pts: null }; return null; } // (a straight line over dry ground; across the shallows the search decides whether wading pays, since 1.100.0)
     N = t.nav = { gx: gx, gy: gy, t: B.t, pts: islPath(M, t.x, t.y, gx, gy, 12000), i: 0 }; }
   if (!N.pts) return null;
-  if (N.i < N.pts.length - 1) { const p = N.pts[N.i], q = N.pts[N.i + 1]; if ((p.x - t.x) * (p.x - t.x) + (p.y - t.y) * (p.y - t.y) < 25 || ((B.t + (t.dex | 0)) % 6 === 0 && islClear(M, t.x, t.y, q.x, q.y))) N.i++; } // on to the next corner once at this one, or once the next is in plain sight
+  if (N.i < N.pts.length - 1) { const p = N.pts[N.i], q = N.pts[N.i + 1]; if ((p.x - t.x) * (p.x - t.x) + (p.y - t.y) * (p.y - t.y) < 25 || ((B.t + (t.dex | 0)) % 6 === 0 && islClear(M, t.x, t.y, q.x, q.y, !q.wade))) N.i++; } // on to the next corner once at this one, or once the next is in plain sight
   return N.pts[N.i];
 }
 function brBotRoom(B, t) { // inside: take the item ball, then head back out (soon, whatever happens: the circle is outside)
@@ -6416,7 +6418,7 @@ function brWater(B, VR, x0, y0, x1, y1) { // the reactive water under the view: 
     for (let cj = Math.max(0, Math.floor(ya / ISL_CH)); cj <= Math.min(ISL_NCH - 1, Math.floor(yb / ISL_CH)); cj++) for (let ci = Math.max(0, Math.floor(xa / ISL_CH)); ci <= Math.min(ISL_NCH - 1, Math.floor(xb / ISL_CH)); ci++) {
       const b = F[cj * ISL_NCH + ci]; for (let j = 0; j < b.length; j++) { const f = b[j]; if (f.x > xa && f.x < xb && f.y > ya && f.y < yb) brFlv[brFln++] = f; } } }
   let n = B.t - WV.lt; WV.lt = B.t; if (n < 0 || n > 30) n = 1; else if (n > 3) n = 3; // (a slow frame catches up a little; paused, the water holds still)
-  for (let k = 0; k < n; k++) { brWaterPush(B); wvStep(); wvFloatStep(brFlv, brFln); }
+  for (let k = 0; k < n; k++) { brWaterPush(B, n - 1 - k); wvStep(); wvFloatStep(brFlv, brFln); } // (each sub-step pushes as of its own tick, so a slow frame's water matches a fast one's: since 1.100.0)
   return true;
 }
 function brDrawFloats(B, H3) { // the floats, bobbing on the ripples under them (in 3D, lying flat on the sea)
@@ -6425,22 +6427,22 @@ function brDrawFloats(B, H3) { // the floats, bobbing on the ripples under them 
     const x = Math.round(f.x + f.dx + Math.sin(B.t * 0.021 + f.ph) * 1.2) - a.w, y = Math.round(f.y + f.dy + Math.cos(B.t * 0.017 + f.ph) * 0.7) - a.h; // (a lazy drift on the spot, too)
     if (H3) { if (HD3.flat) HD3.flat(A.cv, a.x, a.y, a.w, a.h, x, y, a.w * 2, a.h * 2, b + 0.35); } else ctx.drawImage(A.cv, a.x, a.y, a.w, a.h, x, y - b, a.w * 2, a.h * 2); }
 }
-function brWaterPush(B) { // trainers, their Pokemon, wild ones and surfers in the water push wakes; shots skimming over it leave a trail
-  WVBn = 0; for (let i = 0; i < B.all.length; i++) { const o = B.all[i];
-    if (!o.wild && o.alive && !o.sky && !o.room && !(o.ride && o.ride.k === 'fly')) brWake(B, o.x, o.y, o.vx, o.vy, o.ride ? 1.7 : 1, o.rollT > 0);
+function brWaterPush(B, bk) { // trainers, their Pokemon, wild ones and surfers in the water push wakes; shots skimming over it leave a trail (bk: how many ticks before now this sub-step is)
+  const tk = B.t - bk; WVBn = 0; for (let i = 0; i < B.all.length; i++) { const o = B.all[i];
+    if (!o.wild && o.alive && !o.sky && !o.room && !(o.ride && o.ride.k === 'fly')) brWake(B, o.x - (o.vx || 0) * bk, o.y - (o.vy || 0) * bk, o.vx, o.vy, o.ride ? 1.7 : 1, o.rollT > 0, tk);
     const P = o.poke; if (!P || (o.ride && o.alive)) continue;
-    let L = brWvLast.get(P); if (!L) { L = [P.x, P.y]; brWvLast.set(P, L); } const vx = P.x - L[0], vy = P.y - L[1]; L[0] = P.x; L[1] = P.y;
+    let L = brWvLast.get(P); if (!L) { L = [P.x, P.y, B.t, 0, 0]; brWvLast.set(P, L); } if (L[2] !== B.t) { const dn = Math.max(1, B.t - L[2]); L[3] = (P.x - L[0]) / dn; L[4] = (P.y - L[1]) / dn; L[0] = P.x; L[1] = P.y; L[2] = B.t; } const vx = L[3], vy = L[4]; /* (its speed a tick, worked out once a frame) */
     if (P.hp <= 0 || o.cap || P.z > 6 || P.evo || (!o.wild && (!o.alive || o.room || o.sky)) || (P.act && P.act.k === 'burrow')) continue;
-    brWake(B, P.x, P.y, vx, vy, (P.big || 1) * (brHovers(P) ? 0.55 : 1), !!(P.act && P.act.k === 'dash')); }
-  for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (!p.small && (B.t + i) % 2 === 0 && wvAt(p.x, p.y + 12)) wvPush(p.x, p.y + 12, 5, -0.14); }
-  for (let i = 0; i < GS.length; i++) { const s = GS[i]; if (s.t % 2 || s.a < 0.8) continue; for (let k = 0; k < 12; k++) { const an = k / 12 * 6.2832 + s.t * 0.3, x = s.x + Math.cos(an) * s.r, y = s.y + Math.sin(an) * s.r * GS_SQ; if (wvAt(x, y)) wvPush(x, y, 7, -0.05 * s.a); } } // (a ground shock running into the water)
+    brWake(B, P.x - vx * bk, P.y - vy * bk, vx, vy, (P.big || 1) * (brHovers(P) ? 0.55 : 1), !!(P.act && P.act.k === 'dash'), tk); }
+  for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (!p.small && (tk + i) % 2 === 0 && wvAt(p.x - p.vx * bk, p.y + 12 - p.vy * bk)) wvPush(p.x - p.vx * bk, p.y + 12 - p.vy * bk, 5, -0.14); }
+  for (let i = 0; i < GS.length; i++) { const s = GS[i], sk = s.t - bk; if (sk < 0 || sk % 2 || s.a < 0.8) continue; for (let k = 0; k < 12; k++) { const an = k / 12 * 6.2832 + s.t * 0.3, x = s.x + Math.cos(an) * s.r, y = s.y + Math.sin(an) * s.r * GS_SQ; if (wvAt(x, y)) wvPush(x, y, 7, -0.05 * s.a); } } // (a ground shock running into the water)
 }
-function brWake(B, x, y, vx, vy, k, dash) { // a body in the water: a crest pushed up ahead of it and a trough behind (the two trail off into a V); still, a slow ring now and then
+function brWake(B, x, y, vx, vy, k, dash, tk) { // a body in the water: a crest pushed up ahead of it and a trough behind (the two trail off into a V); still, a slow ring now and then
   if (!wvAt(x, y)) return; const sp = Math.hypot(vx, vy); WVB[WVBn++] = x; WVB[WVBn++] = y; WVB[WVBn++] = 7 * k;
   if (sp > 0.25) { const ux = vx / sp, uy = vy / sp, a = Math.min(sp, 3) * 0.2 * k * (dash ? 1.5 : 1);
     wvPush(x + ux * 6 * k, y + uy * 4 * k, 9 * k, a); wvPush(x - ux * 7 * k, y - uy * 5 * k, 10 * k, -a);
-    if ((B.t + (k * 7 | 0)) % (dash ? 3 : 9) === 0 && brNear(B, x, y)) emit('water', x, y, 2, dash ? 3 : 1, { spd: 0.9, up: 1.5, life: 14, s: 2.5, jx: 8 * k, c: '#e6f6ff' }); } // (and a splash at its feet)
-  else if ((B.t + (x | 0) + (y | 0)) % 50 === 0) wvPush(x, y, 5 * k, -0.2 * k);
+    if ((tk + (k * 7 | 0)) % (dash ? 3 : 9) === 0 && brNear(B, x, y)) emit('water', x, y, 2, dash ? 3 : 1, { spd: 0.9, up: 1.5, life: 14, s: 2.5, jx: 8 * k, c: '#e6f6ff' }); } // (and a splash at its feet)
+  else if ((tk + (x | 0) + (y | 0)) % 50 === 0) wvPush(x, y, 5 * k, -0.2 * k);
 }
 function brTell(B, t) { // a wild Pokémon's (since 1.73.0 any but your own) move marked on the ground while it winds up: a lane for a shot, a strike or a dash, a wedge for a cone, a ring for a blast or a leap (since 1.67.0)
   const P = t.poke, C = P.cast; if (!C || HDREC || !brNear(B, P.x, P.y)) return; const q = C.mv.q, kd = C.mv.k, k = 1 - C.t / C.t0, a = Math.atan2(C.ay - (P.y - 12), C.ax - P.x), cx = Math.cos(a), cy = Math.sin(a);
@@ -8532,7 +8534,7 @@ const comboSeen = [{ n: 0, t: 0 }, { n: 0, t: 0 }];
 function comboRight() { const z = $('pz'), r = z && z.getBoundingClientRect(), cr = cv.getBoundingClientRect(); return r && r.width ? Math.min(vw - 16, r.left - cr.left - 10) : vw - 16; } // the foe's counter stays clear of the pause button
 function drawCombo() {
   for (let k = 0; k < 2; k++) { const Q = S.pl[k], C = comboSeen[k], n = Q.comboT > 0 ? Q.combo : 0; if (n > C.n) C.t = performance.now(); C.n = n; if (n < 2) continue;
-    const pop = Math.max(0, 1 - (performance.now() - C.t) / 160), sc = 1 + 0.4 * pop, right = k === 1, x = right ? comboRight() : 16, y = Math.max(vh < 520 ? 92 : 104, camHB + 36), /* (since 1.70.0 under the health bars wherever they are: under an iPhone's top inset they hid it) */ col = n >= 8 ? '#ff5a6a' : n >= 5 ? '#ff9a3c' : '#ffd23f';
+    const pop = Math.max(0, 1 - (performance.now() - C.t) / 160), sc = RMQ.matches ? 1 : 1 + 0.4 * pop, right = k === 1, x = right ? comboRight() : 16, y = Math.max(vh < 520 ? 92 : 104, camHB + 36), /* (since 1.70.0 under the health bars wherever they are: under an iPhone's top inset they hid it) */ col = n >= 8 ? '#ff5a6a' : n >= 5 ? '#ff9a3c' : '#ffd23f';
     ctx.save(); ctx.globalAlpha = Math.min(1, Q.comboT / 20); ctx.translate(x, y); ctx.scale(sc, sc); ctx.textAlign = right ? 'right' : 'left'; ctx.textBaseline = 'alphabetic'; ctx.lineJoin = 'round';
     const big = 'italic 900 34px "Trebuchet MS",system-ui,sans-serif', sm = 'italic 900 15px "Trebuchet MS",system-ui,sans-serif'; ctx.font = sm; const lw = ctx.measureText(' HITS').width; ctx.font = big; const nw = ctx.measureText(String(n)).width;
     const nx = right ? -lw : 0, hx = right ? 0 : nw; ctx.lineWidth = 6; ctx.strokeStyle = '#16203a'; ctx.strokeText(String(n), nx, 0); ctx.fillStyle = col; ctx.fillText(String(n), nx, 0);
