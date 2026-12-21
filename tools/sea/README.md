@@ -34,4 +34,4 @@ water it can lie on.
 spots on deep water keep one, and two in five in the shallows. A crest is only placed where all of it lies on one kind of
 water. `islCrests` draws them over the baked ground at two world px a pixel, each on its own frame of the loop (a frame
 lasts 14 game ticks), so the sea moves without moving in step. On the deepest water a crest is drawn one shade brighter,
-or it would not show. The 3D view does not draw them: its sea has its own shader.
+or it would not show.

@@ -53,5 +53,3 @@ Each town's theme (`ISL_THEME` in `index.html`) picks its fence, whether it has 
 
 The stacked view does not use these sprites. `mkTown` in the `STK` module builds a voxel model of each one in the same
 colours.
-
-The 3D view stands the sprites up as cards, like the rest of the scenery.

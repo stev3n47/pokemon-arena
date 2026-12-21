@@ -1,19 +1,19 @@
 # Moving the Royale to its own repo
 
-A plan, written 18 December 2026 against 1.43.0, with the decisions made the same day (below). Nothing else here has been done yet. The numbers come from `node tools/royale_deps.js`, which can be run again at any step to see what still crosses between the two games.
+A plan, written 18 December 2026 against 1.43.0, with the decisions made the same day (below). Nothing else here has been done yet. The numbers were brought up to date on 21 December 2026 for 1.111.0. They come from `node tools/royale_deps.js`, which can be run again at any step to see what still crosses between the two games.
 
 ## Where things stand
 
-- **One page holds both games.** `index.html` is 1.1 MB: 46 KB of HTML and CSS, then one inline script of about 1,030 KB. The Royale is 480 KB of that script (47%). Battle (the 3 v 3 arena, the ladder, the draft, online 1v1, the crossover fighters) and the code both games share make up the rest.
-- **The Royale has its own files besides.** `js/hd2d.js` (the 3D view, 44 KB) and `assets/models/` (278 KB of `.glb`) are only loaded by the Royale. `assets/br_items.png` and `trainers/` are the Royale's art. The tools that build its data are `tools/build_br_items.py`, `tools/build_br_moves.py`, `tools/airship/`, `tools/spritestack/`, `tools/ground/` and `tools/models/`, and its tests are `tools/humanbots/royale_*.js`.
-- **The Royale uses 155 names from the rest of the script.** Most of them, by area:
+- **One page holds both games.** `index.html` is 1.45 MB: 65 KB of HTML and CSS, then one inline script of about 1,350 KB. The Royale is 693 KB of that script (51%). Battle (the 3 v 3 arena, the ladder, the draft, online 1v1, the crossover fighters) and the code both games share make up the rest.
+- **The Royale has its own files besides.** `assets/br_items.png` and `trainers/` are the Royale's art. The tools that build its data are `tools/build_br_items.py`, `tools/build_br_moves.py`, `tools/airship/`, `tools/spritestack/` and `tools/ground/`, and its tests are `tools/humanbots/royale_*.js`.
+- **The Royale uses 184 names from the rest of the script.** Most of them, by area:
   - data and rules: `BYDEX`, `MOVES`, `MBYN`, `TY`, `TCOL`, `typeMul`, `STAT`, `STIMM`, `KLABEL`, `mvName`;
   - sprites and art: `getAsset`, `scGet`, `scDraw`, `artImg`, `ATL`, and the trainers' `TRAINER` and `TRAINER_IDS`;
   - sound: `sfx`, `cry`, `cryLoad`, `music`, `msndPlay`, `msndWantMv`;
   - effects: `emit`, `vfx`, `parts`, Effekseer (`efkPlay`), PixelFX (`pfxPlay` and the `dfx*` Mystery Dungeon effects), ground shocks (`gsAdd`);
   - the canvas, input and loop: `ctx`, `cv`, `vw`, `vh`, `dpr`, `held`, `mouseAim`, `useMouse`, `paused`, `raf`, `resize`;
   - settings: `st`, `save`.
-- **The rest reaches into the Royale in 29 places**, all small:
+- **The rest reaches into 41 of the Royale's names** (29 when this was written; the controller, the online notices and the session history added some), all small. The main ones:
   - `bindInput` and `togglePause` call 14 of the Royale's functions (its keys, touch buttons, camera, pause);
   - the menu's ROYALE button calls `brStart`;
   - a few shared drawing and sound functions check `BR` or `BRT` to behave differently in the Royale (`cry`, `light`, `drawVfx`, `reticle`, `render`);
@@ -26,8 +26,7 @@ A plan, written 18 December 2026 against 1.43.0, with the decisions made the sam
 - **Most of the repo's size isn't the Royale's.** The git pack is 163 MB, mostly `assets/roster/` (134 MB of crossover source sheets, never loaded by either game) and `cross/` (7.5 MB, Battle only). The Royale needs about 15 MB:
   - `assets/music`, `sfx`, `efk` and `vendor`;
   - the atlases;
-  - `trainers/`;
-  - `assets/models`.
+  - `trainers/`.
 
 ## Three ways to do it
 
@@ -42,19 +41,19 @@ If Battle is mostly finished and won't get much more work, **A** is the sensible
 ## The steps (way C)
 
 1. **Decide** the questions below. Done (see Decisions).
-2. **Split the script into files, changing nothing else (1.45.0).**
+2. **Split the script into files, changing nothing else.**
    - `index.html` keeps the HTML and CSS and loads, in today's order:
      - `js/core/` for data, rules, assets, sprites, sound, effects, the canvas, input and the loop;
      - `js/battle/`;
      - `js/royale/`.
    - These stay plain scripts with no build step: top-level `const`, `let` and `function` names are shared between plain scripts on one page, so keeping the order is all that keeps the code working.
-   - Check every mode (Battle, ladder, draft, online, Royale in all three views) on desktop and on a phone. Run the human-speed bots and a full-match sim.
-3. **Close the 29 reach-ins (1.46.0).**
+   - Check every mode (Battle, ladder, draft, online, Royale in both views) on desktop and on a phone. Run the human-speed bots and a full-match sim.
+3. **Close the reach-ins.**
    - Give each game a small set of hooks the core calls (keys, pause, start, what to draw), so core code never names a Royale function or checks `BR` itself.
    - The menu gets its ROYALE button from the Royale's file.
    - Afterwards, `tools/royale_deps.js` should show the rest reaching into the Royale nowhere.
 4. **Make the new repo** (public; its name is still to be chosen). It starts fresh, with no history (see Decisions). It gets:
-   - `js/core/` and `js/royale/`, plus `js/hd2d.js`;
+   - `js/core/` and `js/royale/`;
    - the Royale's assets, tools and tests;
    - a new `index.html` that opens on a Royale lobby (play, settings, how to play);
    - `docs/ASSETS.md` and `docs/HOSTING.md` cut down to what it uses, with every credit kept;
@@ -81,7 +80,7 @@ If Battle is mostly finished and won't get much more work, **A** is the sensible
 5. **What stays behind:**
    - `assets/roster/` and `cross/`, which are Battle's;
    - `research_notes/Pokemon Rivals Royale/`, which is notes on another game, which we keep out of our own work;
-   - the "modelled on Pokémon Rivals Royale" framing. The format of a Pokémon battle royale came from there, but the game has grown into its own, and the new README should lead with what is ours: an island generated for each match and a seeded, fair set of partners; FireRed/LeafGreen learnsets with move cards, TMs, held items, vitamins and evolution in the match; wild Pokémon with tempers, sneaking and catching; walkable buildings; Pokémon you ride, fly or surf on; the pen and party screen; supply drops and the legendary raid; the stacked-sprite and 3D views, reactive water and the voxel airship. This README's line was reworded in 1.44.0. The code comments that quote Rivals' numbers (the wild level curve, the rosters) can be reworded as our own design notes as they move.
+   - the "modelled on Pokémon Rivals Royale" framing. The format of a Pokémon battle royale came from there, but the game has grown into its own, and the new README should lead with what is ours: an island generated for each match and a seeded, fair set of partners; FireRed/LeafGreen learnsets with move cards, TMs, held items, vitamins and evolution in the match; wild Pokémon with tempers, sneaking and catching; walkable buildings; Pokémon you ride, fly or surf on; the pen and party screen; supply drops and the legendary raid; the stacked-sprite view, reactive water and the voxel airship. This README's line was reworded in 1.44.0. The code comments that quote Rivals' numbers (the wild level curve, the rosters) can be reworded as our own design notes as they move.
 
 ## Risks
 

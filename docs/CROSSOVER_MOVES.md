@@ -74,8 +74,8 @@ Each cell gives the new name in bold, then the Pokémon move it is built on, its
 
 | Fighter | Move 1 | Move 2 | Move 3 | Move 4 | Ultimate |
 |---|---|---|---|---|---|
-| Sonic | **Spin Dash**<br>Quick Attack · Normal charge | **Spin Attack**<br>Rapid Spin · Normal strike | **Sonic Wind**<br>Air Slash · Flying shot | **Boost**<br>Agility · Psychic speed up | **Light Speed Dash**<br>Giga Impact · Normal charge |
-| Shadow | **Homing Attack**<br>Quick Attack · Normal charge | **Chaos Spear**<br>Psycho Cut · Psychic shot | **Shadow Kick**<br>Lash Out · Dark strike | **Chaos Control**<br>Double Team · Normal speed up | **Chaos Blast**<br>Psycho Boost · Psychic beam |
+| Sonic | **Spin Dash**<br>Take Down · Normal charge | **Spin Attack**<br>Rapid Spin · Normal strike | **Sonic Wind**<br>Air Slash · Flying shot | **Boost**<br>Agility · Psychic speed up | **Light Speed Dash**<br>Giga Impact · Normal charge |
+| Shadow | **Homing Attack**<br>Kowtow Cleave · Dark charge | **Chaos Spear**<br>Psycho Cut · Psychic shot | **Shadow Kick**<br>Lash Out · Dark strike | **Chaos Control**<br>Double Team · Normal speed up | **Chaos Blast**<br>Psycho Boost · Psychic beam |
 | Knuckles | **Spiral Upper**<br>Brick Break · Fighting strike | **Drill Claw**<br>Dig · Ground burrow | **Drill Dive**<br>Hammer Arm · Fighting leap | **Heat Knuckles**<br>Bulk Up · Fighting power up | **Knuckle Quake**<br>Earthquake · Ground blast |
 | Tails | **Dummy Ring**<br>Gust · Flying shot | **Tail Shot**<br>Air Slash · Flying shot | **Cyclone Blaster**<br>Flash Cannon · Steel shot | **Tail Copter**<br>Tailwind · Flying speed up | **Tornado Strike**<br>Hurricane · Flying barrage |
 | Amy | **Lovely Heart**<br>Draining Kiss · Fairy shot | **Hammer Bonk**<br>Iron Head · Steel strike | **Hammer Spin**<br>Play Rough · Fairy charge | **Love Power**<br>Work Up · Normal power up | **Piko Hammer**<br>Gigaton Hammer · Steel charge |

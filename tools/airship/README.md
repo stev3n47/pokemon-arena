@@ -43,4 +43,4 @@ to nose become 123 voxels (about 246 px in the world).
 
 The model is baked once per match like the trees, with the sun turned into the ship's frame so that it is lit from the
 same side as the island. The propellers and running lights are drawn over it each frame. The flat view keeps 1.42.0's
-pixel airship (`brShipRaster`), and the 3D view keeps its own model.
+pixel airship (`brShipRaster`).

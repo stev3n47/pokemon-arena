@@ -7,7 +7,9 @@ What goes in the strip, each under its name in index.html's ATL:
   tw_fw, tw_fb, tw_fs                             fences two cells (16 px) wide that join end to end: white pickets, brown rails, a stone wall
   tw_fh                                           a hedge, two cells wide, drawn by the code below
 
-The old atlas is the top 314 rows; the strip is built afresh under them each run, so running it twice changes nothing.
+The old atlas is everything above the strip (down to the lowest piece in ATL not named tw_, BASE_H rows: 314 when this
+was written); the strip is built afresh under it each run, so running it twice changes nothing. (Since 1.101.0 BASE_H is
+worked out from ATL, so a taller HGSS strip from tools/hgss/build_hgss_strip.py is not cut off.)
 Run from the repository root:
 
     python3 tools/town/town_sprites.py                  # write the strip into assets/arena.png and the names into index.html
@@ -17,7 +19,7 @@ import json, math, os, re, sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE_H = 314  # the height of the atlas before the strip
+BASE_H = 314  # the height of the atlas before the strip, when this was written (main() works it out from ATL)
 
 PAL = {'k': '#2a2230', 'w': '#ffffff', 'l': '#d8dce6', 'g': '#8a90a0', 'd': '#555a6a', 'h': '#b6bcc8',
        't': '#bd8a55', 'm': '#875a34', 'o': '#4a2f1c'}
@@ -211,6 +213,7 @@ def main():
     html = open('index.html', encoding='utf-8').read()
     m = re.search(r'const ATL = (\{.*?\});', html)
     atl = {k: v for k, v in json.loads(m.group(1)).items() if not k.startswith('tw_')}
+    BASE_H = max(v[1] + v[3] for v in atl.values())  # the old atlas ends with its lowest piece
     base = Image.open('assets/arena.png').convert('RGBA').crop((0, 0, 512, BASE_H))
     S = sprites()
     x, y, rowh, slots = 0, BASE_H + 1, 0, {}

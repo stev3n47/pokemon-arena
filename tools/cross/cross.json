@@ -111,7 +111,7 @@
       }
     },
     {
-      "row": [20007, "Sonic", [0], [70, 100, 70, 80, 70, 150], [91, 253, 35, 103], 1, 10, 40, "w"],
+      "row": [20007, "Sonic", [0], [70, 100, 70, 80, 70, 150], [2, 253, 35, 103], 1, 10, 40, "w"],
       "moves": ["Spin Dash", "Spin Attack", "Sonic Wind", "Boost", "Light Speed Dash"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",
@@ -129,7 +129,7 @@
       "face": [0.55, 0, 0]
     },
     {
-      "row": [20008, "Shadow", [16, 13], [75, 105, 75, 105, 70, 140], [91, 323, 303, 259], 1, 10, 268, "w"],
+      "row": [20008, "Shadow", [16, 13], [75, 105, 75, 105, 70, 140], [374, 323, 303, 259], 1, 10, 268, "w"],
       "moves": ["Homing Attack", "Chaos Spear", "Shadow Kick", "Chaos Control", "Chaos Blast"],
       "from": "Sonic the Hedgehog",
       "tag": "Sonic",

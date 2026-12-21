@@ -2,7 +2,9 @@
 
 A plan for building the Pokémon Rivals Royale design (`reports/Pokémon_Rivals_Royale__Deep_Systems___Design_Analysis.pdf`, which is not in this repo; only the LoL report is) into this codebase, phased so each session lands something testable.
 
-Current state (v1.19.0, 13 December 2026): the whole loop is playable. The 2D top-down island (slice 1), PRR-style combat with levels, four aimed moves, types and the roll (slice 2), and everything below have shipped and are live on `main`.
+This page stops at 1.19.0. For the game as it is now see the [README](../../README.md), and for what each later release changed [docs/CHANGELOG.md](../../docs/CHANGELOG.md).
+
+State at v1.19.0 (13 December 2026): the whole loop is playable. The 2D top-down island (slice 1), PRR-style combat with levels, four aimed moves, types and the roll (slice 2), and everything below have shipped and are live on `main`.
 
 - **Slice 3, party and catching:** starter pick (Bulbasaur, Charmander, Squirtle; six since slice 9) and a party of 3 (not 4: one fewer slot keeps the HUD readable on phones). Wild Pokémon spawn by habitat (tall grass, forest, rock, shore), levelled to the storm phase, and about a fifth start asleep. Catching uses the Gen 3/4 catch formula with wobbles and the classic break-free lines. XP uses Gen 5's scaled formula, with half going to the bench. `brWild*`, `brThrow*`, `brCap*`, `brCaught`, `brGain`.
 - **Slice 4, loot:** item balls at the island's loot spots in three tiers. Marts favour balls, Centers favour medicine, and 36 more lie in the long grass. The bag holds 19 items with caps. Beaten trainers drop their bag. Keys: R heal, X best item, G ball, V twice to release. Bots use items and throw balls too. `brLootRoll`, `brPickup`, `brUse*`, `brBotItems`.
