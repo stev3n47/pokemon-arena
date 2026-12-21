@@ -441,7 +441,7 @@ function assetPrune() { // a while after the page opens: drop stored copies of a
     if (m && u.indexOf(location.origin) === 0 && m[0] !== want) { c.delete(rq); return; }
     c.match(rq).then(function (r) { if (r && Date.now() - (+r.headers.get('x-t') || 0) > 2 * ASSET_TTL) c.delete(rq); }); }); }); }).catch(function () { });
 }
-setTimeout(function () { assetPrune(); if (st.hd && navigator.serviceWorker && navigator.serviceWorker.controller && navigator.onLine !== false) fetch('./js/hd2d.js?v=' + VERSION).catch(function () { }); }, 9000); // (with the 3D view on, since 1.90.0: this version's 3D code is saved for playing offline, as the worker no longer hands an older one to a newer page)
+setTimeout(function () { assetPrune(); if (st.hd && navigator.serviceWorker && navigator.serviceWorker.controller && navigator.onLine !== false) { fetch('./js/hd2d.js?v=' + VERSION).catch(function () { }); fetch('./assets/vendor/three/three.hd2d.min.js').catch(function () { }); } }, 9000); // (with the 3D view on, since 1.90.0: this version's 3D code is saved for playing offline, as the worker no longer hands an older one to a newer page)
 function netLocal(url) { return !/^[a-z][a-z0-9+.-]*:/i.test(url) || url.indexOf(location.origin + '/') === 0; } // the game's own files: never held up by a remote host's backoff
 function netFetch(url, tries) {
   const loc = netLocal(url), d = loc ? 0 : netPause - Date.now(); if (d > 0) return wait(d).then(function () { return netFetch(url, tries); });
@@ -479,7 +479,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.90.0', VDATE = '19 December 2026';
+const VERSION = '1.91.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -3308,7 +3308,7 @@ function netApply(d, a) { // guest: fold the host's update into the local view, 
 // guest's own ticks (NET.cdTo, dgTo, busy, kHb) so it starts things when the host will.
 function netAim(a) {
   const H = NET.ph, P = S.pl[0], F = act(P);
-  if (a > NET.tick + 30) { a = undefined; NET.lastA = -1; } // the host has played half a second more of your ticks than you have made: your page was stopped and the host went on. Its word on your timers is about ticks still to come (and its words just before, as your page stopped, set them too far on): you are drawn where it has you, and your moves wait for its word, till it takes your controls again from your next message and its next word sets them afresh (since 1.89.0)
+  if (a > NET.tick + 30) { a = undefined; NET.lastA = -1; if (NET.open && !(performance.now() - NET.bkAt < 1000)) netIsBack(); } /* (and since 1.91.0 the host is asked to take your controls again from your next message, as after an app switch: a stop too short to notice left it ahead of you) */ // the host has played half a second more of your ticks than you have made: your page was stopped and the host went on. Its word on your timers is about ticks still to come (and its words just before, as your page stopped, set them too far on): you are drawn where it has you, and your moves wait for its word, till it takes your controls again from your next message and its next word sets them afresh (since 1.89.0)
   if (a !== undefined) {
     NET.lastA = a; while (H.length && H[0] <= a) H.splice(0, 5);
     const hb = a + (S.hitstop | 0) + (S.intro | 0), D = P.dash, de = D ? hb + (D.t | 0) + (F && F.m && MV(F.m, D.mi).ult && D.pass < 2 ? 16 * (2 - D.pass) : 0) : 0, B = P.beam, be = B ? hb + (B.t | 0) + (B.hold ? 1 : 0) : 0, wb = Math.max(de, be, hb + Math.max(P.hDodge | 0, P.lock | 0, P.koT | 0)), rb = Math.max(de, be, hb + Math.max(P.lock | 0, P.koT | 0));
@@ -3410,7 +3410,7 @@ function netStep(inp) { // guest, each tick: your own moves, as stepSide will pl
   if (!(g >= NET.c0 && g < NET.ce)) { P.fx = ix / il; P.fy = iy / il; } netPush(g, ix * sp, iy * sp, 0, m);
 }
 function netTx(s) { const c = NET && NET.conn; if (!c || !NET.open) return; try { c.send(s); NET.txB += s.length; } catch (e) { } }
-function netStall() { NET.offs.length = 0; NET.offIg = performance.now() + 150; } // host: your page stopped for over a quarter of a second while the guest's ticks ran on. What the queue knew of how late its messages come no longer holds (it would play the guest that much later from now on), so it learns it again from the messages that come next, not from those that waited for your page (since 1.81.0)
+function netStall() { NET.offs.length = 0; NET.offIg = performance.now() + 150; NET.stJ = true; } // host: your page stopped for over a quarter of a second while the guest's ticks ran on. What the queue knew of how late its messages come no longer holds (it would play the guest that much later from now on), so it learns it again from the messages that come next, not from those that waited for your page (since 1.81.0)
 function netCollect() { for (let i = NET.evN; i < S.ev.length; i++) if (NET.evq.length < 300) NET.evq.push(S.ev[i]); NET.evN = S.ev.length; } // host, after each tick
 function netSendState() { // host, once per frame that ran ticks
   const f = []; for (let i = 0; i < S.fx.length; i++) { const o = S.fx[i]; if (!NET.fxs.has(o)) { NET.fxs.add(o); f.push(o); } }
@@ -3436,9 +3436,9 @@ function netIn(m) { // host: a guest's controls, numbered with the guest's tick
 }
 function netRin() { // host, each tick: the guest's controls for its next tick. A dodge press counts for 12 ticks, as your own does (not for as long as the guest's message says it is held: over a long round trip that outlasted the roll and printed NO DASH!)
   NET.ht++; const q = NET.q, P = S.pl[1];
-  if (NET.cur !== null && NET.offs.length) {
+  if (NET.cur !== null) {
     let h1 = -1e9, h2 = -1e9, h3 = -1e9; for (let i = 0; i < NET.offs.length; i++) { const o = NET.offs[i]; if (o > h1) { h3 = h2; h2 = h1; h1 = o; } else if (o > h2) { h3 = h2; h2 = o; } else if (o > h3) h3 = o; } // the third slowest of the last 90: one or two stray late messages do not hold the guest back for long, a slower network is followed within three
-    const want = (h3 > -1e9 ? h3 : h2 > -1e9 ? h2 : h1) + 1, lag = NET.ht - NET.cur - 1; NET.cur += lag > want + 1 ? 2 : lag < want ? 0 : 1; // one tick behind the slowest recent message, so none arrives after its tick has been played (a slower network: further behind at once; a quicker one: catch up a tick at a time, once two ahead: each tick played twice or skipped is a step the guest must be put right on)
+    const want = (h3 > -1e9 ? h3 : h2 > -1e9 ? h2 : h1) + 1, lag = NET.ht - NET.cur - 1; if (!NET.offs.length) NET.cur++; else if (NET.stJ && lag > want + 1) NET.cur = NET.ht - 1 - want; else NET.cur += lag > want + 1 ? 2 : lag < want ? 0 : 1; if (NET.offs.length) NET.stJ = false; /* (since 1.91.0: while nothing yet says how late its messages now come, a tick at a time, not standing still; and once your page has stopped and started again, straight to where they now come, not one tick closer each tick: for about a second after you came back from another app the guest's controls were played 20 to 50 ticks late) */ // one tick behind the slowest recent message, so none arrives after its tick has been played (a slower network: further behind at once; a quicker one: catch up a tick at a time, once two ahead: each tick played twice or skipped is a step the guest must be put right on)
     while (q.length > 1 && q[1].n <= NET.cur) q.shift(); if (q.length && q[0].n <= NET.cur) NET.rin = q[0].i;
   }
   const r = NET.rin; if (NET.dPress !== null && (NET.cur === null || NET.dPress <= NET.cur)) { NET.dgT = 12; NET.dPress = null; }
@@ -3525,7 +3525,7 @@ function netPing() { // every 2 s: a ping, for the round trip shown by the clock
 function netBind(c) {
   NET.conn = c;
   c.on('open', function () {
-    if (!NET || NET.conn !== c) return; NET.open = true; NET.rxAt = performance.now(); clearTimeout(NET.joinT); clearInterval(NET.pingI); NET.pingI = setInterval(netPing, 2000);
+    if (!NET || NET.conn !== c) return; NET.open = true; NET.puN = 0; NET.rxAt = performance.now(); clearTimeout(NET.joinT); clearInterval(NET.pingI); NET.pingI = setInterval(netPing, 2000);
     if (NET.role === 'guest' && NET.rjT0) netTx(JSON.stringify({ k: 'rj', v: NET_V, tk: NET.tk })); // back after the link dropped: this match's pass, for the host to take you back (netRjIn)
     else if (NET.role === 'guest') { netStatus('Connected! Starting…', 'ok'); const mine = fullTeam(); netTx(JSON.stringify({ k: 'hi', v: NET_V, rj: 1, team: mine, items: mine.map(function (d) { return st.held[d] || null; }) })); } // (rj: you can come back to a match after your link drops, since 1.82.0)
     else netStatus('Your rival is here!', 'ok');
@@ -3557,7 +3557,7 @@ function netRjTake(c) { // host: the guest is back on a new connection: the matc
   netWire(c); netRjReset(); NET.peerAway = false; NET.hdT = 0; S.intro = Math.max(S.intro | 0, 60);
   netTx('{"k":"go","re":1,"tk":"' + NET.tk + '","d":' + netDelta(true) + '}'); toastTop('Your rival is back!');
 }
-function netRjReset() { NET.q = []; NET.offs = []; NET.cur = null; NET.rin = IDLE; NET.dPress = null; NET.dgT = NET.bgT = 0; NET.offIg = performance.now() + 150; } // host: the guest's controls start again from its next message
+function netRjReset() { NET.q = []; NET.offs = []; NET.cur = null; NET.stJ = false; NET.rin = IDLE; NET.dPress = null; NET.dgT = NET.bgT = 0; NET.offIg = performance.now() + 150; } // host: the guest's controls start again from its next message
 function netHeld() { // host, each frame: the guest's link is down (closed, or nothing from it for a second, as netRin lets go of its controls, or for 30 s once it said it was switching away): the match waits for it
   if (!netRjOk()) { NET.hdT = 0; return false; } const now = performance.now(), h = !NET.open || now - Math.max(NET.rxAt, NET.visAt) > (NET.peerAway ? 30000 : 1000);
   if (h && !NET.hdT) { NET.hdT = now; netRjReset(); } // (its controls start again from its first message after: it stopped ticking half a second after your updates stopped)
@@ -3639,8 +3639,8 @@ function netDrop(why, fin) { // the connection ended after it had opened (fin: a
 }
 function netAgain() { if (!NET || !NET.open) return; NET.again = true; netTx('{"k":"again"}'); netAgainUi(); if (NET.role === 'host' && NET.peerAgain && !NET.peerAway) netStartMatch(); }
 function netIsBack() { NET.bkAt = performance.now(); NET.inS = ''; netTx('{"k":"back"}'); } // your page is back: the rival is told, and a host takes your controls again from your next message (sent at once: the host has let go of the ones before)
-function netGap() { NET.visAt = performance.now(); if (NET.role === 'guest' && NET.open && !(performance.now() - NET.bkAt < 1000)) netIsBack(); } // (since 1.89.0) a page stopped over a second with no app switch, a long freeze: the rival's messages come in as it starts again, so its silence does not count, and a guest's ticks stood still, as when it is away
-function netAgainUi() { const a = $('again'), n = $('onnote'); if (!NET) return; a.textContent = NET.again ? 'WAITING…' : 'REMATCH'; if (n) n.textContent = NET.role === 'host' && NET.again && NET.peerAgain && NET.peerAway ? 'Your rival stepped away. The rematch starts when they are back.' : NET.peerAgain && !NET.again ? 'Your rival wants a rematch!' : NET.again && !NET.peerAgain ? 'Waiting for your rival…' : ''; }
+function netGap() { NET.visAt = performance.now(); if (NET.role === 'guest' && NET.open && !(performance.now() - NET.bkAt < 1000)) netIsBack(); } // (since 1.89.0) a page stopped over a second (a guest's over a quarter second, since 1.91.0) with no app switch, a long freeze: the rival's messages come in as it starts again, so its silence does not count, and a guest's ticks stood still, as when it is away
+function netAgainUi() { const a = $('again'), n = $('onnote'); if (!NET) return; a.textContent = NET.again ? 'WAITING…' : 'REMATCH'; if (n) n.textContent = NET.again && NET.peerAgain && NET.peerAway ? 'Your rival stepped away. The rematch starts when they are back.' : NET.peerAgain && !NET.again ? 'Your rival wants a rematch!' : NET.again && !NET.peerAgain ? 'Waiting for your rival…' : ''; }
 function netOver() { // the end screen of an online match: no CPU records, a rematch both players agree to
   const dc = !!S.over.dc, win = S.over.win === 0, sec = Math.floor(S.t / 60), tm = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2);
   $('ot').textContent = dc ? (S.over.why === 'left' ? 'Your rival left' : S.over.why === 'moved' ? 'Playing in another tab' : 'Connection lost') : win ? 'You win!' : 'You lose'; $('ot').style.color = win || dc ? '#ffd23f' : '#ff8a8a'; if (!dc) music(win ? 'victory' : 'defeat');
@@ -8219,7 +8219,7 @@ let restAt = 0, restRs = -1, overT = 0; // (the last still frame drawn, the canv
 function frame(now) {
   raf = requestAnimationFrame(frame); if (!S) return; padPoll(); if (!S) return; padLabels(); rsWatch(); if (rsDue) { rsDue = false; resize(); } // (a controller, since 1.52.0; rsWatch: too slow, a softer canvas, since 1.75.0, at the start of a frame as resizing clears the canvas)
   if (now - last > 250 && NET && NET.role === 'host' && NET.live) netStall();
-  if (now - last > 1000 && NET && NET.live) netGap();
+  if (NET && NET.live && now - last > (NET.role === 'guest' ? 250 : 1000)) netGap(); // (a guest's page that stops a quarter of a second or more falls behind on ticks: since 1.91.0, as only after a second the host went on playing your controls late, and your own Pokémon answered only after the round trip)
   let dt = brSnapDt(now - last); last = now; if (dt > 100) dt = 100; fDt = dt; // (snapped as in the Royale, since 1.77.0: a frame a hair short of 1/60 s ran no step and the next ran two)
   if (NET && NET.role === 'guest' && NET.live) { if (!S.over && performance.now() - NET.rxS > 500) { acc = 0; if (!NET.rjT0 && netRjOk() && performance.now() - Math.max(NET.rxAt, NET.visAt) > (NET.peerAway ? 30000 : 3000)) netRejoin(); } else { acc += dt; let n = 0; while (acc >= 1000 / 60 && n < 4) { acc -= 1000 / 60; n++; netGuestTick(); } if (n === 4) acc = 0; } } // online guest: the host runs the match (since 1.81.0, while the host has sent nothing for half a second your ticks wait: its page has stopped, and you are not walked about where it will never play you)
   else if (NET && NET.role === 'host' && netHeld()) acc = 0; // online host: the guest's link is down, the match waits for it to come back (since 1.82.0)
