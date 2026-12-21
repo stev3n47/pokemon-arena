@@ -479,7 +479,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.94.0', VDATE = '19 December 2026';
+const VERSION = '1.95.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -1454,11 +1454,11 @@ function simBatch(n, diff) {
 
 // ===== MENU =====
 const SAVE = 'pokemon-arena-v1';
-let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, efk: true, pfx: true, mfx: true, hd: false, stk: true, cam: 'close', hudz: 'auto', tilt: true, left: false, ts: 0, sv: 0, mv: 0, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 } };
+let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, shkSet: false, efk: true, pfx: true, mfx: true, hd: false, stk: true, cam: 'close', hudz: 'auto', tilt: true, left: false, ts: 0, sv: 0, mv: 0, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 } };
 try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'), cnt = function (v) { v = Math.floor(+v); return v > 0 ? Math.min(v, 1e9) : 0; }; if (s && typeof s === 'object') { // (a count: a whole number, 0 up; before 1.62.0 a broken one could read as negative, or wrap past two billion. And a save with no teams kept nothing else either)
   if (Array.isArray(s.teams)) st.teams = [0, 1, 2].map(function (i) { return (Array.isArray(s.teams[i]) ? s.teams[i] : []).filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 3); }); st.cur = clamp(s.cur | 0, 0, 2);
   if (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard') st.diff = s.diff; if (s.arena >= -1 && s.arena < ARENAS.length) st.arena = s.arena | 0;
-  ['snd', 'mus', 'shake', 'efk', 'pfx', 'mfx', 'hd', 'stk', 'tilt', 'left', 'seen'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
+  ['snd', 'mus', 'shake', 'efk', 'pfx', 'mfx', 'hd', 'stk', 'tilt', 'left', 'seen', 'shkSet'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
   if (typeof s.stk !== 'boolean') { st.stk = true; st.hd = false; } // (a save from before 1.37.0: the Royale opens in the new stacked view; 3D and flat are in Settings)
   if (s.hudz === 's' || s.hudz === 'm' || s.hudz === 'l') st.hudz = s.hudz; // (since 1.51.0) the Royale's HUD size; anything else is auto
   if (s.ts === 1 || s.ts === 2) st.ts = s.ts; // (since 1.85.0) TEXT SIZE: 0 normal, 1 large, 2 largest
@@ -1469,7 +1469,7 @@ try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'), cnt = function
   if (s.br && typeof s.br === 'object') ['n', 'w', 'best', 'k', 'c'].forEach(function (k) { st.br[k] = cnt(s.br[k]); }); // your Royale record
   if (s.lad && typeof s.lad === 'object') { st.lad.n = clamp(s.lad.n | 0, 0, LADDER.length); if (Array.isArray(s.lad.t)) st.lad.t = s.lad.t.slice(0, LADDER.length).map(cnt); }
   if (Array.isArray(s.recent)) st.recent = s.recent.filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 10); } } catch (e) { }
-try { if (matchMedia('(prefers-reduced-motion: reduce)').matches && !/"shake":/.test(localStorage.getItem(SAVE) || '')) st.shake = false; } catch (e) { } // a device set to reduce motion starts with SHAKE off (Settings still turns it on): since 1.57.0
+try { if (matchMedia('(prefers-reduced-motion: reduce)').matches && !st.shkSet) st.shake = false; } catch (e) { } // a device set to reduce motion starts with SHAKE off (Settings still turns it on): since 1.57.0. Since 1.95.0 only a SHAKE you chose in Settings is kept: every save holds "shake", so any save had counted as a choice
 const TS_N = ['TEXT SIZE: NORMAL', 'TEXT SIZE: LARGE', 'TEXT SIZE: LARGEST'];
 function tsApply() { const h = document.documentElement; h.classList.toggle('ts1', st.ts === 1); h.classList.toggle('ts2', st.ts === 2); tsFit(); } // the menus, sheets and cards at 1.15 or 1.3 times
 function tsFit() { // at a larger size the header (its title on two lines) and the team row are taller: the team row sticks right under the header, and focus scrolls clear of both and of the bottom bar
@@ -1547,7 +1547,7 @@ function drawTeam() {
   const tt = $('tseg'); tt.textContent = '';
   for (let i = 0; i < 3; i++) { const b = el('button', i === st.cur ? 'on' : '', String(i + 1)); b.type = 'button'; b.setAttribute('aria-label', 'Team ' + (i + 1)); b.title = 'Saved team ' + (i + 1); b.onclick = function () { st.cur = i; save(); drawTeam(); }; tt.appendChild(b); }
   const sl = $('slots'); sl.textContent = ''; slotCv = [];
-  for (let i = 0; i < 3; i++) { const d = team()[i], w = el('div', 'sw'), b = el('div', 'slot' + (d ? ' full' : '')); let x = null; b.setAttribute('role', 'button'); b.tabIndex = 0; b.onkeydown = function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === b) { e.preventDefault(); b.click(); } }; // (the team slots take keyboard focus too)
+  for (let i = 0; i < 3; i++) { const d = team()[i], w = el('div', 'sw'), b = el('div', 'slot' + (d ? ' full' : '')); let x = null; b.setAttribute('role', 'button'); b.tabIndex = 0; b.dataset.si = i; b.onkeydown = function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === b) { e.preventDefault(); b.click(); } }; // (the team slots take keyboard focus too)
     if (d) { const m = BYDEX[d], cvs = el('canvas'); cvs.width = cvs.height = 144; b.style.setProperty('--c', TCOL[m.ty[0]]); const im = pimg(d, true); b.appendChild(im); b.appendChild(cvs); slotCv.push({ cv: cvs, dex: d, img: im });
       const nm = el('b', '', m.name); x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + m.name); x.onclick = function (e) { e.stopPropagation(); toggleMon(d); }; b.appendChild(nm); b.appendChild(typeDots(m)); b.onclick = function () { openDetail(m); }; if (i === 0) b.appendChild(el('em', '', 'LEAD')); if (st.held[d]) { const ic = el('i', 'ic hi'); ic.style.setProperty('--i', ICON[st.held[d]]); ic.title = ITEMS[ICON[st.held[d]]].n; b.appendChild(ic); } }
     else { b.appendChild(el('span', 'plus', '+')); b.appendChild(el('span', '', i === 0 && !team().length ? (matchMedia('(pointer:fine)').matches ? 'Click + on a Pokémon' : 'Tap + on a Pokémon') : 'Empty')); b.onclick = function () { const f = $('find'); f.scrollIntoView({ block: 'start', behavior: 'smooth' }); if (matchMedia('(pointer:fine)').matches) $('q').focus({ preventScroll: true }); }; } // an empty slot takes you to the list (since 1.56.0)
@@ -1592,7 +1592,7 @@ function openSheet(id) { const s = $(id); if (id === 'settings') brHudPills(); c
   const box = s.firstElementChild; if (!box.contains(document.activeElement)) { box.tabIndex = -1; try { box.focus({ preventScroll: true }); } catch (x) { } } } // (since 1.60.0 the keyboard goes into the sheet: Tab starts at its first button, and the menu behind can't be reached until it closes)
 const sheetFrom = {}; // the button that opened each sheet, for the keyboard to go back to
 function sheetInert() { const any = !!document.querySelector('.sheet.open'); $('menu').inert = any; $('bar').inert = any; }
-function sheetBack(id, ret) { const f = sheetFrom[id]; delete sheetFrom[id]; sheetInert(); if (ret) { if (f && !sheetFrom[ret]) sheetFrom[ret] = f; return; } const a = document.activeElement, s = $(id);
+function sheetBack(id, ret) { let f = sheetFrom[id]; delete sheetFrom[id]; if (f && !f.isConnected && f.dataset && f.dataset.si) f = document.querySelector('#slots .slot[data-si="' + f.dataset.si + '"]'); /* a team slot is rebuilt when the team changes: the new one in its place (since 1.95.0) */ sheetInert(); if (ret) { if (f && !sheetFrom[ret]) sheetFrom[ret] = f; return; } const a = document.activeElement, s = $(id);
   if (f && f.isConnected && (!a || a === document.body || s.contains(a)) && !f.closest('[inert], .hid') && !(f.tagName === 'INPUT' && !matchMedia('(pointer:fine)').matches)) try { f.focus({ preventScroll: true }); } catch (x) { } } // (never back into the search box on a phone: that would pop up its keyboard)
 const sheetRet = {}; // a sheet opened from Settings goes back to Settings when it closes (since 1.56.0)
 function closeSheet(id) { const s = $(id); if (s.classList.contains('hid')) return; const ret = sheetRet[id]; delete sheetRet[id]; if (ret) { sheetBack(id, ret); openSheet(ret); } else histDone(); if (id === 'online' && NET && !NET.live) netClose(); /* closing the sheet closes a waiting room */ s.classList.remove('open'); if (!ret) sheetBack(id); const box = s.firstElementChild; box.style.transform = ''; setTimeout(function () { if (!s.classList.contains('open')) s.classList.add('hid'); }, 220); }
@@ -2738,7 +2738,7 @@ function bindInput() {
   document.addEventListener('visibilitychange', function () { if (NET && !document.hidden) NET.visAt = performance.now(); if (document.hidden && S && !S.over && !paused && !netGame) togglePause(); if (document.hidden && BR && BR.ph !== 'pick' && BR.self.alive && !BR.won && !paused) togglePause(); if (NET && NET.live && NET.open) { if (document.hidden) { if (NET.role === 'guest') { NET.inS = ''; NET.tick++; netTx('{"k":"i","n":' + NET.tick + ',"i":' + JSON.stringify(IDLE) + '}'); } netTx('{"k":"away"}'); } else netIsBack(); } if (!document.hidden && AC) audio(); musBusSet(); }) // online: tabbing away lets go of the controls, it cannot stop the match (since 1.81.0 the let-go carries a tick number, as the host's queue from 1.79.0 played the last controls on over it, and the rival is told you are away);
   window.addEventListener('pagehide', function () { if (NET && NET.open) { netTx('{"k":"bye"}'); netRjForget(); } }); // closing the tab mid-match: say goodbye, so the rival reads 'Your rival left' at once (since 1.62.0)
   // settings
-  const sr = $('setrow'), drs = [], mk = function (key, on, off, par) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; drs.push(draw); b.onclick = function () { st[key] = !st[key]; save(); for (let i = 0; i < drs.length; i++) drs[i](); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'mfx' && !st.mfx) dfxStop(); if (key === 'hd' && st.hd) { hdSlow = false; hdLoad(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); (par || sr).appendChild(b); return b; }; // par: SOUND and MUSIC sit on the pause screen too (since 1.56.0)
+  const sr = $('setrow'), drs = [], mk = function (key, on, off, par) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; drs.push(draw); b.onclick = function () { st[key] = !st[key]; if (key === 'shake') st.shkSet = true; save(); for (let i = 0; i < drs.length; i++) drs[i](); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'mfx' && !st.mfx) dfxStop(); if (key === 'hd' && st.hd) { hdSlow = false; hdLoad(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); (par || sr).appendChild(b); return b; }; // par: SOUND and MUSIC sit on the pause screen too (since 1.56.0)
   const mkv = function (key, vk, nm, par) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = nm + (st[key] ? ' ' + VOL_N[st[vk]] : ' OFF'); b.classList.toggle('on', !!st[key]); }; drs.push(draw); // (since 1.86.0) a level, then off
     b.onclick = function () { if (!st[key]) { st[key] = true; st[vk] = 0; } else if (st[vk] < 2) st[vk]++; else st[key] = false; save(); for (let i = 0; i < drs.length; i++) drs[i](); audio(); volSet(); if (key === 'mus') music(musWant); else if (st.snd) sfx('cursor'); }; draw(); (par || sr).appendChild(b); return b; }; // (a sound at the new level, to hear it by)
   mkv('snd', 'sv', 'SOUND'); mkv('mus', 'mv', 'MUSIC'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('mfx', 'MOVE ART: MYSTERY DUNGEON', 'MOVE ART: CLASSIC'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED').id = 'setleft'; sr.appendChild(tsPill()); { const h = el('h3', 'setsub'); h.textContent = 'ROYALE'; sr.appendChild(h); } sr.appendChild(brViewPill()); // the Royale's view: stacked (since 1.37.0), 3D or flat
@@ -5474,7 +5474,7 @@ function brLetGo(B, t, P) { // P leaves for good, from the party or the pen, and
     else t.act = Math.max(0, t.party.indexOf(t.poke)); }
   if (k < 0 && (!t.party.length || (!B.mgr && !t.party.some(function (p) { return p.hp > 0; })))) { const Q = brPenBest(t) || (t.pen && t.pen[0]); if (Q) brJoin(B, t, Q); } // nobody left at all, or (out in the field) nobody who can fight: the pen's best comes in by itself (on the Pokemon screen you choose)
   if (!t.poke && t.party.length) { t.poke = t.party[0]; t.act = 0; t.poke.x = t.x + 18; t.poke.y = t.y + 4; }
-  if (t.self && t.pen && t.pen.length && t.party.length < BR_PARTY && !B.mgr) B.feed.push({ msg: 'A party slot is free: bring one in from your pen (' + (B.touch ? 'tap POKÉMON' : 'Tab') + ')', col: '#9fe0ff', life: 220 });
+  if (t.self && t.pen && t.pen.length && t.party.length < BR_PARTY && !B.mgr) B.feed.push({ msg: 'A party slot is free: bring one in from your pen (' + brKey(B, 'Tab', 'View', 'tap POKÉMON') + ')', col: '#9fe0ff', life: 220 });
 }
 function brJoin(B, t, P) { // a Pokemon from your pen joins the party, once there is room
   const k = t.pen ? t.pen.indexOf(P) : -1; if (k < 0 || t.party.length >= BR_PARTY) return false;
@@ -5555,7 +5555,7 @@ function brHealPick(B, t) { // what R would use: a Revive if the Pokemon out has
   return id; }
 function brHealSmart(B, t) { // R: the item brHealPick chooses
   const P = t.poke, id = brHealPick(B, t);
-  if (!id) { if (t.self && t.itemCd <= 0) brTxt(B, t.x, t.y - 62, P && P.hp <= 0 ? (!t.party.some(function (q) { return q.hp > 0; }) ? (brPenBest(t) ? 'No Revive: bring one in from your pen (' + (B.touch ? 'POKÉMON' : 'Tab') + ')' : 'No Revive: catch a wild one, or find a Pokémon Center') : B.touch ? 'No Revive: tap your party to switch, or find a Pokémon Center' : 'No Revive: switch (Q/E) or find a Pokémon Center') : P && P.hp >= P.mhp && !P.st ? (t.hp < t.mhp ? 'No drink to heal you' : 'Already healthy') : 'No healing items', '#c5cde4', false, t.y); return false; }
+  if (!id) { if (t.self && t.itemCd <= 0) brTxt(B, t.x, t.y - 62, P && P.hp <= 0 ? (!t.party.some(function (q) { return q.hp > 0; }) ? (brPenBest(t) ? 'No Revive: bring one in from your pen (' + brKey(B, 'Tab', 'View', 'POKÉMON') + ')' : 'No Revive: catch a wild one, or find a Pokémon Center') : B.touch ? 'No Revive: tap your party to switch, or find a Pokémon Center' : 'No Revive: switch (' + (padOn ? 'LB / RB' : 'Q/E') + ') or find a Pokémon Center') : P && P.hp >= P.mhp && !P.st ? (t.hp < t.mhp ? 'No drink to heal you' : 'Already healthy') : 'No healing items', '#c5cde4', false, t.y); return false; }
   return brUse(B, t, id);
 }
 function brHealNudge(B) { const s = B.self, P = s.poke; // (since 1.49.0) when R (HEAL) would save the day, what it would do: 'HEAL YOURSELF' (you under 30%, and R drinks), 'REVIVE X' (the Pokemon out has fainted; since 1.50.0) or 'HEAL X' (it is under a quarter of its HP), else ''. Since 1.50.0 it always names what R really uses
@@ -5594,7 +5594,7 @@ function brBestBall(t, w) { // the cheapest ball with a fair chance, else the be
 function brBallTarget(B, t, ax, ay) { // the wild Pokemon you meant: the one nearest the aim point, or with no aim the one in reach you have been weakening (or that is fighting you) before the nearest
   let best = null, bd = 1e12;
   for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (!w.alive || w.cap || w.free === t) continue; const P = w.poke, dT = (P.x - t.x) * (P.x - t.x) + (P.y - t.y) * (P.y - t.y); if (dT > (BR_BALL_R + 30) * (BR_BALL_R + 30)) continue;
-    let d = dT * (P.holdT > B.t || P.hp <= P.mhp * 0.45 || P.nap ? 0.12 : 1) * (w.foe === t ? 0.5 : 1); /* (since 1.64.0: the nearest, so a tap on a ball went at a healthy one beside the one held at 1 HP) */ if (ax !== undefined) { d = (P.x - ax) * (P.x - ax) + (P.y - 12 - ay) * (P.y - 12 - ay); if (d > 80 * 80) continue; } if (d < bd) { bd = d; best = w; } }
+    let d = dT * (P.holdT > B.t || P.hp <= P.mhp * 0.45 || P.nap ? 0.12 : 1) * (w.foe === t ? 0.5 : 1) * (w.raid && !w.downed ? 1e3 : 1); /* (since 1.64.0: the nearest, so a tap on a ball went at a healthy one beside the one held at 1 HP) */ if (ax !== undefined) { d = (P.x - ax) * (P.x - ax) + (P.y - 12 - ay) * (P.y - 12 - ay); if (d > 80 * 80) continue; } if (d < bd) { bd = d; best = w; } }
   if (!best && ax !== undefined) { const ux = ax - t.x, uy = ay - t.y, ul = Math.hypot(ux, uy) || 1; // nothing under the cursor: the nearest one within about 30 degrees of it
     for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (!w.alive || w.cap || w.free === t) continue; const P = w.poke, vx = P.x - t.x, vy = P.y - 12 - t.y, vl = Math.hypot(vx, vy) || 1;
       if (vl > BR_BALL_R + 30 || (vx * ux + vy * uy) / (vl * ul) < 0.86) continue; if (vl < bd) { bd = vl; best = w; } } }
@@ -5617,7 +5617,7 @@ function brThrowSmart(B, t, id, useAim) { // G: at the wild Pokemon you are poin
   { const P = w.poke; ax = P.x + (w.vx || 0) * 6; ay = P.y - 12 + (w.vy || 0) * 6; }
   const pend = t.self ? B.balls.filter(function (b) { return b.own === t; }).length + B.wilds.filter(function (x) { return x.cap && x.cap.by === t; }).length : 0; // (since 1.64.0) balls in the air and catches under way count against the room left: a second catch had been made, then let go
   if (t.self && t.party.length + pend >= BR_PARTY) { const n = (t.pen ? t.pen.length : 0) + Math.max(0, t.party.length + pend - BR_PARTY); // a full party: the catch waits in your pen, and with the pen full too there is nowhere to keep it
-    if (n >= BR_PEN) { brTxt(B, t.x, t.y - 62, pend ? 'Your last free slot is for the catch under way' : 'Party and pen full: release one first (' + (B.touch ? 'tap POKÉMON' : 'Tab') + ')', '#ffb060', false, t.y); return false; }
+    if (n >= BR_PEN) { brTxt(B, t.x, t.y - 62, pend ? 'Your last free slot is for the catch under way' : 'Party and pen full: release one first (' + brKey(B, 'Tab', 'View', 'tap POKÉMON') + ')', '#ffb060', false, t.y); return false; }
     if (!(t.fullWarnT > B.t)) { t.fullWarnT = B.t + 600; B.feed.push({ msg: 'Party full: a catch waits in your pen (' + n + '/' + BR_PEN + ')', col: '#c5cde4', life: 200 }); } }
   return brThrow(B, t, id, ax, ay, w);
 }
@@ -5902,7 +5902,7 @@ function brGone(B, t, src) { // a trainer is out: their bag falls where they sto
   if (n) B.loot.push({ x: t.x, y: t.y, tier: 2, kind: 'drop', items: it, drop: true, ph: Math.random() * 6.28, room: t.room || null });
   t.outAt = B.t;
   if (t.self) { let ahead = 0; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive || B.others[i].outAt === B.t) ahead++; B.place = ahead + 1; B.outT = B.t; B.banner = null; B.spec = src && !src.wild && src.alive ? src : null; B.outBy = src && src !== t && !src.wild ? brName(src) : null; brRecord(B); }
-  if (B.spec === t) B.spec = src && !src.wild && src.alive ? src : null;
+  if (B.spec === t) B.spec = src && !src.wild && src.alive ? src : B.specOn ? t : null; // watching: the one who beat them, or (since 1.95.0) the next in the roster after them (brStep moves on)
 }
 // ---- the airship drop ----
 function brShipInit(B) { // a straight run over the island from sea to sea; every bot picks a place to land and jumps when the ship is closest to it
@@ -5956,8 +5956,9 @@ function brLaunch(f) { // (since 1.75.0) building the island takes about a secon
   let gone = false; const go = function () { if (gone) return; gone = true; try { (f || brStart)(); } finally { if (!BR && brLoadEl) { brLoadEl.remove(); brLoadEl = null; } } };
   requestAnimationFrame(function () { setTimeout(go, 0); }); setTimeout(go, 400); // (rAF, then a task: after the screen has painted; the timer in case frames are held back, as in a tab out of sight)
 }
-function brSpecNext(B, dir) { // the next trainer still in, in roster order
-  const L = B.others.filter(function (o) { return o.alive; }); if (!L.length) return; const i = L.indexOf(B.spec); B.spec = L[((i < 0 ? 0 : i + dir) % L.length + L.length) % L.length]; B.specOn = true;
+function brSpecNext(B, dir) { // the next trainer still in, in roster order: after the one you watched, if they are out now (since 1.95.0; it had gone back to the first)
+  const A = B.others, n = A.length; let i = A.indexOf(B.spec); if (i < 0) i = dir < 0 ? 0 : n - 1;
+  for (let k = 1; k <= n; k++) { const o = A[((i + dir * k) % n + n) % n]; if (o.alive) { B.spec = o; B.specOn = true; return; } }
 }
 function brResUp(B) { return B.won ? B.t - B.wonT > 45 : !B.self.alive && (B.specOn || B.t - B.outT > 75); } // the result card is up (or you are watching): until then Esc and Enter wait, so a key mashed as you go down doesn't leave the match (since 1.60.0)
 function brKey(B, kb, pad, tap) { return B.touch ? tap : padOn ? pad : kb; } // the words for a key: the keyboard's, the controller's or a tap (since 1.60.0 a tip names the controller's button)
@@ -6499,7 +6500,7 @@ function brMoveBar(B) { // PRR-style move bar along the bottom: name, type, cool
     const mv = MOVES[id], cd = P.cds[i], k = cd / mv.q.cd, busy = cd > 0 || off;
     ctx.save(); hudRound(ctx, x, y0, sw, sh, 10); ctx.clip();
     ctx.globalAlpha = 0.22; ctx.fillStyle = TCOL[mv.t]; ctx.fillRect(x, y0, sw, sh); ctx.globalAlpha = 1; ctx.fillRect(x, y0 + sh - 5, sw, 5);
-    if (cd > 0) { ctx.fillStyle = 'rgba(4,8,20,.7)'; ctx.fillRect(x, y0, sw, sh * k); }
+    if (cd > 0 && !off) { ctx.fillStyle = 'rgba(4,8,20,.7)'; ctx.fillRect(x, y0, sw, sh * k); }
     { const g = off ? 0 : P.gcd || 0; if (g > cd && P.gcd0) { ctx.fillStyle = 'rgba(4,8,20,.42)'; ctx.fillRect(x, y0, sw, sh * Math.min(1, g / P.gcd0)); } } // the recovery after any move, lighter (since 1.66.0)
     if (off) { ctx.fillStyle = 'rgba(4,8,20,.55)'; ctx.fillRect(x, y0, sw, sh); }
     ctx.restore();
@@ -6510,8 +6511,8 @@ function brMoveBar(B) { // PRR-style move bar along the bottom: name, type, cool
     let nm = brMvN(P, i), fs = 13; while (fs > 10 && ctx.measureText(nm).width > sw - 36) ctx.font = '800 ' + (--fs) + 'px "Trebuchet MS",system-ui,sans-serif'; // a long name shrinks a little before it is cut
     while (nm.length > 4 && ctx.measureText(nm).width > sw - 36) nm = nm.slice(0, -2) + '…'; ctx.fillText(nm, x + 30, y0 + 21);
     ctx.font = '700 9px system-ui,sans-serif'; ctx.fillStyle = busy ? '#7c86a4' : TLT[mv.t]; ctx.fillText(TY[mv.t].toUpperCase() + ' · ' + KLABEL[mv.k].toUpperCase() + (mv.p ? '  ' + mv.p : ''), x + 9, y0 + 41, sw - 14); /* (since 1.69.0 kept inside its slot: a narrow bar ran it past the edge) */
-    if (cd > 0) { ctx.font = '900 17px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(String(Math.ceil(cd / 60)), x + sw - 8, y0 + 43); ctx.fillStyle = '#ffffff'; ctx.fillText(String(Math.ceil(cd / 60)), x + sw - 8, y0 + 43); }
-    brUi(B, x, y0, sw, sh, function () {}); brUiBg(B); // a click on the bar is not a move aimed at the bar
+    if (cd > 0 && P.hp > 0) { ctx.font = '900 17px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(String(Math.ceil(cd / 60)), x + sw - 8, y0 + 43); ctx.fillStyle = '#ffffff'; ctx.fillText(String(Math.ceil(cd / 60)), x + sw - 8, y0 + 43); }
+    brUi(B, x, y0, sw, sh, function () {}); brUiBg(B); // a tap on the bar is not a move aimed at the bar (a mouse in a fight attacks through it, since 1.60.0)
   }
   const x = x0 + 4 * (sw + gap), rk = s.rollCd / BR_ROLL_CD;
   hudRound(ctx, x, y0, rw, sh, 10); ctx.fillStyle = 'rgba(14,20,40,.86)'; ctx.fill();
@@ -6528,7 +6529,7 @@ function brLearnCard(B, touch, narrow, lefty) { // "X wants to learn Y": pick th
   const sk0 = touch && narrow ? brStickBox() : null, bot = !touch ? vh - 112 : narrow ? Math.min(vh - 14 - 132, sk0 ? sk0.t : vh) - 24 - 2 * BR_NBS - 4 - 14 : sp && sp.top ? Math.min(sp.top, vh - 14 - 38 - 10) : vh - 14 - 38 - 10, cy = Math.round(bot - ch); brLcY = cy; // where the tips go, grown upwards
   const F = '"Trebuchet MS",system-ui,sans-serif', fit = function (s, w, wt, f0, f1) { let f = f0; ctx.font = wt + ' ' + f + 'px ' + F; while (f > f1 && ctx.measureText(s).width > w) ctx.font = wt + ' ' + (--f) + 'px ' + F; while (s.length > 4 && ctx.measureText(s).width > w) s = s.slice(0, -2) + '…'; return s; };
   hudRound(ctx, cx, cy, cw, ch, 12); ctx.fillStyle = 'rgba(14,20,40,.94)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = TCOL[mv.t]; ctx.stroke();
-  brUi(B, cx, cy, cw, ch, function () {}); brUiBg(B); // a click on the card is not an attack
+  brUi(B, cx, cy, cw, ch, function () {}); brUiBg(B); // a tap on the card is not an attack (a mouse in a fight attacks through it, since 1.60.0)
   ctx.save(); hudRound(ctx, cx, cy, cw, ch, 12); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(cx, cy, cw, 4); ctx.fillStyle = TCOL[mv.t]; ctx.fillRect(cx, cy, cw * (armed ? 1 : Math.max(0, 1 - o.t / 900)), 4); ctx.restore(); // the time left to choose
   if (!cmp) { ctx.beginPath(); ctx.arc(cx + 24, cy + 28, 17, 0, 6.2832); ctx.fillStyle = TCOL[P.m.ty[0]]; ctx.fill(); ctx.beginPath(); ctx.arc(cx + 24, cy + 28, 15, 0, 6.2832); ctx.fillStyle = '#12182b'; ctx.fill(); }
   if (!cmp) { const set = scGet(P.dex); if (set) { const k = clamp(26 / set.h, 0.5, 1.3); ctx.save(); ctx.beginPath(); ctx.arc(cx + 24, cy + 28, 14, 0, 6.2832); ctx.clip(); scDraw(ctx, set, 'Idle', B.t, 0, cx + 24, cy + 28 + set.h * k / 2, k); ctx.restore(); } } // the Pokemon that would learn it
@@ -6605,7 +6606,7 @@ function brWildTag(B, w, L, bare) { // a wild Pokemon's level under its feet; it
     ctx.fillStyle = 'rgba(16,22,48,.9)'; ctx.fillRect(x - 1, y - 1, W + 2, 8); ctx.fillStyle = hpCol(f); ctx.fillRect(x, y, W * Math.max(0, f), 6); if (!w.downed) { ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + W * 0.3 - 1, y - 3, 2, 12); } // the gold mark: below it, it is down and a ball can catch it (since 1.67.0)
     if (P.conf > 0) { const cx = x + W + 4; ctx.fillStyle = STAT_CNF.c; ctx.fillRect(cx, y - 2, 20, 9); ctx.fillStyle = '#16203a'; ctx.font = '800 7px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(STAT_CNF.n, cx + 10, y + 5); ctx.textAlign = 'left'; } return; }
   L(P.x, by); ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,30,.85)';
-  if (!bare) { const lv = (w.shiny ? '★ ' : w.agg ? '▲ ' : w.shy ? '» ' : '') + 'Lv ' + P.lv; ctx.strokeText(lv, P.x, by + 7); ctx.fillStyle = w.shiny ? '#ffd23f' : w.agg ? '#ff7f6e' : w.shy ? '#7fc8ff' : '#c8f0b0'; ctx.fillText(lv, P.x, by + 7); } // red ▲: attacks on sight; blue »: runs off; gold star: shiny (the marks since 1.60.0, so the colour is not the only sign)
+  if (!bare) { const lv = (w.shiny ? '★ ' : '') + (w.agg ? '▲ ' : w.shy ? '» ' : '') + 'Lv ' + P.lv; ctx.strokeText(lv, P.x, by + 7); ctx.fillStyle = w.agg ? '#ff7f6e' : w.shy ? '#7fc8ff' : w.shiny ? '#ffd23f' : '#c8f0b0'; ctx.fillText(lv, P.x, by + 7); } // red ▲: attacks on sight; blue »: runs off; ★: shiny, gold unless it has a temper (the marks since 1.60.0, so the colour is not the only sign; a shiny one's too since 1.95.0)
   if (w.warnT > 0) { const k = 1 - w.warnT / BR_WARN, pu = 1 + 0.16 * throb(B.t * 0.55), r = 9 * pu, hy = P.y - 46 * (P.big || 1) - (P.z || 0) - 5 * Math.min(1, k * 5); // about to attack: a red '!' badge for the whole warning
     L(P.x, hy); ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(P.x, hy, r, 0, 6.2832); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.font = '900 ' + Math.round(14 * pu) + 'px system-ui,sans-serif'; ctx.fillText('!', P.x, hy + 5 * pu); ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 2.5; L(P.x, by); }
@@ -6870,7 +6871,7 @@ function brBagHud(B, X, Y, cols, rows, S) { // what you carry: click or tap an i
   const s = B.self, grp = function (K) { return BR_BAG.filter(function (id) { return s.bag[id] > 0 && BR_IT[id][2] === K; }); }, ids = BR_BAG.filter(function (id) { const K = BR_IT[id][2]; return s.bag[id] > 0 && K !== 'tm' && K !== 'held' && K !== 'vit' && K !== 'drink'; }), tms = grp('tm'), hlds = grp('held'), vits = grp('vit'), drs = grp('drink'); let tip = null;
   const sp = (drs.length ? ['drinks'] : []).concat(vits.length ? ['vits'] : []).concat(tms.length ? ['tms'] : []).concat(hlds.length ? ['helds'] : []); const RK = { ball: 0, heal: 1, rev: 1, cure: 1, drinks: 2, x: 3, candy: 4, vits: 5, tms: 6, helds: 7, evo: 8 }, rk = function (id) { const r = RK[BR_IT[id] ? BR_IT[id][2] : id]; return r === undefined ? 9 : r; }; ids.push.apply(ids, sp); ids.forEach(function (id, i) { ids[i] = [id, i]; }); ids.sort(function (a, b) { return rk(a[0]) - rk(b[0]) || a[1] - b[1]; }); ids.forEach(function (q, i) { ids[i] = q[0]; }); const n = Math.min(ids.length, cols * rows - 1); // your TMs share one slot, your held items another, your vitamins a third and your drinks a fourth; since 1.64.0 the bar runs balls, medicine, drinks, X items, then the rest, so what runs off the end (into the bag's +N) is what can wait
   ctx.lineJoin = 'round'; // (outlined labels without miter spikes; back to miter at the end)
-  let bw0 = null; if (s.alive && !s.sky && !(s.party.length >= BR_PARTY && (s.pen ? s.pen.length : 0) >= BR_PEN)) { const L = s.lock; if (L && L.wild && L.alive && !L.cap) { const P = L.poke; if ((P.x - s.x) * (P.x - s.x) + (P.y - s.y) * (P.y - s.y) <= (BR_BALL_R + 30) * (BR_BALL_R + 30)) bw0 = L; } else bw0 = brBallTarget(B, s); } B.ballTgt = bw0 && BR_BAG.some(function (id) { return BR_IT[id][2] === 'ball' && s.bag[id] > 0; }) ? bw0 : null; // the wild Pokemon a ball from the bar would go at: each ball shows its own chance on it (since 1.59.0; the one over the Pokemon is for the ball G picks)
+  let bw0 = null; if (s.alive && !s.sky && !(s.party.length >= BR_PARTY && (s.pen ? s.pen.length : 0) >= BR_PEN)) { const L = s.lock; if (L && L.wild && L.alive && !L.cap) { const P = L.poke; if ((P.x - s.x) * (P.x - s.x) + (P.y - s.y) * (P.y - s.y) <= (BR_BALL_R + 30) * (BR_BALL_R + 30)) bw0 = L; } else bw0 = brBallTarget(B, s); } if (bw0 && bw0.raid && !bw0.downed) bw0 = null; B.ballTgt = bw0 && BR_BAG.some(function (id) { return BR_IT[id][2] === 'ball' && s.bag[id] > 0; }) ? bw0 : null; // the wild Pokemon a ball from the bar would go at: each ball shows its own chance on it (since 1.59.0; the one over the Pokemon is for the ball G picks)
   { const x = X, y = Y + (rows - 1) * (S + 4), more = ids.length - n; // the bag itself, always in the first slot: it opens the bag
     hudRound(ctx, x, y, S, S, 8); ctx.fillStyle = 'rgba(36,48,92,.92)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,210,63,.75)'; ctx.lineWidth = 1.5; ctx.stroke(); brBagIcon(ctx, x + S / 2, y + S / 2 + 2, S / 44);
     ctx.font = '900 9px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.strokeText('BAG', x + 3, y + 10); ctx.fillStyle = '#ffd23f'; ctx.fillText('BAG', x + 3, y + 10);
@@ -6920,7 +6921,7 @@ function brMgrSwap(B) { // SWAP (X): choose this one to change places with one o
   if (P.evo) { brMgrMsg(B, P.m.name + ' is evolving!', '#ffb0a0'); sfx('deny'); return; }
   if (!inPen && !pen.length) { const why = brTrade(B, s, P, null); if (why) { brMgrMsg(B, why, '#ffb0a0'); sfx('deny'); return; } sfx('swap'); M.sel = 3 + s.pen.indexOf(P); M.rel = null; brMgrMsg(B, P.m.name + ' went to your pen', '#9fe0ff'); return; } // an empty pen: straight in
   if (inPen && !s.party.length) { brMgrMain(B); return; }
-  M.swap = P; M.rel = null; M.warn = null; sfx('pick'); brMgrMsg(B, 'Now ' + (B.touch ? 'tap' : 'click') + (inPen ? ' a party Pokémon' + (B.touch ? '' : ' (or press 1-3)') + ' to swap ' + P.m.name + ' in' : ' a pen Pokémon' + (B.touch ? '' : ' (or press 4-6)') + ' to swap with ' + P.m.name), '#ffe08a'); }
+  M.swap = P; M.rel = null; M.warn = null; sfx('pick'); brMgrMsg(B, 'Now ' + brKey(B, 'click', 'choose', 'tap') + (inPen ? ' a party Pokémon' + (B.touch || padOn ? '' : ' (or press 1-3)') + ' to swap ' + P.m.name + ' in' : ' a pen Pokémon' + (B.touch || padOn ? '' : ' (or press 4-6)') + ' to swap with ' + P.m.name), '#ffe08a'); }
 function brMgrSwapTo(B, i) { // the swap goes through with slot i
   const s = B.self, M = B.mgr, A = M.swap, L = brMgrList(s), T = L[i] || null; M.swap = null; if (!A) return;
   const fromPen = s.party.indexOf(A) < 0, PA = fromPen ? T : A, Q = fromPen ? A : T; let why;
@@ -7269,9 +7270,9 @@ function brDrawMap(B, X, Y, W, H, tall, touch, sc, U, T, now) {
     for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (!o.alive || o.sky === 1) continue; const ox = o.room ? o.room.dx : o.x, oy = o.room ? o.room.dy : o.y, x = MX + Q(ox), y = MY + Q(oy);
       if (!every && (ox - me.x) * (ox - me.x) + (oy - me.y) * (oy - me.y) > 900 * 900) { const ft = B.t - (o.fightT || -1e9); if (ft < 180) { ctx.globalAlpha = 1 - ft / 180; ctx.strokeStyle = '#ff7878'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 3 + (ft % 60) / 8, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1; } continue; }
       brFoeMark(ctx, x, y, 4.2, '#ff5a6a'); } }
-  if (B.raid && B.raid.alive) { const R = B.raid.poke; ctx.globalAlpha = 0.75 + Math.sin(T * 0.15) * 0.25; ctx.fillStyle = '#ffd23f'; brStar(ctx, MX + Q(R.x), MY + Q(R.y), 7); ctx.globalAlpha = 1; }
+  if (B.raid && B.raid.alive) { const R = B.raid.poke; ctx.globalAlpha = 0.75 + throb(T * 0.15) * 0.25; ctx.fillStyle = '#ffd23f'; brStar(ctx, MX + Q(R.x), MY + Q(R.y), 7); ctx.globalAlpha = 1; }
   if (B.ship && B.ship.t < B.ship.T) { const SH = B.ship, x = MX + Q(SH.x), y = MY + Q(SH.y); ctx.fillStyle = 'rgba(8,12,24,.9)'; ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#e8453c'; ctx.beginPath(); ctx.arc(x, y, 5, 3.1416, 6.2832); ctx.fill(); }
-  if (B.wp) { const x = MX + Q(B.wp.x), y = MY + Q(B.wp.y), k = (T % 60) / 60; ctx.strokeStyle = 'rgba(255,210,63,' + (1 - k).toFixed(2) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y, 3 + k * 9, (3 + k * 9) * 0.55, 0, 0, 6.2832); ctx.stroke(); brPin(ctx, x, y, 6); }
+  if (B.wp) { const x = MX + Q(B.wp.x), y = MY + Q(B.wp.y), k = RMQ.matches ? 0.35 : (T % 60) / 60; ctx.strokeStyle = 'rgba(255,210,63,' + (1 - k).toFixed(2) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y, 3 + k * 9, (3 + k * 9) * 0.55, 0, 0, 6.2832); ctx.stroke(); brPin(ctx, x, y, 6); }
   if (s.alive && s.sky !== 1) { const x = MX + Q(me.x), y = MY + Q(me.y), k = (T % 50) / 50; ctx.strokeStyle = 'rgba(255,255,255,' + (0.9 - k * 0.9).toFixed(2) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 5 + k * 9, 0, 6.2832); ctx.stroke();
     brMeMark(ctx, x, y, 6.5, s); }
   ctx.restore(); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1; hudRound(ctx, MX, MY, S, S, 10); ctx.stroke();
@@ -7391,7 +7392,7 @@ function brSpecChip(B) { // who you are watching, with arrows to change
   arrow(X + 6, 1); arrow(X + W - A - 6, -1);
   const rbH = tc ? 44 : 26, rbY = Y + (H - rbH) / 2; hudRound(ctx, rbX, rbY, rbW, rbH, 8); ctx.fillStyle = 'rgba(255,210,63,.9)'; ctx.fill(); ctx.font = '900 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#16203a'; ctx.fillText('RESULTS', rbX + rbW / 2, rbY + rbH / 2 + 4); ctx.textAlign = 'left';
   brUi(B, rbX, rbY, rbW, rbH, function () { if (BR) BR.specOn = false; });
-  if (!tc) { ctx.font = '700 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,24,.8)'; const h = (padOn ? 'LB / RB: next trainer · A: play again · B: back · Menu: leave' : 'A / D: next trainer · ENTER: play again · ESC: back'); ctx.strokeText(h, vw / 2, Y - 14); ctx.fillStyle = 'rgba(228,232,255,.85)'; ctx.fillText(h, vw / 2, Y - 14); ctx.textAlign = 'left'; }
+  if (!tc) { ctx.font = '700 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,24,.8)'; const h = (padOn ? 'LB / RB: next trainer · A: play again · B or Menu: back' : 'A / D: next trainer · ENTER: play again · ESC: back'); ctx.strokeText(h, vw / 2, Y - 14); ctx.fillStyle = 'rgba(228,232,255,.85)'; ctx.fillText(h, vw / 2, Y - 14); ctx.textAlign = 'left'; }
 }
 function brBotItems(B, t) { // a bot evolves what it can, eats its candy, and patches its Pokemon up
   if (!t.alive || t.sky) return; if (!(t.hT > B.t)) { t.hT = B.t + 120; for (let k = 0; k < t.party.length; k++) { const p = t.party[k]; if (p.held || p.evo) continue; const id = brHeldPick(t, p); if (id) brHold(B, t, p, id); } } // free hands take an item (no cooldown: it is not an item used)
