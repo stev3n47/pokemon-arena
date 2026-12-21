@@ -478,7 +478,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.110.0', VDATE = '19 December 2026';
+const VERSION = '1.111.0', VDATE = '21 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -4904,7 +4904,7 @@ function brHit(B, src, mv, frac, tgt, mon, ax, ay, A0) { // A0: the Pokemon that
     brTxt(B, D.x, D.y - 36, String(v), r.e > 1 ? '#ffd23f' : r.e < 1 ? '#aeb8d4' : '#ffffff', r.e > 1 || back, D.y); brHitSnd(B, D, mv, r.e > 1 ? 'super' : r.e < 1 ? 'weak' : 'hit', mv.k === 'beam' ? 24 : 6); if (brNear(B, D.x, D.y) && !pfxX(A.dex)) dfxHit(mv, D.x, D.y - 14 - D.z, Math.atan2(D.y - ay, D.x - ax), r.e > 1, D, mv.k === 'beam' ? 10 : 0);
     if (back) brTxt(B, D.x, D.y - 54, 'BACK HIT!', '#ff9a5a', false, D.y); else if (r.e > 1) brTxt(B, D.x, D.y - 54, "IT'S SUPER EFFECTIVE!", '#ffd23f', false, D.y);
     if (mv.drain && A.hp > 0) A.hp = Math.min(A.mhp, A.hp + Math.round((hp0 - D.hp) * 0.5)); // half of what it really took
-    if (A.held === 'bell' && A.hp > 0 && hp0 > D.hp) A.hp = Math.min(A.mhp, A.hp + Math.ceil((hp0 - D.hp) / 8)); // Shell Bell
+    if (A.held === 'bell' && A.hp > 0 && hp0 > D.hp) { A.bellF = (A.bellF || 0) + (hp0 - D.hp) / 8; const hb = Math.floor(A.bellF); A.bellF -= hb; A.hp = Math.min(A.mhp, A.hp + hb); } // Shell Bell (since 1.111.0 an eighth of the damage, what is left over carried to the next hit: rounded up on every hit, a beam's five small hits gave back a third)
     if (mv.ail && D.hp > 0 && Math.random() < mv.ch / 100) brStatus(B, D, mv.ail === 5 && mv.n === 'Toxic' ? 6 : mv.ail, src);
     if (mv.cf && D.hp > 0 && Math.random() * 100 < mv.cf) brConfuse(B, D, src);
     if (tgt.self) { B.shake = Math.min(14, B.shake + 3); padRumble(70, 0.15, 0.45); if (!src.wild || tgt.room || !brOnScr(B, A.x, A.y, 8)) brUnderAttack(B, A, src); } /* a wild one too when you can't see it (since 1.68.0): an arrow shows where it is */
@@ -6134,6 +6134,7 @@ function brBotRoom(B, t) { // inside: take the item ball, then head back out (so
   t.goOut = !L; t.destX = L ? L.x : R.ex; t.destY = L ? L.y : R.fy1 + 6; t.holdT = 0;
 }
 function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 14:30
+  if (B.won) return; // (since 1.111.0) the match is decided: no more circles, supply drops or overtime behind the result card
   const Z = B.zone, M = B.map;
   if (Z.state !== 'over' && Z.state !== 'done' && B.ph === 'play' && !B.won) { // sudden death: when nobody left has a Pokemon that can fight (or a Revive), nobody can knock anybody out, so after 15 s the storm settles it
     let armed = false, live = 0, prey = -1; for (let i = 0; i < B.tr.length && !armed; i++) { const t = B.tr[i]; if (!t.alive) continue; live++; armed = !!t.sky || t.bag.revive > 0 || t.bag.maxrev > 0 || t.party.some(function (p) { return p.hp > 0; }) || (t.pen || []).some(function (p) { return p.hp > 0; });
@@ -6331,8 +6332,8 @@ function brStep(B, inp) {
   }
   brBallTick(B);
   brStorm(B);
-  if (!B.raid && !B.raidAnnT && Z.phase >= 2 && B.ph === 'play') { B.raidAnnT = B.t + 900; cry(144 + Math.floor(Math.random() * 3), 0.9, 0.5); B.feed.push({ msg: 'A legendary screech echoes across the island…', col: '#ffd23f', life: 300 }); } // Rivals' es: the roost is announced a moment before the bird lands
-  if (B.raidAnnT && B.t >= B.raidAnnT) { B.raidAnnT = 0; brRaidSpawn(B); }
+  if (!B.raid && !B.raidAnnT && Z.phase >= 2 && B.ph === 'play' && !B.won) { B.raidAnnT = B.t + 900; cry(144 + Math.floor(Math.random() * 3), 0.9, 0.5); B.feed.push({ msg: 'A legendary screech echoes across the island…', col: '#ffd23f', life: 300 }); } // Rivals' es: the roost is announced a moment before the bird lands
+  if (B.raidAnnT && B.t >= B.raidAnnT && !B.won) { B.raidAnnT = 0; brRaidSpawn(B); }
   const dmgPerTick = Z.phase === 0 || B.won ? 0 : (Z.state === 'over' || Z.state === 'done' ? BR_OVERTIME_DPS : BR_STORM[Z.phase - 1][3]) / 60; // the storm stops once there is a winner
   for (let i = 0; i < all.length && dmgPerTick > 0; i++) {
     const t = all[i]; if (!t.alive || t.wild) continue;
@@ -6366,6 +6367,7 @@ function brStep(B, inp) {
   for (let i = B.fx.length - 1; i >= 0; i--) if (--B.fx[i].life <= 0) B.fx.splice(i, 1);
   if (B.shake > 0.1) B.shake *= 0.85; else B.shake = 0;
   for (let i = B.feed.length - 1; i >= 0; i--) { const f = B.feed[i]; if (f.b == null) f.b = B.t; if (--f.life <= 0) B.feed.splice(i, 1); } // (b: when it came in, for the narrow phone's one-line feed)
+  if (!B.won && !B.self.alive && B.self.outAt === B.t) { let ahead = 0; const k0 = B.self.kills || 0; for (let i = 0; i < B.others.length; i++) { const o = B.others[i]; if (o.alive || (o.outAt === B.t && (o.kills || 0) > k0)) ahead++; } if (ahead + 1 < B.place) { B.place = ahead + 1; brRecord(B); } } // (since 1.111.0) rivals out on the same tick as you rank as the crown does: one with more KOs is ahead of you, a tie is yours. They had all counted as ahead
   if (!B.won) { let n = B.self.alive ? 1 : 0, lastDex = null, last = B.self.alive ? B.self : null; if (B.self.alive) lastDex = B.self.dex; for (let i = 0; i < B.others.length; i++) if (B.others[i].alive) { n++; lastDex = B.others[i].dex; last = B.others[i]; }
     if (n === 0) { let w = null; for (let i = 0; i < B.tr.length; i++) { const o = B.tr[i]; if (o.outAt === B.t && (!w || (o.kills || 0) > (w.kills || 0))) w = o; } // the last ones went out on the same tick: the crown goes to the one with more KOs
       if (w) { n = 1; lastDex = w.dex; last = w; if (w.self) B.place = 1; } }
@@ -7183,7 +7185,7 @@ function brDrawBag(B, X, Y, W, H, tall, touch, sc, U, T, now) { // the bag tab: 
   ctx.font = '800 10px system-ui,sans-serif'; ctx.fillStyle = '#c5cde4'; ctx.fillText(s.bag[id] + ' in your bag · room for ' + cap, NX, RY + 47);
   { const tg = K === 'drink' ? ['FOR YOU, THE TRAINER', '#9fe0ff'] : K === 'ball' ? ['THROW AT A WILD POKÉMON', '#ff9a8a'] : K === 'x' ? ['FOR THE POKÉMON THAT IS OUT', '#ff9a5a'] : K === 'held' ? ['A POKÉMON HOLDS IT', '#ffe08a'] : K === 'tm' ? ['TEACHES A MOVE', '#d8def0'] : ['FOR YOUR POKÉMON', '#b8f0c8'];
     ctx.font = '900 9px system-ui,sans-serif'; const tw = ctx.measureText(tg[0]).width + 12; hudRound(ctx, NX, RY + 55, tw, 14, 4); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fill(); ctx.fillStyle = tg[1]; ctx.fillText(tg[0], NX + 6, RY + 65); }
-  let ds; if (K === 'held') ds = 'Give it to a Pokémon to hold: it ' + BR_HELD[id][2] + '. One each; giving another puts the old one back in your bag.';
+  let ds; if (K === 'held') ds = 'Give it to a Pokémon to hold: ' + BR_HELD[id][2].replace(/\.$/, '') + '. One each; giving another puts the old one back in your bag.';
   else if (K === 'tm') { const mv = MOVES[BR_TMS[v][1]]; ds = 'Teaches ' + mv.n + ' (' + TY[mv.t].charAt(0).toUpperCase() + TY[mv.t].slice(1) + ', ' + mv.k + (mv.p > 0 ? ', power ' + mv.p : '') + '). It is used up once the move is learned.'; }
   else ds = brItDesc(id).replace(' (G)', '') + '.' + (K === 'drink' ? ' You have ' + Math.ceil(s.hp) + ' of ' + s.mhp + ' HP.' : K === 'x' ? ' Only for the Pokémon that is out.' : K === 'heal' || K === 'rev' || K === 'cure' ? ' Out on the island, ' + (B.touch ? 'HEAL' : padOn ? 'B' : 'R') + ' picks the right one by itself.' : '');
   ctx.font = '700 11px system-ui,sans-serif'; const DL = brWrapTxt(ds, RW - 24).slice(0, 3); ctx.fillStyle = '#d8def0'; for (let i = 0; i < DL.length; i++) ctx.fillText(DL[i], RX + 12, RY + ib + 30 + i * 15);

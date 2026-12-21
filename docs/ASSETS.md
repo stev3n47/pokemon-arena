@@ -1,6 +1,6 @@
 # What this project is, and where everything in it comes from
 
-Written 14 December 2026 for version 1.25.0. Every count below was checked against the files and `index.html` on that date. [HOSTING.md](HOSTING.md) has the licence and bandwidth detail; this page is the map.
+Written 14 December 2026 for version 1.25.0 and brought up to date on 21 December 2026 for 1.111.0. The file counts and sizes were checked on that date. [HOSTING.md](HOSTING.md) has the licence and bandwidth detail; this page is the map.
 
 ## The project
 
@@ -10,9 +10,9 @@ It has three modes:
 
 - **Battle:** real-time 3 v 3 Pokémon fights in a top-down arena against the computer, with a trainer ladder, a snake draft and 963 Pokémon plus 115 crossover fighters from other games.
 - **Online battle:** 1v1 over WebRTC. The two browsers talk directly; a free public broker only introduces them ([WEBRTC_MULTIPLAYER.md](WEBRTC_MULTIPLAYER.md)).
-- **Royale:** a 24-trainer battle royale against computer trainers on a generated island, modelled on Pokémon Rivals Royale. Plan and history: [research_notes/Battle Royale/roadmap.md](../research_notes/Battle%20Royale/roadmap.md).
+- **Royale:** a 24-trainer battle royale against computer trainers on an island generated for each match. The idea of a Pokémon battle royale came from Pokémon Rivals Royale; the game plays its own way. Plan and history: [research_notes/Battle Royale/roadmap.md](../research_notes/Battle%20Royale/roadmap.md).
 
-Because the sprites, cries and move sounds are loaded live from other people's public GitHub archives and cached in the browser for 30 days, the repo itself holds only about 18 MB of game files (plus 134 MB of crossover source art in `assets/roster/`, which the game does not load).
+Because the sprites, cries and move sounds are loaded live from other people's public GitHub archives and cached in the browser for 30 days, the repo itself holds only about 20 MB of game files (plus 134 MB of crossover source art in `assets/roster/`, which the game does not load).
 
 ## How the pieces fit together
 
@@ -37,7 +37,7 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 
 | What | Used for | Source | Licence / status |
 |---|---|---|---|
-| Pokémon sprite sheets, portraits and credit lines (963 Pokémon) | Every Pokémon in every mode, except the Royale's Pokémon on the island, which walk as HGSS sprites (below). PMD-style 8-direction chibi art, Gen 1–9 species | [PMD Sprite Collab](https://github.com/PMDCollab/SpriteCollab) (`sprite/NNNN/*-Anim.png`, `portrait/NNNN/Normal.png`) | CC BY-NC 4.0 for the fan art; entries credited CHUNSOFT are official Mystery Dungeon sprites |
+| Pokémon sprite sheets, portraits and credit lines (963 Pokémon) | Every Pokémon in every mode (the Royale's too, since 1.25.0). PMD-style 8-direction chibi art, Gen 1–9 species | [PMD Sprite Collab](https://github.com/PMDCollab/SpriteCollab) (`sprite/NNNN/*-Anim.png`, `portrait/NNNN/Normal.png`) | CC BY-NC 4.0 for the fan art; entries credited CHUNSOFT are official Mystery Dungeon sprites |
 | Pokémon cries | Cries in battle and in the Royale (come out, caught, evolve, faint, raid lands) | [PokéAPI cries](https://github.com/PokeAPI/cries) (`cries/pokemon/latest/N.ogg`) | Official game audio, Nintendo / Creatures / GAME FREAK |
 | Move sounds | The hit and cast sound of 310 of the 388 moves; the rest are synthesized | [PMD Origins asset archive](https://github.com/audinowho/DumpAsset) (`Content/Sound/Battle/`); which sound each move plays is PMD Origins' own data, built into `index.html` as `MSND` | Official game audio |
 | Move effects | The cast, flight, stream, beam, strike, blast and hit effects of 295 of the 388 moves, as PMD Origins plays them; shots, beams, blasts and sprays without their own borrow one from a move of the same type. 87 contact moves show PMD's hit spark alone | [PMD Origins asset archive](https://github.com/audinowho/DumpAsset) (`Content/Particle/*.dir`, `Content/Beam/*.beam`: 330 files); which effects each move plays is PMD Origins' own data (`Data/Skill/`), built into `index.html` as `MFX` by `tools/pmdfx/build_mfx.py` | Official game graphics (Pokémon Mystery Dungeon) |
@@ -73,7 +73,7 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 | Royale level-up learnsets and the 40 TMs and HMs with their compatibility lists (`BR_LEARN`, `BR_TMS`) | PokéAPI's FireRed/LeafGreen data, written in by `tools/build_br_moves.py` |
 | Rules borrowed from the games | The Gen 3/4 catch formula (with wobbles), Gen 5's scaled experience formula |
 | Crossover fighters' stats, moves and move names | `tools/cross/cross.json`, written in by `tools/cross/build.py` |
-| Royale design | Modelled on Pokémon Rivals Royale; the design brief the roadmap cites is not in this repo |
+| Royale design | Our own, starting from the idea of a Pokémon battle royale (Pokémon Rivals Royale); the design brief the roadmap cites is not in this repo |
 
 ### Made by code on the page (no files)
 

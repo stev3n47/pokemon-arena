@@ -1,10 +1,10 @@
 # Hosting and bandwidth
 
-Notes from December 2026 (checked 14 December, version 1.20.0) on where the game is served from and what would change if it moved. [ASSETS.md](ASSETS.md) lists every asset and its source.
+Notes from December 2026 (sizes checked 21 December, version 1.111.0) on where the game is served from and what would change if it moved. [ASSETS.md](ASSETS.md) lists every asset and its source.
 
 ## How it works today
 
-- This repo holds `index.html` (about 800 KB, roughly 260 KB compressed in transit), five art atlases in `assets/` (`arena.png` 100 KB, `vfx.png` 60 KB, `critters.png` 21 KB, `items.png` 6 KB, `br_items.png` 18 KB), the Royale's 26 trainer sprite folders in `trainers/` (about 170 KB) and eight music tracks in `assets/music/` (8.5 MB in all). GitHub Pages serves it at `https://stev3n47.github.io/pokemon-arena/`.
+- This repo holds `index.html` (about 1.45 MB, roughly 470 KB compressed in transit), `sw.js` (5 KB, the service worker that lets the game start offline), five art atlases in `assets/` (`arena.png` 100 KB, `vfx.png` 60 KB, `critters.png` 21 KB, `items.png` 6 KB, `br_items.png` 19 KB), the Royale's 26 trainer sprite folders in `trainers/` (about 170 KB) and eight music tracks in `assets/music/` (8.5 MB in all). GitHub Pages serves it at `https://stev3n47.github.io/pokemon-arena/`.
 - Sprites, portraits and credits load live from `raw.githubusercontent.com/PMDCollab/SpriteCollab`.
 - Pokémon cries load live from `raw.githubusercontent.com/PokeAPI/cries`.
 - Move sounds load live from `raw.githubusercontent.com/audinowho/DumpAsset` (`Content/Sound/Battle/`). Which sound each move plays comes from PMD Origins' own move data and is built into `index.html` as the `MSND` table: 310 of the game's 388 moves have one. A battle's sounds download two at a time after its sprites; until one arrives, the synthesized sound plays.
