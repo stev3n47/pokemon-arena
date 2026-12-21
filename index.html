@@ -309,7 +309,6 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
   <p>Status, speed, pickup, level-up, heal, faint and confetti effects, and the crossover fighters' attacks: <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">pixelfx</a> by Patch (MIT), with parts adapted from Hugo Duprez's Sprite Fusion pixel art VFX (MIT).</p>
   <p>Music: original music by Marllon Silva (xDeviruchi), from <a href="https://xdeviruchi.itch.io/16-bit-fantasy-adventure-music-pack" target="_blank" rel="noopener">16-Bit Fantasy &amp; Adventure</a>. More of his music: <a href="https://www.youtube.com/xdeviruchi" target="_blank" rel="noopener">youtube.com/xdeviruchi</a>.</p>
   <p>Online battle: <a href="https://peerjs.com" target="_blank" rel="noopener">PeerJS</a> (MIT), with free public STUN and TURN servers.</p>
-  <p>Royale 3D view: <a href="https://threejs.org" target="_blank" rel="noopener">Three.js</a> (MIT). Its Pokémon Centers, Poké Marts, Gyms, houses, street lamps and Ho-Oh statues, and the S.S. Aqua that carries the trainers in, are map models from Pokémon HeartGold/SoulSilver and Pokémon Black/White, ripped by Cheesy Mac n Cheese for <a href="https://www.models-resource.com" target="_blank" rel="noopener">The Models Resource</a>.</p>
   <p>Sound effects for Poké Balls, hits, fainting, menus, doors, level-ups and items: Pokémon Emerald, ripped by iteachvader, and Pokémon HeartGold/SoulSilver, ripped by spaceemotion, both for <a href="https://www.sounds-resource.com" target="_blank" rel="noopener">The Sounds Resource</a>. The models and sounds are official game assets and belong to Nintendo, Creatures and GAME FREAK.</p>
   <p>Pokémon and all related names © Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial, non-commercial fan project and is not affiliated with them.</p>
   <button class="pill on" id="credx" type="button">CLOSE</button>
@@ -441,7 +440,7 @@ function assetPrune() { // a while after the page opens: drop stored copies of a
     if (m && u.indexOf(location.origin) === 0 && m[0] !== want) { c.delete(rq); return; }
     c.match(rq).then(function (r) { if (r && Date.now() - (+r.headers.get('x-t') || 0) > 2 * ASSET_TTL) c.delete(rq); }); }); }); }).catch(function () { });
 }
-setTimeout(function () { assetPrune(); if (st.hd && navigator.serviceWorker && navigator.serviceWorker.controller && navigator.onLine !== false) { fetch('./js/hd2d.js?v=' + VERSION).catch(function () { }); fetch('./assets/vendor/three/three.hd2d.min.js').catch(function () { }); } }, 9000); // (with the 3D view on, since 1.90.0: this version's 3D code is saved for playing offline, as the worker no longer hands an older one to a newer page)
+setTimeout(assetPrune, 9000);
 function netLocal(url) { return !/^[a-z][a-z0-9+.-]*:/i.test(url) || url.indexOf(location.origin + '/') === 0; } // the game's own files: never held up by a remote host's backoff
 function netFetch(url, tries) {
   const loc = netLocal(url), d = loc ? 0 : netPause - Date.now(); if (d > 0) return wait(d).then(function () { return netFetch(url, tries); });
@@ -479,7 +478,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.105.0', VDATE = '19 December 2026';
+const VERSION = '1.106.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -868,7 +867,6 @@ const scC = { a: null, col: 0, r: 0 };
 function scDraw(g, set, name, time, row, x, y, sc, wash, wv) {
   let kx = 1, ky = 1; if (set.ow) { owPose(name, time, row); x += OWP.x * sc; y += OWP.y * sc; kx = OWP.sx; ky = OWP.sy; } // (an HGSS walker: the pose made up)
   const C = scCell(set, name, time, row), a = C.a, r = C.r, sx = C.col * a.fw, sy = r * a.fh, w = a.fw * sc * kx, h = a.fh * sc * ky, dx = x - w / 2, dy = y - set.foot * sc * ky - h / 2;
-  if (HDREC) { HDREC.spr(a.img, sx, sy, a.fw, a.fh, dx, dy, w, h, wash, g.globalAlpha); return; } // the 3D view stands this frame up as a lit card
   if (!wash && !wv) { g.drawImage(a.img, sx, sy, a.fw, a.fh, dx, dy, w, h); return; }
   if (scTmp.width !== a.fw || scTmp.height !== a.fh) { scTmp.width = a.fw; scTmp.height = a.fh; }
   scTG.globalCompositeOperation = 'source-over'; scTG.clearRect(0, 0, a.fw, a.fh); scTG.drawImage(a.img, sx, sy, a.fw, a.fh, 0, 0, a.fw, a.fh);
@@ -1461,12 +1459,12 @@ function simBatch(n, diff) {
 
 // ===== MENU =====
 const SAVE = 'pokemon-arena-v1';
-let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, shkSet: false, efk: true, pfx: true, mfx: true, hd: false, stk: true, cam: 'close', hudz: 'auto', tilt: true, left: false, ts: 0, sv: 0, mv: 0, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 } };
+let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, shkSet: false, efk: true, pfx: true, mfx: true, stk: true, cam: 'close', hudz: 'auto', left: false, ts: 0, sv: 0, mv: 0, seen: false, rec: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 } };
 try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'), cnt = function (v) { v = Math.floor(+v); return v > 0 ? Math.min(v, 1e9) : 0; }; if (s && typeof s === 'object') { // (a count: a whole number, 0 up; before 1.62.0 a broken one could read as negative, or wrap past two billion. And a save with no teams kept nothing else either)
   if (Array.isArray(s.teams)) st.teams = [0, 1, 2].map(function (i) { return (Array.isArray(s.teams[i]) ? s.teams[i] : []).filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 3); }); st.cur = clamp(s.cur | 0, 0, 2);
   if (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard') st.diff = s.diff; if (s.arena >= -1 && s.arena < ARENAS.length) st.arena = s.arena | 0;
-  ['snd', 'mus', 'shake', 'efk', 'pfx', 'mfx', 'hd', 'stk', 'tilt', 'left', 'seen', 'shkSet'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
-  if (typeof s.stk !== 'boolean') { st.stk = true; st.hd = false; } // (a save from before 1.37.0: the Royale opens in the new stacked view; 3D and flat are in Settings)
+  ['snd', 'mus', 'shake', 'efk', 'pfx', 'mfx', 'stk', 'left', 'seen', 'shkSet'].forEach(function (k) { if (typeof s[k] === 'boolean') st[k] = s[k]; });
+  if (typeof s.stk !== 'boolean' || s.hd === true) st.stk = true; // (a save from before 1.37.0, or one that had VIEW: 3D, taken out in 1.106.0: the Royale opens in the stacked view)
   if (s.hudz === 's' || s.hudz === 'm' || s.hudz === 'l') st.hudz = s.hudz; // (since 1.51.0) the Royale's HUD size; anything else is auto
   if (s.ts === 1 || s.ts === 2) st.ts = s.ts; // (since 1.85.0) TEXT SIZE: 0 normal, 1 large, 2 largest
   if (s.sv === 1 || s.sv === 2) st.sv = s.sv; if (s.mv === 1 || s.mv === 2) st.mv = s.mv; // (since 1.86.0) SOUND and MUSIC levels: 0 100%, 1 60%, 2 30%
@@ -2752,13 +2750,12 @@ function bindInput() {
   document.addEventListener('visibilitychange', function () { if (NET && !document.hidden) NET.visAt = performance.now(); if (document.hidden && S && !S.over && !paused && !netGame) togglePause(); if (document.hidden && BR && BR.ph !== 'pick' && BR.self.alive && !BR.won && !paused) togglePause(); if (NET && NET.live && NET.open) { if (document.hidden) { if (NET.role === 'guest') { NET.inS = ''; NET.tick++; netTx('{"k":"i","n":' + NET.tick + ',"i":' + JSON.stringify(IDLE) + '}'); } netTx('{"k":"away"}'); } else netIsBack(); } if (!document.hidden && AC) audio(); musBusSet(); }) // online: tabbing away lets go of the controls, it cannot stop the match (since 1.81.0 the let-go carries a tick number, as the host's queue from 1.79.0 played the last controls on over it, and the rival is told you are away);
   window.addEventListener('pagehide', function () { if (NET && NET.open) { netTx('{"k":"bye"}'); netRjForget(); } }); // closing the tab mid-match: say goodbye, so the rival reads 'Your rival left' at once (since 1.62.0)
   // settings
-  const sr = $('setrow'), drs = [], mk = function (key, on, off, par) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; drs.push(draw); b.onclick = function () { st[key] = !st[key]; if (key === 'shake') st.shkSet = true; save(); for (let i = 0; i < drs.length; i++) drs[i](); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'mfx' && !st.mfx) dfxStop(); if (key === 'hd' && st.hd) { hdSlow = false; hdLoad(); } if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); (par || sr).appendChild(b); return b; }; // par: SOUND and MUSIC sit on the pause screen too (since 1.56.0)
+  const sr = $('setrow'), drs = [], mk = function (key, on, off, par) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = st[key] ? on : off; b.classList.toggle('on', !!st[key]); }; drs.push(draw); b.onclick = function () { st[key] = !st[key]; if (key === 'shake') st.shkSet = true; save(); for (let i = 0; i < drs.length; i++) drs[i](); if (key === 'efk') { if (st.efk) efkLoad(); else efkStop(); } if (key === 'pfx') { if (st.pfx) pfxLoad(); else pfxStop(); } if (key === 'mfx' && !st.mfx) dfxStop(); if (key === 'snd' || key === 'mus') audio(); if (key === 'mus') music(musWant); }; draw(); (par || sr).appendChild(b); return b; }; // par: SOUND and MUSIC sit on the pause screen too (since 1.56.0)
   const mkv = function (key, vk, nm, par) { const b = el('button', 'pill'); b.type = 'button'; const draw = function () { b.textContent = nm + (st[key] ? ' ' + VOL_N[st[vk]] : ' OFF'); b.classList.toggle('on', !!st[key]); }; drs.push(draw); // (since 1.86.0) a level, then off
     b.onclick = function () { if (!st[key]) { st[key] = true; st[vk] = 0; } else if (st[vk] < 2) st[vk]++; else st[key] = false; save(); for (let i = 0; i < drs.length; i++) drs[i](); audio(); volSet(); if (key === 'mus') music(musWant); else if (st.snd) { sfxN = 0; sfx('cursor'); } }; draw(); (par || sr).appendChild(b); return b; }; // (a sound at the new level, to hear it by: since 1.104.0 on every press, also on the menu, where no match frame clears the six-a-frame cap and the seventh press had been silent)
-  mkv('snd', 'sv', 'SOUND'); mkv('mus', 'mv', 'MUSIC'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('mfx', 'MOVE ART: MYSTERY DUNGEON', 'MOVE ART: CLASSIC'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED').id = 'setleft'; sr.appendChild(tsPill()); { const h = el('h3', 'setsub'); h.textContent = 'ROYALE'; sr.appendChild(h); } sr.appendChild(brViewPill()); // the Royale's view: stacked (since 1.37.0), 3D or flat
+  mkv('snd', 'sv', 'SOUND'); mkv('mus', 'mv', 'MUSIC'); mk('shake', 'SHAKE ON', 'SHAKE OFF'); mk('efk', 'GPU EFFECTS ON', 'GPU EFFECTS OFF'); mk('pfx', 'PIXEL EFFECTS ON', 'PIXEL EFFECTS OFF'); mk('mfx', 'MOVE ART: MYSTERY DUNGEON', 'MOVE ART: CLASSIC'); mk('left', 'LEFT-HANDED', 'RIGHT-HANDED').id = 'setleft'; sr.appendChild(tsPill()); { const h = el('h3', 'setsub'); h.textContent = 'ROYALE'; sr.appendChild(h); } sr.appendChild(brViewPill()); // the Royale's view: stacked (since 1.37.0) or flat
   sr.appendChild(brCamPill()); // the Royale's camera distance
   sr.appendChild(brHudPill()); // the Royale's HUD size (since 1.51.0)
-  mk('tilt', '3D CAMERA TILTED', '3D CAMERA TOP-DOWN').id = 'settilt';
   mkv('snd', 'sv', 'SOUND', $('pzset')); mkv('mus', 'mv', 'MUSIC', $('pzset')); mk('shake', 'SHAKE ON', 'SHAKE OFF', $('pzset')); // (SHAKE too since 1.60.0: it can be turned off mid-match)
   { const row = $('pzset'), b = brHudPill(); b.id = 'pzhud'; row.appendChild(b); const v = brViewPill(), c = brCamPill(); v.id = 'pzview'; c.id = 'pzcam'; row.appendChild(v); row.appendChild(c); brHudPills(); } // and on the pause screen, in the Royale only (VIEW and CAMERA too since 1.62.0: Settings cannot be opened mid-match)
   $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); coachGo(); });
@@ -4358,9 +4355,7 @@ function islBakeChunk(M, ci, cj) { // one 512 px chunk of ground, a texel to 2 w
   const c0x = X0 >> 3, c0y = Y0 >> 3, c1x = c0x + (ISL_CH >> 3), c1y = c0y + (ISL_CH >> 3), deco = (M.deco || []).filter(function (e) { return e.x1 >= c0x && e.x0 < c1x && e.y1 >= c0y && e.y0 < c1y; });
   GRD.paint({ B: B, P: P, X0: X0, Y0: Y0, tq: tq, d: im.data, H: islHash, ter: ter, sol: sol, mot: mot, hv: hv, sty: sty, deco: deco });
   g.putImageData(im, 0, 0);
-  const TW = B + 2, tb = new Uint8Array(TW * TW); // (the terrain under each texel and a texel round the chunk, for the 3D view's shoreline)
-  for (let y = -1; y <= B; y++) for (let x = -1; x <= B; x++) tb[(y + 1) * TW + x + 1] = tq[(y + P) * W + x + P];
-  return { c: c, art: true, tb: tb }; // (art: nothing here waits for the atlas any more)
+  return { c: c, art: true }; // (art: nothing here waits for the atlas any more)
 }
 function islGround(g, M, x0, y0, x1, y1, pad) { // draw the baked chunks under the view; once the first screen is up, bake at most one a frame; pad: world px each chunk spills over its edges (the stacked view's turned ground, so no seam shows between them)
   let budget = M.warm ? 1 : 99; const art = !!artImg(ATL_URL), need = function (ch) { return !ch || (art && !ch.art); }, b0 = budget;
@@ -4369,7 +4364,7 @@ function islGround(g, M, x0, y0, x1, y1, pad) { // draw the baked chunks under t
     for (let ci = Math.max(0, i0); ci <= Math.min(ISL_NCH - 1, i1); ci++) {
       const key = cj * ISL_NCH + ci; let ch = M.chunks[key];
       if (need(ch) && budget > 0) { budget--; ch = M.chunks[key] = islBakeChunk(M, ci, cj); }
-      if (ch && g) { const p = pad || 0; g.drawImage(ch.c, ci * ISL_CH - p, cj * ISL_CH - p, ISL_CH + p * 2, ISL_CH + p * 2); } // (no g: only bake, for the 3D view)
+      if (ch && g) { const p = pad || 0; g.drawImage(ch.c, ci * ISL_CH - p, cj * ISL_CH - p, ISL_CH + p * 2, ISL_CH + p * 2); } // (no g: only bake)
     }
   if (budget > 0 && M.warm) for (let cj = Math.max(0, j0 - 1); cj <= Math.min(ISL_NCH - 1, j1 + 1) && budget > 0; cj++)
     for (let ci = Math.max(0, i0 - 1); ci <= Math.min(ISL_NCH - 1, i1 + 1) && budget > 0; ci++) { const key = cj * ISL_NCH + ci; if (need(M.chunks[key])) { budget--; M.chunks[key] = islBakeChunk(M, ci, cj); } }
@@ -4467,10 +4462,10 @@ function islCrests(g, M, t, x0, y0, x1, y1) { // (2D and stacked) the crests in 
 // tile that has gone calm for a while sleeps (zeroed) until a wave or a body wakes it. The grid is anchored to the world in whole
 // tiles and slides along under the camera, keeping what it holds. Each cell is drawn in one of four tones, from its slope against
 // the sun (in the top left) and its height: dithered foam on a crest, a sunlit edge, a sunlit band, a trough in shadow; or not at
-// all (the water as baked). The 3D view lays the same pixels on its sea. (After a suggestion: a shallow-water heightfield, a
+// all (the water as baked). (After a suggestion: a shallow-water heightfield, a
 // bow crest and stern trough per body, slope lighting quantised to a few tones, sleeping regions, no allocation per frame.)
 const WV_C = 4, WV_T = 16, WV_K = 0.3, WV_D1 = 0.96, WV_D2 = 0.942, WV_EPS = 0.006, WV_LIFE = 40, WV_TMAX = 40;
-const WV = { src: null, mask: null, TW: 0, TH: 0, W: 0, H: 0, ox: 0, oy: 0, h: null, v: null, h2: null, v2: null, fo: null, fo2: null, m: null, tl: null, tl2: null, id: null, px: null, px8: null, cv: null, g: null, lt: -1, ver: 0, awake: 0, cx0: 1e9, cy0: 1e9, cx1: -1, cy1: -1 };
+const WV = { src: null, mask: null, TW: 0, TH: 0, W: 0, H: 0, ox: 0, oy: 0, h: null, v: null, h2: null, v2: null, fo: null, fo2: null, m: null, tl: null, tl2: null, id: null, px: null, cv: null, g: null, lt: -1, awake: 0, cx0: 1e9, cy0: 1e9, cx1: -1, cy1: -1 };
 const wvCol = function (r, g, b, a) { return ((Math.round(a * 255) << 24) | (b << 16) | (g << 8) | r) >>> 0; }; // (ImageData read as 32-bit words: ABGR on little-endian machines)
 const WV_FOAM = wvCol(244, 251, 255, 0.92), WV_EDGE = wvCol(214, 240, 255, 0.62), WV_BAND = wvCol(150, 208, 255, 0.32), WV_SHADE = wvCol(6, 26, 84, 0.34), WV_BAYER = [0, 0.5, 0.75, 0.25];
 function wvFit(src, mask, x0, y0, x1, y1) { // the grid under this view (world px); a new map (src) starts it afresh
@@ -4478,8 +4473,8 @@ function wvFit(src, mask, x0, y0, x1, y1) { // the grid under this view (world p
   if (src !== WV.src || tw > WV.TW || th > WV.TH) {
     const W = tw * T, H = th * T; WV.src = src; WV.mask = mask; WV.TW = tw; WV.TH = th; WV.W = W; WV.H = H; WV.ox = (mx - (tw >> 1)) * T; WV.oy = (my - (th >> 1)) * T;
     WV.m2 = WV.kp = null; WV.fo = new Float32Array(W * H); WV.fo2 = new Float32Array(W * H); WV.h = new Float32Array(W * H); WV.v = new Float32Array(W * H); WV.h2 = new Float32Array(W * H); WV.v2 = new Float32Array(W * H); WV.m = new Uint8Array(W * H); WV.tl = new Uint8Array(tw * th); WV.tl2 = new Uint8Array(tw * th);
-    if (!WV.cv) { WV.cv = document.createElement('canvas'); WV.g = WV.cv.getContext('2d'); } WV.cv.width = W; WV.cv.height = H; WV.id = WV.g.createImageData(W, H); WV.px = new Uint32Array(WV.id.data.buffer); WV.px8 = new Uint8Array(WV.id.data.buffer);
-    WV.awake = 0; WV.ver++; wvMask(); return; }
+    if (!WV.cv) { WV.cv = document.createElement('canvas'); WV.g = WV.cv.getContext('2d'); } WV.cv.width = W; WV.cv.height = H; WV.id = WV.g.createImageData(W, H); WV.px = new Uint32Array(WV.id.data.buffer);
+    WV.awake = 0; wvMask(); return; }
   const gx = WV.ox / T, gy = WV.oy / T, sx = mx - (WV.TW >> 1) - gx, sy = my - (WV.TH >> 1) - gy; // keep the view inside the grid: slide it, whole tiles at a time
   if ((sx || sy) && (Math.floor(x0 / P) < gx || Math.floor(y0 / P) < gy || Math.floor(x1 / P) >= gx + WV.TW || Math.floor(y1 / P) >= gy + WV.TH)) wvSlide(sx, sy); // (a view wider than the grid always sticks out of it: since 1.100.0 that no longer re-lays the whole grid every frame for no move)
 }
@@ -4532,16 +4527,12 @@ function wvTone() { // each awake tile's cells into one of the tones; returns wh
     for (let y = y0; y < y0 + T; y++) for (let x = x0, i = y * W + x0; x < x0 + T; x++, i++) { const q = m[i]; if (!q) { px[i] = 0; continue; }
       const c = h[i], lit = (h[i + 1] - h[i - 1]) + (h[i + W] - h[i - W]), ft = q === 2 ? 0.26 : 0.42, bd = WV_BAYER[(x & 1) | ((y & 1) << 1)]; // (lit > 0: the slope faces the sun in the top left)
       px[i] = (c > ft && (c - ft) / ft > bd * 0.9) || fo[i] > 0.14 + bd * 0.8 ? WV_FOAM : lit > 0.14 ? WV_EDGE : lit > 0.055 ? WV_BAND : lit < -0.075 ? WV_SHADE : 0; } }
-  if (WV.cx1 < 0) return false; WV.ver++; return true;
+  return WV.cx1 >= 0;
 }
 function wvDraw(g) { // (2D) the changed pixels up to the grid's canvas, and the grid over the ground
   if (wvTone()) { WV.g.putImageData(WV.id, 0, 0, WV.cx0, WV.cy0, WV.cx1 - WV.cx0 + 1, WV.cy1 - WV.cy0 + 1); }
   WV.cx0 = WV.cy0 = 1e9; WV.cx1 = WV.cy1 = -1;
   if (WV.awake) g.drawImage(WV.cv, WV.ox * WV_C, WV.oy * WV_C, WV.W * WV_C, WV.H * WV_C);
-}
-function wv3D() { // (3D) the pixels for the sea's shader: tones, then the grid's place in the world for HD3.water
-  wvTone(); WV.cx0 = WV.cy0 = 1e9; WV.cx1 = WV.cy1 = -1;
-  return { px: WV.px8, W: WV.W, H: WV.H, x0: WV.ox * WV_C, y0: WV.oy * WV_C, C: WV_C, ver: WV.ver, on: WV.awake > 0 };
 }
 function islWaterAt(M, wx, wy) { // (the reactive water's mask on the island) 0 land, 1 deep, 2 shallow, on the baked ground's wobbly coast (islBakeChunk's warp)
   const ox = 3.5 * Math.sin(wy * 0.11 + 1.7 * Math.sin(wx * 0.043)), oy = 3.5 * Math.sin(wx * 0.13 + 1.3 * Math.sin(wy * 0.051)), t = islTerAt(M, wx + ox, wy + oy);
@@ -4558,7 +4549,7 @@ function islWaterline(g, x, y, rx) { // where a wading body meets the water: a r
 }
 // ----- things floating on the water (since 1.30.0; looks only): lily pads by grassy banks, fallen leaves by the woods, driftwood off the beaches -----
 // Each sits at a home spot; the ripples' slope rocks and carries it, bodies wading through shove it aside, and it drifts slowly back home.
-// Drawn from a small atlas made here (1 art px = 2 world px, as the baked ground): in 2D over the water, in 3D lying flat on the sea.
+// Drawn from a small atlas made here (1 art px = 2 world px, as the baked ground), drawn over the water.
 let islFlA = null;
 function islFloatArt() { // the atlas: lily pads (some in flower), leaves in three colours, two lengths of driftwood; A.r[k] is each one's box
   if (islFlA) return islFlA; const R = [], cv = document.createElement('canvas'); cv.width = 128; cv.height = 32; const g = cv.getContext('2d'); let cx = 0, rh = 0, ry = 0;
@@ -4695,12 +4686,11 @@ function islBld(p) { // a Pokemon Center, Mart, Gym, house or a town's landmark 
 }
 function islPropH(p) { if (p.k === 'bld') return islBld(p).H; const q = ATL[p.k]; return q ? q[3] * (p.s || (p.k.charAt(0) === 's' ? 2 : 1)) : 30; }
 function islPropW(p) { if (p.k === 'bld') return p.w; const q = ATL[p.k]; return q ? q[2] * (p.s || (p.k.charAt(0) === 's' ? 2 : 1)) : 30; }
-// ----- wind and cloud for the 2D view (since 1.32.0), as the 3D view has them -----
-// Trees and bushes lean in the wind, more at the top: drawn in bands, each shifted by whole pixels (the 3D view's swayV,
-// on the same clock, so the two views sway alike). Cloud shadows drift over the ground and water: the 3D view's
-// hdCloud noise, worked out on a 16 px lattice into 256 px tiles of 2 px cells (solid inside a cloud, half as dark along its
-// edge) that are kept and slid along with the wind.
-function islSwayAmp(p) { return p.tall ? 1.6 : /bush|tuft|g\d/.test(p.k) ? 0.7 : 0; } // (hd2d's propCards: how far its top leans)
+// ----- wind and cloud (since 1.32.0) -----
+// Trees and bushes lean in the wind, more at the top: drawn in bands, each shifted by whole pixels. Cloud shadows drift
+// over the ground and water: value noise, worked out on a 16 px lattice into 256 px tiles of 2 px cells (solid inside a
+// cloud, half as dark along its edge) that are kept and slid along with the wind.
+function islSwayAmp(p) { return p.tall ? 1.6 : /bush|tuft|g\d/.test(p.k) ? 0.7 : 0; } // (how far its top leans)
 function atlSway(g, n, x, y, s, amp, t) { // atl, in four bands from the foot up, each pushed along by the wind at its height
   const im = artImg(ATL_URL), q = ATL[n]; if (!im || !q) return false; s = s || (n.charAt(0) === 's' ? 2 : 1);
   const zy = y * 1.41421356, top = amp * (Math.sin(t * 1.25 + x * 0.031 + zy * 0.017) + 0.4 * Math.sin(t * 2.7 + zy * 0.05)), sn = function (v) { return Math.round(v / 2) * 2; };
@@ -4711,7 +4701,7 @@ function atlSway(g, n, x, y, s, amp, t) { // atl, in four bands from the foot up
   return true;
 }
 const CL = { T: new Map(), n: 0 }, CL_C = 2, CL_L = 16, CL_TS = 256, CL_VX = 0.006 / 0.0016, CL_VY = 0.0035 / (0.0016 * 1.41421356); // (VX, VY: the wind, in world px a second)
-function clN(x, y) { // hd2d's hdN: value noise from a sine hash (the GPU's sine differs past a few digits, so the pattern is the same kind, not the same clouds)
+function clN(x, y) { // value noise from a sine hash
   const ix = Math.floor(x), iy = Math.floor(y); let fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
   const h = function (a, b) { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5; return v - Math.floor(v); }, a = h(ix, iy), b = h(ix + 1, iy), c = h(ix, iy + 1), d = h(ix + 1, iy + 1), u = a + (b - a) * fx;
   return u + (c + (d - c) * fx - u) * fy; }
@@ -4814,7 +4804,7 @@ function brTxt(B, x, y, s, c, big, fy) { // a floating word; one that would land
 }
 function brTgtPt(o) { const D = o.poke; return o.ride && o.alive ? { x: o.x, y: o.y - 14 - brLy(o) } : D && D.hp > 0 && D.z < 6 ? { x: D.x, y: D.y - 12 } : { x: o.x, y: o.y - 14 }; }
 function brLy(o) { return o.ride && o.alive && o.ride.k === 'fly' ? 34 : 0; } // a flier (and its mount) is hit up where it is drawn, not at its shadow
-function brOnScr(B, x, y, m) { const z = B.zoom || 1, s = B.sa ? Math.min(vw, vh) : 0; m = m || 0; if (B.tw && hdTilted) { const q = brW2S(B, x, y), e = m * z; return q.x > e && q.x < vw - e && q.y > e && q.y < vh - e; } /* (since 1.92.0) the tilted 3D view, where the screen shows a wider stretch far off and a narrower one near: through its warp (1 spot in 10 that the flat test took for on screen was below its bottom edge or past a near corner) */ return Math.abs(x - B.camX) < (s || vw) / z * 0.5 - m && Math.abs(y - B.camY) < (s || vh) / z * 0.5 - m; } // on your screen now (m: that far inside its edge; less than 0, past it), with the camera as it is; turned, the short side both ways (since 1.68.0)
+function brOnScr(B, x, y, m) { const z = B.zoom || 1, s = B.sa ? Math.min(vw, vh) : 0; m = m || 0; return Math.abs(x - B.camX) < (s || vw) / z * 0.5 - m && Math.abs(y - B.camY) < (s || vh) / z * 0.5 - m; } // on your screen now (m: that far inside its edge; less than 0, past it), with the camera as it is; turned, the short side both ways (since 1.68.0)
 function brFoe(B, t, R, wo, vis) { // the nearest rival within R, by whichever of trainer or Pokemon is closer; wo: wild Pokemon only; vis: only one on your screen
   const P = t.poke, ox = P ? P.x : t.x, oy = P ? P.y : t.y; let best = null, bd = R * R;
   for (let i = 0; i < B.all.length; i++) { const o = B.all[i]; if (o === t || !o.alive || o.cap || o.sky || (wo && !o.wild) || (o.room || null) !== (t.room || null)) continue; if (vis && !o.room) { const q = brTgtPt(o); if (!brOnScr(B, q.x, q.y, 6)) continue; } let dx = o.x - ox, dy = o.y - oy, d2 = dx * dx + dy * dy; if (o.poke && o.poke.hp > 0) { dx = o.poke.x - ox; dy = o.poke.y - oy; d2 = Math.min(d2, dx * dx + dy * dy); } if (d2 < bd) { bd = d2; best = o; } }
@@ -4822,17 +4812,13 @@ function brFoe(B, t, R, wo, vis) { // the nearest rival within R, by whichever o
 }
 function brLos(M, x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 16); for (let i = 1; i < n; i++) { const k = i / n; if (islSol(M, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + 12) === 2) return false; } return true; }
 function brMousePt(B) { return brS2W(B, mouseAim.x, mouseAim.y); }
-function brS2W(B, sx, sy) { // a point on the screen to the island; through the tilted camera's warp when it is on
-  const T = B.tw; if (T && hdTilted) { const h = T.inv, w = h[6] * sx + h[7] * sy + h[8], u = (h[0] * sx + h[1] * sy + h[2]) / w, v = (h[3] * sx + h[4] * sy + h[5]) / w; return { x: T.cx + (u - vw / 2) / T.z, y: T.cy + (v - vh / 2) / T.z }; }
+function brS2W(B, sx, sy) { // a point on the screen to the island
   const a = B.sa || 0; if (a) { const c = Math.cos(a), s = Math.sin(a), u = (sx - vw / 2) / B.zoom + 12 * s, v = (sy - vh / 2) / B.zoom - 12 * (c - 1); return { x: B.camX + c * u + s * v, y: B.camY - s * u + c * v }; } // the stacked view, turned: back through the turn, at a body's height
   return { x: B.camX + (sx - vw / 2) / B.zoom, y: B.camY + (sy - vh / 2) / B.zoom }; }
 function brW2S(B, x, y) { // (since 1.73.0) a spot on the island to the screen: brS2W the other way (without its lift to a body's height)
-  const T = B.tw; if (T && hdTilted) { const h = T.inv, u = vw / 2 + (x - T.cx) * T.z, v = vh / 2 + (y - T.cy) * T.z; // h takes the screen to the flat view's u, v; its adjugate takes them back
-    const a0 = h[4] * h[8] - h[5] * h[7], a1 = h[2] * h[7] - h[1] * h[8], a2 = h[1] * h[5] - h[2] * h[4], a3 = h[5] * h[6] - h[3] * h[8], a4 = h[0] * h[8] - h[2] * h[6], a5 = h[2] * h[3] - h[0] * h[5], a6 = h[3] * h[7] - h[4] * h[6], a7 = h[1] * h[6] - h[0] * h[7], a8 = h[0] * h[4] - h[1] * h[3], w = a6 * u + a7 * v + a8;
-    return { x: (a0 * u + a1 * v + a2) / w, y: (a3 * u + a4 * v + a5) / w }; }
   const a = B.sa || 0, c = Math.cos(a), s = Math.sin(a), dx = x - B.camX, dy = y - B.camY; return { x: vw / 2 + (c * dx - s * dy) * B.zoom, y: vh / 2 + (s * dx + c * dy) * B.zoom }; } // (turned: the stacked view's turn)
 function brTurn(B, d) { // the stacked view's camera turns 45 degrees: [ and ] (or , and .), or the turn buttons by the map
-  if (!st.stk || hdNow) { if (!B.tipTurn) { B.tipTurn = true; brTip(B, 'The camera turns in the stacked view (pause, then VIEW)', true); } return; }
+  if (!st.stk) { if (!B.tipTurn) { B.tipTurn = true; brTip(B, 'The camera turns in the stacked view (pause, then VIEW)', true); } return; }
   if (B.vr) return; B.caT = (B.caT || 0) + d * Math.PI / 4;
 }
 function brCamTurn(B, dt) { // eases the camera round to where it was turned (about a quarter of a second), then settles it exactly on one of the 8 ways
@@ -5130,11 +5116,11 @@ function brBldAt(M, x, y, pad) { // the building whose walls cover this point (t
 function brBldHit(B, p, dmg) { // wear it down: four stages of cracks, then it comes down (Rivals: wear = footprint area x 4)
   if (p.gone) return;
   if (p.wear == null) p.wear0 = p.wear = Math.min(480, Math.round(p.w * p.d / (ISL_C * ISL_C)) * 4);
-  p.wear -= dmg; const st = Math.min(4, 4 - Math.floor(p.wear / p.wear0 * 4)); if (st > (p.stg || 0)) { p.stg = st; if (HD3 && HD3.forget) HD3.forget(p.x, p.y); /* (since 1.99.0 the 3D view builds it again, cracked) */ if (brNear(B, p.x, p.y - p.d / 2)) { emit('debris', p.x, p.y - p.d * 0.6, 8, 6 + st * 2, { spd: 2.5, up: 0.5, life: 26 }); sfx('crack'); } }
+  p.wear -= dmg; const st = Math.min(4, 4 - Math.floor(p.wear / p.wear0 * 4)); if (st > (p.stg || 0)) { p.stg = st; if (brNear(B, p.x, p.y - p.d / 2)) { emit('debris', p.x, p.y - p.d * 0.6, 8, 6 + st * 2, { spd: 2.5, up: 0.5, life: 26 }); sfx('crack'); } }
   if (p.wear <= 0) brBldFall(B, p);
 }
 function brBldFall(B, p) { // a building gives way: walls down, loot in the rubble, anyone inside thrown out the door
-  const M = B.map; p.gone = true; STK.forget(M, p.x, p.y); if (HD3 && HD3.forget) HD3.forget(p.x, p.y); // (the stacked view's shadows and the 3D view's chunk are made again without it)
+  const M = B.map; p.gone = true; STK.forget(M, p.x, p.y); // (the stacked view's shadows are made again without it)
   for (let cy = Math.floor((p.y - p.d) / ISL_C); cy <= Math.floor(p.y / ISL_C); cy++) for (let cx = Math.floor((p.x - p.w / 2) / ISL_C); cx <= Math.floor((p.x + p.w / 2) / ISL_C); cx++) { const i = cy * ISL_N + cx; if (M.sol[i] === 2) M.sol[i] = 0; }
   const gone = []; for (let i = 0; i < M.rooms.length; i++) { const R = M.rooms[i]; if (R.dead || Math.abs(R.dx - p.x) > p.w / 2 + 20 || Math.abs(R.dy - p.y) > 24) continue; R.dead = true; gone.push(R);
     for (let j = 0; j < B.all.length; j++) { const t = B.all[j]; if (t.room === R && t.alive) brWarp(B, t, R, false); } }
@@ -5999,10 +5985,10 @@ function brHudK() { // how big the Royale's HUD is drawn (1: as before 1.51.0). 
   const A = touch ? q(Math.max(0.8, port ? Math.min(1, W / 375) : Math.min(1, W / 667, H / 375))) : q(Math.min(fit, clamp(1 + (Math.min(W / 1280, H / 720) - 1) * 0.75, 1, 1.5)));
   const v = st.hudz, M = Math.min(1, q(fit)); return v === 's' ? q(Math.max(0.7, A * 0.85)) : v === 'm' ? M : v === 'l' ? Math.max(A, M, q(Math.min(fit, A * 1.2))) : A; } // (since 1.69.0 Normal is no bigger than the screen has room for: on a 360 px phone it ran the card under the minimap; and Large is never smaller than Normal)
 function brHudLbl() { return (BR_HUDN[st.hudz] || BR_HUDN.auto) + ' · ' + Math.round(brHudK() * 100) + '%'; }
-function brHudPills() { document.querySelectorAll('.hudpill').forEach(function (q) { q.textContent = brHudLbl(); }); const v = brViewCur(); document.querySelectorAll('.viewpill').forEach(function (q) { q.textContent = BR_VIEWN[v] + (v === 'hd' && hdSlow ? ' (TOO SLOW: OFF)' : v === 'hd' && HD3L < 0 ? ' (UNAVAILABLE)' : ''); q.classList.toggle('on', v !== 'flat'); }); document.querySelectorAll('.campill').forEach(function (q) { q.textContent = BR_CAMN[st.cam] || BR_CAMN.close; }); const tl = $('settilt'), lf = $('setleft'); if (tl) tl.classList.toggle('hid', v !== 'hd' || hdSlow || HD3L < 0); if (lf) lf.classList.toggle('hid', matchMedia('(pointer:fine)').matches); } // (3D CAMERA only with VIEW: 3D, and the hand the touch controls suit only on a touch screen: since 1.63.0) // (and the VIEW and CAMERA buttons: the camera's distance also changes in a match, from the wheel or - and =)
-const BR_VIEWS = ['stk', 'hd', 'flat'], BR_VIEWN = { stk: 'VIEW: STACKED', hd: 'VIEW: 3D', flat: 'VIEW: FLAT' };
-function brViewCur() { return st.hd ? 'hd' : st.stk ? 'stk' : 'flat'; }
-function brViewPill() { const b = el('button', 'pill on'); b.type = 'button'; b.classList.add('viewpill'); b.onclick = function () { const cur = brViewCur(), nx = cur === 'hd' && hdSlow ? 'hd' : BR_VIEWS[(BR_VIEWS.indexOf(cur) + 1) % 3]; /* (since 1.94.0 with 3D turned off as too slow, the first press tries it again, as the news line says: it had gone on to FLAT, three presses from 3D) */ st.hd = nx === 'hd'; st.stk = nx === 'stk'; save(); if (st.hd) { hdSlow = false; hdBad = 0; if (HD3L < 0) HD3L = 0; hdLoad(); } brHudPills(); }; return b; }
+function brHudPills() { document.querySelectorAll('.hudpill').forEach(function (q) { q.textContent = brHudLbl(); }); const v = brViewCur(); document.querySelectorAll('.viewpill').forEach(function (q) { q.textContent = BR_VIEWN[v]; q.classList.toggle('on', v !== 'flat'); }); document.querySelectorAll('.campill').forEach(function (q) { q.textContent = BR_CAMN[st.cam] || BR_CAMN.close; }); const lf = $('setleft'); if (lf) lf.classList.toggle('hid', matchMedia('(pointer:fine)').matches); } // (the hand the touch controls suit only on a touch screen: since 1.63.0) // (and the VIEW and CAMERA buttons: the camera's distance also changes in a match, from the wheel or - and =)
+const BR_VIEWN = { stk: 'VIEW: STACKED', flat: 'VIEW: FLAT' };
+function brViewCur() { return st.stk ? 'stk' : 'flat'; }
+function brViewPill() { const b = el('button', 'pill on'); b.type = 'button'; b.classList.add('viewpill'); b.onclick = function () { st.stk = !st.stk; save(); brHudPills(); }; return b; } // (stacked or flat: the 3D view was taken out in 1.106.0)
 function brCamPill() { const b = el('button', 'pill on'); b.type = 'button'; b.classList.add('campill'); b.onclick = function () { st.cam = BR_CAMS[(BR_CAMS.indexOf(st.cam) + 1) % BR_CAMS.length]; save(); brHudPills(); }; return b; }
 function brHudPill() { const b = el('button', 'pill on'); b.type = 'button'; b.classList.add('hudpill'); b.textContent = brHudLbl(); // a button that steps through the HUD sizes, with the size it gives on this screen
   b.onclick = function () { st.hudz = BR_HUDZ[(BR_HUDZ.indexOf(st.hudz) + 1) % BR_HUDZ.length]; save(); brHudPills(); }; return b; }
@@ -6186,7 +6172,6 @@ function brZoneCenter(M, Z, nr) { // a land spot for the next circle, chosen so 
 function brQuit() {
   if (!BR) return; brAimReset(); mvHold.length = 0; brCurW = ''; cv.style.cursor = '';
   cancelAnimationFrame(raf); BR = null; brEnts.length = 0; paused = false; efkStop(); pfxStop(); $('paused').classList.add('hid'); // drop entity refs so eliminated trainers can be GC'd
-  if (HD3) { HD3.canvas.style.display = 'none'; HD3.reset(); } if (hdW) hdW.style.display = 'none'; hdShown = hdTilted = hdNow = false; // (the 3D layers go with the match, and its island's chunks are let go: since 1.101.0; they stayed under the 1v1 canvas)
   $('menu').classList.remove('hid'); $('bar').classList.remove('hid'); $('battle').classList.add('hid'); $('battle').classList.remove('br', 'brsky', 'brout', 'brnostk', 'brmgr'); $('over').classList.add('hid');
   window.scrollTo(0, menuY); histDone();
   $('basic').innerHTML = '<b>ATTACK</b><span>hold</span><i class="key">F</i>';
@@ -6437,11 +6422,11 @@ function brWater(B, VR, x0, y0, x1, y1) { // the reactive water under the view: 
   for (let k = 0; k < n; k++) { brWaterPush(B, n - 1 - k); wvStep(); wvFloatStep(brFlv, brFln); } // (each sub-step pushes as of its own tick, so a slow frame's water matches a fast one's: since 1.100.0)
   return true;
 }
-function brDrawFloats(B, H3) { // the floats, bobbing on the ripples under them (in 3D, lying flat on the sea)
+function brDrawFloats(B) { // the floats, bobbing on the ripples under them
   if (!brFln) return; const A = islFloatArt(), h = WV.h;
   for (let j = 0; j < brFln; j++) { const f = brFlv[j], a = A.r[f.k], i = wvCell(f.x + f.dx, f.y + f.dy), b = i >= 0 ? Math.max(-2, Math.min(2, Math.round(h[i] * 5))) : 0;
     const x = Math.round(f.x + f.dx + Math.sin(B.t * 0.021 + f.ph) * 1.2) - a.w, y = Math.round(f.y + f.dy + Math.cos(B.t * 0.017 + f.ph) * 0.7) - a.h; // (a lazy drift on the spot, too)
-    if (H3) { if (HD3.flat) HD3.flat(A.cv, a.x, a.y, a.w, a.h, x, y, a.w * 2, a.h * 2, b + 0.35); } else ctx.drawImage(A.cv, a.x, a.y, a.w, a.h, x, y - b, a.w * 2, a.h * 2); }
+    ctx.drawImage(A.cv, a.x, a.y, a.w, a.h, x, y - b, a.w * 2, a.h * 2); }
 }
 function brWaterPush(B, bk) { // trainers, their Pokemon, wild ones and surfers in the water push wakes; shots skimming over it leave a trail (bk: how many ticks before now this sub-step is)
   const tk = B.t - bk; WVBn = 0; for (let i = 0; i < B.all.length; i++) { const o = B.all[i];
@@ -6467,7 +6452,7 @@ function brLandPt(B, t, k, q, ax, ay) { // where a leap, a flight or a dig aimed
   return { x: x1, y: y1 };
 }
 function brTell(B, t) { // a wild Pokémon's (since 1.73.0 any but your own) move marked on the ground while it winds up: a lane for a shot, a strike or a dash, a wedge for a cone, a ring for a blast or a leap (since 1.67.0)
-  const P = t.poke, C = P.cast; if (!C || HDREC || !brNear(B, P.x, P.y)) return; const q = C.mv.q, kd = C.mv.k, k = 1 - C.t / C.t0, a = Math.atan2(C.ay - (P.y - 12), C.ax - P.x), cx = Math.cos(a), cy = Math.sin(a);
+  const P = t.poke, C = P.cast; if (!C || !brNear(B, P.x, P.y)) return; const q = C.mv.q, kd = C.mv.k, k = 1 - C.t / C.t0, a = Math.atan2(C.ay - (P.y - 12), C.ax - P.x), cx = Math.cos(a), cy = Math.sin(a);
   ctx.save(); ctx.globalAlpha = 0.35 + 0.5 * k; ctx.fillStyle = 'rgba(255,64,48,.2)'; ctx.strokeStyle = '#ff5040'; ctx.lineWidth = 2;
   if (kd === 'nova') { ctx.beginPath(); ctx.ellipse(P.x, P.y, q.r, q.r * 0.66, 0, 0, 6.2832); ctx.fill(); ctx.stroke(); } // (0.66 tall, as the ring that lands and as brArea tests you, since 1.73.0)
   else if (kd === 'cone') { ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.arc(P.x, P.y, q.range, a - q.half, a + q.half); ctx.closePath(); ctx.fill(); ctx.stroke(); }
@@ -6477,16 +6462,14 @@ function brTell(B, t) { // a wild Pokémon's (since 1.73.0 any but your own) mov
     ctx.lineWidth = 3; ctx.strokeStyle = '#ff3a2a'; ctx.setLineDash([8, 5]); ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(P.x + cx * L * Math.min(1, 0.3 + k), P.y + cy * L * Math.min(1, 0.3 + k)); ctx.stroke(); ctx.setLineDash([]); }
   ctx.restore();
 }
-const brSI = {}; function brStandIn(ty) { let c = brSI[ty]; if (!c) { c = brSI[ty] = document.createElement('canvas'); c.width = 18; c.height = 22; const g = c.getContext('2d'), col = TCOL[ty] || '#c5cde4', E = function (r, f, a) { g.globalAlpha = a; g.fillStyle = f; g.beginPath(); g.ellipse(9, 11, 9 - r, 11 - r, 0, 0, 6.2832); g.fill(); }; E(0, col, 1); E(0, '#000', 0.3); E(1, col, 1); E(1, '#fff', 0.4); g.globalAlpha = 1; } return c; } // (since 1.92.0) the pale body that stands in for a Pokemon whose sprite is not in yet, as a card for the 3D view, one for each type's colour: solid, with a darker rim (the 3D view draws a see-through card speckled)
 function brDrawMon(B, t) {
   const P = t.poke, set = brSet(P.dex, t.self ? 2 : true); if (cries[P.dex] === undefined) cryLoad(P.dex);
-  if (!set) { if (HDREC && P.hp > 0 && !(P.act && P.act.k === 'burrow')) { const c = brStandIn(P.m.ty[0]); HDREC.foot(P.y, t.self); HDREC.spr(c, 0, 0, 18, 22, P.x - 9, P.y - 23 - P.z, 18, 22, null); } /* (since 1.92.0 in the 3D view too, a card that casts its own shadow) */ else if (!HDREC && P.hp > 0 && !(P.act && P.act.k === 'burrow')) { ctx.globalAlpha = 0.26; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9, 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 0.6; ctx.fillStyle = TCOL[P.m.ty[0]] || '#c5cde4'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 12 - P.z, 9, 11, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } if (!t.self && P.cast && P.hp > 0) brTell(B, t); return; } // (since 1.74.0) its sprite not in yet: a shadow and a pale body stand in, and its wind-up is marked, so nothing attacks unseen // on screen: fetch its sprite (and cry) ahead of the rest
+  if (!set) { if (P.hp > 0 && !(P.act && P.act.k === 'burrow')) { ctx.globalAlpha = 0.26; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9, 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 0.6; ctx.fillStyle = TCOL[P.m.ty[0]] || '#c5cde4'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 12 - P.z, 9, 11, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } if (!t.self && P.cast && P.hp > 0) brTell(B, t); return; } // (since 1.74.0) its sprite not in yet: a shadow and a pale body stand in, and its wind-up is marked, so nothing attacks unseen // on screen: fetch its sprite (and cry) ahead of the rest
   const faintF = P.hp > 0 ? 1 : P.faintT / 30; if (faintF <= 0) return;
   const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y);
   const rd = t.ride && t.alive && t.ride.P === P, sink = !bur && !P.evo && P.z < 3 ? (rd ? (t.ride.k === 'surf' && islTerAt(B.map, P.x, P.y) <= TT.SHAL ? 7 : 0) : brHovers(P) ? 0 : islSinkPx(B.map, P.x, P.y, Math.min(10, (set.h || 30) * 1.3 * (P.big || 1) * 0.28))) : 0;
-  const sy = sink + (sink && HDREC ? HDREC.sea : 0); // in the water: sunk to the waterline (in 3D the sea also lies a little below the land, and hides what is under it)
-  if (HDREC) HDREC.foot(P.y, t.self && !sink); // (yours seen through what stands in front, but not while in the water: since 1.101.0)
-  if (!HDREC && !sink) { ctx.globalAlpha = 0.26 * faintF * Math.max(0.3, 1 - P.z / 110); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9 * Math.max(0.5, 1 - P.z / 160), 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } // (in 3D the sun casts its shadow)
+  const sy = sink; // in the water: sunk to the waterline
+  if (!sink) { ctx.globalAlpha = 0.26 * faintF * Math.max(0.3, 1 - P.z / 110); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9 * Math.max(0.5, 1 - P.z / 160), 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
   if (bur) { ctx.fillStyle = '#6a4a2a'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 13, 6, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#8a6a40'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 2, 10, 4, 0, 0, 6.2832); ctx.fill(); return; } // a mound tunnelling along
   if (!t.self && P.cast && P.hp > 0) brTell(B, t); // (since 1.73.0 another trainer's as well as a wild one's)
   const tm = brMonAnim(B, P), ph = P.dex * 0.7 + t.dex * 0.3, still = P.hp > 0 && !P.cast && !P.act && !P.fireT;
@@ -6501,7 +6484,7 @@ function brDrawMon(B, t) {
   const wash = P.hit > 4 ? 'rgba(255,255,255,1)' : P.hit > 0 ? 'rgba(255,255,255,.45)' : fr ? 'rgba(150,220,255,.55)' : par ? 'rgba(255,230,80,.45)' : P.power > 0 && (B.t >> 3) % 2 ? 'rgba(255,120,60,.22)' : null;
   const pk = t.pfxK || (t.pfxK = 'b' + (++pfxSeq)), pstk = P.hp > 0 && near ? (P.st ? P.st.k : 0) : 0, pfast = P.hp > 0 && near && P.haste > 0 && P.moving && Math.abs(P.fx) > 0.35 ? Math.sign(P.fx) : 0;
   const pv = pfxMon(pk, pstk, pfast, set, P.an, tm, P.row, sc, P.x, P.y - P.z + hop + sy, 'back');
-  ctx.globalAlpha = faintF; if (pv > 0.5) { if (sink && !HDREC) { ctx.save(); ctx.beginPath(); ctx.rect(P.x - 160, P.y - 400, 320, 400); ctx.clip(); } scDraw(ctx, set, P.an, tm, P.row, P.x, P.y - P.z + hop + sy, sc, wash); if (sink && !HDREC) ctx.restore(); }
+  ctx.globalAlpha = faintF; if (pv > 0.5) { if (sink) { ctx.save(); ctx.beginPath(); ctx.rect(P.x - 160, P.y - 400, 320, 400); ctx.clip(); } scDraw(ctx, set, P.an, tm, P.row, P.x, P.y - P.z + hop + sy, sc, wash); if (sink) ctx.restore(); }
   if (sink) { ctx.globalAlpha = faintF; islWaterline(ctx, P.x, P.y + sy - sink, rd ? 17 : clamp((set.h || 30) * sc * 0.3, 6, 18)); }
   if (P.z < 4 && islTerAt(B.map, P.x, P.y) === TT.TALL) islSkirt(ctx, P.x, P.y, 26);
   pfxMon(pk, pstk, pfast, set, P.an, tm, P.row, sc, P.x, P.y - P.z + hop + sy, 'front'); const pfx = pfxOn();
@@ -6605,7 +6588,6 @@ function brDrawLoot(B, x0, y0, x1, y1, put) { // item balls (Poke, Great or Ultr
 }
 function brDrawCap(B, w) { // pulled into the ball, the ball drops, wobbles, and clicks shut (or bursts open)
   const C = w.cap, P = w.poke, t = C.t, end = 42 + C.sh * 32;
-  if (HDREC) HDREC.foot(P.y, false);
   if (t < 16) { const set = brSet(P.dex), k = 1 - t / 16; if (set) { ctx.globalAlpha = k; scDraw(ctx, set, 'Hurt', 0, P.row, P.x, P.y - (1 - k) * 12, 1.3 * (P.big || 1) * Math.max(0.12, k), 'rgba(255,96,96,.9)'); ctx.globalAlpha = 1; } }
   const z = t < 16 ? 26 : t < 28 ? 26 * (1 - (t - 16) / 12) : t < 34 ? Math.sin((t - 28) / 6 * Math.PI) * 5 : 0; let rot = 0;
   for (let j = 0; j < C.sh; j++) { const s = t - (42 + 32 * j); if (s >= 0 && s < 22) rot = Math.sin(s / 22 * Math.PI * 2) * 0.5; }
@@ -6824,7 +6806,7 @@ function brDrawShipStk(B, S, K) { // the stacked view's airship (since 1.43.0): 
   if (K.plain) K.plain(); ctx.imageSmoothingEnabled = sm;
 }
 function brDrawShip(B, K) { // the airship, its shadow on the ground far below (K: the stacked view's camera)
-  const S = B.ship; if (!S || S.t > S.T + 280 || hdNow) return; { const z = B.zoom / Math.max(1, B.uk || 1), R0 = Math.max(vw, vh) / z * 0.6 + BR_SHIP_ART * BR_SHIP_PX + BR_SHIP_Z + 80; if (Math.abs(S.x - B.camX) > R0 || Math.abs(S.y - B.camY) > R0) return; } /* far off the screen (it flies on for a while after the drop): not drawn (since 1.62.0) */ if (K && K.stk) { brDrawShipStk(B, S, K); return; } const x = S.x, y = S.y - BR_SHIP_Z, P = BR_SHIP_PX, H = BR_SHIP_ART * P; // (the 3D view flies its own)
+  const S = B.ship; if (!S || S.t > S.T + 280) return; { const z = B.zoom / Math.max(1, B.uk || 1), R0 = Math.max(vw, vh) / z * 0.6 + BR_SHIP_ART * BR_SHIP_PX + BR_SHIP_Z + 80; if (Math.abs(S.x - B.camX) > R0 || Math.abs(S.y - B.camY) > R0) return; } /* far off the screen (it flies on for a while after the drop): not drawn (since 1.62.0) */ if (K && K.stk) { brDrawShipStk(B, S, K); return; } const x = S.x, y = S.y - BR_SHIP_Z, P = BR_SHIP_PX, H = BR_SHIP_ART * P;
   const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   if (K) K.ground(); ctx.globalAlpha = 0.22; ctx.drawImage(brShipFr(B, S.a, 0).sh, S.x + 40 - H, S.y + 14 - H, H * 2, H * 2); ctx.globalAlpha = 1; // its shape on the ground
   const a = S.a + (K ? K.a : 0), ca = Math.cos(a), sa = Math.sin(a);
@@ -7442,31 +7424,6 @@ function brBotItems(B, t) { // a bot evolves what it can, eats its candy, and pa
     for (const id in t.bag) { if (!(t.bag[id] > 0) || BR_IT[id][2] !== 'tm') continue; const i = BR_IT[id][3], mv = BR_TMS[i][1];
     for (let k = 0; k < t.party.length; k++) { const p = t.party[k]; if (!p.evo && brTmOk(p.dex, i) && p.mv.indexOf(mv) < 0 && brOffer(B, t, p, mv, id)) { t.itemCd = 30; return; } } } }
 }
-// ===== 3D VIEW: the Battle Royale's island as a lit diorama (js/hd2d.js, on Three.js) =====
-// With 3D VIEW on (Settings), the ground, sea, buildings and scenery are drawn in 3D under this canvas, and scDraw hands
-// every trainer and Pokemon frame to it as a card that the sun lights and casts a shadow from. Effects, telegraphs,
-// nameplates and the HUD still draw here, on top, in the same place. Indoors, or if WebGL is missing or too slow, the 2D view.
-let HD3 = null, HD3L = 0, HDREC = null, hdNow = false, hdShown = false, hdSlow = false, hdW = null, hdWg = null, hdWcss = '', hdTilted = false; // the 3D view; 0 not asked, 1 loading, 2 ready, -1 failed; the 3D view while it takes sprites
-const HD3_DBG = /[?&]hd3=(hi|lo)/.exec(location.search); // (testing: force the high or low setting, no slowness check)
-function hdLowEnd() { return HD3_DBG ? HD3_DBG[1] === 'lo' : matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 2; }
-let hdTry = 0; // (since 1.101.0 a 3D view that could not start is tried again when VIEW: 3D is chosen again, under a new address: a module that failed once is not asked for twice)
-function hdLoad() {
-  if (HD3L) return; HD3L = 1;
-  import('./js/hd2d.js?v=' + VERSION + (hdTry++ ? '&r=' + hdTry : '')).then(function (mod) {
-    HD3 = mod.create({ getAsset: getAsset, TT: TT, CH: ISL_CH, CB: ISL_CB, NCH: ISL_NCH, ATL: ATL, atlas: function () { return artImg(ATL_URL); }, bld: islBld, propW: islPropW, mix: mix, lowEnd: hdLowEnd(),
-      onLost: function (back) { if (BR) BR.feed.push({ msg: back ? '3D view is back' : '3D view lost the graphics card; 2D until it returns', col: '#ffe08a', life: 300 }); } });
-    hdW = document.createElement('canvas'); hdW.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:0 0;pointer-events:none;display:none'; hdWg = hdW.getContext('2d');
-    $('battle').insertBefore(HD3.canvas, cv); $('battle').insertBefore(hdW, cv); HD3L = 2; // under this canvas: the 3D view, then the warped 2D layer (tilted camera)
-  }).catch(function (e) { HD3L = -1; console.warn('3D view unavailable:', e); brHudPills(); });
-}
-function hdReady() { if (!st.hd || hdSlow) return false; if (!HD3L) hdLoad(); if (HD3L < 0 && BR && !BR.hdNo) { BR.hdNo = 1; BR.feed.push({ msg: '3D view could not start; showing the flat view', col: '#ffe08a', life: 300 }); } return HD3L === 2 && !HD3.lost(); } // (said once a match since 1.101.0: the pill also says UNAVAILABLE)
-let hdLast = 0, hdAcc = 0, hdCnt = 0, hdBad = 0, hdGrace = 0; // (hdGrace: for 4 s after the 3D view shows, its first frames, which build the shaders and the first chunks, are not counted: since 1.101.0)
-function hdWatch() { // too slow on the high setting: drop to the low one (no bloom or blur, smaller shadows); still too slow: back to 2D
-  const t = performance.now(), d = t - hdLast; hdLast = t; if (HD3_DBG || paused || d > 1000) return; if (t < hdGrace) { hdAcc = hdCnt = 0; return; } hdAcc += Math.min(d, 250); hdCnt++; // (a frame of a quarter second or more counts as a quarter: before 1.62.0 such frames were skipped, so a view that slow never gave up. A gap over a second is a tab put away or a load)
-  if (hdAcc < 3000) return; const avg = hdAcc / hdCnt; hdAcc = hdCnt = 0;
-  if (avg < 26) { hdBad = 0; return; } if (HD3.high()) { HD3.quality(false); return; }
-  if (avg > 34 && ++hdBad >= 2) { hdSlow = true; if (BR) BR.feed.push({ msg: '3D view off: too slow on this device (VIEW on the pause screen turns it back on)', col: '#ffe08a', life: 300 }); }
-}
 // ===== SPRITE STACKING: the Royale's stacked view (since 1.37.0) =====
 // Each piece of the island's scenery becomes a small voxel model, cut into one image per layer of height ("slices"). A slice
 // is drawn turned by the camera's angle and each layer one voxel higher up the screen than the one under it, so a stack reads
@@ -7817,9 +7774,8 @@ function brRender(B) {
   const M = B.map; B.zoom = brZoom(B.zk); fxAr = 1; pfxTick(B.t); B.uiP = B.ui.slice(); B.ui.length = 0; B.covP = B.cov || []; B.cov = []; // (uiP: last frame's tap targets, so the waypoint arrow can keep off buttons drawn after it) the shared effects take the forest's light and dust
   const zt = B.zoom, shk = st.shake && !paused && !B.mgr ? B.shake : 0, shkX = shakeX(shk), shkY = shakeY(shk); // SHAKE OFF holds the camera still here too
   const VR = B.vr = !B.self.alive && !B.specOn && !B.won && B.outT > 0 ? null : (!B.self.alive && B.spec ? B.spec : B.self).room || null; // the room on screen, if any (none while the camera pulls back over the island when you are out)
-  const H3 = hdNow = !VR && hdReady(); if (H3 !== hdShown) { hdShown = H3; if (HD3) HD3.canvas.style.display = H3 ? '' : 'none'; if (H3) hdGrace = performance.now() + 4000; } // the 3D view (not indoors)
-  const TL = H3 && st.tilt ? HD3.tiltK : 0, z = TL ? zt * TL : zt; if (!!TL !== hdTilted) { hdTilted = !!TL; hdW.style.display = TL ? '' : 'none'; if (!TL) B.tw = null; } // tilted: this 2D layer is drawn zoomed out (it then covers the far ground) and warped onto the ground
-  const SO = !H3 && !!st.stk, SA = SO && !VR ? B.ca || 0 : 0, turned = SA !== 0; B.sa = SA; gsOff = turned; if (SO) { STK.frame(B.ca || 0, B.caT || 0); if (B.ph !== 'play' || B.self.sky) STK.prebake(M, 8); if (B.ship && B.ph === 'pick') STK.ship(B.ship.a); } // the stacked view, and how far its camera is turned (indoors: never)
+  const z = zt;
+  const SO = !!st.stk, SA = SO && !VR ? B.ca || 0 : 0, turned = SA !== 0; B.sa = SA; gsOff = turned; if (SO) { STK.frame(B.ca || 0, B.caT || 0); if (B.ph !== 'play' || B.self.sky) STK.prebake(M, 8); if (B.ship && B.ph === 'pick') STK.ship(B.ship.a); } // the stacked view, and how far its camera is turned (indoors: never)
   const DG = Math.hypot(vw, vh) / 2, cx = B.camX + shkX, cy = B.camY + shkY, halfW = (turned ? DG : vw / 2) / z + 40, halfH = (turned ? DG : vh / 2) / z + 40, x0 = cx - halfW, x1 = cx + halfW, y0 = cy - halfH, y1 = cy + halfH; // (turned: the whole circle the screen sweeps)
   const ox = Math.round((vw / 2 - cx * z) * dpr), oy = Math.round((vh * 0.5 - cy * z) * dpr);
   const cs = Math.cos(SA), sn = Math.sin(SA), zd = z * dpr, gE = (vw / 2 - z * (cs * cx - sn * cy)) * dpr, gF = (vh * 0.5 - z * (sn * cx + cs * cy)) * dpr; // (unturned, all three below are the plain world transform)
@@ -7827,17 +7783,17 @@ function brRender(B) {
   const body = function () { ctx.setTransform(zd * cs, zd * sn, -zd * sn, zd * cs, Math.round(gE - 12 * zd * sn), Math.round(gF + 12 * zd * (cs - 1))); }; // the same, at a body's height (shots, beams and effects fly 12 px up the screen from the feet)
   const up = function (x, y, h) { h = h || 0; const dx = x - cx, dy = y + h - cy; ctx.setTransform(zd, 0, 0, zd, Math.round((vw / 2 + z * (cs * dx - sn * dy - x)) * dpr), Math.round((vh * 0.5 + z * (sn * dx + cs * dy - h - y)) * dpr)); }; // standing up at (x, y): it goes where the turned ground puts (x, y + h), h px up
   const monRow = function (P, f) { if (!turned || !P) return f(); const r0 = P.row; P.row = STK.rowFor(r0 || 0, SA); try { f(); } finally { P.row = r0; } }; // a Pokemon faces the same way on the turned ground
-  ctx.setTransform(1, 0, 0, 1, 0, 0); if (H3) ctx.clearRect(0, 0, cv.width, cv.height); else { ctx.fillStyle = '#285ca8'; ctx.fillRect(0, 0, cv.width, cv.height); }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#285ca8'; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(z * dpr, 0, 0, z * dpr, ox, oy); ctx.imageSmoothingEnabled = false;
   const G = turned ? STK.groundBegin(cs, sn, zd, cx, cy) : ctx; // (turned, the ground goes through a buffer, so its pixels stay square)
-  if (H3) { islGround(null, M, x0, y0, x1, y1 + 300); HD3.begin(); } else islGround(G, M, x0, y0, x1, y1, turned ? Math.max(1, Math.round(zd)) / zd : 0); if (B.ph !== 'play' || B.self.sky) islPrebake(M);
-  if (GS.length && !H3 && !VR && !turned) gsFloor(ctx, function (g, a, b, c, d) { islGround(g, M, a, b, c, d); }); // big hits heave the ground (in 3D: HD3.shock below)
-  if (!H3) { islCrests(G, M, B.t, x0, y0, x1, y1); islWaves(G, M, B.t, x0, y0, x1, y1); } // the sea's crests and the surf (in 3D the sea's own shader moves them)
-  const wq = turned ? Math.max(vw, vh) / (2 * z) + 40 : 0, wvOn = turned ? brWater(B, VR, cx - wq, cy - wq, cx + wq, cy + wq) : brWater(B, VR, x0, y0, x1, y1); if (wvOn && !H3) wvDraw(G); // ripples and wakes (in 3D, on the sea: HD3.water below)
-  if (wvOn && !turned) brDrawFloats(B, H3); // lily pads, leaves and driftwood
+  islGround(G, M, x0, y0, x1, y1, turned ? Math.max(1, Math.round(zd)) / zd : 0); if (B.ph !== 'play' || B.self.sky) islPrebake(M);
+  if (GS.length && !VR && !turned) gsFloor(ctx, function (g, a, b, c, d) { islGround(g, M, a, b, c, d); }); // big hits heave the ground
+  islCrests(G, M, B.t, x0, y0, x1, y1); islWaves(G, M, B.t, x0, y0, x1, y1); // the sea's crests and the surf
+  const wq = turned ? Math.max(vw, vh) / (2 * z) + 40 : 0, wvOn = turned ? brWater(B, VR, cx - wq, cy - wq, cx + wq, cy + wq) : brWater(B, VR, x0, y0, x1, y1); if (wvOn) wvDraw(G); // ripples and wakes
+  if (wvOn && !turned) brDrawFloats(B); // lily pads, leaves and driftwood
   if (SO && !VR) STK.shadows(G, M, x0, y0, x1, y1); // the stacks' shadows
-  if (!H3 && !VR) clDraw(G, x0, y0, x1, y1, performance.now() / 1000, 1); // cloud shadows drifting over (in 3D, the ground's own shaders)
-  if (turned) { STK.groundEnd(); ground(); if (wvOn) brDrawFloats(B, H3); }
+  if (!VR) clDraw(G, x0, y0, x1, y1, performance.now() / 1000, 1); // cloud shadows drifting over
+  if (turned) { STK.groundEnd(); ground(); if (wvOn) brDrawFloats(B); }
   if (VR) { ctx.fillStyle = '#07090f'; ctx.fillRect(x0 - 8, y0 - 8, x1 - x0 + 16, y1 - y0 + 16); const cv = islRoomCv(VR), sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, VR.x, VR.y, VR.w, VR.h);
     if (VR.kind === 'center') { const f = VR.furn[0], set = brSet(113); if (set) { scDraw(ctx, set, 'Idle', B.t, 0, f.x + f.w / 2 + 8, f.y - 1, 1.5); ctx.drawImage(cv, f.cx - 1, f.cy - 4, f.cw + 2, f.ch + 5, f.x - 2, f.y - 8, f.w + 4, f.h + 10); } } // Nurse Chansey, behind her counter
     ctx.imageSmoothingEnabled = sm; }
@@ -7868,14 +7824,13 @@ function brRender(B) {
       e._k = sn * (x - cx) + cs * (y - cy) + k; }
     ents.sort(function (a, b) { return a._k - b._k; }); }
   else ents.sort(function (a, b) { return a.y - b.y; });
-  let meHid = false, meDr = null; HDREC = H3 ? HD3 : null; const swT = performance.now() / 1000, mdx = me.x - cx, mdy = me.y - cy, msx = cs * mdx - sn * mdy, msy = sn * mdx + cs * mdy;
+  let meHid = false, meDr = null; const swT = performance.now() / 1000, mdx = me.x - cx, mdy = me.y - cy, msx = cs * mdx - sn * mdy, msy = sn * mdx + cs * mdy;
   const peek = []; // rivals and Pokemon near the middle of the screen: a tall tree or a house over one of them goes see-through too, so nothing fights you unseen (since 1.55.0; a sneaking trainer stays hidden)
   for (let i = 0; i < ents.length && peek.length < 12; i++) { const q = ents[i]; if (!q.e || q.self) continue; const t = q.t;
     const o = q.e === 1 ? (t.alive && !t.sneak && !(t.ride && t.ride.k === 'fly') ? t : null) : (t.poke && t.poke.hp > 0 ? t.poke : null); if (!o || Math.abs(o.x - cx) > 400 || Math.abs(o.y - cy) > 400) continue;
-    const dx = o.x - cx, dy = o.y - cy; peek.push({ x: o.x, y: o.y, sx: cs * dx - sn * dy, sy: sn * dx + cs * dy }); } // (the 3D view gets the list too, since 1.96.0: hd2d.js dithers away what stands in front of the four nearest the middle)
+    const dx = o.x - cx, dy = o.y - cy; peek.push({ x: o.x, y: o.y, sx: cs * dx - sn * dy, sy: sn * dx + cs * dy }); }
   for (let i = 0; i < ents.length; i++) {
     const e = ents[i];
-    if (!e.e && H3) { if (e.k === 'bld' && e.gone) islDrawProp(ctx, e, B.t, false); continue; } // (the 3D view has the scenery; a fallen building's rubble is drawn as in 2D, since 1.101.0: there was bare ground)
     if (!e.e && SO) { const S = STK.model(e); if (S) { // stacked scenery: its picture for this angle, leaning in the wind, see-through while you stand behind it
         const dx = STK.footX(e) - cx, dy = STK.footY(e) - cy, ex = cs * dx - sn * dy, ey = sn * dx + cs * dy, sx = vw / 2 + ex * z, sy = vh * 0.5 + ey * z, br = (Math.hypot(S.W, S.D) / 2 + 2) * STK.V * z;
         if (sx < -br || sx > vw + br || sy + br < 0 || sy - br - S.H * STK.V * z > vh) continue; // (off screen, by the model's own size: no picture needed)
@@ -7898,9 +7853,9 @@ function brRender(B) {
     if (e.e === 2) { const P = e.t.poke; if (turned) up(P.x, P.y); monRow(P, function () { if (e.t.cap) brDrawCap(B, e.t); else { brDrawMon(B, e.t); if (P && P.conf > 0 && P.hp > 0) brConfFx(P, B.t); } }); continue; }
     const t = e.t, set = scGet(t.dex); if (!set) continue; if (turned) up(t.x, t.y); const tdir = turned ? STK.rowFor(t.dir || 0, SA) : t.dir;
     const elimF = !t.alive && t.elimT > 0 ? t.elimT / 45 : 1, lift = brRideLift(t);
-    const sink = !t.alive ? 0 : lift ? (t.ride.k === 'surf' && islTerAt(M, t.x, t.y) <= TT.SHAL ? 7 : 0) : islSinkPx(M, t.x, t.y, 8), sy = sink + (sink && H3 ? HD3.sea : 0); // wading (or surfing): down to the waterline
-    if (!H3 && !sink) { ctx.globalAlpha = 0.34 * elimF; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10, 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
-    if (e.self && t.alive) { const pulse = 2.5 + throb(B.t * 0.14) * 1.2; if (H3) HD3.ring(t.x, t.y + 1, 17 + pulse / 2, 6 + pulse / 2, 0.75 + pulse * 0.06); else { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = pulse; ctx.beginPath(); ctx.ellipse(t.x, t.y + 1, 17, 6, 0, 0, 6.2832); ctx.stroke(); } }
+    const sink = !t.alive ? 0 : lift ? (t.ride.k === 'surf' && islTerAt(M, t.x, t.y) <= TT.SHAL ? 7 : 0) : islSinkPx(M, t.x, t.y, 8), sy = sink; // wading (or surfing): down to the waterline
+    if (!sink) { ctx.globalAlpha = 0.34 * elimF; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(t.x, t.y, 10, 4, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
+    if (e.self && t.alive) { const pulse = 2.5 + throb(B.t * 0.14) * 1.2; ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = pulse; ctx.beginPath(); ctx.ellipse(t.x, t.y + 1, 17, 6, 0, 0, 6.2832); ctx.stroke(); }
     if (lift) { const RP = t.ride.P, z0 = RP.z; RP.z = t.ride.k === 'fly' ? 24 + Math.sin(B.t * 0.09) * 2.5 : 0; monRow(RP, function () { brDrawMon(B, t); }); if (RP.conf > 0 && RP.hp > 0) brConfFx(RP, B.t); RP.z = z0; } // the mount, then you on its back
     const moving = !lift && Math.abs(t.vx) + Math.abs(t.vy) > 0.02, roll = t.rollT > 0;
     ctx.globalAlpha = elimF * (t.sneak && t.alive ? 0.6 : 1);
@@ -7908,8 +7863,8 @@ function brRender(B) {
     const trAnim = set.an.Idle || set.an.Walk, trSc = trAnim && trAnim.fw >= 32 ? 1.25 : 2, trPhase = t.dex * 0.6;
     const hopY = !t.alive ? 0 : roll ? -Math.sin((1 - t.rollT / BR_ROLL_T) * Math.PI) * 8 : moving ? -Math.abs(Math.sin(B.t * 0.35 + trPhase)) * 2.2 : Math.sin(B.t * 0.08 + trPhase) * 0.6;
     const tyD = t.y + hopY - (lift ? lift + (t.ride.k === 'fly' ? Math.sin(B.t * 0.09) * 2.5 : 0) : 0) + sy; // (riding: up on its back)
-    const clip = sink && !lift && !H3; if (clip) { ctx.save(); ctx.beginPath(); ctx.rect(t.x - 120, t.y - 400, 240, 400); ctx.clip(); }
-    if (H3) HD3.foot(t.y, e.self && !sink /* (no see-through outline while wading or swimming: it showed the part under the water through the sea; since 1.101.0) */); scDraw(ctx, set, moving ? 'Walk' : 'Idle', roll ? B.t * 3 : B.t, tdir, t.x, tyD, trSc, wash);
+    const clip = sink && !lift; if (clip) { ctx.save(); ctx.beginPath(); ctx.rect(t.x - 120, t.y - 400, 240, 400); ctx.clip(); }
+    scDraw(ctx, set, moving ? 'Walk' : 'Idle', roll ? B.t * 3 : B.t, tdir, t.x, tyD, trSc, wash);
     if (clip) ctx.restore(); if (sink && !lift) { ctx.globalAlpha = elimF; islWaterline(ctx, t.x, t.y + sy - sink, 9); ctx.globalAlpha = elimF * (t.sneak && t.alive ? 0.6 : 1); }
     if (roll && !sink && tkN(2) && brNear(B, t.x, t.y)) emit('dust', t.x, t.y, 2, 1, { spd: 0.7, life: 16, s: 4 });
     if (!lift && islTerAt(M, t.x, t.y) === TT.TALL) islSkirt(ctx, t.x, t.y, 30);
@@ -7927,10 +7882,8 @@ function brRender(B) {
       else if (len > 0) { ctx.beginPath(); ctx.moveTo(x0 + ux * 16, y0 + uy * 16); ctx.lineTo(x1 - ux * 10, y1 - uy * 10); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - ux * 16 - uy * 9, y1 - uy * 16 + ux * 9); ctx.lineTo(x1 - ux * 16 + uy * 9, y1 - uy * 16 - ux * 9); ctx.fill();
         if (k === 'leap' || k === 'air' || k === 'burrow') { ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x1, y1 + 12, q.r, q.r * 0.5, 0, 0, 6.2832); ctx.stroke(); } }
       ctx.lineCap = 'butt'; ctx.globalAlpha = 1; } }
-  HDREC = null; if (H3) { const S = B.ship; if (HD3.water) HD3.water(wvOn ? wv3D() : null); if (HD3.shock) HD3.shock(VR ? [] : GS); const wp = HD3.render({ W: cv.width, H: cv.height, z: z, zt: zt, tilt: !!TL, cx: cx, cy: cy, dpr: dpr, ox: ox, oy: oy, x0: x0, y0: y0, x1: x1, y1: y1, M: M, now: performance.now(), me: me.alive && !me.sky ? { x: me.x, y: me.y } : null, peek: peek, ship: S && S.t <= S.T + 280 ? { x: S.x, y: S.y, h: BR_SHIP_Z, a: S.a, t: B.t } : null });
-    if (wp) { if (wp.css !== hdWcss) { hdW.style.transform = hdWcss = wp.css; } B.tw = { inv: wp.inv, cx: cx, cy: cy, z: z }; } hdWatch(); } else rsWatch(); // (the 3D view has its own watch)
-  if (meHid && meDr && me.alive && !H3) { if (turned) up(me.x, me.y); ctx.globalAlpha = 0.8; scDraw(ctx, meDr[0], meDr[1], B.t, meDr[2], me.x, meDr[3], meDr[4], 'rgba(255,236,150,.35)'); ctx.globalAlpha = 1; } // x-ray of you through the canopy
-  if (H3) for (let i = 0; i < B.all.length; i++) { const o = B.all[i], P = o.poke; if (!o.self && o.alive && !o.cap && P && P.cast && P.hp > 0) brTell(B, o); } // (since 1.73.0) the 3D view: the wind-up marks, drawn over it (brDrawMon leaves them out while the 3D view takes the sprites, so there had been none)
+  rsWatch();
+  if (meHid && meDr && me.alive) { if (turned) up(me.x, me.y); ctx.globalAlpha = 0.8; scDraw(ctx, meDr[0], meDr[1], B.t, meDr[2], me.x, meDr[3], meDr[4], 'rgba(255,236,150,.35)'); ctx.globalAlpha = 1; } // x-ray of you through the canopy
   // moves: shots, beams and the shared effect layers
   brDrawBalls(B, turned ? up : null); if (turned) body();
   for (let i = 0; i < B.proj.length; i++) { const p = B.proj[i]; if (Math.abs(p.x - cx) < halfW && Math.abs(p.y - cy) < halfH) drawShot(p, B.t); }
@@ -8009,7 +7962,6 @@ function brRender(B) {
   ctx.globalAlpha = 1; ctx.textAlign = 'left'; if (!turned) ctx.setTransform(zd, 0, 0, zd, ox, oy);
   if (VR) { ctx.fillStyle = '#07090f'; ctx.beginPath(); ctx.rect(x0 - 100, y0 - 100, x1 - x0 + 200, y1 - y0 + 200); ctx.rect(VR.x - 28, VR.y - 40, VR.w + 56, VR.h + 56); ctx.fill('evenodd'); }
   // ===== HUD, screen space =====
-  if (TL) { if (hdW.width !== cv.width || hdW.height !== cv.height) { hdW.width = cv.width; hdW.height = cv.height; } hdWg.setTransform(1, 0, 0, 1, 0, 0); hdWg.clearRect(0, 0, hdW.width, hdW.height); hdWg.drawImage(cv, 0, 0); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); } // (tilted: the world so far goes onto the warped layer)
   { const K = brHudK(); if (K !== brDomK) { brDomK = K; $('battle').style.setProperty('--hk', String(K)); } if (K !== 1) { brKs = [vw, vh, dpr, mouseAim]; brK = K; vw /= K; vh /= K; dpr *= K; if (mouseAim) mouseAim = { x: mouseAim.x / K, y: mouseAim.y / K }; } } // (since 1.51.0) the HUD size: the rest is drawn on a screen K times smaller, K times bigger
   try {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.imageSmoothingEnabled = false;
@@ -8072,7 +8024,7 @@ function brRender(B) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // Kill feed with portraits: top right on desktop; on phones beside or under the minimap, or under the card when narrow
   ctx.textAlign = 'left';
-  const turnRow = st.stk && !hdNow && !B.vr; // (the stacked view's compass and turn buttons go by the map)
+  const turnRow = st.stk && !B.vr; // (the stacked view's compass and turn buttons go by the map)
   const land = touch && !narrow && vh < 500, fX = !touch ? vw - 316 : narrow ? 16 : land ? 316 * hs + 12 : vw - 316, fW = Math.min(300, vw - 32, land ? mmX - 12 - fX : 300), fN = land ? (stormMe ? 1 : 2) : touch ? 3 : 5, fY = !touch ? 24 : narrow ? (cardY + 136 + brPtyH(B, hs) + (me.alive && !me.sky && ((B.ph === 'play' && !B.won) || me.ride || me.party.some(function (p) { return brRideKind(p) && p.hp > 0; })) ? 40 : 0)) * hs : land ? 66 : mmW + 32 + (turnRow && touch ? 48 : 0); /* (under the RIDE button when there is one; under the turn buttons) */
   const feedRows = function (rowX, y0, L, rowW) { for (let i = 0; i < L.length; i++) {
     const f = L[i], a = Math.min(1, f.life / 60), rowY = y0 + i * 32;
@@ -8094,7 +8046,7 @@ function brRender(B) {
     else if (!narrow) { S = 38; const bw0 = vw >= 760 ? 282 : 232, sk = brStickBox(), l = lefty ? bw0 : Math.max(160, sk ? sk.r + 24 : 0), r = lefty ? Math.min(vw - 160, sk ? sk.l - 24 : vw) : vw - bw0; cols = Math.max(2, Math.floor((r - l + 4) / (S + 4))); bx = l; by = vh - 14 - S; } // clear of the move buttons, which are wider on big screens
     else { S = BR_NBS; cols = 4; rows = 2; bx = lefty ? vw - 14 - 4 * (S + 4) : 14; const sk = brStickBox(); by = Math.min(vh - 14 - 132, sk ? sk.t : vh) - 24 - 2 * S - 4; } // narrow phones: two rows over the stick (by is the top row), a thumb's width clear of it (since 1.63.0: 10 px, and none with the safe area under a phone's home bar)
     brBagHud(B, bx, by, cols, rows, S);
-    if (!touch && !(B.learn && B.learn.length)) { ctx.font = '800 10px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,24,.8)'; const hint = padOn ? 'B heal · ↑ ball · ↓ item · ← ride · → map · LB/RB switch · View Pokémon · R3 lock on · L3 sneak · Menu pause' + (st.stk && !hdNow && !B.vr ? ' · View+LB/RB turn' : '') : 'G / middle-click ball · R heal · X item · B bag · N map · Q/E switch · Tab Pokémon · Shift lock on · M ride · C sneak · Esc pause' + (st.stk && !hdNow && !B.vr ? ' · [ ] turn' : '') + ' · wheel zoom', hp = hint.split(' · '), room = vw - bx - 250; while (hp.length > 3 && ctx.measureText(hp.join(' · ')).width > room) hp.pop(); const hs0 = hp.join(' · '); ctx.strokeText(hs0, bx, by - 8); ctx.fillStyle = 'rgba(228,232,255,.85)'; ctx.fillText(hs0, bx, by - 8); } // (since 1.50.0 the last keys drop off on a narrow window, clear of the minimap; since 1.61.0 the line steps aside while a move card is up, as it ran under the card's edge)
+    if (!touch && !(B.learn && B.learn.length)) { ctx.font = '800 10px system-ui,sans-serif'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(8,12,24,.8)'; const hint = padOn ? 'B heal · ↑ ball · ↓ item · ← ride · → map · LB/RB switch · View Pokémon · R3 lock on · L3 sneak · Menu pause' + (st.stk && !B.vr ? ' · View+LB/RB turn' : '') : 'G / middle-click ball · R heal · X item · B bag · N map · Q/E switch · Tab Pokémon · Shift lock on · M ride · C sneak · Esc pause' + (st.stk && !B.vr ? ' · [ ] turn' : '') + ' · wheel zoom', hp = hint.split(' · '), room = vw - bx - 250; while (hp.length > 3 && ctx.measureText(hp.join(' · ')).width > room) hp.pop(); const hs0 = hp.join(' · '); ctx.strokeText(hs0, bx, by - 8); ctx.fillStyle = 'rgba(228,232,255,.85)'; ctx.fillText(hs0, bx, by - 8); } // (since 1.50.0 the last keys drop off on a narrow window, clear of the minimap; since 1.61.0 the line steps aside while a move card is up, as it ran under the card's edge)
   }
   if (me.sky && B.ph !== 'pick') { // on the airship, or on the way down
     if (me.sky === 1) brUi(B, 0, 0, vw, vh, function () { held.dodgeT = 12; });
@@ -8405,9 +8357,8 @@ function drawCrit(c, t) { const im = artImg(CRIT_URL), fly = CFLY[c.k], hov = fl
 // ===== GROUND SHOCKS (since 1.31.0; looks only): a big hit sends a ridge running out through the ground =====
 // Under each ring the floor is drawn again lifted a few px, with the earth of its face showing under it and its top
 // edge in the sun: the ground heaves up as the wave passes. Scenery, obstacles and item balls ride up on it as it
-// reaches their feet, dust kicks up along it, and in the Royale it ripples any water it crosses. The 3D view does the
-// same on its land (HD3.shock). SHAKE OFF in Settings turns it off with the camera shake. A ring is an ellipse 0.7 as
-// tall as wide, like the hit rings.
+// reaches their feet, dust kicks up along it, and in the Royale it ripples any water it crosses. SHAKE OFF in Settings
+// turns it off with the camera shake. A ring is an ellipse 0.7 as tall as wide, like the hit rings.
 const GS = [], GS_SQ = 0.7, GS_W = 8; let gsClock = 0, gsLastT = -1e9, gsLastA = 0, gsOff = false; // (gsOff: the ridge isn't drawn, so nothing rides it: the Royale's turned stacked view, since 1.99.0)
 function gsAdd(x, y, R, a) { if (!st.shake) return; if (gsClock - gsLastT < 48 && a <= gsLastA + 0.5) return; gsLastT = gsClock; gsLastA = a; if (GS.length >= 4) GS.shift(); // (one at a time: a flurry of hits makes one ridge, so a big hit stays big)
    GS.push({ x: x, y: y, R: R, a0: a, t: 0, T: Math.round(R / 4.5) + 10, r: 0, a: a }); }

@@ -5,7 +5,7 @@ A plan, written 18 December 2026 against 1.43.0, with the decisions made the sam
 ## Where things stand
 
 - **One page holds both games.** `index.html` is 1.1 MB: 46 KB of HTML and CSS, then one inline script of about 1,030 KB. The Royale is 480 KB of that script (47%). Battle (the 3 v 3 arena, the ladder, the draft, online 1v1, the crossover fighters) and the code both games share make up the rest.
-- **The Royale has its own files besides.** `js/hd2d.js` (the 3D view, 44 KB) and `assets/models/` (278 KB of `.glb`) are only loaded by the Royale. `assets/br_items.png` and `trainers/` are the Royale's art. The tools that build its data are `tools/build_br_items.py`, `tools/build_br_moves.py`, `tools/airship/`, `tools/spritestack/`, `tools/ground/` and `tools/models/`, and its tests are `tools/humanbots/royale_*.js`.
+- **The Royale has its own files besides.** `assets/br_items.png` and `trainers/` are the Royale's art. The tools that build its data are `tools/build_br_items.py`, `tools/build_br_moves.py`, `tools/airship/`, `tools/spritestack/` and `tools/ground/`, and its tests are `tools/humanbots/royale_*.js`.
 - **The Royale uses 155 names from the rest of the script.** Most of them, by area:
   - data and rules: `BYDEX`, `MOVES`, `MBYN`, `TY`, `TCOL`, `typeMul`, `STAT`, `STIMM`, `KLABEL`, `mvName`;
   - sprites and art: `getAsset`, `scGet`, `scDraw`, `artImg`, `ATL`, and the trainers' `TRAINER` and `TRAINER_IDS`;
@@ -26,8 +26,7 @@ A plan, written 18 December 2026 against 1.43.0, with the decisions made the sam
 - **Most of the repo's size isn't the Royale's.** The git pack is 163 MB, mostly `assets/roster/` (134 MB of crossover source sheets, never loaded by either game) and `cross/` (7.5 MB, Battle only). The Royale needs about 15 MB:
   - `assets/music`, `sfx`, `efk` and `vendor`;
   - the atlases;
-  - `trainers/`;
-  - `assets/models`.
+  - `trainers/`.
 
 ## Three ways to do it
 
@@ -54,7 +53,7 @@ If Battle is mostly finished and won't get much more work, **A** is the sensible
    - The menu gets its ROYALE button from the Royale's file.
    - Afterwards, `tools/royale_deps.js` should show the rest reaching into the Royale nowhere.
 4. **Make the new repo** (public; its name is still to be chosen). It starts fresh, with no history (see Decisions). It gets:
-   - `js/core/` and `js/royale/`, plus `js/hd2d.js`;
+   - `js/core/` and `js/royale/`;
    - the Royale's assets, tools and tests;
    - a new `index.html` that opens on a Royale lobby (play, settings, how to play);
    - `docs/ASSETS.md` and `docs/HOSTING.md` cut down to what it uses, with every credit kept;

@@ -11,8 +11,11 @@ const PRE = ['index.html', 'manifest.webmanifest', 'assets/icons/icon-32.png', '
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CORE).then(function (c) { return Promise.all(PRE.map(function (u) { return c.add(new Request(u, { cache: 'reload' })).catch(function () { }); })); }).then(function () { return self.skipWaiting(); }));
 });
+const GONE = /\/js\/hd2d\.js$|\/assets\/vendor\/three\//; // (since 1.106.0) the 3D view's code, taken out of the game: a saved copy goes
 self.addEventListener('activate', function (e) { // only this worker's own older caches go: never the game's (pokemon-arena-assets-...)
-  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('pa-') === 0 && k !== CORE; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); }));
+  e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('pa-') === 0 && k !== CORE; }).map(function (k) { return caches.delete(k); })); })
+    .then(function () { return caches.open(CORE).then(function (c) { return c.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return GONE.test(new URL(k.url).pathname); }).map(function (k) { return c.delete(k); })); }); }).catch(function () { }); })
+    .then(function () { return self.clients.claim(); }));
 });
 
 const PAGE = new URL('index.html', self.registration.scope).href; // the game's page, saved once whatever its address (./, index.html, ?seed=...)
@@ -33,7 +36,7 @@ function save(req, res) {
 function saved(req) {
   return caches.open(CORE).then(function (c) {
     if (page(new URL(req.url))) return c.match(PAGE);
-    return c.match(req); // (exactly this version: since 1.90.0 an older ?v= copy is no longer handed to a newer page, whose code it may not fit; the page saves its own 3D code)
+    return c.match(req); // (exactly this version: since 1.90.0 an older ?v= copy is no longer handed to a newer page, whose code it may not fit)
   });
 }
 self.addEventListener('fetch', function (e) {
