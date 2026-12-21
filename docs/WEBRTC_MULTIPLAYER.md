@@ -310,6 +310,22 @@ page: the guest came back to the menu, and the host's match waited for it
 - **The pass is dropped** (`netRjForget`) by the goodbye on `pagehide` (closing
   the tab, or a reload the player starts), `netLeave`, `netClose` (Cancel), the end of
   the match, an invite link, a stale or malformed pass, or a failed resume.
+- **A try that fails is tried again** (since 1.88.0). Until then `netDrop`
+  only reconnected while `netRjOk()` held, which needs a live match, so on a
+  reloaded page (no match yet) a connection that opened and then closed or
+  failed ended the resume at once with "it has ended", though the host was
+  still waiting. A guest with `rjT0` set now goes back to `netRejoin`, like
+  one that got no answer. The words after the 40 s are now "Could not get back
+  into that match." (or "…: this device is offline."), and "…: it has ended."
+  only when the host said `no` or the room is gone (`netDrop('ended')`).
+- **A duplicated tab** (since 1.88.0). Duplicating a tab copies its
+  `sessionStorage`, pass and all, so the copy resumes. The host takes it and
+  closes the old line, but the old tab had always reconnected with the same
+  pass and taken the match back, every 4 to 6 s. Now `netRjTake` first tells
+  a line that is still open `{"k":"no","why":"moved"}`; that tab ends its side
+  ("Playing in another tab") and drops its pass. The newest tab plays on. A
+  guest's own old line is never current on its page once it reconnects, so
+  the message can't reach the wrong tab.
 
 Measured with `mp/reload.js` (the guest's page reloads or goes for `AWAY`
 seconds without a goodbye, as when the phone drops it; 60 ms round trip):
@@ -325,6 +341,15 @@ seconds without a goodbye, as when the phone drops it; 60 ms round trip):
 
 The online smoke tests (`duo3`, `duo4`, `duo5`, `mfx_net`, `castcmp`, `lag`,
 `hide`, `drop` cut and close) give the same results as on 1.83.0.
+
+In 1.88.0, `reload.js` with `HICCUP=1` (the host drops the guest's first
+try) gave "it has ended" 26 s after the reload on 1.87.0; on 1.88.0 the guest
+was back 6.7 s after its page loaded, on its second try, and its Pokémon moved
+on the host. `dup.js` (a third page starts with a copy of the guest's pass):
+on 1.87.0 the host took the match from one tab to the other 10 times in 16 s;
+on 1.88.0 once, the old tab showed "Playing in another tab", and the new one
+played on. The other `reload.js` cases and `drop` cut, close and closeh give
+the same results as before.
 
 ## Known limits and next steps
 

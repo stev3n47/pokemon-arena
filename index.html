@@ -325,7 +325,7 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
   <p><b>Royale:</b> 24 trainers on one island, last one standing wins. Pick your partner from six on offer (a fresh, fair six every match, each with a line on what it is good at), then jump off the airship and steer where you land. For your first half minute on the ground no rival picks a fight with you unless you hit it first. Wild Pokémon live in the grass, woods, rocks and shore, stronger as the storm closes in; some are asleep. A red level with ▲ attacks your Pokémon on sight, a green one only fights back and a blue one with » runs off. Weaken one, then throw a Poké Ball to catch it: up to 3 in your party, and 3 more wait in your pen. Item balls lie outdoors and in every building: balls, potions, Revives, drinks that heal you, Rare Candy, vitamins, TMs, held items and evolution stones. The bag holds them all, by pocket. Pokémon learn moves as they level up, and earn more EXP while they are below the other trainers’ level; when a fifth move comes along (or you pick up a TM), a card asks which move to forget. You can wade through shallow water (the lighter blue, up to the pale rim where it drops off), slowly. Charizard, Pidgeot, Fearow, Aerodactyl and Dragonite carry you over anything, Lapras and Gyarados across deep water, but a hit knocks you off and you cannot attack while riding. Supersonic, Confuse Ray and a few others confuse: the Pokémon's aim wanders and it sometimes hurts itself. While your Pokémon stands, or the next one is on its way out, a hit on you only staggers you. A rival’s level shows red when it is 3 or more above your Pokémon, with a pip for each Pokémon it has; it flashes a red ! before it first fires at you. Until four trainers are left, only one rival hunts you at a time unless you hit another; and when one beats your Pokémon it holds fire for a few seconds: run. A Pokémon resting in its ball heals all the time, faster once no trainer is fighting you, and a fainted one comes round after 45 seconds clear of fights. The mat in a Pokémon Center keeps you safe while you heal. With no Pokémon left you can still catch one. Beaten trainers drop their bag, and the storm hurts. A legendary bird lands mid-match: beat it for a Master Ball. Difficulty also sets how sharp the rival trainers are.</p>
   <p><b>Royale controls.</b> Computer: WASD moves and the mouse aims; left and right click (or 1 to 4) use moves, and holding one keeps using it, Space rolls, C sneaks, Q and E switch, G or middle click throws a ball, R heals, X uses the best item, V twice releases the Pokémon out, M rides, Shift locks onto a target, T then 1 to 4 picks the move to forget (N skips; on the Pokémon screen, T then N), Tab or I opens your Pokémon, B your bag, N the map, Esc pauses (QUIT there asks first: leaving counts as being out). On the map, click a spot or a town name for a waypoint (a gold arrow then points the way), click the pin or press C to clear it, and Z or H puts it in the safe zone or at the nearest Pokémon Center. In the stacked view, [ and ] (or , and .) turn the camera 45 degrees, and a gold arrow marks each door near you. The mouse wheel (or - and =) brings the camera closer or further out; CAMERA in Settings keeps it, and VIEW and CAMERA are on the pause card too. Phone: the stick moves (a light push sneaks); tap a move to fire it at the nearest target (a trainer who just hit you comes first, and one on the move is led), or drag it to aim; DODGE rolls, HEAL heals, RIDE mounts; tap a rival or a wild Pokémon to lock on; tap your party to switch, and hold the Pokémon out to release it; tap an item in the bar to use it, or BAG at its start to see the whole bag; tap the minimap for the big map, then a spot or a town name for a waypoint (tap the pin to clear it; GO: SAFE ZONE and GO: POKÉMON CENTER set one for you); the round buttons by the map turn the camera, and tapping the compass turns it back to north; CAMERA in Settings (or on the pause card) sets how close it sits.</p>
   <p><b>Controller:</b> press any button on a gamepad and the game shows its buttons. Royale: left stick moves, right stick aims (it settles on a rival a little off its line), RT LT X Y are the moves (hold to repeat), A rolls and jumps, B heals, LB and RB switch, D-pad up ball, down item, left ride, right map, View opens your Pokémon (LB and RB change tab, B closes), hold View and press LB or RB to turn the stacked view's camera, R3 locks on, L3 (or a light push of the stick) sneaks, Menu pauses (then the D-pad and A work the pause card, and View quits). Battle: RT LT X Y moves, A dodges, B ultimate, RB basic attack, LB switches. Menus: the D-pad or stick moves the gold ring, A presses, B closes, the right stick scrolls and Menu opens Settings.</p>
-  <p><b>Trainer ladder:</b> eight trainers, each with a favourite type, a home arena and a set team. Beat them in order with your own team to collect their badges; progress and best times are saved in this browser. Each trainer fights at its own difficulty, and the menu’s Easy or Hard makes every one of them a step easier or harder. Nothing else is locked: every Pokémon, arena and item is open from the start. <b>Draft:</b> ten random Pokémon appear and you take turns with the computer picking them (you 1, computer 2, you 2, computer 1). On Hard the computer goes for Pokémon that beat yours and leads with its best answer to your lead; on Easy and Normal it cares less about types and leads with a random one of its three. Then the two drafted teams fight.</p>
+  <p><b>Trainer ladder:</b> eight trainers, each with a favourite type, a home arena and a set team. Beat them in order with your own team to collect their badges; progress and best times are saved in this browser (Settings, Save code keeps a copy). Each trainer fights at its own difficulty, and the menu’s Easy or Hard makes every one of them a step easier or harder. Nothing else is locked: every Pokémon, arena and item is open from the start. <b>Draft:</b> ten random Pokémon appear and you take turns with the computer picking them (you 1, computer 2, you 2, computer 1). On Hard the computer goes for Pokémon that beat yours and leads with its best answer to your lead; on Easy and Normal it cares less about types and leads with a random one of its three. Then the two drafted teams fight.</p>
   <button class="pill on" id="howx" type="button">CLOSE</button>
 </div></div>
 <div id="ladder" class="sheet hid" role="dialog" aria-modal="true" aria-label="Trainer ladder"><div><div class="grab"></div>
@@ -479,7 +479,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.87.0', VDATE = '19 December 2026';
+const VERSION = '1.88.0', VDATE = '19 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -1498,10 +1498,12 @@ function save() { if (scHold) return; try { localStorage.setItem(SAVE, JSON.stri
 const SC_P = 'PA1:';
 function scMake() { const u = new TextEncoder().encode(JSON.stringify(st)); let b = ''; for (let i = 0; i < u.length; i += 4096) b += String.fromCharCode.apply(null, u.subarray(i, i + 4096)); return SC_P + btoa(b); }
 function scRead(t) { // the save in a pasted code, or null (a code cut short, or anything else)
-  t = String(t || '').replace(/\s+/g, ''); if (t.length > 200000) return null; const m = t.match(/PA1:([A-Za-z0-9+/]+={0,2})/); if (!m) return null; // (line breaks a mail or a note put into it are left out)
-  try { const b = atob(m[1]), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-    const v = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(u)); return v && typeof v === 'object' && !Array.isArray(v) && (Array.isArray(v.teams) || (v.lad && typeof v.lad === 'object') || (v.br && typeof v.br === 'object')) ? v : null; } catch (e) { return null; }
+  t = String(t || ''); if (t.length > 200000) return null; const at = t.indexOf(SC_P); if (at < 0) return null;
+  const parts = t.slice(at + SC_P.length).split(/\s+/), tok = []; for (let k = 0; k < parts.length && tok.length < 200; k++) { const m = parts[k].match(/^[A-Za-z0-9+/]*={0,2}/)[0]; if (m) tok.push(m); if (m !== parts[k] || /=$/.test(m)) break; } // (the code's pieces, if a mail or a note broke it over lines, up to the first word that is not all code)
+  for (let n = tok.length; n > 0; n--) { const v = scDec(tok.slice(0, n).join('')); if (v) return v; } return null; // (then the longest run of them that is a save: words after a code, as a signature, are left out; since 1.88.0)
 }
+function scDec(b) { try { const a = atob(b), u = new Uint8Array(a.length); for (let i = 0; i < a.length; i++) u[i] = a.charCodeAt(i);
+  const v = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(u)); return v && typeof v === 'object' && !Array.isArray(v) && (Array.isArray(v.teams) || (v.lad && typeof v.lad === 'object') || (v.br && typeof v.br === 'object')) ? v : null; } catch (e) { return null; } }
 function scSum(v) { // what a save holds, in words: its teams, badges, battles won and Royale matches
   const n = function (x) { x = Math.floor(+x); return x > 0 ? x : 0; }, pl = function (k, a, b) { return k + ' ' + (k === 1 ? a : b); }, l = v.lad || {}, r = v.br || {};
   let tm = 0, w = 0; if (Array.isArray(v.teams)) v.teams.forEach(function (t) { if (Array.isArray(t) && t.length) tm++; });
@@ -1521,7 +1523,7 @@ function bindSave() {
   $('scload').onclick = function () { const t = $('scin').value, v = scRead(t), b = this;
     if (!v) { scArm = 0; b.textContent = 'Load this code'; scSay(t.trim() ? 'That is not a whole save code. Copy all of it, from PA1: to the end, and paste it again.' : 'Paste a save code in the box first.', 'err'); return; }
     if (!(scArm > performance.now())) { scArm = performance.now() + 10000; b.textContent = 'Yes, load it'; scSay('This code has ' + scSum(v) + '. It replaces what this browser has now: ' + scSum(st) + '. Press again to load it.', ''); return; } // (a second press within 10 seconds loads it)
-    scArm = 0; try { localStorage.setItem(SAVE, JSON.stringify(v)); sessionStorage.setItem('pa.sc', '1'); } catch (e) { scSay('This browser is blocking storage, so a code can not be loaded here.', 'err'); return; }
+    scArm = 0; try { sessionStorage.setItem('pa.sc', '1'); } catch (e) { } try { localStorage.setItem(SAVE, JSON.stringify(v)); } catch (e) { try { sessionStorage.removeItem('pa.sc'); } catch (x) { } scSay('This browser is blocking storage, so a code can not be loaded here.', 'err'); return; } // (the note for after the reload first: since 1.88.0 a refusal there no longer leaves the save replaced but unheld)
     scHold = true; b.textContent = 'Loading…'; scSay('Loaded. Starting again with it…', 'ok'); setTimeout(function () { location.reload(); }, 350); }; // (the page starts again with the code's save, read and checked like any save)
 }
 try { if (sessionStorage.getItem('pa.sc')) { sessionStorage.removeItem('pa.sc'); setTimeout(function () { toast('Save code loaded: ' + scSum(st), 'OK'); }, 900); } } catch (e) { } // (since 1.87.0) back after loading a save code
@@ -3487,7 +3489,7 @@ function netRx(raw) {
   else if (m.k === 'bye') netDrop('left', true);
   else if (m.k === 'away') { if (!NET.peerAway && NET.live && S && !S.over) toastTop(NET.role === 'guest' ? 'Your rival left the game for a moment. The match waits for them.' : 'Your rival left the game for a moment. Their Pokémon stands still.'); NET.peerAway = true; } // (since 1.81.0: an app switch or a locked phone)
   else if (m.k === 'back') { if (NET.peerAway && NET.live && S && !S.over) toastTop('Your rival is back!'); NET.peerAway = false; }
-  else if (m.k === 'no') { if (NET.rjT0) netDrop('lost', true); else netFail({ type: 'no-' + m.why }); } // (coming back to a match the host no longer has: it is lost)
+  else if (m.k === 'no') { if (m.why === 'moved') netDrop('moved', true); else if (NET.rjT0) netDrop('ended', true); else netFail({ type: 'no-' + m.why }); } // (coming back to a match the host no longer has: it is lost)
   else if (m.k === 'ping') netTx('{"k":"pong","t":' + (+m.t || 0) + '}');
   else if (m.k === 'pong') { const r = performance.now() - (+m.t || 0); if (r >= 0 && r < 10000) NET.rtt = NET.rtt ? NET.rtt * 0.7 + r * 0.3 : r; }
 }
@@ -3549,7 +3551,7 @@ function netRjIn(c) { // host: a connection while a match is on: the guest comin
   setTimeout(function () { if (!done) { if (c.open) no(); else { done = true; try { c.close(); } catch (e) { } } } }, 8000);
 }
 function netRjTake(c) { // host: the guest is back on a new connection: the match goes on from where it stands, after a READY, GO!
-  const o = NET.conn; NET.conn = c; NET.open = true; NET.rxAt = performance.now(); try { if (o && o !== c) o.close(); } catch (e) { }
+  const o = NET.conn; NET.conn = c; NET.open = true; NET.rxAt = performance.now(); if (o && o !== c) { try { if (o.open) o.send('{"k":"no","why":"moved"}'); } catch (e) { } setTimeout(function () { try { o.close(); } catch (e) { } }, 500); } // (an old line still open is another tab with the same pass, a duplicated one: it ends, rather than taking the match back: since 1.88.0)
   netWire(c); netRjReset(); NET.peerAway = false; NET.hdT = 0; S.intro = Math.max(S.intro | 0, 60);
   netTx('{"k":"go","re":1,"tk":"' + NET.tk + '","d":' + netDelta(true) + '}'); toastTop('Your rival is back!');
 }
@@ -3580,7 +3582,7 @@ function netRjTry() { // guest: a fresh line to the matchmaking server each time
   netLoad().then(function () {
     if (NET !== N || !N.rjT0 || N.peer) return; const p = N.peer = new Peer(netOpts());
     p.on('open', function () { if (NET !== N || N.peer !== p || N.conn || !N.rjT0) return; netBind(p.connect(NET_PFX + N.code, { reliable: true, serialization: 'raw' })); });
-    p.on('error', function (e) { if (NET === N && N.peer === p && N.rs && e && e.type === 'peer-unavailable' && ++N.puN >= 2) netDrop('lost', true); }); // (tried again from netPing; after a reload, a room missing twice running means the host has ended the match: say so now, not after 40 s)
+    p.on('error', function (e) { if (NET === N && N.peer === p && N.rs && e && e.type === 'peer-unavailable' && ++N.puN >= 2) netDrop('ended', true); }); // (tried again from netPing; after a reload, a room missing twice running means the host has ended the match: say so now, not after 40 s)
   }).catch(function () { });
 }
 function netWaitTxt() { // the words across the screen while the link is down (since 1.82.0)
@@ -3626,18 +3628,18 @@ const NET_ERR = {
 };
 function netFail(e) { const t = (e && e.type) || 'error'; netClose(); netUi('main'); netStatus(NET_ERR[t] || 'Connection failed (' + t + ').', 'err'); }
 function netDrop(why, fin) { // the connection ended after it had opened (fin: a goodbye, or too long without a word)
-  if (!NET) return; if (!fin && netRjOk()) { if (NET.role === 'guest') netRejoin(); else NET.open = false; return; } // (since 1.82.0, mid-match: the guest connects again and the host's match waits for it, netHeld)
+  if (!NET) return; if (!fin && (netRjOk() || (NET.role === 'guest' && NET.rjT0))) { if (NET.role === 'guest') netRejoin(); else NET.open = false; return; } // (since 1.82.0, mid-match: the guest connects again and the host's match waits for it, netHeld)
   const live = NET.live, rs = NET.rs; netClose();
   if (live && S && netGame) {
     if (!S.over) { S.over = { win: 0, t: S.t, dc: true, why: why }; showOver(); }
-    else { $('again').classList.add('hid'); const n = $('onnote'); if (n) n.textContent = why === 'left' ? 'Your rival left.' : 'The connection was lost.'; }
-  } else { netUi('main'); netStatus(rs ? 'Could not get back into that match: it has ended.' : why === 'left' ? 'Your rival left.' : 'The connection was lost.', 'err'); }
+    else { $('again').classList.add('hid'); const n = $('onnote'); if (n) n.textContent = why === 'left' ? 'Your rival left.' : why === 'moved' ? 'The match went on in another tab.' : 'The connection was lost.'; }
+  } else { netUi('main'); netStatus(rs ? (why === 'ended' ? 'Could not get back into that match: it has ended.' : navigator.onLine === false ? 'Could not get back into that match: this device is offline.' : 'Could not get back into that match.') : why === 'left' ? 'Your rival left.' : 'The connection was lost.', 'err'); }
 }
 function netAgain() { if (!NET || !NET.open) return; NET.again = true; netTx('{"k":"again"}'); netAgainUi(); if (NET.role === 'host' && NET.peerAgain) netStartMatch(); }
 function netAgainUi() { const a = $('again'), n = $('onnote'); if (!NET) return; a.textContent = NET.again ? 'WAITING…' : 'REMATCH'; if (n) n.textContent = NET.peerAgain && !NET.again ? 'Your rival wants a rematch!' : NET.again && !NET.peerAgain ? 'Waiting for your rival…' : ''; }
 function netOver() { // the end screen of an online match: no CPU records, a rematch both players agree to
   const dc = !!S.over.dc, win = S.over.win === 0, sec = Math.floor(S.t / 60), tm = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2);
-  $('ot').textContent = dc ? (S.over.why === 'left' ? 'Your rival left' : 'Connection lost') : win ? 'You win!' : 'You lose'; $('ot').style.color = win || dc ? '#ffd23f' : '#ff8a8a'; if (!dc) music(win ? 'victory' : 'defeat');
+  $('ot').textContent = dc ? (S.over.why === 'left' ? 'Your rival left' : S.over.why === 'moved' ? 'Playing in another tab' : 'Connection lost') : win ? 'You win!' : 'You lose'; $('ot').style.color = win || dc ? '#ffd23f' : '#ff8a8a'; if (!dc) music(win ? 'victory' : 'defeat');
   $('nextb').classList.add('hid'); $('nextb').onclick = null; const a = $('again'); a.classList.toggle('hid', dc); a.classList.add('on'); a.textContent = 'REMATCH';
   const oi = $('oi'); oi.textContent = ''; oi.appendChild(el('div', '', 'Online · ' + ARENAS[S.arena].n + ' · ' + tm));
   oi.appendChild(el('div', 'ladline', '')).id = 'onnote';
