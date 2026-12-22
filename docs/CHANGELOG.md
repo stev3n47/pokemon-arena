@@ -4,6 +4,17 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.118.0: A real stadium, seen at an angle
+
+- Battle's Grass arena was a flat striped field with rows of coloured dots for a crowd. It is now a stage in the middle of a full stadium, and it is called Stadium.
+- The pitch is mown in diamonds, with a Poké Ball chalked at its centre and a box for each side. Round it run a stone rim with lamps, a lit front with depth to it (blue on your half, red on the foe's) and a floor. Circles on the ground are drawn at the same angle as the warning rings.
+- The stands on all four sides are full of people: the Royale's trainers, the same in other clothes, and small Pokémon. The far ones face you, those at the sides look across from stands that climb away, and the near ones have their backs to you. 26 blocks of them stand between the stairs.
+- They react. A knockout has the whole stadium jumping, an Ultimate or one of the hardest hits sets off the blocks near it, now and then a block stirs by itself, and a wave goes round behind the results.
+- A light board on the far wall scrolls both fighters' names, calls out the Ultimate in its type's colour and every K.O., and ends on the winner's name.
+- The field is the same size, so fights play as before. The camera goes 48 px further past the two sides, so the stands show when you fight near one.
+- With reduced motion on, the crowd stands still and the board does not scroll. Pausing stops both.
+- On a phone slowed four times it takes as long to paint as the old one (0.3 seconds), but only once a visit instead of before every match, and frames take as long as before. The crowd is one 48 KB picture.
+
 ## 1.117.0: Lasers that sweep and jets that spin, in Battle
 
 - Hyper Beam, as an Ultimate, was a straight line that one step to the side avoided. Now it swings 71 degrees across the arena in two thirds of a second, with a trail of light behind it, and leaves scorched lines that burst in five places about half a second later. Psybeam (Mr. Mime and Mime Jr.) does the same in pink. 80 Pokémon have one of the two.

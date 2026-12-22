@@ -482,7 +482,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.117.0', VDATE = '22 December 2026';
+const VERSION = '1.118.0', VDATE = '22 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -990,7 +990,7 @@ function spdOf(m) { return clamp(2.0 + m.es[5] * 0.011, 2.1, 3.5); }
 // The CPU differs by how fast it reacts, how well it aims and how often it dodges. It never gets damage bonuses beyond held items (see cpuItems).
 const DIFF = { easy: { tell: 12, see: 30, react: 36, err: 66, dodge: 0.12, swap: 0, burst: 2, pause: 64, lazy: 95, clash: 0, mv: 0.82, avoid: 0.3, out: 0.85, lead: 0, smart: false }, normal: { tell: 8, see: 20, react: 24, err: 38, dodge: 0.35, swap: 0.25, burst: 2, pause: 60, clash: 0.15, mv: 0.88, avoid: 0.5, out: 0.9, lead: 0.5, smart: true }, hard: { tell: 4, cdRead: true, see: 16, react: 8, err: 16, dodge: 0.65, swap: 0.9, burst: 2, pause: 56, clash: 0.35, mv: 1, avoid: 1, out: 1, lead: 0.75, smart: true } }; // see: ticks a threat must be in sight before the CPU can dodge it (a person's reaction time). Tuned against a bot with human reaction times and aim: on Hard a casual player wins about a third (since 1.61.0 Hard reacts in 16 ticks, not 13, and attacks in twos with a longer rest, not threes: it had won 9 in 10 against a casual player; now 32% with a mouse, 44% with auto-aim, and Normal 79%). tell: extra wind-up ticks on the CPU's strikes, flurries and sprays, which had hit faster than a person reacts; cdRead: it times its ultimate to your roll's cooldown, which you cannot see on it (both since 1.72.0)
 const ARENAS = [
-  { n: 'Grass', g: ['#7cc860', '#70bc56'], sp: ['#a8e078', '#fff', '#ffd23f'], wall: '#3f8a45', ob: ['#9a9fa8', '#5c6068'], O: [[300, 220, 34], [520, 130, 26], [420, 500, 30]] },
+  { n: 'Stadium', g: ['#7cc860', '#70bc56'], sp: ['#a8e078', '#fff', '#ffd23f'], wall: '#28315a', ob: ['#9a9fa8', '#5c6068'], O: [[300, 220, 34], [520, 130, 26], [420, 500, 30]] },
   { n: 'Forest', g: ['#4f9a50', '#458e48'], sp: ['#2f6f3a', '#7fd27a', '#c8f08e'], wall: '#1f4f2c', ob: ['#8a7a5a', '#4a3c28'], O: [[240, 180, 40], [380, 380, 36], [520, 200, 34], [300, 560, 38]] },
   { n: 'Seaside', g: ['#e8d8a0', '#dccb90'], sp: ['#fff6d0', '#c8b070', '#8fd0e8'], wall: '#3f8fd0', ob: ['#c0a878', '#8a744c'], O: [[320, 160, 30], [470, 430, 36], [250, 520, 26]] },
   { n: 'Volcano', g: ['#6a5650', '#5e4a46'], sp: ['#ff8a3a', '#3a2a28', '#ffd23f'], wall: '#2a1a1a', ob: ['#5a4644', '#2e2020'], O: [[280, 240, 36], [520, 360, 30], [400, 560, 34], [460, 140, 24]] },
@@ -1828,7 +1828,7 @@ function openLadder() {
   LADDER.forEach(function (L, i) {
     const r = el('div', 'lrow ' + (i < n ? 'won' : i === n ? 'next' : 'later')), bd = el('i', 'badge', i < n ? '✓' : String(i + 1)); bd.style.setProperty('--c', L.t < 0 ? '#e0a820' : TCOL[L.t]); r.appendChild(bd);
     const mid = el('div', 'lmid'); mid.appendChild(el('b', '', L.r + ' ' + L.n));
-    mid.appendChild(el('span', '', (L.t < 0 ? 'Mixed' : cap(TY[L.t])) + ' team · ' + ARENAS[L.ar].n + ' arena · ' + cap(ladDiff(L)) + (st.lad.t[i] ? ' · best ' + mmss(st.lad.t[i]) : ''))); // (since 1.68.0 'team' and 'arena': Yuki's row had read Ice · Ice · Normal)
+    mid.appendChild(el('span', '', (L.t < 0 ? 'Mixed' : cap(TY[L.t])) + ' team · ' + ARENAS[L.ar].n + (L.ar ? ' arena · ' : ' · ') + cap(ladDiff(L)) + (st.lad.t[i] ? ' · best ' + mmss(st.lad.t[i]) : ''))); // (since 1.68.0 'team' and 'arena': Yuki's row had read Ice · Ice · Normal)
     const pr = el('div', 'lmons'); L.team.forEach(function (d) { const im = pimg(d); im.title = BYDEX[d].name; pr.appendChild(im); }); mid.appendChild(pr); r.appendChild(mid);
     const b = el('button', 'btn' + (i === n ? ' primary' : ''), i < n ? 'Rematch' : i === n ? 'Battle' : 'Locked'); b.type = 'button'; b.disabled = i > n;
     b.onclick = function () { mode = { k: 'lad', i: i }; hideSheet('ladder'); startBattle(); }; r.appendChild(b); box.appendChild(r);
@@ -2155,28 +2155,106 @@ const MG = 150; // scenery margin around the field
 const BAY = [-6, 2, -4, 4, 6, -2, 8, 0, -3, 5, -5, 3, 7, -1, 5, -3];
 function mix(hex, k) { const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255; if (k > 0) { r += (255 - r) * k; g += (255 - g) * k; b += (255 - b) * k; } else { r *= 1 + k; g *= 1 + k; b *= 1 + k; } return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')'; }
 const TLT = TCOL.map(function (c) { return mix(c, 0.55); }), TDK = TCOL.map(function (c) { return mix(c, -0.45); });
-const OUTER = ['#2f6b3a', '#16301c', '#2a7ab8', '#c8501a', '#e4f0f6', '#5a6430'];
+const OUTER = ['#0b0e20', '#16301c', '#2a7ab8', '#c8501a', '#e4f0f6', '#5a6430'];
+// ===== THE STADIUM (since 1.118.0): the Grass arena, seen at an angle =====
+// A stage in the middle of a stadium: a pitch mown in diamonds with a Poké Ball chalked at its centre, a rim round it, a
+// front face you see from the south, a floor below, and stands on all four sides whose people look at the pitch. It is
+// painted pixel by pixel on the sprites' own grain (PXS), so nothing is shrunk or blurred. Circles on the ground are 0.66
+// as tall as wide, as the warning rings are. The people are the Royale's trainers and some small Pokémon, from one sheet
+// (assets/crowd.png, tools/build_crowd.py); they are drawn from strips made once, standing, or with every other one up
+// (three strips a side), so a cheering crowd costs no more than a quiet one.
+const CROWD_URL = ART_BASE + 'crowd.png?v=1', CRW = 26, CRH = 28, CRN = 26; // a cell of the sheet, and how many characters a row of it has
+const FNT_K = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .'-!:&♀♂★()", FNT_B = 'ehhvhhhuhhuhhuehgggheuhhhhhuvgguggvvggugggehgnhhehhhvhhhe44444e72222ichikokihggggggvhrllhhhhpljhhhehhhhheuhhugggehhhliduhhukihfgge11uv444444hhhhhhehhhhha4hhhllrhhha4ahhhha4444v1248gvehjlphe4c4444eeh168gvu11e11u26aiv22vgu11heegguhhev124888ehhehheehhf11e000000000000cc4480000000e00044444040cc0cc0cik8lidehhe4e47358kk844veerh24888428422248'; // a 5x7 dot font, a row of dots a letter (base 32)
+function dotText(s, put) { let x = 0; s = s.toUpperCase().replace(/[ÈÊË]/g, 'É').replace(/[‘’]/g, "'"); for (let i = 0; i < s.length; i++) { const k = FNT_K.indexOf(s[i] === 'É' ? 'E' : s[i]); if (k < 0) { x += 6; continue; } for (let r = 0; r < 7; r++) { const b = parseInt(FNT_B[k * 7 + r], 32); for (let q = 0; q < 5; q++) if (b >> (4 - q) & 1) put(x + q, r); } if (s[i] === 'É') { put(x + 3, -2); put(x + 2, -1); } x += s[i] === ' ' ? 4 : 6; } return x; } // calls put(x, y) for each dot of a line of text (an accent stands above it, at y -2 and -1), and says how wide it is
+const STD = { rim: 12, face: 30, wall: 24, row: 18, aisle: 208, near: 13, slant: 0.4, off: 96, top: -50, bot: 84, side: -30 }; // world px: the rim's width, the front face's height, the far wall's height, between two rows, between two stairs, between two rows of the near stand (seen from behind, so closer), how much the side stands' rows climb a px outward, where their stairs start, and where the first row of each stand is (from the pitch's edge)
+function bakeStad() { // the stadium without its people, on the pixel grain
+  const W = (AW + MG * 2) >> 1, H = (AH + MG * 2) >> 1, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
+  const hx = function (s) { return [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)]; }, LT = new Float32Array(65536); { let n = 90210; for (let i = 0; i < 65536; i++) { n = Math.imul(n ^ n >>> 15, 0x2c1b3c6d) + 0x6d2b79f5 | 0; LT[i] = ((n ^ n >>> 13) >>> 0) / 4294967296; } } // LT: 256 x 256 random numbers, for the grain
+  const ns = function (x, y, s) { const fx = x / s + 64, fy = y / s + 64, ix = fx | 0, iy = fy | 0; let u = fx - ix, v = fy - iy; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); const i0 = (iy & 255) << 8, i1 = (iy + 1 & 255) << 8, j0 = ix & 255, j1 = ix + 1 & 255, a = LT[i0 | j0], b = LT[i0 | j1], e = LT[i1 | j0], f = LT[i1 | j1]; return a + (b - a) * u + (e - a) * v + (a - b - e + f) * u * v; };
+  const GR = ['#26643a', '#2e7440', '#388547', '#44974e', '#52a956', '#62ba5f', '#76ca6c', '#94dc82'].map(hx), RM = ['#5a6388', '#8089ac', '#a4adc9', '#c6cde0', '#e6eaf6'].map(hx), FC = ['#161b36', '#1e2547', '#28315a', '#353f6e', '#4a5688'].map(hx), FL = ['#1f2540', '#282f4e', '#31395c', '#3b446a'].map(hx), BLU = hx('#3f78e0'), RED = hx('#e0503f');
+  const mix = function (a, b, k) { return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; }, pickL = function (P, L, dt) { return P[clamp(Math.round(L + dt), 0, P.length - 1)]; };
+  const chalk = function (x, y) { // how white the paint is here: the lines of a Pokémon battlefield
+    const dx = x - AW / 2, dy = y - AH / 2, r = Math.sqrt(dx * dx + dy * dy / 0.4356); let k = 0;
+    const box = function (x0, y0, x1, y1) { return x >= x0 - 2 && x < x1 + 2 && y >= y0 - 2 && y < y1 + 2 && !(x >= x0 + 2 && x < x1 - 2 && y >= y0 + 2 && y < y1 - 2); };
+    if (box(36, 36, AW - 36, AH - 36) || (box(36, AH / 2 - 96, 108, AH / 2 + 96) || box(AW - 108, AH / 2 - 96, AW - 36, AH / 2 + 96))) k = 1;
+    if (Math.abs(dx) < 2 && r > 100 && y > 36 && y < AH - 36) k = 1;
+    if (Math.abs(r - 100) < 3.2 || Math.abs(r - 30) < 3.2 || (Math.abs(dy) < 2.1 && r > 30 && r < 100)) k = 1; if (r < 17) k = 0.85;
+    return k; };
+  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+    const x = px * 2 - MG + 1, y = py * 2 - MG + 1, bd = (BAY[(py & 3) * 4 + (px & 3)] - 1) / 15, i = (py * W + px) * 4; let q;
+    if (x > 0 && x < AW && y > 0 && y < AH) { // the pitch
+      const n1 = ns(x, y * 1.5, 46), n2 = ns(x, y * 1.5, 11), n3 = LT[((py * 37 + (px >> 8) * 101) & 255) << 8 | (px & 255)], cx = x - AW / 2, cy = (y - AH / 2) / 0.66, rr = Math.sqrt(cx * cx + cy * cy);
+      let L = 3.7 + (Math.floor((cx + cy) / 130) + Math.floor((cx - cy) / 130) & 1 ? 0.62 : -0.62) + (n1 - 0.5) * 1.1 + (n2 - 0.5) * 0.9; { const lx = Math.abs(cx) - AW * 0.24, ly = (Math.abs(y - AH / 2) - AH * 0.24) / 0.66, e = (lx * lx + ly * ly) / 62500; if (e < 1) L += (1 - Math.sqrt(e)) * (1 - Math.sqrt(e)) * 1.5; } // floodlights, four pools of them
+      L -= Math.max(0, 1 - Math.min(x, y * 1.2) / 26) * 1.2; if (n3 > 0.955) L += 1.3; else if (n3 < 0.05) L -= 1.1; // the rim's shadow, and blades that catch the light or stand in the dark
+      q = pickL(GR, L, bd * 1.1); const e = x < AW / 2 ? BLU : RED, ex = x < AW / 2 ? x - 36 : AW - 36 - x; if (ex > 0 && ex < 72 && Math.abs(y - AH / 2) < 96) q = mix(q, e, 0.17); // each side's box, faintly in its colour
+      if (rr < 100 && rr > 30) q = y < AH / 2 ? mix(q, [22, 74, 52], 0.42) : mix(q, [236, 255, 224], 0.2); /* (a Poké Ball in greens: red on the ground is kept for danger) */
+      const w = rr < 104 || Math.abs(cx) < 2 || x < 112 || x > AW - 112 || y < 40 || y > AH - 40 ? chalk(x, y) : 0; if (w) q = mix(q, [246, 252, 240], w * (ns(x, y, 7) < 0.24 ? 0.42 : n3 < 0.07 ? 0.5 : 0.74) + bd * 0.08);
+    } else {
+      const ox = x < 0 ? -x : x > AW ? x - AW : 0, oy = y < 0 ? -y : y > AH ? y - AH : 0, o = Math.max(ox, oy), sX = clamp(x, -MG, AW + MG);
+      if (o <= STD.rim) { // the rim: a pale kerb, lit from the top left, a joint every 52 px and a lamp at every other one
+        let L = 2.4 + (y < 0 || x < 0 ? 0.5 : -0.3) + (o < 2.5 ? 1.2 : o > STD.rim - 3 ? -1.8 : 0) + (ns(x, y, 9) - 0.5) * 0.7; const al = oy >= ox ? x : y, m = ((al % 52) + 52) % 52; if (m < 2) L -= 1.5; else if (m < 4) L += 0.7; q = pickL(RM, L, bd * 0.7);
+        if (((al + 26) % 104 + 104) % 104 < 6 && o > 4 && o < 9) q = o < 6.6 ? [255, 250, 214] : [255, 214, 96];
+      } else if (y > AH && y < AH + STD.rim + STD.face && ox <= STD.rim) { // the front of the stage
+        const f = y - AH - STD.rim, m = ((sX % 104) + 104) % 104; let L = 2.6 - f / STD.face * 2 + (m < 3 ? 1.6 : m > 101 ? -1 : 0) + (m > 14 && m < 90 && f > 6 && f < 12 ? -0.9 : 0); if (f < 2.2) L += 1.8; if (f > STD.face - 3) L -= 1; q = pickL(FC, L, bd * 0.8);
+        if (f > 16 && f < 20.5 && m > 5 && m < 99) q = mix(x < AW / 2 ? [92, 190, 255] : [255, 118, 96], [255, 255, 255], f < 18.5 ? 0.45 : 0.05); else if (f > 12 && f < 25 && m > 3) q = mix(q, x < AW / 2 ? [70, 150, 255] : [255, 90, 70], 0.2 - Math.abs(f - 18.5) * 0.02);
+        const bx = x - AW / 2, by = f - 15, br = Math.hypot(bx, by); if (Math.abs(bx) < 50 && f > 3) q = pickL(FC, 1 - (Math.abs(bx) > 47 ? 1 : 0), bd); if (br < 12.5) q = br > 10.5 ? [20, 22, 40] : Math.abs(by) < 1.6 || (br < 4.6 && br > 2.8) ? [20, 22, 40] : br <= 2.8 ? [255, 255, 255] : by < 0 ? (bx + by < -8 ? [255, 140, 120] : [226, 66, 54]) : bx - by < -8 ? [255, 255, 255] : [214, 220, 236];
+        else if (Math.abs(bx) > 17 && Math.abs(bx) < 44 && Math.abs(by) < 1.6) q = [255, 214, 96];
+      } else if (y > STD.top + STD.wall + 2 || ox > 36 && y > STD.top) { // the floor round the stage, and the ground under the side and near stands
+        const sd = -x > -STD.side - 6 || x - AW > -STD.side - 6, nr = y > AH + STD.bot - 12;
+        if (nr) { const f = y - AH - STD.bot + 12; if (f < 14 && !(sd && y < AH)) { q = pickL(FC, f < 3 ? 4.4 : 2 - f * 0.1, bd * 0.7); if (f > 5 && f < 8) q = mix(q, [120, 200, 255], 0.35); } else { const rw = (f - 14) % STD.near, m = (((x - AW / 2) % STD.aisle) + STD.aisle + 8) % STD.aisle; q = m < 16 ? mix(RM[1], RM[0], rw % 6 < 3 ? 0.9 : 0.3) : pickL(FC, rw < 3 ? 0.4 : 1.7, bd * 0.6); } }
+        else if (sd) { const f = (x < 0 ? -x : x - AW) + STD.side + 6; if (f < 6) q = pickL(FC, f < 2.5 ? 4.4 : 3, bd * 0.7); else { const rw = (f - 6) % STD.row, m = (((y + f * STD.slant) % STD.aisle) + STD.aisle * 2 - STD.off) % STD.aisle; q = m < 14 ? mix(RM[1], RM[0], rw % 6 < 3 ? 0.9 : 0.3) : pickL(FC, rw < 3 ? (x < 0 ? 0.3 : 2.6) : 1.7, bd * 0.6); } }
+        else { const f = y - AH - STD.rim - STD.face; let L = 1.7 + (ns(x, y, 24) - 0.5) * 0.9; if (y > AH && ox <= STD.rim) L -= Math.max(0, 1 - f / 14) * 1.8; q = pickL(FL, L, bd); if (y > AH && f > 18 && f < 20.5 && ((x % 40) + 40) % 40 < 24) q = mix(q, [255, 214, 96], 0.5); }
+      } else if (y > STD.top) { q = pickL(FC, y < STD.top + 3 ? 4.4 : 0.5, bd * 0.5); } // the far wall: a dark board for the scrolling lights (stadLed), with a rail on top
+      else { const f = STD.top - y, rw = STD.row - 1 - f % STD.row, m = (((x - AW / 2) % STD.aisle) + STD.aisle + 8) % STD.aisle; q = m < 16 ? mix(RM[2], RM[0], rw % 6 < 3 ? 0.8 : 0.2) : pickL(FC, rw < 3 ? 0.6 : 2.1, bd * 0.6); }
+      const far = Math.max(0, o - 30) / 120; if (o > STD.rim) q = mix(q, y > AH ? [6, 8, 20] : [16, 20, 44], far * (y > AH ? 0.62 : 0.4)); // away from the lights
+    }
+    d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); return c;
+}
+let CR = null, STB = null, crT = 0; // crT: the stands' own clock, in tenths of a second (it stops with the game); CR: the people, a block between two stairs at a time: { x, y, w, h, c: [standing, evens up, odds up], mx, my: its middle, an: how far round the stadium it is, i: its number, up: till when it cheers }; STB: the stadium's floor, painted once
+function crBuild() { // the people of each stand, once their sheet has arrived
+  const im = artImg(CROWD_URL); if (!im || CR) return; CR = []; let s = 4711, last = -1, no = 0; const r = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+  const block = function (dir, seats, x0, y0, x1, y1, col, a0, a1) { // seats: [x, y] of each pair of feet; (x0, y0) to (x1, y1): from the lit end of the stand to its dark end, in the colour col
+    if (!seats.length) return; let l = 1e9, t = 1e9, q = -1e9, b = -1e9; seats.sort(function (m, n) { return m[1] - n[1]; }); seats.forEach(function (p) { l = Math.min(l, p[0]); q = Math.max(q, p[0]); t = Math.min(t, p[1]); b = Math.max(b, p[1]); });
+    const B = { x: Math.round(l) - 14, y: Math.round(t) - 34, w: Math.round(q - l) + 28, h: Math.round(b - t) + 36, c: [], mx: (l + q) / 2, my: (t + b) / 2, i: CR.length, up: 0, an: Math.atan2((t + b) / 2 - AH / 2, (l + q) / 2 - AW / 2) / 6.2832 }, G = []; for (let f = 0; f < 3; f++) { const c = document.createElement('canvas'); c.width = B.w; c.height = B.h; B.c.push(c); G.push(c.getContext('2d')); }
+    seats.forEach(function (p) { let k = Math.floor(r() * 3), n; if (k === 2 && r() < 0.45) k = 0; do n = Math.floor(r() * CRN); while (n === last); last = n; const od = no++ & 1, up = 3 + Math.floor(r() * 3); /* (trainers, the same in other clothes, or a Pokémon) */
+      for (let f = 0; f < 3; f++) G[f].drawImage(im, n * CRW, (k * 4 + dir) * CRH, CRW, CRH, Math.round(p[0]) - CRW / 2 - B.x, Math.round(p[1]) - CRH - B.y - (f && (f === 1) === !od ? up : 0), CRW, CRH); });
+    G.forEach(function (g) { const w = g.createLinearGradient(x0 - B.x, y0 - B.y, x1 - B.x, y1 - B.y); w.addColorStop(0, 'rgba(' + col + ',' + a0 + ')'); w.addColorStop(1, 'rgba(' + col + ',' + a1 + ')'); g.globalCompositeOperation = 'source-atop'; g.fillStyle = w; g.fillRect(0, 0, B.w, B.h); }); CR.push(B); };
+  const hz0 = AW / 2 - 8 - Math.ceil((AW / 2 + MG) / STD.aisle) * STD.aisle, rows = function (x0, y, dy, n) { const L = []; for (let k = 0; k < n; k++) for (let x = x0 + 28 + (k & 1) * 8; x < x0 + STD.aisle - 6; x += 23) if (x > -MG + 4 && x < AW + MG - 4 && r() > 0.07) L.push([x + r() * 3 - 1, y + dy * k]); return L; };
+  for (let x = hz0; x < AW + MG; x += STD.aisle) { block(0, rows(x, STD.top, -STD.row, 6), 0, STD.top, 0, -MG, '16,20,48', 0.1, 0.6); block(2, rows(x, AH + STD.bot + 26, STD.near, 7), 0, AH + STD.bot, 0, AH + MG, '6,8,20', 0.12, 0.72); }
+  for (let y = STD.off - STD.aisle; y < AH + STD.bot; y += STD.aisle) for (let q = 0; q < 2; q++) { const L = []; for (let k = 0; k < 6; k++) { const d = 12 + k * STD.row; for (let v = y + 34 - d * STD.slant; v < y + STD.aisle + 4 - d * STD.slant; v += 21) if (v > STD.top + 4 - d * STD.slant && v < AH + STD.bot - 6 && r() > 0.07) L.push([q ? AW - STD.side + d : STD.side - d, v + r() * 3]); }
+    block(q ? 3 : 1, L, q ? AW - STD.side : STD.side, 0, q ? AW + MG : -MG, 0, '14,18,42', 0.1, 0.6); }
+}
+function crDraw(v) { // the people in view (v: the world box on screen)
+  if (!CR) return; const T = crT, still = RMQ.matches, wv = S.over && !still; if (!still && !S.over && Math.random() < 0.004 * dK) CR[Math.floor(Math.random() * CR.length)].up = T + 9; // (now and then a block stirs by itself)
+  for (let i = 0; i < CR.length; i++) { const B = CR[i]; if (B.x > v[2] || B.x + B.w < v[0] || B.y > v[3] || B.y + B.h < v[1]) continue; ctx.drawImage(B.c[!still && T < B.up || wv && (T / 36 - B.an + 1) % 1 < 0.17 ? 1 + (Math.floor(T / 1.4) + B.i & 1) : 0], B.x, B.y); } // (behind the results a wave goes round)
+}
+function crCheer(x, y, R, n) { // the blocks within R of (x, y) (R 0: all of them) jump for about n tenths of a second
+  if (S.arena !== 0 || !CR) return; for (let i = 0; i < CR.length; i++) { const B = CR[i]; if (!R || Math.hypot(B.mx - x, B.my - y) < R) B.up = Math.max(B.up, crT + n * (0.8 + Math.random() * 0.4)); }
+}
+// The far wall's lights: both fighters' names go round, then the winner's, and a knockout or an Ultimate is called out in the middle.
+let LED = null, ledX = null; // LED: { k: what it says, c: the strip, w: its width in dots }; ledX: { s, c: colour, t0, t1 }
+function ledStrip(parts) { let w = 0; const D = []; parts.forEach(function (p) { w = Math.max(w, 0) + dotText(p[0], function (x, y) { D.push([w + x, y + 2, p[1]]); }); }); const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = 9; const g = c.getContext('2d'); D.forEach(function (q) { g.fillStyle = q[2]; g.fillRect(q[0], q[1], 1, 1); }); return { c: c, w: w }; }
+function stadLed(v) {
+  const y = STD.top + 3, x0 = Math.max(-34, v[0] - 4), x1 = Math.min(AW + 34, v[2] + 4); if (v[1] > STD.top + STD.wall || x1 <= x0) return; const A = act(S.pl[0]).m, B = act(S.pl[1]).m, W = S.over && act(S.pl[S.over.win]).m, k = W ? 'w' + W.dex : A.dex + '|' + B.dex, T = crT * 100;
+  if (!LED || LED.k !== k) { LED = ledStrip(W ? [[W.name + ' WINS!', '#ffd23f'], ['   ★   ', S.over.win ? '#ff8f7d' : '#7ad4ff']] : [[A.name, '#7ad4ff'], ['  VS  ', '#ffd23f'], [B.name, '#ff8f7d'], ['   ★   ', '#ffd23f'], ['POKÉMON STADIUM', '#ffe9a0'], ['   ★   ', '#ffd23f']]); LED.k = k; }
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, y, x1 - x0, 18); ctx.clip();
+  if (ledX && T > ledX.t1) ledX = null;
+  if (ledX) { const n = ((T - ledX.t0) / 90 | 0); if (RMQ.matches || n % 4 !== 3) { const w = ledX.w * 2, gap = 60, c = clamp((v[0] + v[2]) / 2, 140, AW - 140); for (let q = -4; q <= 4; q++) ctx.drawImage(ledX.c, 0, 0, ledX.w, 9, Math.round(c - w / 2 + q * (w + gap)), y, w, 18); } }
+  else { const w = LED.w * 2, sh = RMQ.matches ? 0 : Math.floor(T / 34) * 2 % w; for (let x = Math.floor((x0 + sh) / w) * w - sh; x < x1; x += w) if (x + w > x0) ctx.drawImage(LED.c, 0, 0, LED.w, 9, x, y, w, 18); }
+  ctx.restore();
+}
+function ledSay(s, col, ms) { if (S.arena !== 0) return; const q = ledStrip([[s, col]]), T = crT * 100; ledX = { c: q.c, w: q.w, t0: T, t1: T + ms }; }
 function bake(ai) {
+  if (ai === 0) { artWhen(CROWD_URL, crBuild); bakeDone(STB = STB || bakeStad()); return; }
   const c = document.createElement('canvas'); c.width = AW + MG * 2; c.height = AH + MG * 2; const g = c.getContext('2d'); let s = 9001 + ai * 131; const r = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
   const pick = function (a) { return a[Math.floor(r() * a.length)]; }, circ = function (x, y, rr, col, al) { g.globalAlpha = al === undefined ? 1 : al; g.fillStyle = col; g.beginPath(); g.arc(x, y, rr, 0, 6.2832); g.fill(); g.globalAlpha = 1; };
   const jag = function (x0, y0, x1, y1, n, amp) { g.beginPath(); g.moveTo(x0, y0); for (let i = 1; i <= n; i++) { const k = i / n; g.lineTo(x0 + (x1 - x0) * k + (i < n ? (r() - 0.5) * amp : 0), y0 + (y1 - y0) * k + (i < n ? (r() - 0.5) * amp : 0)); } g.stroke(); };
   const fieldClip = function (fn) { g.save(); g.beginPath(); g.rect(0, 0, AW, AH); g.clip(); fn(); g.restore(); };
-  const marks = function (col, al) { g.globalAlpha = al; g.strokeStyle = col; g.lineWidth = 3; g.strokeRect(34, 34, AW - 68, AH - 68); g.beginPath(); g.moveTo(AW / 2, 34); g.lineTo(AW / 2, AH - 34); g.moveTo(AW / 2 + 92, AH / 2); g.arc(AW / 2, AH / 2, 92, 0, 6.2832); g.stroke(); g.strokeRect(34, AH / 2 - 90, 70, 180); g.strokeRect(AW - 104, AH / 2 - 90, 70, 180); g.globalAlpha = 1; };
   const art = !!artImg(ATL_URL), A = function (n, x, y, sc) { return atl(g, n, x, y, sc); };
   if (!(ai === 2 && art)) { g.fillStyle = OUTER[ai]; g.fillRect(0, 0, c.width, c.height); } g.translate(MG, MG);
-  if (ai === 0) { // open-air stadium: mown stripes, chalk lines, stands full of spectators
-    const crowd = ['#f0503c', '#ffd23f', '#4a8cf0', '#ffffff', '#58b848', '#f08ac0', '#f09030', '#b070e0'];
-    const stand = function (x, y, w, h, horiz) { g.fillStyle = '#2a3154'; g.fillRect(x, y, w, h); const rows = Math.floor((horiz ? h : w) / 17); for (let i = 0; i < rows; i++) { g.fillStyle = i % 2 ? '#39426c' : '#323a60'; if (horiz) g.fillRect(x, y + i * 17, w, 15); else g.fillRect(x + i * 17, y, 15, h); const n = Math.floor((horiz ? w : h) / 10); for (let j = 0; j < n; j++) { if (r() < 0.12) continue; const px = horiz ? x + 5 + j * 10 + r() * 2 : x + i * 17 + 7, py = horiz ? y + i * 17 + 7 : y + 5 + j * 10 + r() * 2; circ(px, py + 3, 4, pick(crowd)); circ(px, py - 2, 2.6, pick(['#f2c9a0', '#d9a878', '#a8744c', '#f6d8b8'])); } } };
-    stand(-MG, -MG, AW + MG * 2, MG - 26, true); stand(-MG, AH + 26, AW + MG * 2, MG - 26, true); stand(-MG, -26, MG - 26, AH + 52, false); stand(AW + 26, -26, MG - 26, AH + 52, false);
-    g.fillStyle = '#4f9a50'; g.fillRect(-26, -26, AW + 52, AH + 52);
-    const pan = ['#d84a3c', '#f4f4f8', '#3a7ad8', '#f4f4f8', '#f0c030', '#f4f4f8']; for (let i = 0, x = -26; x < AW + 26; x += 65, i++) { g.fillStyle = pan[i % 6]; g.fillRect(x, -26, 65, 14); g.fillRect(x, AH + 12, 65, 14); } for (let i = 0, y = -26; y < AH + 26; y += 65, i++) { g.fillStyle = pan[(i + 2) % 6]; g.fillRect(-26, y, 14, 65); g.fillRect(AW + 12, y, 14, 65); }
-    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(-12, -12, AW + 24, 5); g.fillRect(-12, -12, 5, AH + 24);
-    fieldClip(function () { for (let i = 0, x = 0; x < AW; x += 65, i++) { g.fillStyle = i % 2 ? '#6cc462' : '#60b858'; g.fillRect(x, 0, 65, AH); } for (let i = 0; i < 1400; i++) { g.globalAlpha = 0.25 + r() * 0.3; g.fillStyle = i % 2 ? '#8fdc7a' : '#4fa24c'; g.fillRect(Math.round(r() * AW), Math.round(r() * AH), 2, 3 + Math.floor(r() * 3)); } g.globalAlpha = 1; });
-    g.globalAlpha = 0.2; g.fillStyle = '#3a7ad8'; g.fillRect(34, 34, 70, AH - 68); g.fillStyle = '#d84a3c'; g.fillRect(AW - 104, 34, 70, AH - 68); g.globalAlpha = 1;
-    marks('#ffffff', 0.75); g.globalAlpha = 0.5; g.fillStyle = '#ffffff'; g.beginPath(); for (let i = 0; i < 16; i++) { const a = i * 0.3927 - 1.5708, rr = i % 2 ? 26 : 62; g.lineTo(AW / 2 + Math.cos(a) * rr, AH / 2 + Math.sin(a) * rr); } g.closePath(); g.fill(); g.globalAlpha = 1; circ(AW / 2, AH / 2, 14, '#60b858');
-    for (const p of [[AW * 0.25, AH * 0.28], [AW * 0.75, AH * 0.28], [AW * 0.25, AH * 0.72], [AW * 0.75, AH * 0.72]]) { const gr = g.createRadialGradient(p[0], p[1], 20, p[0], p[1], 300); gr.addColorStop(0, 'rgba(255,255,230,.2)'); gr.addColorStop(1, 'rgba(255,255,230,0)'); g.fillStyle = gr; g.fillRect(p[0] - 300, p[1] - 300, 600, 600); }
-    for (const p of [[-70, -70], [AW + 70, -70], [-70, AH + 70], [AW + 70, AH + 70]]) { circ(p[0] + 6, p[1] + 8, 30, '#000', 0.35); circ(p[0], p[1], 28, '#5a627e'); circ(p[0], p[1], 20, '#fffbe0'); circ(p[0], p[1], 46, '#fffbe0', 0.18); }
-  } else if (ai === 1) { // forest clearing: mottled grass, dirt trails, a wall of trees
+  if (ai === 1) { // forest clearing: mottled grass, dirt trails, a wall of trees
     fieldClip(function () { g.fillStyle = '#4a8f4a'; g.fillRect(0, 0, AW, AH); for (let i = 0; i < 170; i++) { g.globalAlpha = 0.22; g.fillStyle = i % 2 ? '#3a7a3e' : '#62a85a'; g.beginPath(); g.ellipse(r() * AW, r() * AH, 30 + r() * 60, 18 + r() * 34, r() * 3, 0, 6.2832); g.fill(); }
       g.globalAlpha = 0.55; g.strokeStyle = '#8a7048'; g.lineCap = 'round'; g.lineWidth = 64; g.beginPath(); g.moveTo(-20, AH * 0.3); g.bezierCurveTo(AW * 0.3, AH * 0.1, AW * 0.4, AH * 0.9, AW * 0.62, AH * 0.6); g.bezierCurveTo(AW * 0.78, AH * 0.4, AW * 0.9, AH * 0.8, AW + 20, AH * 0.66); g.stroke(); g.globalAlpha = 0.35; g.strokeStyle = '#a88a5c'; g.lineWidth = 34; g.stroke(); g.lineCap = 'butt';
       for (let i = 0; i < 700; i++) { g.globalAlpha = 0.5 + r() * 0.4; g.fillStyle = pick(['#2f6f3a', '#7fd27a', '#c8882a', '#8a5a2a', '#c8f08e']); g.fillRect(Math.round(r() * AW), Math.round(r() * AH), 3, 2); }
@@ -2241,6 +2319,9 @@ function bake(ai) {
   // shrink to the sprites' pixel grain, then add film-grain texture and a light falling from the top-left
   const hw = c.width >> 1, hh = c.height >> 1, lo = document.createElement('canvas'); lo.width = hw; lo.height = hh; const lg = lo.getContext('2d'); lg.imageSmoothingQuality = 'high'; lg.drawImage(c, 0, 0, hw, hh);
   try { const im = lg.getImageData(0, 0, hw, hh), d = im.data; for (let y = 0; y < hh; y++) for (let x = 0; x < hw; x++) { const i = (y * hw + x) * 4, n = (r() - 0.5) * 6 + (1 - (x / hw + y / hh)) * 24 + BAY[(y & 3) * 4 + (x & 3)]; for (let q = 0; q < 3; q++) d[i + q] = Math.round((d[i + q] + n) / 14) * 14; } lg.putImageData(im, 0, 0); } catch (e) { }
+  bakeDone(lo);
+}
+function bakeDone(lo) { // the arena's floor is ready: a clean sheet for the fight's marks
   bg = lo; scar = document.createElement('canvas'); scar.width = AW >> 1; scar.height = AH >> 1; scarG = scar.getContext('2d', { willReadFrequently: true }); scarN = 0; scarPts = []; scBgD = null;
 }
 // Obstacles suit their arena: boulders, stumps, crates and barrels, obsidian, ice crystals, pillars. All can be broken.
@@ -2664,8 +2745,8 @@ function drainEvents() {
     else if (e.t === 'evo') { padRumble(120, 0.2, 0.3); light(e.x, e.y, 150, '255,255,255', 0.6); }
     else if (e.t === 'evoe') { if (e.u && e.pi === 0) btnOpen('ult'); padRumble(160, 0.4, 0.5); light(e.x, e.y, 170, '255,255,255', 0.7); burstParts(e.ty, e.x, e.y - 16, 14); efkPlay('burst', e.x, e.y, { z: 20, sp: 3.2, life: 5 }); /* (quick: its bright middle hides who has come out) */ if (e.g) pfxPlay('ui/confetti', e.x, e.y - 4, { opt: { seed: 7 } }); }
     else if (e.t === 'pick') pfxPlay('pickups/collect-burst', e.x, e.y, { opt: { palette: PFX_SUP[e.k] } });
-    else if (e.t === 'ultc') { { const C = S.pl[e.pi]; spCheer(C.x, C.y, 480, 2, 0.3); spFq += 10; } efkCharge(S.pl[e.pi], e.ty, function (P) { return P.cast && P.cast.ult; }); cutIn(e.pi); }
-    else if (e.t === 'ko') { padRumble(e.fin ? 420 : 240, e.fin ? 1 : 0.7, 0.5); spCheer(e.x, e.y, 0, e.fin ? 6 : 3, e.fin ? 0.85 : 0.45); spFq += e.fin ? 40 : 16; if (e.fin && !RMQ.matches) spConfetti(); /* (no confetti storm when the device asks for less motion) */ efkPlay('burst', e.x, e.y, { z: 20, life: 24 }); pfxPlay('spawn/poof', e.x, e.y + 4); emit('smoke', e.x, e.y, 10, 12, { spd: 1.6, up: 0.8, life: 30, s: 7 }); emit('spark', e.x, e.y, 14, 14, { spd: 5, up: 3, life: 14 }); light(e.x, e.y, 150, '255,255,255', 0.6); }
+    else if (e.t === 'ultc') { { const C = S.pl[e.pi]; spCheer(C.x, C.y, 480, 2, 0.3); spFq += 10; } efkCharge(S.pl[e.pi], e.ty, function (P) { return P.cast && P.cast.ult; }); cutIn(e.pi); { const M = act(S.pl[e.pi]).m; ledSay(mvName(M, 9) + '!', TLT[M.ultMv.t], 1900); } }
+    else if (e.t === 'ko') { padRumble(e.fin ? 420 : 240, e.fin ? 1 : 0.7, 0.5); spCheer(e.x, e.y, 0, e.fin ? 6 : 3, e.fin ? 0.85 : 0.45); spFq += e.fin ? 40 : 16; ledSay('K.O.!', '#ffd23f', e.fin ? 6000 : 1900); if (e.fin && !RMQ.matches) spConfetti(); /* (no confetti storm when the device asks for less motion) */ efkPlay('burst', e.x, e.y, { z: 20, life: 24 }); pfxPlay('spawn/poof', e.x, e.y + 4); emit('smoke', e.x, e.y, 10, 12, { spd: 1.6, up: 0.8, life: 30, s: 7 }); emit('spark', e.x, e.y, 14, 14, { spd: 5, up: 3, life: 14 }); light(e.x, e.y, 150, '255,255,255', 0.6); }
     else if (e.t === 'clash') { emit('spark', e.x, e.y + 12, 12, 3, { spd: 6, up: 2.5, life: 12 }); burstParts(e.ta, e.x, e.y - 4, 1); burstParts(e.tb, e.x, e.y - 4, 1); light(e.x, e.y + 12, 130, '255,255,255', 0.5); } }
   S.ev.length = 0; shk += sm; if (shk > 0) { trauma = Math.min(1, trauma + shk); if (smx >= 0.12) padRumble(60 + smx * 300, smx * 1.6, smx * 2); } if (kk > 0 && st.shake) { kickX = kx; kickY = ky; }
 }
@@ -8627,14 +8708,14 @@ function gsFloor(g, draw) { // the floor again in a band under each ring, lifted
 // stadium, cameras flash in the stands, more at the big moments. The last knockout of a match brings confetti down
 // over the field.
 const SP = [], SPF = [], SPC = []; let spFq = 0, spCq = 0; // (SPF: camera flashes; SPC: confetti; spFq, spCq: how many more to come)
-const SP_DEX = [[25, 35, 39, 52, 54, 133, 1, 4, 7, 66, 113, 143, 122, 106, 107], // Grass stadium: a cheering crowd
+const SP_DEX = [[25, 35, 39, 52, 54, 133, 1, 4, 7, 66, 113, 143, 122, 106, 107], // Stadium: fans on the floor round the stage
   [10, 11, 12, 13, 14, 16, 21, 25, 46, 48, 56, 102, 123, 127], // Forest: bugs, birds, Mankey and Exeggcute up in the treetops round the clearing
   [54, 79, 86, 116, 118, 120, 129, 131, 7, 60, 72, 98], // Seaside: swimming round the pier
   [37, 58, 77, 126, 4, 5, 74, 111, 136, 66], // Volcano: fire and rock types among the boulders
   [86, 87, 124, 131, 90, 91, 79, 133, 143, 27], // Ice: on the snowbanks
   [74, 41, 92, 93, 63, 104, 105, 138, 140, 142, 66, 27, 50, 96]]; // Ruins: ghosts, fossils and diggers on the lawn
 // where each arena's crowd stands: [top row y, bottom row y, left x, right x, swimming]; the stadium has a second row behind
-const SP_AT = [[-30, AH + 42, -32, AW + 32, 0], [-6, AH + 10, -10, AW + 10, 0], [-34, AH + 44, -38, AW + 38, 1], [-22, AH + 30, -28, AW + 28, 0], [-26, AH + 32, -30, AW + 30, 0], [-22, AH + 28, -26, AW + 26, 0]];
+const SP_AT = [[STD.top + 3, AH + 66, -22, AW + 22, 0], [-6, AH + 10, -10, AW + 10, 0], [-34, AH + 44, -38, AW + 38, 1], [-22, AH + 30, -28, AW + 28, 0], [-26, AH + 32, -30, AW + 30, 0], [-22, AH + 28, -26, AW + 26, 0]];
 const SP_ICON = { '!': ['..X..', '..X..', '..X..', '.....', '..X..'], h: ['.X.X.', 'XXXXX', 'XXXXX', '.XXX.', '..X..'], n: ['..XX.', '..X.X', '..X..', 'XXX..', 'XX...'] }, SP_ICOL = { '!': '#e0303a', h: '#f04878', n: '#3050c8' };
 const SP_CONF = [['#ff5a5a', '#b83030'], ['#ffd23f', '#c09018'], ['#4a8cf0', '#2a58b0'], ['#58d070', '#2e9048'], ['#f08ac0', '#b8508a'], ['#ffffff', '#c8ccd8'], ['#b070e0', '#7840a8']];
 function spBuild(ai) { // a fresh crowd for this match
@@ -8642,10 +8723,11 @@ function spBuild(ai) { // a fresh crowd for this match
   const pick = function () { let d = L[Math.floor(Math.random() * L.length)]; if (d === last) d = L[(L.indexOf(d) + 1) % L.length]; last = d; owGet(d); return d; };
   const add = function (x, y) { SP.push({ x: Math.round(x), y: Math.round(y), dex: pick(), row: 0, ph: Math.floor(Math.random() * 48), rt: 0, c: 0, h: 0, ht: 0, em: null, et: 0, sw: A[4] }); };
   const line = function (y, n, j) { for (let i = 0; i < n; i++) add(70 + (AW - 140) * (i + 0.5) / n + (Math.random() - 0.5) * j, y + (A[4] ? (Math.random() - 0.5) * 10 : 0)); };
-  line(A[0], 7, 70); line(A[1], 7, 70); if (ai === 0) { line(A[0] - 17, 4, 120); line(A[1] + 17, 4, 120); } // (the stadium's rows are 17 px apart)
+  line(A[0], ai ? 7 : 4, 70); line(A[1], 7, 70);
   for (const x of [A[2], A[3]]) for (let i = 0; i < 2; i++) add(x, AH * (0.33 + i * 0.34) + (Math.random() - 0.5) * 60);
 }
 function spCheer(x, y, R, hops, emo) { // the crowd within R of (x, y) (R 0: all of it) hops and cheers
+  crCheer(x, y, R && R + 160, hops * 2.7 + 3);
   for (let i = 0; i < SP.length; i++) { const s = SP[i]; if (R && Math.hypot(s.x - x, s.y - y) > R) continue; if (R && Math.random() < 0.3) continue; // (not all of them at a nearer moment)
     if (s.h === 0) { s.c = 1 + Math.floor(Math.random() * 12); s.ht = 0; } s.h = Math.max(s.h, hops + (Math.random() < 0.5 ? 1 : 0));
     if (Math.random() < emo) { s.em = Math.random() < 0.5 ? '!' : Math.random() < 0.5 ? 'h' : 'n'; s.et = 70; } }
@@ -8661,8 +8743,8 @@ function spStep() { // once a frame, with the particles
   const v = spView();
   if (S.arena === 0) { // cameras flash in the stands that are on screen
     if (RMQ.matches) spFq = 0; else if (Math.random() < 0.04 || (spFq > 0 && Math.random() < 0.5)) { if (spFq > 0) spFq--; const B = []; /* (no camera flashes when the device asks for less motion) */
-      if (v[1] < -40) B.push([Math.max(v[0], -MG), -MG + 4, Math.min(v[2], AW + MG), -40]);
-      if (v[3] > AH + 40) B.push([Math.max(v[0], -MG), AH + 40, Math.min(v[2], AW + MG), AH + MG - 4]);
+      if (v[1] < STD.top) B.push([Math.max(v[0], -MG), -MG + 4, Math.min(v[2], AW + MG), STD.top - 12]);
+      if (v[3] > AH + STD.bot) B.push([Math.max(v[0], -MG), AH + STD.bot + 8, Math.min(v[2], AW + MG), AH + MG - 4]);
       if (v[0] < -40) B.push([-MG + 4, Math.max(v[1], -26), -40, Math.min(v[3], AH + 26)]);
       if (v[2] > AW + 40) B.push([AW + 40, Math.max(v[1], -26), AW + MG - 4, Math.min(v[3], AH + 26)]);
       if (B.length) { const b = B[Math.floor(Math.random() * B.length)], y0 = Math.max(b[1], v[1] + 80 / zoom), // (not under the bars at the top of the screen)
@@ -8697,15 +8779,17 @@ function render() {
   const band = camFR - camFL > 0 && camFR - camFL < vw - 1, bh = (camFR - camFL) / zoom * 0.4, ad = Math.abs(P1.x - P0.x), kx = !band ? 0.22 : ad <= 2 * bh ? 0.5 : Math.max(0.22, bh / ad); // sideways on a phone the strip between the controls is narrow: frame both fighters in it when they fit, else keep you near its edge with the foe as close in as it gets
   const vb = camFB - camFT > 0 && camFB - camFT < vh - 1, bv = (camFB - camFT) / zoom * 0.4, dy = Math.abs(P1.y - P0.y), ky = !vb ? 0.22 : dy <= 2 * bv ? 0.5 : Math.max(0.22, bv / dy); // (the same upright, in the band between the health bars and the buttons)
   let tx = P0.x + (P1.x - P0.x) * kx, ty = P0.y + (P1.y - P0.y) * ky; if (zp) { tx += (zp.x - tx) * zw * 0.6; ty += (zp.y - ty) * zw * 0.6; } // a zoom leans the camera toward its moment
-  if (band) { const off = ((camFL + camFR) / 2 - vw / 2) / zoom, hw = (camFR - camFL) / 2 / zoom; tx = clamp(tx, hw - 40, AW - hw + 40) - off; } else tx = clamp(tx, vw / 2 / zoom - 40, AW - vw / 2 / zoom + 40);
+  const sd = S.arena ? 40 : 88; // how far past the sides the camera goes (the stadium's stands are worth seeing)
+  if (band) { const off = ((camFL + camFR) / 2 - vw / 2) / zoom, hw = (camFR - camFL) / 2 / zoom; tx = clamp(tx, hw - sd, AW - hw + sd) - off; } else tx = clamp(tx, vw / 2 / zoom - sd, AW - vw / 2 / zoom + sd);
   if (vb) { const off = ((camFT + camFB) / 2 - vh * 0.44) / zoom, hh = (camFB - camFT) / 2 / zoom; ty = clamp(ty, hh - 90, AH - hh + 30 + (camBB ? (camFB - camBB) / zoom : 0)) - off; } /* (since 1.70.0 room over the top wall for the words above a fighter standing there: 90, not 40) */ else ty = clamp(ty, vh * 0.44 / zoom - 112, AH - vh * 0.56 / zoom + 150);
-  const cl = 1 - Math.pow(zp ? 0.76 : 0.86, fDt / BR_DT); camX += (tx - camX) * cl; camY += (ty - camY) * cl; /* (the same ease at any refresh rate: 0.24 or 0.14 of the way per 1/60 s) */ if (vw / zoom >= AW + 80) camX = AW / 2;
+  const cl = 1 - Math.pow(zp ? 0.76 : 0.86, fDt / BR_DT); camX += (tx - camX) * cl; camY += (ty - camY) * cl; /* (the same ease at any refresh rate: 0.24 or 0.14 of the way per 1/60 s) */ if (vw / zoom >= AW + sd * 2) camX = AW / 2;
   const sh = st.shake && !paused ? trauma * trauma * 16 : 0, ox = shakeX(sh) + kickX * zoom, oy = shakeY(sh) + kickY * zoom;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = OUTER[S.arena]; ctx.fillRect(0, 0, cv.width, cv.height);
   ctx.setTransform(zoom * dpr, 0, 0, zoom * dpr, (vw / 2 - camX * zoom + ox) * dpr, (vh * 0.44 - camY * zoom + oy) * dpr); ctx.imageSmoothingEnabled = false;
   if (S.arena === 2) drawSea(camX - vw / zoom, camY - vh / zoom, vw * 2 / zoom, vh * 2 / zoom);
   ctx.drawImage(bg, -MG, -MG, AW + MG * 2, AH + MG * 2); ctx.drawImage(scar, 0, 0, AW, AH);
   if (GS.length) gsFloor(ctx, function (g) { g.drawImage(bg, -MG, -MG, AW + MG * 2, AH + MG * 2); g.drawImage(scar, 0, 0, AW, AH); }); // big hits heave the ground
+  if (S.arena === 0) { const v = spView(); crT += dK / 6; stadLed(v); crDraw(v); } // the stadium's lights and its people
   if (CLOUDY[S.arena]) clDraw(ctx, camX - vw / 2 / zoom - 40, camY - vh * 0.44 / zoom - 40, camX + vw / 2 / zoom + 40, camY + vh * 0.56 / zoom + 40, performance.now() / 1000, CLOUDY[S.arena]); // cloud shadows drifting over
   fxFrame(); for (let i = 0; i < dK; i++) { tickParts(); ambient(); gsStep(); spStep(); }
   for (let k = 0; k < 2; k++) { const C = S.pl[k].cast; if (C && C.ult) { ctx.fillStyle = 'rgba(6,6,24,' + 0.5 * (1 - C.t / C.t0) + ')'; ctx.fillRect(-MG, -MG, AW + MG * 2, AH + MG * 2); } }
