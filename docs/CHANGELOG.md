@@ -4,6 +4,23 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.121.0: Rides around the island, and sky taxis
+
+- You no longer need a big Pokémon of your own to ride in the Royale. **16 rides stand around the island for anyone:** Rapidash, Dodrio, Arcanine, Tauros, Onix and Rhydon. Walk up to one and press M (RIDE on a phone, D-pad left on a controller). They run 1.65 to 2.1 times as fast as you, and your own Pokémon rests and heals in its ball until you get down.
+- A trainer's hit on you lands on the ride, and nobody loses HP. Tauros and Onix shrug off one hit and Rhydon two; the next knocks you off. You can't attack, throw balls or go indoors from the saddle, and rides won't swim.
+- **Six sky taxis perch at landmarks:** Pidgeot, Dragonite, Charizard and Aerodactyl. Get on one, choose any place on the map, and it flies you there in 3 to 24 seconds. Nothing can hit you on the way, not even the storm. Space (JUMP OFF on a phone, A on a controller) lets go early, and you glide down and steer.
+- The map says before you fly if a place won't do: no land there, close enough to walk, or in the storm by the time you arrive.
+- Both show on the map and the minimap, and on the airship's map, so you can land by one. The match number decides where they stand.
+- There are fewer as the circles close, and none in the last two, which are fought on foot. Those the storm leaves behind move into the circle.
+- Rivals ride them too, back into the circle and from town to town: 7 to 14 rides a match in three test matches, which took about as long as before (15 to 16 minutes). They don't take taxis.
+- Riders now sit in the saddle. On all six rides, the four taxis and every Pokémon of your own that can carry you, the trainer sits on its back as it turns and runs, and fliers beat their wings. Before, you stood at one fixed height on all of them.
+- The camera looks a little ahead of you while you ride or fly.
+- Fixed: with the camera turned in the stacked view, the airship was partly or wholly off the top of the screen, and so were you on the way down.
+- Fixed: houses and trees turned see-through under you while you were in the air (on the airship, gliding down or on a taxi), as if you stood behind them. They stay solid now.
+- Fixed: on the big map, item balls in a town covered its name.
+- Fixed: on a controller, the D-pad direction that opened a screen also counted as a press inside it when you held it.
+- Fixed: on a computer, a long match number ran into "ROYALE WINNER!" on the result (since 1.120.0).
+
 ## 1.120.0: One number decides a Royale match, and you can play it your way
 
 - Every Royale match has a number. It used to decide the island and the six partners on offer; the rest was drawn as the match started. Now it decides everything that is settled before the first step: the 23 rivals, how good they are, what they bring and where they jump, the airship's path, every item ball and what is in it, the first 190 wild Pokémon, all six storm circles, the supply drops, and the legendary bird with its landing spot. What happens in the match is up to you and them.
