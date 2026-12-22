@@ -4,6 +4,12 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.112.0: Fights mark the Royale's ground
+
+- Royale: big hits now leave their mark on the island, as they do on Battle's floor: craters from blows, charred ground and embers from fire, puddles, frost, jagged scorch lines from electric moves, torn turf, poison stains, shadows burnt in by ghosts, a hole where Dig comes up, long cracks from Earthquake and the track of a dash. They take the colours of the ground they are on (soil, sand, rock, paving), stop at the water's edge, and break planks on a bridge. They last a minute and a half, then fade, up to 40 at a time. Looks only.
+- For phones: a mark is painted over two frames, about 3 to 8 ms each with the processor slowed four times, and 40 on screen add about half a millisecond a frame. Battle's marks are drawn by the same code and come out exactly as before.
+- Royale: sudden death that starts while a circle is on the move closes on a spot you can walk to and stand on. It had closed on wherever the circle's middle was at that moment, which was in deep water, in a wall or on a cut-off islet 1 time in 11.
+
 ## 1.111.0: Fixes from a review of the Royale's storm, endgame and spectating, and of its loot and held items
 
 - Royale: when you and a rival go out on the same tick (the storm takes you both, or one blast does), your place is worked out as the crown is: the one with more KOs is ahead, and a tie is yours. Every such rival had counted as ahead of you, which cost you a place on the card and in your record.

@@ -478,7 +478,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.111.0', VDATE = '21 December 2026';
+const VERSION = '1.112.0', VDATE = '22 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -2394,21 +2394,11 @@ const SCDIRT = [['#2e1d10', '#4d3320', '#dcb67e', '#9c7448'], ['#28190c', '#4530
   ['#140b09', '#2c1913', '#ff8c3c', '#5a3a2a'], ['#2c5a88', '#4a7eab', '#ffffff', '#a8d4ec'], ['#2c261c', '#4a4232', '#e8dcc0', '#8a7e66']].map(function (a) { return a.map(scRGB); });
 const SCCHAR = ['#120a06', '#26150c', '#7a4020', '#3a2416'].map(scRGB); // a scorched pit
 let scBgD = null; // the baked floor's texels, read once per bake
-function stampScar(k, x, y, r, e) {
-  const drg = k === 'scorchD'; if (drg) k = 'scorch'; // (Dragon chars the ground as Fire does, but it does not melt the ice: since 1.100.0)
-  const streak = k === 'skid' || k === 'trail';
-  if (!streak) { r = Math.min(r, k === 'rubble' ? 60 : k === 'quake' ? 64 : 44); let near = 0; for (let i = 0; i < scarPts.length; i += 3) if (Math.hypot(scarPts[i] - x, scarPts[i + 1] - y) < Math.max(r, scarPts[i + 2]) * 0.7) near++; if (near >= 4) return; scarPts.push(x, y, r); if (scarPts.length > 240) scarPts.splice(0, 30); }
-  const ar = S.arena, ty = e ? e.ty : undefined;
-  if (ar === 4 && k === 'scorch' && !drg) k = 'puddle'; // fire on the ice melts it
-  if (ar === 2 && (k === 'crater' || k === 'hole')) k = 'splinter'; // the pier's boards break instead
-  const W = scar.width, H = scar.height, cx = x / 2, cy = y / 2, R = Math.max(2.5, r / 2), SQ = 0.62, rnd = Math.random;
-  const ax = streak ? e.x2 / 2 : cx, ay = streak ? e.y2 / 2 : cy, ext = streak ? R * 2.2 + 3 : R * (k === 'quake' ? 2.5 : k === 'crack' || k === 'zap' || k === 'frost' ? 1.9 : 1.7) + 3, ey = streak ? ext : ext * 0.8;
-  const x0 = Math.max(0, Math.floor(Math.min(cx, ax) - ext)), x1 = Math.min(W, Math.ceil(Math.max(cx, ax) + ext)), y0 = Math.max(0, Math.floor(Math.min(cy, ay) - ey)), y1 = Math.min(H, Math.ceil(Math.max(cy, ay) + ey)), bw = x1 - x0, bh = y1 - y0;
-  if (bw <= 0 || bh <= 0) return;
-  if (scBgD === null) try { scBgD = bg.getContext('2d').getImageData(0, 0, bg.width, bg.height); } catch (err) { scBgD = false; }
-  // each texel as the floor shows it now (the ground, with any earlier marks over it); what this mark makes of it goes in out
-  const im = scarG.getImageData(x0, y0, bw, bh), d = im.data, n = bw * bh, base = new Float32Array(n * 3), out = new Float32Array(n * 3), set = new Uint8Array(n), BW = bg.width, o = MG >> 1;
-  for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) { const p = j * bw + i, q = p * 4, a = d[q + 3] / 255, s = scBgD ? ((y0 + j + o) * BW + x0 + i + o) * 4 : -1; for (let c = 0; c < 3; c++) { const g0 = s >= 0 ? scBgD.data[s + c] : 110; base[p * 3 + c] = out[p * 3 + c] = g0 + (d[q + c] - g0) * a; } }
+const scarExt = function (k, streak, R) { return streak ? R * 2.2 + 3 : R * (k === 'quake' ? 2.5 : k === 'crack' || k === 'zap' || k === 'frost' ? 1.9 : 1.7) + 3; }; // how far a mark reaches from its middle, in texels (up and down 0.8 of it, but for a streak)
+// one mark, texel by texel: base is the ground under it, out what it makes of it, set which texels it touched. Shared by Battle's floor
+// and the Royale's island (ar: Battle's arena, or -1; D: the pit, its wall, its lit rim and the loose dirt)
+function scarPaint(k, ar, ty, streak, cx, cy, ax, ay, R, x0, y0, bw, bh, base, out, set, D, rnd) {
+  const n = bw * bh, SQ = 0.62;
   const at = function (X, Y) { X = Math.floor(X) - x0; Y = Math.floor(Y) - y0; return X < 0 || Y < 0 || X >= bw || Y >= bh ? -1 : Y * bw + X; };
   const dk = function (p, f) { if (p < 0) return; const b0 = base[p * 3] * f, b1 = base[p * 3 + 1] * f, b2 = base[p * 3 + 2] * f, l = (b0 + b1 + b2) / 3, v = [l + (b0 - l) * 1.4, l + (b1 - l) * 1.4, l + (b2 - l) * 1.4]; if (v[0] + v[1] + v[2] < out[p * 3] + out[p * 3 + 1] + out[p * 3 + 2]) for (let c = 0; c < 3; c++) out[p * 3 + c] = Math.max(0, v[c]); set[p] = 1; }; // darken, keeping the ground's own hue (a shade, not grey; where marks overlap the darkest wins)
   const tn = function (p, col, t, f) { if (p < 0) return; for (let c = 0; c < 3; c++) out[p * 3 + c] = base[p * 3 + c] * (f || 1) * (1 - t) + col[c] * t; set[p] = 1; }; // tint the ground toward a colour
@@ -2429,7 +2419,6 @@ function stampScar(k, x, y, r, e) {
     else if (deep && dn < 0.3) pt(p, [C[0][0] * 0.45, C[0][1] * 0.45, C[0][2] * 0.45]);
     else pt(p, ny > 0.15 && dn > 0.36 ? C[1] : ny < -0.1 && dn > 0.3 ? [C[0][0] * 0.8, C[0][1] * 0.8, C[0][2] * 0.8] : C[0]); // the back wall in shadow, the front wall lit
   }); };
-  const D = SCDIRT[ar] || SCDIRT[0];
   if (streak) { // a drag streak along the ground: fuller in the middle, ragged along its length
     const vx = ax - cx, vy = ay - cy, L2 = vx * vx + vy * vy || 1, L = Math.sqrt(L2), ph = rnd() * 6.28, tc = ty === T_FIRE || ty === T_DRAGON ? 0.42 : ty === T_ELEC ? 0.5 : 0.62;
     const tint = ty === T_WATER ? [40, 80, 150] : ty === T_ICE ? [240, 250, 255] : ty === T_POISON ? [90, 36, 112] : ty === T_GHOST || ty === T_DARK ? [42, 24, 64] : null;
@@ -2492,10 +2481,27 @@ function stampScar(k, x, y, r, e) {
     for (let c = 0; c < 3; c++) crack(cx + (rnd() - 0.5) * R * 0.6, cy + (rnd() - 0.5) * R * 0.3, rnd() < 0.5 ? 0 : Math.PI, R * (0.8 + rnd() * 0.6), 0.35, false, false);
     specks(6, 0.8, 1.4, [[232, 200, 144], [190, 150, 96]]);
   } else if (k === 'rubble') { // a broken rock: chunks lit from the top-left, each with a shadow
-    halo(0.6, 1.25, 0.7); const OC = OBC[ar].map(scRGB);
+    halo(0.6, 1.25, 0.7); const OC = (OBC[ar] || OBC[0]).map(scRGB);
     for (let c = 0; c < 8 + R / 4; c++) { const a = rnd() * 6.2832, q = R * Math.sqrt(rnd()) * 1.2, X = Math.round(cx + Math.cos(a) * q), Y = Math.round(cy + Math.sin(a) * q * SQ), w = 2 + (c % 2), h = c % 3 === 0 ? 3 : 2;
       for (let u = 0; u < w; u++) { dk(at(X + u, Y + h), 0.5); for (let v = 0; v < h; v++) pt(at(X + u, Y + v), u + v === 0 ? OC[2] : u === w - 1 || v === h - 1 ? OC[1] : OC[0]); } }
   }
+}
+function stampScar(k, x, y, r, e) {
+  const drg = k === 'scorchD'; if (drg) k = 'scorch'; // (Dragon chars the ground as Fire does, but it does not melt the ice: since 1.100.0)
+  const streak = k === 'skid' || k === 'trail';
+  if (!streak) { r = Math.min(r, k === 'rubble' ? 60 : k === 'quake' ? 64 : 44); let near = 0; for (let i = 0; i < scarPts.length; i += 3) if (Math.hypot(scarPts[i] - x, scarPts[i + 1] - y) < Math.max(r, scarPts[i + 2]) * 0.7) near++; if (near >= 4) return; scarPts.push(x, y, r); if (scarPts.length > 240) scarPts.splice(0, 30); }
+  const ar = S.arena, ty = e ? e.ty : undefined;
+  if (ar === 4 && k === 'scorch' && !drg) k = 'puddle'; // fire on the ice melts it
+  if (ar === 2 && (k === 'crater' || k === 'hole')) k = 'splinter'; // the pier's boards break instead
+  const W = scar.width, H = scar.height, cx = x / 2, cy = y / 2, R = Math.max(2.5, r / 2), rnd = Math.random;
+  const ax = streak ? e.x2 / 2 : cx, ay = streak ? e.y2 / 2 : cy, ext = scarExt(k, streak, R), ey = streak ? ext : ext * 0.8;
+  const x0 = Math.max(0, Math.floor(Math.min(cx, ax) - ext)), x1 = Math.min(W, Math.ceil(Math.max(cx, ax) + ext)), y0 = Math.max(0, Math.floor(Math.min(cy, ay) - ey)), y1 = Math.min(H, Math.ceil(Math.max(cy, ay) + ey)), bw = x1 - x0, bh = y1 - y0;
+  if (bw <= 0 || bh <= 0) return;
+  if (scBgD === null) try { scBgD = bg.getContext('2d').getImageData(0, 0, bg.width, bg.height); } catch (err) { scBgD = false; }
+  // each texel as the floor shows it now (the ground, with any earlier marks over it); what this mark makes of it goes in out
+  const im = scarG.getImageData(x0, y0, bw, bh), d = im.data, n = bw * bh, base = new Float32Array(n * 3), out = new Float32Array(n * 3), set = new Uint8Array(n), BW = bg.width, o = MG >> 1;
+  for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) { const p = j * bw + i, q = p * 4, a = d[q + 3] / 255, s = scBgD ? ((y0 + j + o) * BW + x0 + i + o) * 4 : -1; for (let c = 0; c < 3; c++) { const g0 = s >= 0 ? scBgD.data[s + c] : 110; base[p * 3 + c] = out[p * 3 + c] = g0 + (d[q + c] - g0) * a; } }
+  scarPaint(k, ar, ty, streak, cx, cy, ax, ay, R, x0, y0, bw, bh, base, out, set, SCDIRT[ar] || SCDIRT[0], rnd);
   for (let p = 0; p < n; p++) if (set[p]) { const q = p * 4; d[q] = out[p * 3]; d[q + 1] = out[p * 3 + 1]; d[q + 2] = out[p * 3 + 2]; d[q + 3] = 255; }
   scarG.putImageData(im, x0, y0);
   if (++scarN > 40 && scarN % 6 === 0) { const g = scarG; g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.07; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } // a long fight's oldest marks fade
@@ -4334,9 +4340,12 @@ function islPath(M, x0, y0, x1, y1, cap) { // the corners to walk through from (
   return out;
 }
 function islReach(M, x, y) { if (!M.reach) return true; const cx = Math.floor(x / 8), cy = Math.floor(y / 8); return cx >= 0 && cy >= 0 && cx < ISL_N && cy < ISL_N && M.reach[cy * ISL_N + cx] < 65535; }
-function islBakeChunk(M, ci, cj) { // one 512 px chunk of ground, a texel to 2 world px, painted by GRD (our own ground)
-  const B = ISL_CB, P = 6, W = B + P * 2, N = ISL_N, c = document.createElement('canvas'); c.width = c.height = B; const g = c.getContext('2d');
-  const im = g.createImageData(B, B), X0 = ci * ISL_CH, Y0 = cj * ISL_CH, bx0 = X0 >> 1, by0 = Y0 >> 1, tq = new Uint8Array(W * W);
+function islBakeChunk(M, ci, cj) { // one 512 px chunk of ground, a texel to 2 world px
+  const c = document.createElement('canvas'); c.width = c.height = ISL_CB; const g = c.getContext('2d'); g.putImageData(islPaint(M, ci * ISL_CH, cj * ISL_CH, ISL_CB).im, 0, 0);
+  return { c: c, art: true }; // (art: nothing here waits for the atlas any more)
+}
+function islPaint(M, X0, Y0, B) { // B x B texels of ground from (X0, Y0), painted by GRD (our own ground): a whole chunk, or since 1.112.0 the patch under a mark. The same texels either way, as each comes from its place alone (X0 and Y0 on a 16 px step, B a multiple of 8: the slow noise's grid)
+  const P = 6, W = B + P * 2, N = ISL_N, im = new ImageData(B, B), bx0 = X0 >> 1, by0 = Y0 >> 1, tq = new Uint8Array(W * W);
   const warpTer = function (bx, by) { // the terrain under a texel, through a small warp so cell edges wobble instead of stepping (islWaterAt's warp)
     const wx = bx * 2 + 1, wy = by * 2 + 1, ox = 3.5 * Math.sin(wy * 0.11 + 1.7 * Math.sin(wx * 0.043)), oy = 3.5 * Math.sin(wx * 0.13 + 1.3 * Math.sin(wy * 0.051));
     const cx = Math.floor((wx + ox) / 8), cy = Math.floor((wy + oy) / 8); return cx < 0 || cy < 0 || cx >= N || cy >= N ? TT.DEEP : M.ter[cy * N + cx]; };
@@ -4352,10 +4361,9 @@ function islBakeChunk(M, ci, cj) { // one 512 px chunk of ground, a texel to 2 w
     return a + (b - a) * u + (c3 - a) * v + (a - b - c3 + d3) * u * v; };
   const sol = function (bx, by) { const cx = bx >> 2, cy = by >> 2; return cx >= 0 && cy >= 0 && cx < N && cy < N && M.sol[cy * N + cx]; };
   const ts = M.tsty, sty = ts ? function (bx, by) { const cx = bx >> 2, cy = by >> 2; if (cx < 1 || cy < 1 || cx >= N - 1 || cy >= N - 1) return 0; const i = cy * N + cx; return ts[i] || ts[i - 1] || ts[i + 1] || ts[i - N] || ts[i + N]; } : null; // (a town's paving style; the warp can put paving a cell off its own)
-  const c0x = X0 >> 3, c0y = Y0 >> 3, c1x = c0x + (ISL_CH >> 3), c1y = c0y + (ISL_CH >> 3), deco = (M.deco || []).filter(function (e) { return e.x1 >= c0x && e.x0 < c1x && e.y1 >= c0y && e.y0 < c1y; });
+  const c0x = X0 >> 3, c0y = Y0 >> 3, c1x = c0x + (B >> 2), c1y = c0y + (B >> 2), deco = (M.deco || []).filter(function (e) { return e.x1 >= c0x && e.x0 < c1x && e.y1 >= c0y && e.y0 < c1y; });
   GRD.paint({ B: B, P: P, X0: X0, Y0: Y0, tq: tq, d: im.data, H: islHash, ter: ter, sol: sol, mot: mot, hv: hv, sty: sty, deco: deco });
-  g.putImageData(im, 0, 0);
-  return { c: c, art: true }; // (art: nothing here waits for the atlas any more)
+  return { im: im, tq: tq, W: W, P: P };
 }
 function islGround(g, M, x0, y0, x1, y1, pad) { // draw the baked chunks under the view; once the first screen is up, bake at most one a frame; pad: world px each chunk spills over its edges (the stacked view's turned ground, so no seam shows between them)
   let budget = M.warm ? 1 : 99; const art = !!artImg(ATL_URL), need = function (ch) { return !ch || (art && !ch.art); }, b0 = budget;
@@ -4745,6 +4753,43 @@ function islSkirt(g, x, y, w) { // tall-grass blades over the feet of anyone sta
     islSkirtC = c; }
   g.drawImage(islSkirtC, Math.round(x - w / 2), Math.round(y - 10), w, 14);
 }
+// ===== MARKS ON THE ISLAND (since 1.112.0; looks only) =====
+// Big hits mark the Royale's ground as they do Battle's floor: craters, scorched earth, puddles, frost, torn turf, the track of a dash.
+// A mark is a small picture of its own on the ground's texel grid, painted by Battle's scarPaint over the very ground it lies on
+// (islPaint paints that patch again, so nothing is read back from the screen's canvas, which is slow on a phone). It lasts a minute and
+// a half and fades. Only hits near the camera leave one, and none on water, where a hit splashes instead. One is painted at a
+// time, over two frames (its ground, then the mark), so that a slow phone does not hitch.
+const BMK_MAX = 40, BMK_T = 5400, BMK_F = 600;
+const BMK_D = (function () { const q = function (a) { return a.map(scRGB); }, soil = q(['#2e1d10', '#4d3320', '#d0a870', '#94703f']), sand = q(['#5a4024', '#7a5a34', '#fbe8b4', '#c8a468']), rock = q(['#2a2622', '#46403a', '#cfc6b8', '#8a8278']), o = {};
+  o[TT.SAND] = sand; o[TT.ROCK] = o[TT.TOWN] = rock; o[TT.GRASS] = o[TT.TALL] = o[TT.FOREST] = o[TT.PATH] = o[TT.BRIDGE] = soil; return o; })(); // the pit, its wall, its lit rim and the loose dirt, by ground
+let bmkS = 1; const bmkRnd = function () { bmkS = (bmkS * 16807) % 2147483647; return (bmkS - 1) / 2147483646; }; // (its own dice: a match's stay as they were)
+function brScar(B, k, x, y, r, e) { // a hit asks for a mark at (x, y); e: a streak's other end (x2, y2) and its type
+  const q = B.mkQ || (B.mkQ = []); if (q.length >= 8 || x > BR_MAP_W || !brNear(B, x, y)) return; // (indoors, east of the island: none)
+  const t = islTerAt(B.map, x, y); if (t === TT.DEEP || t === TT.SHAL) return;
+  if (t === TT.BRIDGE && (k === 'crater' || k === 'hole' || k === 'quake')) k = 'splinter';
+  q.push({ k: k, x: x, y: y, r: r, e: e || null, t: t }); }
+function brScarHit(B, mv, x, y, r) { brScar(B, mv.k === 'burrow' ? (mv.t === T_GHOST ? 'burn2' : mv.t === T_WATER ? 'puddle' : 'hole') : mv.k === 'nova' && mv.t === T_GROUND ? 'quake' : scarKind(mv.t), x, y, r); }
+function brScarGround(B, a) { // the first frame: how far the mark reaches, and the ground under it. Returns what the second one needs, or null for no mark
+  let k = a.k; const M = B.map, L = B.marks || (B.marks = []), drg = k === 'scorchD', streak = k === 'trail'; if (drg) k = 'scorch';
+  const r = Math.min(a.r, k === 'quake' ? 48 : 40); if (!streak) { let near = 0; for (let i = 0; i < L.length; i++) if (!L[i].s && Math.hypot(L[i].x - a.x, L[i].y - a.y) < Math.max(r, L[i].r) * 0.7) near++; if (near >= 3) return null; }
+  const cx = a.x / 2, cy = a.y / 2, ax = streak ? a.e.x2 / 2 : cx, ay = streak ? a.e.y2 / 2 : cy, R = Math.max(2.5, r / 2), ext = scarExt(k, streak, R), ey = streak ? ext : ext * 0.8, HW = ISL_W >> 1;
+  const x0 = Math.max(0, Math.floor(Math.min(cx, ax) - ext)), x1 = Math.min(HW, Math.ceil(Math.max(cx, ax) + ext)), y0 = Math.max(0, Math.floor(Math.min(cy, ay) - ey)), y1 = Math.min(HW, Math.ceil(Math.max(cy, ay) + ey)); if (x1 <= x0 || y1 <= y0) return null;
+  const gx = x0 & ~7, gy = y0 & ~7, S0 = Math.max(x1 - gx, y1 - gy) + 7 & ~7, G = islPaint(M, gx * 2, gy * 2, S0);
+  return { a: a, k: k, streak: streak, r: r, R: R, cx: cx, cy: cy, ax: ax, ay: ay, x0: x0, y0: y0, bw: x1 - x0, bh: y1 - y0, gx: gx, gy: gy, S0: S0, G: G }; }
+function brScarPaint(B, J) { // the second: the mark itself
+  const L = B.marks, a = J.a, x0 = J.x0, y0 = J.y0, bw = J.bw, bh = J.bh, x1 = x0 + bw, y1 = y0 + bh, gx = J.gx, gy = J.gy, S0 = J.S0, G = J.G, gd = G.im.data, n = bw * bh, base = new Float32Array(n * 3), out = new Float32Array(n * 3), set = new Uint8Array(n);
+  for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) { const p = (j * bw + i) * 3, q = ((y0 + j - gy) * S0 + x0 + i - gx) * 4; base[p] = gd[q]; base[p + 1] = gd[q + 1]; base[p + 2] = gd[q + 2]; }
+  for (let m = 0; m < L.length; m++) { const o = L[m], i0 = Math.max(x0, o.x0), i1 = Math.min(x1, o.x0 + o.w), j0 = Math.max(y0, o.y0), j1 = Math.min(y1, o.y0 + o.h); if (i0 >= i1 || j0 >= j1) continue; // (over an earlier mark: it goes on top of what that one left)
+    for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const q = ((j - o.y0) * o.w + i - o.x0) * 4; if (!o.d[q + 3]) continue; const p = ((j - y0) * bw + i - x0) * 3; base[p] = o.d[q]; base[p + 1] = o.d[q + 1]; base[p + 2] = o.d[q + 2]; } }
+  out.set(base); scarPaint(J.k, -1, J.streak ? a.e.ty : undefined, J.streak, J.cx, J.cy, J.ax, J.ay, J.R, x0, y0, bw, bh, base, out, set, BMK_D[a.t] || BMK_D[TT.GRASS], bmkRnd);
+  const im = new ImageData(bw, bh), d = im.data; for (let p = 0; p < n; p++) if (set[p]) { const t = G.tq[(y0 + (p / bw | 0) - gy + G.P) * G.W + x0 + p % bw - gx + G.P]; if (t === TT.DEEP || t === TT.SHAL) continue; const q = p * 4; d[q] = out[p * 3]; d[q + 1] = out[p * 3 + 1]; d[q + 2] = out[p * 3 + 2]; d[q + 3] = 255; } // (it stops at the water's edge)
+  const c = document.createElement('canvas'); c.width = bw; c.height = bh; c.getContext('2d').putImageData(im, 0, 0);
+  L.push({ x: a.x, y: a.y, r: J.r, s: J.streak, x0: x0, y0: y0, w: bw, h: bh, d: d, c: c, t0: B.t }); if (L.length > BMK_MAX) L.shift().c.width = 0; }
+function brScars(g, B, x0, y0, x1, y1) { // draw them on the ground just drawn
+  const L = B.marks; if (!L || !L.length) return;
+  for (let i = 0; i < L.length; i++) { const m = L[i], a = (m.t0 + BMK_T - B.t) / BMK_F; if (m.x0 * 2 > x1 || (m.x0 + m.w) * 2 < x0 || m.y0 * 2 > y1 || (m.y0 + m.h) * 2 < y0) continue; g.globalAlpha = a >= 1 ? 1 : Math.max(0, Math.ceil(a * 8) / 8); g.drawImage(m.c, m.x0 * 2, m.y0 * 2, m.w * 2, m.h * 2); }
+  g.globalAlpha = 1; }
+function brScarTick(B) { const L = B.marks; while (L && L.length && B.t - L[0].t0 > BMK_T) L.shift().c.width = 0; if (B.mkJ) { brScarPaint(B, B.mkJ); B.mkJ = null; } else if (B.mkQ && B.mkQ.length) B.mkJ = brScarGround(B, B.mkQ.shift()); }
 // ===== BR COMBAT: fights the way Pokemon Rivals Royale plays them =====
 // Your Pokemon fights beside you with its four real moves, aimed where you point. Levels and stats come from the real base
 // stats and damage from the main-series formula. While your Pokemon is up, a hit on you only staggers you; once it faints,
@@ -4980,7 +5025,7 @@ function brArea(B, t, mv, frac, x, y, r, a, half) { // every rival Pokemon and t
 function brImp(e) { if (e.big && e.pw >= 90 && e.hit !== false) gsAdd(e.x, (e.y || 0) + 14, 64, 2.5); if (xImpact(e) || dfxImpact(e)) impSnd(e); else impactFx(e); const y = (e.y || 0) + 14; if (WV.src && wvAt(e.x, y)) { wvPush(e.x, y, e.big ? 14 : 9, e.big ? -1 : -0.55); emit('water', e.x, y, 2, e.big ? 8 : 4, { spd: 1.4, up: 3.2, life: 22, s: 3, c: '#e6f6ff' }); } } // (on the water: a splash, and a ring that runs out from it)
 function brStrike(B, t, mv, frac) { // a close blow in an arc in front of the Pokemon
   const P = t.poke, a = Math.atan2(P.fy, P.fx), r = mv.q.range || 58;
-  brArea(B, t, mv, frac, P.x + P.fx * 8, P.y + P.fy * 8, r, a, 1.15);
+  if (brArea(B, t, mv, frac, P.x + P.fx * 8, P.y + P.fy * 8, r, a, 1.15) && mv.p >= 80) brScar(B, 'crack', P.x + P.fx * r * 0.7, P.y + P.fy * r * 0.7, 22); // (a hard blow that lands cracks the ground: since 1.112.0)
   if (brNear(B, P.x, P.y)) { B.fx.push({ k: 'slash', x: P.x + P.fx * 14, y: P.y - 12 + P.fy * 10, a: a, r: r, c: TCOL[mv.t], life: 10, max: 10, d: P.dex, n: mv.n, ty: mv.t, fl: frac < 1 }); brMvSnd('swing', mv); }
 }
 function brCast(B, t, mi, ax, ay) { // start a move: a short wind-up, then brFire
@@ -5009,10 +5054,10 @@ function brFire(B, t, C) {
     if (near) brMvSnd(k === 'multi' ? 'pew' : 'shot', mv);
   } else if (k === 'melee') brStrike(B, t, mv, 1);
   else if (k === 'flurry') P.act = { k: 'flurry', mv: mv, n: q.hits, gap: q.gap, t: 0 };
-  else if (k === 'dash') { P.act = { k: 'dash', mv: mv, t: q.t, ux: ux, uy: uy, sp: q.spd, hit: [], hitT: [] }; if (near) brMvSnd('dash', mv); }
+  else if (k === 'dash') { P.act = { k: 'dash', mv: mv, t: q.t, ux: ux, uy: uy, sp: q.spd, hit: [], hitT: [], x0: P.x, y0: P.y }; if (near) brMvSnd('dash', mv); }
   else if (k === 'beam') { P.act = { k: 'beam', mv: mv, t: q.dur, dur: q.dur, every: q.every, ux: ux, uy: uy, len: q.len, w: q.w, ex: P.x, ey: P.y - 12 }; if (near) brMvSnd('beam', mv); }
-  else if (k === 'cone') { brArea(B, t, mv, 1, P.x, P.y, q.range, a, q.half); if (near) { const o = { ty: mv.t, x: P.x, y: P.y - 4, a: a, r: q.range, h: q.half, d: P.dex, mn: mv.n }; if (!xSpray(o) && !dfxSpray(o)) sprayFx(o); brMvSnd('swing', mv); } }
-  else if (k === 'nova') { brArea(B, t, mv, 1, P.x, P.y, q.r, 0, 0); if (near) { const o = { ty: mv.t, x: P.x, y: P.y, r: q.r, d: P.dex, k: k, mn: mv.n }; if (!xNova(o) && !dfxNova(o)) novaFx(o); brMvSnd('boom', mv); gsAdd(P.x, P.y, q.r * 1.25 + 24, mv.t === T_GROUND || mv.t === T_ROCK ? 4 : 3); } if (t.self) B.shake = Math.min(14, B.shake + 5); }
+  else if (k === 'cone') { brArea(B, t, mv, 1, P.x, P.y, q.range, a, q.half); if (near) { const o = { ty: mv.t, x: P.x, y: P.y - 4, a: a, r: q.range, h: q.half, d: P.dex, mn: mv.n }; if (!xSpray(o) && !dfxSpray(o)) sprayFx(o); brMvSnd('swing', mv); brScar(B, scarKind(mv.t), P.x + ux * q.range * 0.6, P.y + uy * q.range * 0.6, 32); } }
+  else if (k === 'nova') { brArea(B, t, mv, 1, P.x, P.y, q.r, 0, 0); if (near) { const o = { ty: mv.t, x: P.x, y: P.y, r: q.r, d: P.dex, k: k, mn: mv.n }; if (!xNova(o) && !dfxNova(o)) novaFx(o); brMvSnd('boom', mv); brScarHit(B, mv, P.x, P.y, q.r * 0.5); gsAdd(P.x, P.y, q.r * 1.25 + 24, mv.t === T_GROUND || mv.t === T_ROCK ? 4 : 3); } if (t.self) B.shake = Math.min(14, B.shake + 5); }
   else if (k === 'air' || k === 'leap' || k === 'burrow') { // jump, fly or tunnel to the spot you pointed at, then come down in a blast
     const L = brLandPt(B, t, k, q, C.ax, C.ay), x1 = L.x, y1 = L.y; // (since 1.103.0 the rule is shared with the foe's ring in brTell, so the ring is where it comes down)
     P.act = { k: k, mv: mv, t: 0, T: k === 'leap' ? 24 : k === 'air' ? 50 : 44, x0: P.x, y0: P.y, x1: x1, y1: y1, r: q.r }; if (near) brMvSnd(k === 'burrow' ? 'dig' : 'dash', mv);
@@ -5030,7 +5075,7 @@ function brAct(B, t) { // a move that plays out over several ticks
       if (D && D.hp > 0 && A.hit.indexOf(o) < 0 && (D.x - P.x) * (D.x - P.x) + (D.y - ly - P.y) * (D.y - ly - P.y) < 26 * 26 && brHit(B, t, A.mv, 1, o, true, bx, by)) { A.hit.push(o); stop = true; if (brNear(B, D.x, D.y)) brImp({ ty: A.mv.t, x: D.x, y: D.y - 14 - ly, vx: A.ux, vy: A.uy, big: true, pw: A.mv.p, d: P.dex, mn: A.mv.n, br: 1 }); if (t.self || o.self) B.shake = Math.min(14, B.shake + 5); }
       else if (A.hitT.indexOf(o) < 0 && (o.x - P.x) * (o.x - P.x) + (o.y - ly - P.y) * (o.y - ly - P.y) < 22 * 22 && brHit(B, t, A.mv, 1, o, false, bx, by)) A.hitT.push(o); }
     if (near && B.t % 2 === 0) emit('dust', P.x, P.y, 2, 1, { spd: 0.6, life: 16, s: 4 });
-    if (stop || --A.t <= 0) P.act = null;
+    if (stop || --A.t <= 0) { P.act = null; if (near && Math.hypot(P.x - A.x0, P.y - A.y0) > 50) brScar(B, 'trail', A.x0, A.y0, 8, { x2: P.x, y2: P.y, ty: A.mv.t }); }
   } else if (A.k === 'beam') {
     const sx = P.x + A.ux * 12, sy = P.y - 12 + A.uy * 12; let ex = sx, ey = sy, hitO = null, hitMon = false;
     for (let d = 8; d <= A.len && !hitO; d += 8) { ex = sx + A.ux * d; ey = sy + A.uy * d; if (islSol(M, ex, ey + 12) === 2) break;
@@ -5039,12 +5084,12 @@ function brAct(B, t) { // a move that plays out over several ticks
         if (!o.wild && !t.wild && o.rollT <= 0 && (o.x - ex) * (o.x - ex) + (o.y - 14 - ly - ey) * (o.y - 14 - ly - ey) < rt * rt) { hitO = o; break; } } }
     A.ex = ex; A.ey = ey;
     if (hitO && (A.dur - A.t) % A.every === 0) brHit(B, t, A.mv, A.every / A.dur, hitO, hitMon, P.x, P.y);
-    if (--A.t <= 0) P.act = null;
+    if (--A.t <= 0) { P.act = null; if (near) brScar(B, scarKind(A.mv.t), ex, ey + 12, 24); }
   } else { // air, leap, burrow
     A.t++; const k = Math.min(1, A.t / A.T), e = k * k * (3 - 2 * k);
     P.x = A.x0 + (A.x1 - A.x0) * e; P.y = A.y0 + (A.y1 - A.y0) * e; P.z = A.k === 'burrow' ? 0 : Math.sin(k * Math.PI) * (A.k === 'air' ? 90 : 38);
     if (A.k === 'burrow' && near && B.t % 3 === 0) emit('dust', P.x, P.y, 2, 2, { spd: 1, life: 18, s: 5 });
-    if (A.t >= A.T) { P.z = 0; P.act = null; brArea(B, t, A.mv, 1, P.x, P.y, A.r, 0, 0); if (near) { const o = { ty: A.mv.t, x: P.x, y: P.y, r: A.r, d: P.dex, k: A.k, mn: A.mv.n }; if (!xNova(o) && !dfxNova(o)) novaFx(o); brMvSnd('heavy', A.mv); gsAdd(P.x, P.y, A.r * 1.3 + 30, 4.5); } if (t.self) B.shake = Math.min(16, B.shake + 6); }
+    if (A.t >= A.T) { P.z = 0; P.act = null; brArea(B, t, A.mv, 1, P.x, P.y, A.r, 0, 0); if (near) { const o = { ty: A.mv.t, x: P.x, y: P.y, r: A.r, d: P.dex, k: A.k, mn: A.mv.n }; if (!xNova(o) && !dfxNova(o)) novaFx(o); brMvSnd('heavy', A.mv); brScarHit(B, A.mv, P.x, P.y, A.r * 0.55); gsAdd(P.x, P.y, A.r * 1.3 + 30, 4.5); } if (t.self) B.shake = Math.min(16, B.shake + 6); }
   }
 }
 function brMonTick(B, t) { // timers, status, wind-up and moves for one trainer's Pokemon
@@ -6143,7 +6188,7 @@ function brStorm(B) { // calm -> (wait -> shrink) x 6 -> hold -> overtime at 14:
         armed = prey > 0; } }
     Z.sdT = armed || live < 2 ? 0 : (Z.sdT || 0) + 1; }
   const sd = Z.sdT >= BR_SUDDEN_T;
-  if (Z.state !== 'over' && Z.state !== 'done' && (brClock(B) >= BR_OVERTIME * 60 || sd)) { Z.state = 'over'; Z.closing = true; Z.sr = Z.r; Z.scx = Z.cx; Z.scy = Z.cy; Z.tcx = Z.cx; Z.tcy = Z.cy; Z.flow = islFlow(M, Z.cx, Z.cy); Z.targetR = 0; Z.sd = sd; Z.left = Z.len = (sd ? BR_SUDDEN_LEN : BR_OVERTIME_LEN) * 60; B.feed.push({ msg: sd ? 'Sudden death! No Pokémon left to fight: the storm closes in' : 'Overtime! The storm closes in', col: '#ec96ff', life: 240 }); }
+  if (Z.state !== 'over' && Z.state !== 'done' && (brClock(B) >= BR_OVERTIME * 60 || sd)) { Z.state = 'over'; Z.closing = true; Z.sr = Z.r; Z.scx = Z.cx; Z.scy = Z.cy; if (islFree(M, Z.cx, Z.cy) && islReach(M, Z.cx, Z.cy)) { Z.tcx = Z.cx; Z.tcy = Z.cy; } /* (since 1.112.0) else it closes on the next circle's middle, which you can always walk to: sudden death while a circle was on the move had ended in deep water, in a wall or on a cut-off islet 1 time in 11 */ Z.flow = islFlow(M, Z.tcx, Z.tcy); Z.targetR = 0; Z.sd = sd; Z.left = Z.len = (sd ? BR_SUDDEN_LEN : BR_OVERTIME_LEN) * 60; B.feed.push({ msg: sd ? 'Sudden death! No Pokémon left to fight: the storm closes in' : 'Overtime! The storm closes in', col: '#ec96ff', life: 240 }); }
   if (Z.state === 'done') return;
   if (Z.state === 'shrink' || Z.state === 'over') { const k = 1 - Z.left / Z.len, e = k * k * (3 - 2 * k); Z.r = Z.sr + (Z.targetR - Z.sr) * e; Z.cx = Z.scx + (Z.tcx - Z.scx) * e; Z.cy = Z.scy + (Z.tcy - Z.scy) * e; }
   if (--Z.left > 0) return;
@@ -6326,7 +6371,7 @@ function brStep(B, inp) {
         if (!o.wild && o.shieldT > B.t) { dead = true; continue; } if (!p.own.wild) { p.own.fightT = B.t; if (!o.wild) p.own.pvpT = o.pvpT = B.t; } if (!o.wild) { o.fightT = B.t; if (o.ride) brDismount(B, o, 1); } else if (!p.own.wild) brWildRile(B, o, p.own, 600);
         if (mon && p.mv.n === 'Thunder Wave' && typeMul(p.mv.t, D.m) === 0) brTxt(B, D.x, D.y - 42, 'NO EFFECT', '#c5cde4', false, D.y); else if (mon && !(D.guard > 0)) { brStatus(B, D, p.mv.ail === 5 && p.mv.n === 'Toxic' ? 6 : p.mv.ail, p.own); if (p.mv.cf) brConfuse(B, D, p.own); } else if (!mon && D && D.hp > 0) o.stagT = 22; if (!o.wild) brHurtBy(B, o, p.own, p.P || p.own.poke); dead = true; } // (since 1.110.0 only Thunder Wave is stopped by type, as in the main games: Confuse Ray had never worked on a Normal type, nor Supersonic, Sing or Glare on a Ghost type)
       else dead = brHit(B, p.own, p.mv, p.frac, o, mon === 1, ax, ay, p.P);
-      if (dead && brNear(B, p.x, p.y)) brImp({ ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: !p.small, pw: p.mv.p, d: p.d, mn: p.mv.n, br: 1 });
+      if (dead && brNear(B, p.x, p.y)) brImp({ ty: p.mv.t, x: p.x, y: p.y, vx: p.vx, vy: p.vy, big: !p.small, pw: p.mv.p, d: p.d, mn: p.mv.n, br: 1 }); if (dead && !p.small && !p.hex && p.mv.p >= 50) brScar(B, scarKind(p.mv.t), p.x, p.y + 12 + ly, 12 + p.r);
     }
     if (dead) { if (p.life <= 0 && !p.small && !p.hex && p.mv.p && brNear(B, p.x, p.y)) brTxt(B, p.x, p.y - 10, 'MISS', '#8a93b0', true, p.y); B.proj.splice(i, 1); } // an aimed shot that ran out: it whiffed
   }
@@ -7791,7 +7836,8 @@ function brRender(B) {
   ctx.setTransform(z * dpr, 0, 0, z * dpr, ox, oy); ctx.imageSmoothingEnabled = false;
   const G = turned ? STK.groundBegin(cs, sn, zd, cx, cy) : ctx; // (turned, the ground goes through a buffer, so its pixels stay square)
   islGround(G, M, x0, y0, x1, y1, turned ? Math.max(1, Math.round(zd)) / zd : 0); if (B.ph !== 'play' || B.self.sky) islPrebake(M);
-  if (GS.length && !VR && !turned) gsFloor(ctx, function (g, a, b, c, d) { islGround(g, M, a, b, c, d); }); // big hits heave the ground
+  if (!VR) { brScarTick(B); brScars(G, B, x0, y0, x1, y1); } // what the fights have done to it
+  if (GS.length && !VR && !turned) gsFloor(ctx, function (g, a, b, c, d) { islGround(g, M, a, b, c, d); brScars(g, B, a, b, c, d); }); // big hits heave the ground
   islCrests(G, M, B.t, x0, y0, x1, y1); islWaves(G, M, B.t, x0, y0, x1, y1); // the sea's crests and the surf
   const wq = turned ? Math.max(vw, vh) / (2 * z) + 40 : 0, wvOn = turned ? brWater(B, VR, cx - wq, cy - wq, cx + wq, cy + wq) : brWater(B, VR, x0, y0, x1, y1); if (wvOn) wvDraw(G); // ripples and wakes
   if (wvOn && !turned) brDrawFloats(B); // lily pads, leaves and driftwood
