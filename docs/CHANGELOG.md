@@ -4,6 +4,21 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.127.0: Mega raids in the Royale
+
+- **In about half the Royale's matches the raid is a Pokémon that Mega Evolves:** Charizard, Alakazam, Slowbro, Gengar, Kangaskhan, Aerodactyl or Mewtwo. The other half still bring a legendary bird.
+- It lands as itself and waits. **Come close and it Mega Evolves in front of you,** in the same shell of light as in Battle. If anyone hits it first, it does so at once.
+- **A new prize, the Key Stone:** a beaten Mega raid leaves one beside its Master Ball. It Mega Evolves your own Pokémon, if it is one of those seven, for 90 seconds: 100 more stat points, and sometimes a new type. The seconds left show on your card and stop while it rests in its ball. If it faints, it turns back.
+- To use it, press X with a trainer or the raid near you, tap it in the item bar, or choose it in the bag. Its tile has a rainbow edge while it would work.
+- About three more Key Stones lie on the island each match, in the best item balls. Computer trainers can use one too.
+- **You can catch a Mega raid:** it turns back to normal, keeps the four moves it fought with, and leaves a Key Stone as well.
+- Each of the seven has its own strength as a raid, set in test fights. A stand-in player alone, with three Pokémon at the middle level, beats any of them in about six fights of ten (a bird in about three of four). In 15 test matches the computer trainers took one to five minutes to bring a raid down, and left two standing, so there is time to get there.
+- On the maps a Mega raid's star changes through the colours of the rainbow; a bird's stays gold. Both have a dark edge now, so they stand out from the land and the sea.
+- It works in the online Royale: everyone sees the same form at the same time, also after a dropped connection.
+- With the device set to reduce motion, the form changes once, without flicker or flying pieces.
+- **Long messages are no longer cut short.** One that does not fit takes two lines, so you can read the raid's whole prize on a phone. (It used to end in "…".)
+- The raid's name stays on the screen when the raid stands at its edge.
+
 ## 1.126.0: Mega Evolution in Battle
 
 - **41 Pokémon can Mega Evolve in Battle,** among them Charizard, Alakazam, Gengar, Kangaskhan, Mewtwo, Steelix, Tyranitar, Gardevoir, Lucario and Rayquaza. Kyogre and Groudon return to their Primal forms. They are the ones whose Mega form PMD Sprite Collab's artists have drawn so far.
