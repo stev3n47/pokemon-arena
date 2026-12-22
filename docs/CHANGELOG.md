@@ -4,6 +4,21 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.119.0: The other five arenas, seen at an angle
+
+- Forest, Seaside, Volcano, Ice and Ruins were flat tiled floors with a border. Each is now a place with height to it, seen at the stadium's angle and painted pixel by pixel, with a battlefield laid out in what the place is made of.
+- **Forest:** a clearing walled in by trees, on a ledge over a river with a plank bridge. The Poké Ball is drawn in the dirt where the paths meet.
+- **Seaside:** a wooden pier on piles, with a worn, painted Poké Ball, roped off from a beach with palms, parasols and sailing boats.
+- **Volcano:** a floor of basalt columns in a lake of lava, with the glow showing in the cracks near its edges and stepping stones at the sides.
+- **Ice:** a rink with its lines under the ice, cracks and patches of snow, floes in the dark water round it, and snowbanks and snowy trees beyond.
+- **Ruins:** a flagstone court with a mosaic Poké Ball, between old columns, statues and steps, under a wall whose stones spell WATER and LIGHT on either side of the gate.
+- People have come to all of them: 24 to 46 trainers and small Pokémon stand along the trees, on the sand, on top of the columns, on the snowbanks and between the ruins' columns, and cheer as the stadium's do. The arena's own Pokémon stand on solid ground now: along the forest's edge instead of up in the trees, and some on the beach while the rest swim.
+- The river, the sea, the icy water and the lava move. Two layers slide over each other, so you don't see a pattern repeat; the sea had been one striped tile, and the lava had stood still.
+- The fields are the same size, with the rocks, crates and pillars where they were, so fights play as before. Each floor is about as bright as the one it replaces, so warning rings and marks stand out as they did.
+- A floor is painted once a visit, a few thousandths of a second at a time while a menu is open, and the next match's first: on a phone slowed four times it is ready 2 seconds after the page opens, and all six after 22. Start sooner and the rest is finished as the match starts. The old ones were painted again before every match. Frames take as long as before, on all six.
+- "Random" now picks its arena ahead of time, so that one is painted first too.
+- With reduced motion on, the water, the lava and the people stand still. Pausing stops them.
+
 ## 1.118.0: A real stadium, seen at an angle
 
 - Battle's Grass arena was a flat striped field with rows of coloured dots for a crowd. It is now a stage in the middle of a full stadium, and it is called Stadium.
