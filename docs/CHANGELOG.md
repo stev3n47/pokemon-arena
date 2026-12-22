@@ -4,6 +4,23 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.122.0: Moves that last
+
+Some moves in the Royale now do what they are known for, instead of being one more shot or strike. Battle plays as before.
+
+- **Patches on the ground.** Fire Spin burns, Sand Tomb slows you and drags you in, Whirlpool drags, and Poison Gas poisons whoever stays in it. Each lies there for 5 to 6 seconds. A broken red edge means it can hurt you; a whole blue one means it is yours. On foot, a person in the middle is out of fire in about half a second, a whirlpool in one and sand in one and a half; a roll takes a fifth of a second. A Water move puts fire out, and a Flying one blows gas and smoke away.
+- **Smokescreen hides you.** For 7 seconds nobody more than a few steps away can see you, aim at you or find you on their map. Attacking gives you away for a second. Rivals use it too, when they are hurt.
+- **Wrap, Bind and Clamp hold on** for 2.5 seconds and squeeze. A held Pokémon can still attack, but it can't be switched out. Roll to shake the grip off. A hard enough hit on the one holding does it too. A wild Pokémon you hold can't run, and is one and a half times as easy to catch.
+- **Thrash, Outrage and Petal Dance are four blows in a row**, half a second apart, and you steer each one. If all four land they do about twice what the single hit did, but your Pokémon is confused afterwards. Roll away from the first and the rest usually fall short.
+- **Leech Seed** saps the Pokémon it lands on every 2 seconds for 12 seconds and feeds yours. Going back in its ball, Rapid Spin or a Full Heal gets rid of it, and Grass types can't be seeded.
+- **Weight counts.** Low Kick hits heavy targets harder, and Heavy Slam hits harder the more its user outweighs the target. Any hit knocks a light Pokémon back further than a heavy one.
+- **Who learns them:** Bulbasaur starts with Leech Seed. Charmander learns Smokescreen at 13 and Fire Spin at 19, Magmar Fire Spin at 11, Sandshrew Sand Tomb at 19, Shellder Clamp at 15, Gyarados Whirlpool as it evolves, Snorlax Heavy Slam at 35 and Golem at 42. The rest come at the levels they already did.
+- Each kind has its own word on the move button (PATCH, CLOUD, SMOKE, HOLD, RAMPAGE). A line explains it the first time you learn or use one, and a tap on a move in your Pokémon screen says it again. A Pokémon that is held or seeded has a HELD or SEED tag, on your card too.
+- Rivals know what to do about them: they walk or roll out of a patch, go round one in their way, and roll out of a hold. The better the trainer, the sooner. Only the weakest walk into a patch.
+- 16 more moves play their own Mystery Dungeon sounds, among them Confuse Ray, Supersonic, Rock Throw and Low Kick.
+- Test matches took as long as before (about 15 minutes) and ended at the same levels.
+- Fixed: with the camera turned in the stacked view, the marks that warn of an attack pointed the wrong way, and rings lay at a slant. Now the mark, the blast and the area it hits match at every angle.
+
 ## 1.121.0: Rides around the island, and sky taxis
 
 - You no longer need a big Pokémon of your own to ride in the Royale. **16 rides stand around the island for anyone:** Rapidash, Dodrio, Arcanine, Tauros, Onix and Rhydon. Walk up to one and press M (RIDE on a phone, D-pad left on a controller). They run 1.65 to 2.1 times as fast as you, and your own Pokémon rests and heals in its ball until you get down.

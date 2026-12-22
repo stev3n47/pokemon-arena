@@ -36,28 +36,28 @@ LATER_GAMES = set('8 9 10 11 14 15 16 17 18 19 20 21 22 23 25 26 27'.split())
 # learns what the forms before it do. A move it has already comes earlier. The five legendaries are left
 # as they are: they are raid bosses, and their four moves are what makes each fight.
 LATER = {
-    'Ivysaur': '25 Take Down', 'Charmander': '46 Inferno', 'Charmeleon': '19 Fire Fang, 24 Slash', 'Butterfree': '24 Air Slash',
+    'Ivysaur': '25 Take Down', 'Charmander': '27 Fire Spin, 46 Inferno', 'Charmeleon': '19 Fire Fang, 24 Slash', 'Butterfree': '24 Air Slash',
     'Beedrill': '23 Venoshock', 'Pidgey': '49 Air Slash', 'Raticate': '39 Double-Edge', 'Ekans': '28 Mud Bomb, 41 Gunk Shot', 'Pikachu': '9 Double Kick, 28 Iron Tail',
-    'Sandshrew': '11 Swift, 30 Dig, 45 Earthquake', 'Nidoqueen': '43 Earth Power', 'Nidoran♂': '37 Poison Jab',
+    'Sandshrew': '11 Swift, 27 Sand Tomb, 30 Dig, 45 Earthquake', 'Nidoqueen': '43 Earth Power', 'Nidoran♂': '37 Poison Jab',
     'Clefairy': '13 Defense Curl, 22 Wake-Up Slap, 28 Moonblast, 40 Body Slam',
-    'Vulpix': '12 Confuse Ray, 16 Incinerate, 23 Flame Burst, 39 Extrasensory, 44 Inferno', 'Jigglypuff': '16 Round, 24 Body Slam', 'Zubat': '45 Air Slash', 'Oddish': '12 Mega Drain, 43 Moonblast',
+    'Vulpix': '12 Confuse Ray, 16 Incinerate, 23 Flame Burst, 34 Fire Spin, 39 Extrasensory, 44 Inferno', 'Jigglypuff': '16 Round, 24 Body Slam', 'Zubat': '45 Air Slash', 'Oddish': '12 Mega Drain, 43 Moonblast',
     'Venonat': '11 Confusion, 17 Psybeam', 'Diglett': '16 Bulldoze', 'Meowth': '14 Fury Swipes',
     'Psyduck': '12 Water Pulse, 18 Zen Headbutt, 24 Aqua Tail', 'Growlithe': '12 Flame Wheel, 20 Agility, 21 Fire Fang', 'Poliwag': '12 Mud Shot, 18 Bubble Beam',
     'Machop': '16 Knock Off, 24 Vital Throw', 'Bellsprout': '13 Sleep Powder, 27 Knock Off, 41 Poison Jab', 'Victreebel': '47 Leaf Blade',
     'Tentacool': '16 Water Pulse, 43 Sludge Wave',
     'Geodude': '12 Bulldoze, 22 Rock Blast', 'Ponyta': '13 Flame Wheel, 28 Take Down, 33 Inferno', 'Slowpoke': '18 Water Pulse, 24 Zen Headbutt',
     'Magnemite': '19 Spark', 'Farfetch’d': '13 Aerial Ace, 19 Slash, 37 Air Slash, 55 Brave Bird', 'Doduo': '19 Double Hit, 27 Uproar', 'Seel': '11 Icy Wind, 21 Rest, 33 Brine',
-    'Grimer': '18 Mud Bomb, 26 Toxic, 29 Sludge Bomb, 44 Gunk Shot', 'Gastly': '12 Payback, 19 Confuse Ray', 'Haunter': '44 Dark Pulse', 'Shellder': '32 Razor Shell', 'Onix': '13 Rock Tomb, 25 Slam, 34 Rock Slide',
-    'Drowzee': '13 Headbutt, 18 Poison Gas', 'Krabby': '12 Mud Shot, 20 Bubble Beam', 'Voltorb': '12 Spark, 20 Swift, 26 Light Screen',
+    'Grimer': '18 Mud Bomb, 26 Toxic, 29 Sludge Bomb, 44 Gunk Shot', 'Gastly': '12 Payback, 19 Confuse Ray', 'Haunter': '44 Dark Pulse', 'Shellder': '22 Clamp, 32 Razor Shell, 37 Whirlpool', 'Onix': '13 Rock Tomb, 25 Slam, 34 Rock Slide, 37 Sand Tomb',
+    'Golem': '60 Heavy Slam', 'Drowzee': '13 Headbutt, 18 Poison Gas', 'Krabby': '12 Mud Shot, 20 Bubble Beam', 'Voltorb': '12 Spark, 20 Swift, 26 Light Screen',
     'Electrode': '41 Discharge', 'Exeggcute': '17 Bullet Seed', 'Hitmonchan': '56 Close Combat', 'Lickitung': '37 Chip Away', 'Koffing': '12 Assurance, 15 Clear Smog, 32 Sludge Bomb',
     'Weezing': '39 Double Hit', 'Rhyhorn': '21 Bulldoze', 'Chansey': '16 Sing, 24 Take Down, 34 Light Screen', 'Tangela': '27 Knock Off, 36 Giga Drain, 50 Power Whip',
     'Kangaskhan': '16 Stomp, 20 Focus Energy, 24 Headbutt, 31 Crunch', 'Horsea': '14 Focus Energy, 17 Twister, 21 Bubble Beam', 'Goldeen': '20 Agility',
     'Staryu': '18 Bubble Beam', 'Scyther': '16 Double Team, 20 Double Hit, 50 Air Slash', 'Jynx': '12 Confusion, 16 Covet, 20 Sing, 34 Psychic',
-    'Electabuzz': '11 Low Kick, 20 Thunder Wave, 34 Discharge', 'Magmar': '12 Feint Attack, 19 Clear Smog, 25 Confuse Ray, 32 Flame Burst',
-    'Pinsir': '11 Harden, 18 Vital Throw, 24 Double Hit, 29 X-Scissor, 52 Superpower', 'Tauros': '15 Assurance, 29 Zen Headbutt', 'Gyarados': '27 Ice Fang',
+    'Electabuzz': '11 Low Kick, 20 Thunder Wave, 34 Discharge', 'Magmar': '12 Feint Attack, 15 Fire Spin, 19 Clear Smog, 25 Confuse Ray, 32 Flame Burst',
+    'Pinsir': '11 Harden, 18 Vital Throw, 24 Double Hit, 29 X-Scissor, 52 Superpower', 'Tauros': '15 Assurance, 29 Zen Headbutt', 'Gyarados': '4 Whirlpool, 27 Ice Fang',
     'Lapras': '20 Ice Shard, 30 Water Pulse', 'Eevee': '10 Swift, 17 Bite, 25 Take Down, 50 Double-Edge', 'Vaporeon': '17 Water Pulse, 29 Acid Armor',
     'Jolteon': '17 Double Kick, 20 Thunder Wave, 25 Pin Missile', 'Flareon': '17 Bite, 21 Fire Fang, 37 Lava Plume', 'Porygon': '15 Thunder Shock, 29 Signal Beam', 'Omanyte': '30 Ancient Power, 46 Rock Blast',
-    'Kabuto': '30 Ancient Power, 35 Brine, 50 Liquidation, 60 Stone Edge', 'Aerodactyl': '45 Stone Edge', 'Snorlax': '16 Bite, 24 Crunch', 'Dratini': '21 Slam',
+    'Kabuto': '30 Ancient Power, 35 Brine, 50 Liquidation, 60 Stone Edge', 'Aerodactyl': '45 Stone Edge', 'Snorlax': '16 Bite, 24 Crunch, 50 Heavy Slam', 'Dratini': '21 Slam',
 }
 BEGIN, END = '/* BR_MOVES:BEGIN */', '/* BR_MOVES:END */'
 
