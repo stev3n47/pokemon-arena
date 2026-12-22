@@ -4,6 +4,23 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.126.0: Mega Evolution in Battle
+
+- **41 Pokémon can Mega Evolve in Battle,** among them Charizard, Alakazam, Gengar, Kangaskhan, Mewtwo, Steelix, Tyranitar, Gardevoir, Lucario and Rayquaza. Kyogre and Groudon return to their Primal forms. They are the ones whose Mega form PMD Sprite Collab's artists have drawn so far.
+- **How it works:** each of them carries its Mega Stone unless you give it another item. When its Ultimate is ready, the button turns to rainbow colours and says MEGA EVOLUTION. Press it: the fight stops, a shell of light closes round your Pokémon and breaks, and the Mega form comes out with a roar and fires its Ultimate.
+- From then on it is stronger, as in the main games: 100 points more over its stats, and sometimes a new type. It keeps its HP and its moves, and stays Mega until it faints, even when you switch it out.
+- **Each side can do this once a battle,** so with two stones on your team you choose who gets it.
+- A stone takes the place of a held item and is worth about as much. In test fights between equals, the side with a stone won 52 to 58% against one with an ordinary item.
+- **The computer does it too:** always on Hard, and on Easy and Normal when you bring a stone.
+- **In an Evolution battle nobody needs a stone.** At Lv 5, a last form that can Mega Evolve does so with its first Ultimate.
+- **Eight crossover fighters power up the same way.** Goku, Vegeta and Gotenks turn Super Saiyan and SSJ Gohan goes one step further, Luffy shifts into second gear, Naruto takes on the Nine-Tails cloak, Nami brings out the Perfect Clima-Tact and Yoh the Spirit Sword.
+- **Finding them:** the Pokémon list has a Mega filter, and the search box knows "mega" and every stone's name. Each one's page shows its Mega form moving and what changes.
+- **It works in online 1v1** when both players have this version or a newer one. Against an older version neither side has a stone.
+- A button you press while someone Mega Evolves counts as soon as the fight goes on.
+- With the device set to reduce motion, the form changes once, without flicker or flying pieces.
+- The artists of each Mega form are named on the Pokémon's page.
+- On phones the held item's icon moved down beside your team's dots, so names have more room.
+
 ## 1.125.0: Moves that charge, build up and blow up
 
 More moves in the Royale now do what they are known for in the main games. Battle plays as before.

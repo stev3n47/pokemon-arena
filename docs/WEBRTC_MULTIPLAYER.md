@@ -150,7 +150,7 @@ one does.
 
 | `k` | From → to | Body |
 |---|---|---|
-| `hi` | guest → host | protocol version, team (3 dex numbers), held items; `rj` (since 1.82.0): this guest can come back after its link drops |
+| `hi` | guest → host | protocol version, team (3 dex numbers), held items; `rj` (since 1.82.0): this guest can come back after its link drops; `mg` (since 1.126.0): this guest knows Mega Evolution. Without it the host gives neither side a Mega Stone |
 | `go` | host → guest | full state (`d`): a match is starting; `tk` (since 1.82.0, to a guest that sent `rj`): the match's pass; `re`: not a new match, the guest taken back after its link dropped |
 | `rj` | guest → host | since 1.82.0, the first message on a new connection after the link dropped mid-match: `tk`, the pass from `go` |
 | `s` | host → guest | delta `d`, new floating texts `f`, events `e`, and `a`: the last guest tick the host has played |
