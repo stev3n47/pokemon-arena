@@ -1,6 +1,6 @@
 # Moving the Royale to its own repo
 
-The plan and how far it has come. Written 18 December 2026, brought up to date on 22 December for 1.128.0.
+The plan and how far it has come. Written 18 December 2026, brought up to date on 22 December for 1.129.0.
 
 **In short:** the code is split, the new game is put together by one command and runs on its own, and nothing has been taken out here. What is needed next is the new repo itself.
 
