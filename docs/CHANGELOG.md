@@ -4,6 +4,22 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.124.0: Shiny Pokémon look shiny
+
+- About one wild Pokémon in 300 has long been shiny in the Royale, but only a gold star by its level told you. **Now it wears its real shiny colours.** They come from PMD Sprite Collab, like the other sprites, and every Pokémon on the island has them.
+- The first time one comes onto your screen, stars circle it, Pokémon Emerald's own shiny sound plays, and a tip says what it is. After that a star twinkles on it now and then.
+- **Catch it and it keeps its colours:** beside you, as your ride, when it evolves, on your party cards, in the Pokémon and bag screens and on the result card. Its picture has a gold star and the Pokémon screen says SHINY. The stars and the sound come again each time you send it out.
+- Rivals can catch one too. You read "Hiker caught a shiny Onix!", and it shows the star by its level.
+- In an online match everyone sees the same shiny Pokémon.
+- **Your shiny collection.** Every kind you have had shiny, caught or evolved, is remembered from the moment you have it. In the menu's Pokémon list it gets a gold star, and a ★ Shiny filter shows just those. A match with changed rules doesn't count, as with your record. A save code carries the collection along.
+- The page of each of the first 151 Pokémon shows its usual and its shiny colours side by side, moving, and says whether you have had a shiny one. Of those 151, 141 can be shiny on the island; the raid Pokémon can't, for example.
+- It is only for looks: a shiny Pokémon is as strong as any other.
+- With the device set to reduce motion, the stars stand still and fade, and none twinkle afterwards.
+- Each Pokémon's page also names the artists of its shiny colours.
+- Fixed: a plain Pokémon you let go could turn shiny. One in 300 did.
+- Fixed: a type filter that was on had white letters whatever its colour, so Electric's were white on yellow. Each now has dark or white ones, whichever reads better.
+- Fixed: the gold ring round a catch chance cut through the level above it, or sat on the health bar. It has its own line now.
+
 ## 1.123.0: Royale with friends
 
 - **Up to eight of you can now play one Royale together online.** Tap Royale with friends on the menu, make a room, and send your friends the 5-letter code or the link. Everyone is on their own, and rivals fill the other seats. There is no account and no server of ours: the match runs in the browser of whoever made the room.

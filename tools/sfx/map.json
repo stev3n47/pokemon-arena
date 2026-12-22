@@ -132,6 +132,9 @@
   ],
   "warp": [
    "emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_00CB.wav"
+  ],
+  "shiny": [
+   "emerald/Game Boy Advance - Pokemon Emerald - Miscellaneous - Sound Effects/emerald_0066.wav"
   ]
  },
  "gain": {
@@ -176,6 +179,7 @@
   "item": 0.65,
   "heal": 0.6,
   "use": 0.9,
-  "warp": 0.8
+  "warp": 0.8,
+  "shiny": 0.8
  }
 }

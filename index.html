@@ -169,7 +169,7 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 #q::placeholder{color:var(--dim)}#q:focus{box-shadow:inset 0 0 0 1.5px var(--acc)}#q::-webkit-search-cancel-button{display:none}
 #qx{position:absolute;right:2px;top:1px;width:44px;height:44px;border-radius:50%;background:transparent;color:var(--dim);font-size:16px}
 .chip{flex:none;height:36px;padding:0 14px;border-radius:99px;font-size:13px;font-weight:700;text-transform:capitalize;background:var(--panel);color:#c5cde4;opacity:1;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c,#5a6690) 60%,transparent);transition:transform .12s ease-out,background-color .18s ease-out,color .18s ease-out}
-.chip.on{background:var(--c,#fff);color:#fff;box-shadow:none;opacity:1}.chip.on:not([style]){color:#16203a}
+.chip.on{background:var(--c,#fff);color:var(--ti,#16203a);box-shadow:none;opacity:1}
 #recent{align-items:center}.rl{flex:none;font-size:12px;font-weight:700;color:var(--dim)}
 .rc{flex:none;display:flex;align-items:center;gap:6px;height:40px;padding:0 12px 0 4px;border-radius:99px;background:var(--panel);color:var(--txt);font-size:13px;font-weight:600;transition:transform .12s ease-out}
 .rc img{width:32px;height:32px;border-radius:50%;image-rendering:pixelated}
@@ -195,6 +195,8 @@ h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:no
 .grab{flex:none;width:40px;height:5px;border-radius:99px;background:#c8cede;margin:2px auto 4px}
 .dtop h2{font-size:24px;letter-spacing:-0.02em;margin:0}.num{font-size:12px;color:#646e8c;font-variant-numeric:tabular-nums}
 .dtop img{background:#eef1f8}
+.shr{display:flex;gap:10px;align-items:center;margin:10px 0 0}.shr figure{margin:0;flex:none;width:76px;text-align:center}.shr canvas{display:block;width:76px;height:76px;border-radius:14px;background:#eef1f8;image-rendering:pixelated}.shr figcaption{margin-top:3px;font-size:11px;font-weight:700;color:#3b4560}.sheet .shr p{margin:0;flex:1;font-size:12px} /* its usual and its shiny colours (since 1.124.0) */
+.card .shs{position:absolute;left:50%;top:52px;margin-left:16px;font-style:normal;font-size:15px;line-height:1;color:#ffe14a;text-shadow:0 0 2px #10162e,0 0 2px #10162e,0 1px 2px #10162e;z-index:1}
 .mvl div{border-radius:12px;padding:10px 12px}.mvl b{font-size:14px}.mvl span{font-size:11px}
 .ultl{grid-column:1/3;background:#fff7d6!important;border-left:5px solid var(--acc)!important}
 .itm{margin:14px 0 4px}.itm h3{font-size:13px;margin:0 0 7px;color:#55607c;text-transform:uppercase;letter-spacing:.06em}
@@ -513,7 +515,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.123.0', VDATE = '22 December 2026';
+const VERSION = '1.124.0', VDATE = '22 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -821,6 +823,7 @@ const SC_BASE = new URLSearchParams(location.search).get('sc') || 'https://raw.g
 const SC_ANIMS = ['Walk', 'Idle', 'Attack', 'Shoot', 'Charge', 'Hurt', 'Sleep', 'Hop'];
 const SC_FALL = { Walk: ['Walk', 'Idle'], Idle: ['Idle', 'Walk'], Attack: ['Attack', 'Shoot', 'Walk'], Shoot: ['Shoot', 'Attack', 'Walk'], Charge: ['Charge', 'Idle', 'Walk'], Hurt: ['Hurt', 'Idle', 'Walk'], Sleep: ['Sleep', 'Idle', 'Walk'], Hop: ['Hop', 'Idle', 'Walk'], FlapAround: ['FlapAround', 'Walk', 'Idle'], Special0: ['Special0', 'Walk', 'Idle'], Hover: ['Hover', 'Walk', 'Idle'], Strike: ['Strike', 'Walk', 'Idle'] }; // (the last four: wings beating, see BR_FLYA)
 const SC = {}, scQ = []; let scBusy = 0, scBusyL = 0;
+const SHI = 50000; // (since 1.124.0) a shiny Pokemon's own sheets go by its number + this (20001 up are crossover fighters, 30001 up trainers)
 const scX = [[], [], []], scXn = [0, 0, 0]; // (since 1.74.0) files that can wait, [from the sprite host, served with the game, the sound effects], in turn: the rest of a set's sheets once it can walk and stand, the cries, a Battle's effect pictures. One at a time while sets are loading from there (from anywhere, for the sound effects), six when none is, so on a slow phone network the Pokémon on screen come first
 function scLater(loc, fs, d, pr) { const Q = scX[loc === 2 ? 2 : loc ? 1 : 0], p = scBo[d] ? -1 : pr | 0; fs.forEach(function (f) { f.d = d; f.pr = p; }); let i = Q.length; while (i > 0 && Q[i - 1].pr > p) i--; Q.splice.apply(Q, [i, 0].concat(fs)); scPump(); } // (loc 2: the sound effects' line) pr: 0 a set's sheets or a cry, 2 a picture, 3 a sound effect (in that order, each in turn)
 const scBo = {}; function scBoost(dex) { scBo[dex] = 1; for (let k = 0; k < 3; k++) { const Q = scX[k], a = Q.filter(function (f) { return f.d === dex; }); a.forEach(function (f) { f.pr = -1; }); if (a.length) scX[k] = a.concat(Q.filter(function (f) { return f.d !== dex; })); } scPump(); } // (your own Pokémon's files go first: scGet(dex, 2))
@@ -846,7 +849,7 @@ function scPump() { // the game's own sprites get their own 4 slots, so a slow o
   for (let k = 0; k < 3; k++) { const idle = k === 2 ? !scBusy && !scBusyL && !scQ.length : !(k ? scBusyL : scBusy) && !scQ.some(function (d) { return !scLoc(d) === !k; }); while (scX[k].length && scXn[k] < (idle || scBo[scX[k][0].d] ? 6 : 1)) { scXn[k]++; Promise.resolve(scX[k].shift()()).then(function () { scXn[k]--; scPump(); }); } } // (then what can wait)
 }
 function scFetch(dex, loc) {
-  const set = SC[dex], dir = TRAINER[dex] ? 'trainers/sprite/' + dex + '/' : CROSS[dex] ? 'cross/sprite/' + dex + '/' : SC_BASE + 'sprite/' + pad4(dex) + '/', v = CROSS[dex] ? XV : TRAINER[dex] ? TR_V : '';
+  const set = SC[dex], dir = TRAINER[dex] ? 'trainers/sprite/' + dex + '/' : CROSS[dex] ? 'cross/sprite/' + dex + '/' : SC_BASE + 'sprite/' + (dex > SHI ? pad4(dex - SHI) + '/0000/0001/' : pad4(dex) + '/'), v = CROSS[dex] ? XV : TRAINER[dex] ? TR_V : '';
   const done = function (ok, e) { set.st = ok ? 1 : -1; if (loc) scBusyL--; else scBusy--; scPump(); if (!ok && !(e && e.missing)) setTimeout(function () { if (SC[dex] === set) delete SC[dex]; }, 20000); }; // only a real 404 is final; anything else is asked for again
   getAsset(dir + 'AnimData.xml' + v).then(function (r) { return r.text(); }).then(function (xml) {
     const doc = new DOMParser().parseFromString(xml, 'text/xml'), meta = {}, list = doc.getElementsByTagName('Anim');
@@ -884,7 +887,7 @@ function scMeasure(set, dex) {
     for (let y = 0; y < a.fh; y++) for (let x = 0; x < a.fw; x++) if (d[(y * a.fw + x) * 4 + 3] > 40) { if (t0 < 0) t0 = y; b0 = y; break; }
     if (t0 >= 0) { top = t0; bot = b0 + 1; }
   } catch (e) { }
-  set.h = Math.max(8, bot - top); set.foot = bot - a.fh / 2; const hs = clamp(0.8 + 0.35 * Math.log2(((BYDEX[dex] ? BYDEX[dex].h : 10) / 10) / 0.7), 0.72, 1.85); set.s = clamp(42 * hs, 28, 86) / set.h; // real height drives on-screen size
+  set.h = Math.max(8, bot - top); set.foot = bot - a.fh / 2; const hs = clamp(0.8 + 0.35 * Math.log2(((BYDEX[dex % SHI] ? BYDEX[dex % SHI].h : 10) / 10) / 0.7), 0.72, 1.85); set.s = clamp(42 * hs, 28, 86) / set.h; // real height drives on-screen size
 }
 function scAnim(set, name) { const f = SC_FALL[name] || SC_FALL.Idle; for (let i = 0; i < f.length; i++) if (set.an[f[i]]) return set.an[f[i]]; return set.an.Walk || set.an.Idle; }
 // One frame, feet at (x, y). Rows run: down, down-right, right, up-right, up, up-left, left, down-left.
@@ -935,6 +938,8 @@ function owGet(dex) { // its sheet once it has loaded; null while it is on its w
 }
 const BR_OW = false; // the island's Pokemon use their Mystery Dungeon sprites, with real attack, hurt and sleep animations (since 1.25.0); true brings back the HGSS walkers
 function brSet(dex, urgent) { if (!BR_OW) return scGet(dex, urgent); const o = owGet(dex); return o === undefined ? scGet(dex, urgent) : o; } // a Pokemon on the island: its HGSS walker when they're on, or else its Mystery Dungeon sprite
+function brShi(dex, sh, urgent) { const o = sh ? scGet(dex + SHI, urgent) : null; return o || brSet(dex, urgent); } // (since 1.124.0) the same in its shiny colours, once those sheets are in: its ordinary ones until then
+function brPk(P, urgent) { return brShi(P.dex, P.shiny, urgent); } // the sheets this one Pokemon is drawn with
 function brOw(dex) { if (BR_OW) owGet(dex); } // fetch its walker ahead of time, when the walkers are on
 const OWP = { x: 0, y: 0, sx: 1, sy: 1 }, OW_DIR = [[0, 1], [0.7, 0.7], [1, 0], [0.7, -0.7], [0, -1], [-0.7, -0.7], [-1, 0], [-0.7, 0.7]]; // each facing as a step on the ground
 function owPose(name, time, row) { // how far a walker moves (in its own pixels) and squashes to stand in for a pose
@@ -948,11 +953,11 @@ function owPose(name, time, row) { // how far a walker moves (in its own pixels)
   OWP.x = x + f[0] * l; OWP.y = y + f[1] * l * 0.75; OWP.sx = sx; OWP.sy = sy;
 }
 let credNames = null;
-function scCredit(dex) {
+function scCredit(dex, sh) { // (sh: of its shiny sheets, since 1.124.0)
   if (CROSS[dex] || TRAINER[dex]) return Promise.resolve([]);
   const get = function (u) { return getAsset(u).then(function (r) { return r.text(); }).catch(function () { return ''; }); };
   if (!credNames) credNames = get(SC_BASE + 'credit_names.txt').then(function (txt) { const n = {}; txt.split('\n').forEach(function (ln) { const c = ln.split('\t'); if (c.length >= 2) n[c[1].trim()] = c[0].trim(); }); return n; });
-  return Promise.all([credNames, get(SC_BASE + 'sprite/' + pad4(dex) + '/credits.txt')]).then(function (r) {
+  return Promise.all([credNames, get(SC_BASE + 'sprite/' + pad4(dex) + (sh ? '/0000/0001' : '') + '/credits.txt')]).then(function (r) {
     const seen = {}, out = [];
     r[1].split('\n').forEach(function (ln) { const k = (ln.split('\t')[1] || '').trim(); if (!k || seen[k]) return; seen[k] = 1; out.push(r[0][k] || (k.charAt(0) === '<' ? 'SpriteCollab contributor' : k)); });
     return out;
@@ -1586,7 +1591,7 @@ function simBatch(n, diff) {
 
 // ===== MENU =====
 const SAVE = 'pokemon-arena-v1';
-let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, shkSet: false, efk: true, pfx: true, mfx: true, stk: true, cam: 'close', hudz: 'auto', left: false, ts: 0, sv: 0, mv: 0, seen: false, rec: {}, evr: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0 }, brr: '', nick: '', rmr: '' };
+let st = { teams: [[], [], []], cur: 0, diff: 'normal', arena: -1, snd: true, mus: true, shake: true, shkSet: false, efk: true, pfx: true, mfx: true, stk: true, cam: 'close', hudz: 'auto', left: false, ts: 0, sv: 0, mv: 0, seen: false, rec: {}, evr: {}, recent: [], held: {}, lad: { n: 0, t: [] }, br: { n: 0, w: 0, best: 0, k: 0, c: 0, sh: [] }, brr: '', nick: '', rmr: '' };
 try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'), cnt = function (v) { v = Math.floor(+v); return v > 0 ? Math.min(v, 1e9) : 0; }; if (s && typeof s === 'object') { // (a count: a whole number, 0 up; before 1.62.0 a broken one could read as negative, or wrap past two billion. And a save with no teams kept nothing else either)
   if (Array.isArray(s.teams)) st.teams = [0, 1, 2].map(function (i) { return (Array.isArray(s.teams[i]) ? s.teams[i] : []).filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 3); }); st.cur = clamp(s.cur | 0, 0, 2);
   if (s.diff === 'easy' || s.diff === 'normal' || s.diff === 'hard') st.diff = s.diff; if (s.arena >= -1 && s.arena < ARENAS.length) st.arena = s.arena | 0;
@@ -1601,6 +1606,7 @@ try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'), cnt = function
   if (typeof s.brr === 'string' && s.brr.length < 200) st.brr = s.brr; // (since 1.120.0) the rules last played on Royale your way, as they are in a link
   if (typeof s.nick === 'string') st.nick = rmName(s.nick); if (typeof s.rmr === 'string' && s.rmr.length < 200) st.rmr = s.rmr; // (since 1.123.0) your name in a Royale room, and the rules the last one you made had
   if (s.br && typeof s.br === 'object') ['n', 'w', 'best', 'k', 'c'].forEach(function (k) { st.br[k] = cnt(s.br[k]); }); // your Royale record
+  if (s.br && Array.isArray(s.br.sh)) st.br.sh = s.br.sh.filter(function (d, i, L) { return Number.isInteger(d) && d > 0 && d < 152 && BYDEX[d] && L.indexOf(d) === i; }); // (since 1.124.0) your shiny collection: the kinds you have had, by number, the first first
   if (s.lad && typeof s.lad === 'object') { st.lad.n = clamp(s.lad.n | 0, 0, LADDER.length); if (Array.isArray(s.lad.t)) st.lad.t = s.lad.t.slice(0, LADDER.length).map(cnt); }
   if (Array.isArray(s.recent)) st.recent = s.recent.filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 10); } } catch (e) { }
 const shkSaved = st.shake; try { if (matchMedia('(prefers-reduced-motion: reduce)').matches && !st.shkSet) st.shake = false; } catch (e) { } // a device set to reduce motion starts with SHAKE off (Settings still turns it on): since 1.57.0. Since 1.95.0 only a SHAKE you chose in Settings is kept: every save holds "shake", so any save had counted as a choice
@@ -1675,7 +1681,12 @@ function purl(dex) { if (!pP[dex]) { pP[dex] = getAsset(portrait(dex)).then(func
 function pset(im, dex) { if (pURL[dex]) { im.src = pURL[dex]; return; } purl(dex).then(function (u) { im.src = u; }, function () { im.style.visibility = 'hidden'; }); }
 const pObs = window.IntersectionObserver ? new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { pObs.unobserve(e.target); pset(e.target, +e.target.dataset.p); } }); }, { rootMargin: '300px' }) : null;
 function pimg(dex, eager) { const im = el('img'); im.decoding = 'async'; im.alt = ''; im.width = im.height = 40; im.onerror = function () { im.style.visibility = 'hidden'; }; if (eager || !pObs || pURL[dex]) pset(im, dex); else { im.dataset.p = dex; pObs.observe(im); } return im; }
-let fType = -1, fGen = -1, fSet = -1; const cards = {}; let slotCv = [];
+let fType = -1, fGen = -1, fSet = -1; const cards = {}; let slotCv = [], dtCv = []; // (dtCv: the live sprites on the open Pokémon page, since 1.124.0)
+const FSH = 99; // (since 1.124.0) fSet: the shiny ones you have had
+function shMark() { // a gold star on their cards, and how many on the chip, which shows once there is one
+  const L = st.br.sh, b = $('shchip'); L.forEach(function (d) { const c = cards[d]; if (!c || c.querySelector('.shs')) return; const s = el('i', 'shs', '★'); s.title = 'You have had a shiny one'; s.setAttribute('role', 'img'); s.setAttribute('aria-label', 'shiny one caught'); c.insertBefore(s, c.lastChild); }); // (its + stays last: drawTeam finds it there)
+  b.classList.toggle('hid', !L.length); b.textContent = '★ Shiny ' + L.length; if (fSet === FSH) filter();
+}
 function team() { return st.teams[st.cur]; }
 function typeDots(m) { const w = el('i', 'dots'); m.ty.forEach(function (t) { const d = el('u'); d.style.background = TCOL[t]; d.title = TY[t]; w.appendChild(d); }); return w; }
 function toggleMon(dex) { // one tap adds a Pokemon to the team or takes it out
@@ -1719,12 +1730,12 @@ function filter() {
   const q = $('q').value.trim().toLowerCase(), num = /^\d+$/.test(q) ? +q : -1; let n = 0; $('qx').classList.toggle('hid', !q);
   MONS.forEach(function (m) {
     let ok = fType < 0 || m.ty.indexOf(fType) >= 0;
-    if (ok && fSet >= 0) ok = fSet ? !!CROSS[m.dex] && CROSS[m.dex].set === XSETS[fSet - 1] : !CROSS[m.dex]; // series: 0 Pokémon, then XSETS
+    if (ok && fSet >= 0) ok = fSet === FSH ? st.br.sh.indexOf(m.dex) >= 0 : fSet ? !!CROSS[m.dex] && CROSS[m.dex].set === XSETS[fSet - 1] : !CROSS[m.dex]; // series: 0 Pokémon, then XSETS
     if (ok && fGen >= 0) ok = m.dex <= GENS[fGen] && (fGen === 0 || m.dex > GENS[fGen - 1]);
     if (ok && q) { if (!m.sx) m.sx = (m.name + ' ' + m.ty.map(function (t) { return TY[t]; }).join(' ') + ' ' + [0, 1, 2, 3, 9].map(function (i) { return m.mv[i] === undefined && i < 9 ? '' : mvName(m, i); }).join(' ') + (CROSS[m.dex] ? ' crossover ' + CROSS[m.dex].from + ' ' + CROSS[m.dex].set + ' ' + CROSS[m.dex].game : '')).toLowerCase(); ok = num >= 0 ? m.dex === num : m.sx.indexOf(q) >= 0; }
     cards[m.dex].classList.toggle('hid', !ok); if (ok) n++;
   }); gridStop(gridCur);
-  const fl = [fSet >= 0 ? (fSet ? XSETS[fSet - 1] : 'Pokémon') : '', fType >= 0 ? TY[fType] : '', fGen >= 0 ? 'Gen ' + (fGen + 1) : ''].filter(Boolean); // the filters that are on, for the no-match line (since 1.67.0 it names them, and the series names are searchable)
+  const fl = [fSet >= 0 ? (fSet === FSH ? 'Shiny' : fSet ? XSETS[fSet - 1] : 'Pokémon') : '', fType >= 0 ? TY[fType] : '', fGen >= 0 ? 'Gen ' + (fGen + 1) : ''].filter(Boolean); // the filters that are on, for the no-match line (since 1.67.0 it names them, and the series names are searchable)
   $('count').textContent = n ? (n === MONS.length ? 'All ' + n + ' fighters' : n + ' of ' + MONS.length + ' fighters') : fl.length ? 'No matches with ' + fl.join(', ') + ' on. Turn ' + (fl.length > 1 ? 'them' : 'it') + ' off, or try another name.' : 'No matches. Try a name, a type like fire, or a move like surf.';
 }
 // sheets slide up from the bottom, close on a tap outside, a swipe down, or their Close button
@@ -1748,7 +1759,7 @@ function buildMenu() {
   const ch = $('chips'), all = el('button', 'chip on', 'All types'); all.type = 'button'; ch.appendChild(all);
   const setT = function (t, b) { fType = t; ch.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('on'); }); b.classList.add('on'); filter(); };
   all.onclick = function () { setT(-1, all); };
-  TY.forEach(function (t, i) { const b = el('button', 'chip', t); b.type = 'button'; b.style.setProperty('--c', TCOL[i]); b.onclick = function () { setT(fType === i ? -1 : i, fType === i ? all : b); }; ch.appendChild(b); });
+  TY.forEach(function (t, i) { const b = el('button', 'chip', t); b.type = 'button'; b.style.setProperty('--c', TCOL[i]); b.style.setProperty('--ti', TINK[i]); b.onclick = function () { setT(fType === i ? -1 : i, fType === i ? all : b); }; ch.appendChild(b); });
   const gs = $('gens'), ga = el('button', 'chip on', 'All gens'); ga.type = 'button'; gs.appendChild(ga);
   const setG = function (g, b) { fGen = g; gs.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('on'); }); b.classList.add('on'); filter(); };
   ga.onclick = function () { setG(-1, ga); };
@@ -1758,9 +1769,10 @@ function buildMenu() {
   const setS = function (k, b) { fSet = k; ss.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('on'); }); b.classList.add('on'); if (k > 0 && fGen >= 0) setG(-1, ga); gs.classList.toggle('hid', k > 0); filter(); };
   sa.onclick = function () { setS(-1, sa); };
   ['Pokémon'].concat(XSETS).forEach(function (n, i) { const b = el('button', 'chip', n); b.type = 'button'; b.onclick = function () { setS(fSet === i ? -1 : i, fSet === i ? sa : b); }; ss.appendChild(b); });
+  { const b = el('button', 'chip hid'); b.type = 'button'; b.id = 'shchip'; b.style.setProperty('--c', '#ffd23f'); b.style.setProperty('--ti', '#16203a'); b.onclick = function () { setS(fSet === FSH ? -1 : FSH, fSet === FSH ? sa : b); }; ss.insertBefore(b, ss.children[2]); } // (since 1.124.0)
   const grid = $('grid'), frag = document.createDocumentFragment();
   MONS.forEach(function (m) { const b = el('div', 'card'); b.setAttribute('role', 'button'); b.tabIndex = -1; b.dataset.dex = m.dex; b.style.setProperty('--c', TCOL[m.ty[0]]); b.appendChild(el('em', '', CROSS[m.dex] ? CROSS[m.dex].tag : '#' + m.dex)); b.appendChild(pimg(m.dex)); b.appendChild(el('span', '', m.name)); b.appendChild(typeDots(m)); const a = el('b', 'add', '+'); a.setAttribute('role', 'button'); a.setAttribute('aria-label', 'Add or remove ' + m.name); b.appendChild(a); cards[m.dex] = b; frag.appendChild(b); });
-  grid.appendChild(frag); gridStop();
+  grid.appendChild(frag); gridStop(); shMark();
   grid.addEventListener('focusin', function (e) { const c = e.target.closest('.card'); if (c) gridStop(c); });
   grid.addEventListener('click', function (e) { const c = e.target.closest('.card'); if (!c) return; const dex = +c.dataset.dex; if (e.target.classList.contains('add')) { if (toggleMon(dex)) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } } else openDetail(BYDEX[dex]); });
   grid.addEventListener('keydown', function (e) { const c = e.target.closest('.card'); if (!c) return; if (gridArrow(c, e)) return; if (e.key === '+' || e.key === '=' || e.key === 'a' || e.key === 'A') { e.preventDefault(); if (toggleMon(+c.dataset.dex)) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } return; } if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); openDetail(BYDEX[+c.dataset.dex]); }); // (a card with keyboard focus: Enter opens it, + or A adds it to the team or takes it off, since 1.59.0)
@@ -1785,11 +1797,11 @@ function buildMenu() {
 // the chosen team stands in the dock as live sprites
 function menuLoop(now) {
   requestAnimationFrame(menuLoop); if (S || $('menu').classList.contains('hid')) return;
-  for (let i = 0; i < slotCv.length; i++) { const s = slotCv[i], set = scGet(s.dex, true); if (!set) continue; if (!set.ow) { const C = scCell(set, 'Idle', now / 16.7, 0); if (s.on && s.ka === C.a && s.kc === C.col && s.kr === C.r) continue; s.ka = C.a; s.kc = C.col; s.kr = C.r; } /* (since 1.83.0 a slot is drawn only when its picture changes, not 60 times a second: the menu's idle work about halves) */ const g = s.cv.getContext('2d'); g.clearRect(0, 0, 144, 144); g.imageSmoothingEnabled = false; if (!s.on) { s.on = true; s.cv.classList.add('on'); s.img.classList.add('off'); }
-    scDraw(g, set, 'Idle', now / 16.7, 0, 72, 118, Math.min(4, 92 / set.h), null); }
+  const LV = dtCv.length && $('detail').classList.contains('open') ? slotCv.concat(dtCv) : slotCv; for (let i = 0; i < LV.length; i++) { const s = LV[i], set = scGet(s.dex, true); if (!set) continue; if (!set.ow) { const C = scCell(set, 'Idle', now / 16.7, 0); if (s.on && s.ka === C.a && s.kc === C.col && s.kr === C.r) continue; s.ka = C.a; s.kc = C.col; s.kr = C.r; } /* (since 1.83.0 a slot is drawn only when its picture changes, not 60 times a second: the menu's idle work about halves) */ const g = s.cv.getContext('2d'); g.clearRect(0, 0, 144, 144); g.imageSmoothingEnabled = false; if (!s.on) { s.on = true; s.cv.classList.add('on'); if (s.img) s.img.classList.add('off'); }
+    scDraw(g, set, 'Idle', now / 16.7, 0, 72, s.y || 118, Math.min(4, (s.mh || 92) / set.h, s.mh ? 144 / scCell(set, 'Idle', 0, 0).a.fw : 9), null); }
 }
 function openDetail(m) {
-  $('detail').setAttribute('aria-label', m.name); const box = $('dbox'); box.textContent = ''; box.appendChild(el('div', 'grab')); box.scrollTop = 0;
+  $('detail').setAttribute('aria-label', m.name); const box = $('dbox'); box.textContent = ''; dtCv = []; box.appendChild(el('div', 'grab')); box.scrollTop = 0;
   { const xb = el('button', 'shx', '×'); xb.type = 'button'; xb.setAttribute('aria-label', 'Close'); xb.onclick = function () { closeSheet('detail'); }; box.appendChild(xb); }
   const top = el('div', 'dtop'), im = pimg(m.dex, true), meta = el('div'); im.width = im.height = 80;
   meta.appendChild(el('h2', '', m.name)); meta.appendChild(el('span', 'num', CROSS[m.dex] ? 'Crossover · ' + CROSS[m.dex].from : '#' + ('000' + m.dex).slice(-4))); const tg = el('div'); m.ty.forEach(function (t) { tg.appendChild(tagEl(t)); }); meta.appendChild(tg);
@@ -1802,6 +1814,10 @@ function openDetail(m) {
     p.appendChild(el('b', '', 'Royale ')); p.appendChild(document.createTextNode((F === m ? 'Starts' : F.name + ' starts') + ' with ' + (nm.length > 1 ? nm.slice(0, -1).join(', ') + ' and ' : '') + nm[nm.length - 1] + (G.ev.length ? ', then by level:' : '.'))); box.appendChild(p);
     G.ev.forEach(function (e) { if (e[1] < 0) chip('Lv ' + e[0], '→ ' + BYDEX[e[2]].name, '', true); else chip('Lv ' + e[0], MOVES[e[1]].n, TCOL[MOVES[e[1]].t]); });
     if (!brEvoNext(G.last) && BR_EVO[G.last]) chip('Stone', '→ ' + BR_EVO[G.last].map(function (e) { return BYDEX[e[0]] ? BYDEX[e[0]].name : ''; }).filter(Boolean).join(', '), '', true); box.appendChild(t); }
+  if (m.dex < 152) { const w = el('div', 'shr'), p = el('p', 'dwk'), got = st.br.sh.indexOf(m.dex) >= 0, can = brShinyCan(m.dex); // (since 1.124.0) its usual and its shiny colours, moving, and whether you have had a shiny one
+    [[m.dex, 'Usual'], [m.dex + SHI, '★ Shiny']].forEach(function (q, i) { const f = el('figure'), c = el('canvas'); c.width = c.height = 144; c.setAttribute('role', 'img'); c.setAttribute('aria-label', (i ? 'Shiny ' : '') + m.name); f.appendChild(c); f.appendChild(el('figcaption', '', q[1])); w.appendChild(f); dtCv.push({ cv: c, dex: q[0], y: 116, mh: 84 }); });
+    p.appendChild(el('b', '', got ? '★ In your shiny collection. ' : 'Shiny colours. ')); p.appendChild(document.createTextNode(got ? 'You have had a shiny ' + m.name + ' in the Royale.' : can ? 'About one wild Pokémon in 300 is shiny in the Royale. ' + (can > 1 ? 'Catch a shiny ' + m.name + ', or evolve a shiny one into it,' : 'Catch a shiny ' + m.name) + ' and it joins your collection.' : 'In the Royale ' + m.name + ' is never shiny.'));
+    w.appendChild(p); box.appendChild(w); }
   const ml = el('div', 'mvl'); m.mv.forEach(function (id, i) { const mv = MOVES[id], d = el('div'); d.style.setProperty('--c', TCOL[mv.t]); d.appendChild(el('b', '', mvName(m, i))); d.appendChild(el('span', '', TY[mv.t] + ' · ' + KLABEL[mv.k] + (mv.p ? ' · ' + mv.p : '') + (mv.hm ? ' · homing' : '') + ' · ' + (Math.round(mv.q.cd / 6) / 10) + 's')); ml.appendChild(d); });
   { const u = m.ultMv, c2 = el('div', 'ultl'); c2.appendChild(el('b', '', '★ ' + mvName(m, 9))); c2.appendChild(el('span', '', 'Ultimate · ' + TY[u.t] + ' · ' + KLABEL[u.kl])); ml.appendChild(c2); } box.appendChild(ml);
   const sts = el('div', 'stats2'); ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'].forEach(function (n, i) { const r = el('div', 'stat'), bar = el('i'), u = el('u'); u.style.width = Math.min(100, m.st[i] / 1.8) + '%'; bar.appendChild(u); r.appendChild(el('span', '', n)); r.appendChild(bar); r.appendChild(el('b', '', String(m.st[i]))); sts.appendChild(r); }); box.appendChild(sts);
@@ -1811,7 +1827,7 @@ function openDetail(m) {
     add('', 'None'); ITEMS.forEach(function (it) { add(it.id, it.n); }); wrap.appendChild(row); wrap.appendChild(desc); box.appendChild(wrap); show(); artImg(ITEM_URL); }
   const cr = el('p', '', 'Sprites: loading artist credits…'); box.appendChild(cr);
   if (CROSS[m.dex]) cr.textContent = CROSS[m.dex].from + ' crossover fighter. ' + CROSS[m.dex].credit + '.';
-  else scCredit(m.dex).then(function (by) { cr.textContent = by.length ? 'Sprites by ' + by.join(', ') + ' via PMD Sprite Collab.' : 'Sprites via PMD Sprite Collab (artist list needs a connection).'; });
+  else Promise.all([scCredit(m.dex), m.dex < 152 ? scCredit(m.dex, true) : []]).then(function (r) { const by = r[0], sh = r[1]; /* (the Royale draws the shiny ones too, and it has the first 151) */ cr.textContent = by.length ? 'Sprites by ' + by.join(', ') + (sh.length ? '; shiny colours by ' + sh.join(', ') + ',' : '') + ' via PMD Sprite Collab.' : 'Sprites via PMD Sprite Collab (artist list needs a connection).'; });
   scGet(m.dex, true);
   const T = team(), at = T.indexOf(m.dex), acts = el('div', 'acts');
   if (at >= 0) { const a = el('button', 'btn danger', 'Remove from team'); a.type = 'button'; a.onclick = function () { toggleMon(m.dex); closeSheet('detail'); }; acts.appendChild(a); }
@@ -2053,7 +2069,7 @@ const SFXR = { st: 0, b: {}, g: {} }; // st: 0 not asked, 1 asking, 2 asked
 const SFX_V = '1.73.0'; // (since 1.74.0) the sound files' own version (sfx.json, a few KB, still goes by VERSION): bump it when tools/sfx/import_sfx.py changes a file under the same name. They had carried VERSION, so every release fetched all 1.1 MB again
 // Sounds that only a ripped file gives a voice of its own; until it has one, each plays the older sound named here.
 const SFX_FB = { throw: 'ball', ballin: 'ball', wobble: 'tick', caught: 'pick', breakout: 'bounce', lock: 'swap', unlock: 'recall', door: 'swap', lvl: 'pick', item: 'pick', use: 'pick', warp: 'swap',
-  cursor: 'tick', deny: 'bounce', bounce2: 'bounce', super: 'heavy', weak: 'hit', knock: 'block', st1: 'status', st2: 'status', st3: 'status', st4: 'status', st5: 'status', st6: 'status', conf: 'status',
+  cursor: 'tick', deny: 'bounce', bounce2: 'bounce', super: 'heavy', weak: 'hit', knock: 'block', st1: 'status', st2: 'status', st3: 'status', st4: 'status', st5: 'status', st6: 'status', conf: 'status', shiny: 'pick',
   storm: 'tick', fall: 'dash', land: 'heavy', crack: 'block', smash: 'heavy', exit: 'swap', heal: 'pick' };
 // Hits sound as Emerald's do: by how effective the move was (super, weak; hit and heavy are neutral), over the move's own Mystery Dungeon hit sound when it has one.
 const HITSND = { hit: 0.6, heavy: 1.1, super: 1.1, weak: 0.6 };
@@ -3331,7 +3347,7 @@ const PFX_SUP = { // collect-burst colours for each supply, dark to bright
   heal: ['#08200e', '#11401c', '#1d6a2c', '#2f9a44', '#5fd46a', '#9cf09a', '#d8ffd2', '#ffffff'], energy: ['#2a1405', '#5c3008', '#9a5a0e', '#d48e18', '#f5b92c', '#ffde5e', '#fff4bc', '#ffffff'],
   speed: ['#08122e', '#10265a', '#1d4a9a', '#2f6ad0', '#5fa8f4', '#a0d8ff', '#dcf4ff', '#ffffff'], power: ['#2a0808', '#5a1010', '#9a1c18', '#d8402a', '#ff7a4a', '#ffb08a', '#ffe2d2', '#ffffff'] };
 // a Battle Royale Pokémon's body as an effect actor
-function pfxBrActor(B, P) { const set = brSet(P.dex); return set && PFX ? pfxActor(set, P.an || 'Idle', brMonAnim(B, P), P.row, 1.3) : null; }
+function pfxBrActor(B, P) { const set = brPk(P); return set && PFX ? pfxActor(set, P.an || 'Idle', brMonAnim(B, P), P.row, 1.3) : null; }
 let PFX = null, pfxLibP = null, pfxSeq = 0;
 const pfxCv = document.createElement('canvas'), pfxCg = pfxCv.getContext('2d', { willReadFrequently: true });
 function pfxOn() { return !!(PFX && st.pfx !== false); }
@@ -6376,7 +6392,7 @@ function brDrawRider(B, set, row, x, hip, sc, wash, k, x0, y0) { // someone in t
   scDraw(ctx, set, 'Idle', B.t, row, x, y, sc, wash); if (k >= 1) ctx.restore(); brRD.x = x; brRD.y = y; brRD.row = row; return brRD;
 }
 function brDrawRide(B, t, set, SA, sc, wash, al) { // a ride with its rider, each in front of the other as they stand
-  const R = t.ride, P = R.P, fly = R.k === 'fly', ms = brSet(P.dex, t.self ? 2 : true), S0 = [P.row, P.z, P.x, P.y], row = SA ? STK.rowFor(P.row || 0, SA) : P.row || 0, big = P.big || 1;
+  const R = t.ride, P = R.P, fly = R.k === 'fly', ms = brPk(P, t.self ? 2 : true), S0 = [P.row, P.z, P.x, P.y], row = SA ? STK.rowFor(P.row || 0, SA) : P.row || 0, big = P.big || 1;
   P.row = row; P.z = fly ? 24 + Math.sin(B.t * 0.09) * 2.5 : 0; P.x = t.x; P.y = t.y + 1; const sink = fly || !ms ? 0 : R.k === 'surf' ? (islTerAt(B.map, t.x, t.y) <= TT.SHAL ? 7 : 0) : islSinkPx(B.map, P.x, P.y, Math.min(10, (ms.h || 30) * 1.3 * big * 0.28));
   const F = fly && ms ? brFlap(ms, P.dex, B.t, row) : null, q = F ? brSeatAt(F.q, 1.3 * big, row) : brRidePose(B, P, ms, row), x = t.x + q.x, hip = P.y - P.z - q.h + sink - (F ? ms.h * 0.65 * big : 0), k = R.t0 === undefined || RMQ.matches ? 1 : clamp((B.t - R.t0) / 11, 0, 1), back = q.back && k > 0.7;
   const mon = function () { brDrawMon(B, R.W || t); if (P.conf > 0 && P.hp > 0) brConfFx(P, B.t); };
@@ -6442,6 +6458,9 @@ function brHas(t, id) { return !!(t.bag && t.bag[id] > 0); }
 // at once); Eevee still needs a stone, to choose which.
 const BR_PACE = 0.7, BR_EVO_FB = { cable: 38, fire: 34, water: 34, thunder: 34, leaf: 34, moon: 34 };
 function brPaceLv(L) { return L <= 1 ? 1 : Math.max(2, Math.round(L * BR_PACE)); }
+let brShCan = null; function brShinyCan(dex) { // (since 1.124.0) can you have a shiny one in the Royale: 1 yes, 2 yes, and by evolving one too, 0 no (the raid birds, and what never appears wild)
+  if (!brShCan) { brShCan = {}; const add = function (d, k) { if (!BYDEX[d] || (brShCan[d] && brShCan[d] <= k)) return; brShCan[d] = k; (BR_EVO[d] || []).forEach(function (e) { add(e[0], 2); }); }; for (const h in BR_HAB) BR_HAB[h].forEach(function (e) { add(e[0], 1); }); }
+  return brShCan[dex] || 0; }
 function brEvoNext(dex) { const E = BR_EVO[dex]; if (!E) return null; // [what it becomes, the level it does at] by level, or null
   for (let i = 0; i < E.length; i++) { const e = E[i][1], L = typeof e === 'number' ? e : E.length > 1 ? 0 : BR_EVO_FB[e] || 0; if (L && BYDEX[E[i][0]]) return [E[i][0], Math.max(BR_LV0 + 2, Math.round(L * BR_PACE))]; }
   return null; }
@@ -6604,7 +6623,7 @@ function brFoeNear(B, t, R) { // a rival trainer (or a wild Pokemon after this o
   return false;
 }
 function brEvolve(B, t, P, to, now) { // now: no animation (a Pokemon resting in its ball)
-  if (P.evo || !BYDEX[to]) return false; scGet(to, !!t.self); brOw(to);
+  if (P.evo || !BYDEX[to]) return false; scGet(to, !!t.self); if (P.shiny) scGet(to + SHI, !!t.self); brOw(to);
   if (now || P !== t.poke || P.hp <= 0 || (t.ride && t.ride.W) || brFoeNear(B, t, 360)) { brEvoDone(B, t, P, to); return true; } // in a fight it evolves on the spot: the scene would be a free two seconds of safety
   P.evo = { t: 0, T: 130, to: to }; cryLoad(to); P.cast = null; P.act = null; P.z = 0;
   if (t.self) B.feed.push({ msg: 'What? ' + P.m.name + ' is evolving!', col: '#ffe08a', life: 160, dex: t.dex });
@@ -6615,7 +6634,7 @@ function brEvoDone(B, t, P, to) {
   const from = P.m.name, od = P.dex; P.evo = null; P.dex = to; P.m = BYDEX[to]; brLevel(P, P.lv); P.an = ''; // the cooldowns carry on: evolving is no free reset
   if (t.poke === P) t.pref = brPref(P);
   if (P === t.poke) brEvoFx(B, t, P);
-  if (t.self) B.feed.push({ msg: from + ' evolved into ' + P.m.name + '!', col: '#ffe08a', life: 260, dex: t.dex });
+  if (t.self) { B.feed.push({ msg: from + ' evolved into ' + P.m.name + '!', col: '#ffe08a', life: 260, dex: t.dex }); if (P.shiny) brShinyGot(B, t); } // (each kind on the way counts for your shiny collection)
   { const L = BR_LEARN[P.dex], O = BR_LEARN[od] || [], had = {}; for (let i = 0; i < O.length; i += 2) if (O[i] <= P.lv) had[O[i + 1]] = 1; // what the new form knows by now that the old one could not learn (Butterfree's Confusion, Charizard's Heat Wave and Wing Attack)
     if (L) for (let i = 0; i < L.length; i += 2) if (L[i] <= P.lv && !had[L[i + 1]]) brOffer(B, t, P, L[i + 1]); }
   const nx = P.hp > 0 && brEvoLv(P); if (nx) brEvolve(B, t, P, nx, P !== t.poke); // a big jump in level can be worth two stages
@@ -6683,7 +6702,7 @@ function brSwap(B, t, j, force, scr) { // send out party member j (scr: from the
   N.x = t.x + (t.dir === 6 ? -24 : 24); N.y = t.y + 5; if (!islFree(B.map, N.x, N.y)) { N.x = t.x; N.y = t.y + 2; }
   N.cast = N.act = null; N.z = 0; N.faintT = 0; N.gcd = 20; N.an = ''; N.hit = 0; N.fx = t.fx || 0; N.fy = t.fy || 1;
   t.poke = N; t.act = j; t.swapCd = BR_SWAP_CD; t.sendT = 0; t.pref = brPref(N);
-  if (hw) sfx('cursor'); else if (brNear(B, N.x, N.y)) { sfx('swap'); pfxPlay('spawn/poof', N.x, N.y + 2); cry(N.dex, 1, 0.22); }
+  if (hw) sfx('cursor'); else if (brNear(B, N.x, N.y)) { sfx('swap'); pfxPlay('spawn/poof', N.x, N.y + 2); cry(N.dex, 1, 0.22); if (N.shiny) brShine(B, N); }
   if (t.self) { B.feed.push({ msg: hw ? N.m.name + ' comes out when you get down' : 'Go! ' + N.m.name + '!', col: '#9fe0ff', life: 150, dex: t.dex }); held.move = -1; held.moveT = 0; brAimReset(); }
   return true;
 }
@@ -6721,7 +6740,7 @@ function brFreeAt(B, t, P, x, y, out) { // t's P is a wild one from here on, at 
   const w = brWild(B, P.dex, P.lv, Math.round(x), Math.round(y), false, false), N = w.poke;
   if (P.vit) { N.vit = P.vit.slice(); brLevel(N, P.lv); } N.mv = P.mv.slice(); N.own = (P.own || [0, 0, 0, 0]).slice(); N.xp = P.xp; w.pref = brPref(N);
   N.hp = P.hp > 0 ? Math.min(N.mhp, P.hp) : Math.max(1, Math.round(N.mhp * 0.25)); N.nap = 0; N.st = null; N.fx = P.fx || 0; N.fy = P.fy || 1; w.cocoon = 0; w.agg = false; w.free = t;
-  if (P.shiny) { w.shiny = 1; N.shiny = 1; }
+  w.shiny = N.shiny = P.shiny ? 1 : 0; w.shS = 1; /* (since 1.124.0 a plain one let go can't turn shiny: one in 300 did) */ if (P.shiny) scGet(N.dex + SHI);
   if (brNear(B, N.x, N.y)) { if (!out) pfxPlay('spawn/poof', N.x, N.y + 2); cry(N.dex, 1, 0.22); brTxt(B, N.x, N.y - 46, 'BYE-BYE!', '#c5cde4', true, N.y); }
   brWildFlee(B, w, t); w.fleeT = Math.max(w.fleeT, 140); return w;
 }
@@ -6956,9 +6975,9 @@ function brCaught(B, w, t) {
     t.party[t.party.indexOf(R)] = N;
     if (t.self) B.feed.push({ msg: 'Party full: ' + R.m.name + ' was released', col: '#c5cde4', life: 200, dex: t.dex }); }
   if (brNear(B, t.x, t.y)) cry(N.dex, 1, 0.28);
-  if (t.self) { B.feed.push({ msg: 'Gotcha! ' + N.m.name + ' was caught!' + (pen ? ' It waits in your pen (' + t.pen.length + '/' + BR_PEN + ')' : ''), col: '#ffd23f', life: 240, dex: t.dex }); brTxt(B, w.poke.x, w.poke.y - 50, 'GOTCHA!', '#ffd23f', true, w.poke.y);
+  if (t.self) { B.feed.push({ msg: 'Gotcha! ' + (N.shiny ? 'A shiny ' : '') + N.m.name + ' was caught!' + (pen ? ' It waits in your pen (' + t.pen.length + '/' + BR_PEN + ')' : ''), col: '#ffd23f', life: 240, dex: t.dex }); if (N.shiny) brShinyGot(B, t); /* (before the EXP for the catch can make it evolve) */ brTxt(B, w.poke.x, w.poke.y - 50, 'GOTCHA!', '#ffd23f', true, w.poke.y);
     if (pen && !B.tipPen) { B.tipPen = true; brTip(B, 'Your party is full, so ' + N.m.name + ' waits in your pen. ' + brKey(B, 'Press Tab', 'Press View', 'Tap POKÉMON under your party') + ' to see your Pokémon: SWAP it in for one of your party', true, 'mon'); } }
-  if (w.raid) B.feed.push({ msg: brName(t) + ' caught ' + N.m.name + '!', col: '#ffd23f', life: 300, dex: t.dex });
+  if (w.raid || (N.shiny && !t.self)) B.feed.push({ msg: brName(t) + ' caught ' + (N.shiny ? 'a shiny ' : '') + N.m.name + '!', col: '#ffd23f', life: 300, dex: t.dex });
   scGet(N.dex, !!t.self); brOw(N.dex);
   if (pen) { if (t.poke) t.act = t.party.indexOf(t.poke); if (!(t.sendT > 0) && !t.party.some(function (p) { return p.hp > 0; })) brPenIn(B, t); /* (since 1.102.0: with the whole party down it had waited in the pen, and the bots' catches came out) */ } else if (!t.poke || t.poke.hp <= 0) brSwap(B, t, t.party.indexOf(N), true); else t.act = t.party.indexOf(t.poke);
   brXp(B, t, brXpFor(P.lv, t.poke ? t.poke.lv : P.lv));
@@ -6990,7 +7009,7 @@ function brWild(B, dex, L, x, y, raid, ag, nt) { // ag: its temper, when the spa
     agg: !!raid || (ag !== undefined ? ag : brWildAgg(B, P.dex)), hunt: false, warnT: 0, warnD: 0, calmT: 0, shy: !raid && BR_SHY.has(P.dex), brave: null, tele: P.dex === 63 || P.dex === 64, fleeT: 0, fleeCd: 0, fleeFrom: null, fa: 0 };
   if (raid) { P.mhp = Math.round(P.mhp * 3.5); P.hp = P.mhp; P.big = 1.75; P.hpx = 3.5; } else if (!nt && Math.random() < (w.tele ? 0.6 : 0.22)) P.nap = 1200 + Math.floor(Math.random() * 3600); // some are asleep in the grass: sneak up and throw
   if (!nt && !raid && (P.dex === 11 || P.dex === 14)) { w.cocoon = 1; P.nap = 1e9; } // Rivals' cocoon rest: a Metapod or Kakuna hangs dormant until struck (or caught — sleepers are the easiest)
-  if (!nt && !raid && Math.random() < 1 / 300) { w.shiny = 1; P.shiny = 1; if (B.t && brNear(B, P.x, P.y)) { emit('spark', P.x, P.y - 8, 8, 18, { spd: 2.2, up: 1, life: 22 }); brTxt(B, P.x, P.y - 56, '★', '#ffd23f', true, P.y); } } // one in three hundred glitter: same Pokemon, bragging rights
+  if (!nt && !raid && Math.random() < 1 / 300) { w.shiny = P.shiny = 1; scGet(P.dex + SHI); } // one in three hundred glitters: the same Pokemon in its shiny colours (since 1.124.0; before, only a gold star told it apart). brShinySeen greets it once it is on your screen
   P.fy = 1; B.wilds.push(w); B.all.push(w); if (RN && !nt) { w.wid = ++RN.wn; RN.W.set(w.wid, w); } return w;
 }
 function brMedLv(B) { // the middle standing trainer's best level, worked out once a second
@@ -7372,7 +7391,7 @@ function rnCapSaid(B, p, a) { const w = RN.W.get(a[1]), t = B.nt[a[2]], s = B.se
   if (a[5] < 0) { if (t === s) { if (w && w.cap && w.cap.wait) w.cap = null; rnCapBack(B, s, a[3]); } return; } if (!w || !w.alive) return;
   if (t === s && w.cap && w.cap.wait) { w.cap.sh = a[4]; w.cap.ok = !!a[5]; w.cap.wait = 0; return; } w.cap = { by: t, id: a[3], t: 0, sh: a[4], ok: !!a[5] }; rnCapFx(B, w); }
 function rnCapFree(B, p, a) { const w = RN.W.get(a[1]); if (w && w.cap && !w.capd) { w.cap = null; w.poke.hit = 8; brTxt(B, w.poke.x, w.poke.y - 48, 'It broke free!', '#ffb060', true, w.poke.y); } } // (whoever threw it is out: nobody to keep it)
-function rnCaught(B, w, t) { const P = w.poke, f = P.mhp ? clamp(P.hp / P.mhp, 0.05, 1) : 1; w.cap = null; w.alive = false; w.gone = -3; P.faintT = 0; P.hp = 0; t.caught = (t.caught || 0) + 1; if (w.raid) B.feed.push({ msg: brName(t) + ' caught ' + P.m.name + '!', col: '#ffd23f', life: 300, dex: t.dex });
+function rnCaught(B, w, t) { const P = w.poke, f = P.mhp ? clamp(P.hp / P.mhp, 0.05, 1) : 1; w.cap = null; w.alive = false; w.gone = -3; P.faintT = 0; P.hp = 0; t.caught = (t.caught || 0) + 1; if (w.raid || P.shiny) B.feed.push({ msg: brName(t) + ' caught ' + (P.shiny ? 'a shiny ' : '') + P.m.name + '!', col: '#ffd23f', life: 300, dex: t.dex });
   if (RN.host) { const N = brMon(P.dex, P.lv, t.x + 18, t.y + 2); N.hp = Math.max(1, Math.round(N.mhp * f)); if (P.shiny) N.shiny = 1; rnKeep(t, N); (t.cN = t.cN || []).push([B.t, N]); } } // another player's catch (the host keeps it for them too: their line may go before they have said so)
 function rnLetGo(P, x, y, out) { rnTo(0, ['lg', P.dex, P.lv, Math.round(x), Math.round(y), P.hp, P.mv, P.own || [0, 0, 0, 0], P.vit || 0, P.xp, P.shiny ? 1 : 0, Math.round((P.fx || 0) * 100), Math.round((P.fy === undefined ? 1 : P.fy) * 100), out ? 1 : 0]); }
 function rnFreed(B, p, a) { const t = B.nt[p.ni], d = a[1]; if (!t || !(d >= 1 && d <= BR_KG.length) || !BYDEX[d] || !Array.isArray(a[6])) return; const P = brMon(d, Math.round(rnN(a[2], 1, BR_LVMAX)), 0, 0); P.mv = a[6].filter(rnMv).slice(0, 4); if (!P.mv.length) return; // a Pokemon let go by a guest runs off into the wild here
@@ -7437,7 +7456,7 @@ function rnAcked(n) { const L = new Set(); if (!RN.pc.length || !(n >= RN.pc[0].
 function rnBitsIn(B, P, b, say) { // what ails or boosts it
   const k = b & 7, k0 = P.st ? P.st.k : 0, c = !!(b & 8); if (k !== k0) { P.st = k && STAT[k] ? { k: k, t: 1e9, src: null, n: 0 } : null; if (k && say) { brTxt(B, P.x, P.y - 56, STAT[k].n, STAT[k].c, true, P.y); sfx('st' + k); } if (k === 2 || k === 3) { P.cast = null; const A = P.act; if (A && A.k !== 'air' && A.k !== 'leap' && A.k !== 'burrow') P.act = null; } }
   if (c !== P.conf > 0) { P.conf = c ? 1e9 : 0; if (say) { brTxt(B, P.x, P.y - 56, c ? 'CONFUSED' : 'SNAPPED OUT OF IT!', STAT_CNF.c, c, P.y); if (c) sfx('conf'); } } P.shiny = b & 16 ? 1 : 0; if (!!(b & 512) !== !!P.seed) P.seed = b & 512 ? { t: 1e9, src: null } : null; }
-function rnEvolved(B, t, P, to) { if (!BYDEX[to]) return; P.evo = null; P.dex = to; P.m = BYDEX[to]; P.an = ''; P.lv = 0; scGet(to); brOw(to); t.pref = brPref(P); if (!t.sky && !(t.ride && t.ride.W)) brEvoFx(B, t, P); }
+function rnEvolved(B, t, P, to) { if (!BYDEX[to]) return; P.evo = null; P.dex = to; P.m = BYDEX[to]; P.an = ''; P.lv = 0; scGet(to); if (P.shiny) scGet(to + SHI); brOw(to); t.pref = brPref(P); if (!t.sky && !(t.ride && t.ride.W)) brEvoFx(B, t, P); }
 function rnSky(B, t, sky, X, Y) { // up in the air, or down again
   const i = B.all.indexOf(t), from = t.sky, P = t.poke; t.sky = sky; t.rollT = 0; if (sky) { if (i >= 0) B.all.splice(i, 1); if (sky > 1) { t.x = X; t.y = Y; } if (from === 1) t.z = BR_SHIP_Z; return; }
   t.x = X; t.y = Y; t.z = 0; if (i < 0) B.all.push(t); if (!t.hop) t.landT = B.t; if (P) { P.x = X + 18; P.y = Y + 2; P.z = 0; } if (brNear(B, X, Y)) { if (P) { if (t.hop) brBallPuff(P); else pfxPlay('spawn/poof', P.x, P.y + 2); } emit('dust', X, Y, 2, 8, { spd: 1.2, life: 18, s: 4 }); gsAdd(X, Y, 70, 3); } }
@@ -7456,13 +7475,13 @@ function rnTrRow(B, p, a) { // word of a trainer
   if (S[6] !== t.sky) rnSky(B, t, S[6], X, Y); if (S[10] !== (t.rc || 0)) rnRide(B, t, S[10]); const R = (B.map.rooms || [])[S[7] - 1] || null; if (R !== (t.room || null) && !t.sky) { brWarp(B, t, R || t.room, !!R); t.x = X; t.y = Y; }
   t.sneak = !!(f & 1); t.shieldT = f & 2 ? 1e9 : 0; t.pcT = f & 4 ? 60 : 0; if (f & 8) t.stagT = Math.max(t.stagT, 8); t.swim = !!(f & 16); t.sendT = f & 64 ? 2 : 0; t.kills = S[21];
   let P = t.poke; const no = S[11], see = !first && !t.sky && !(t.ride && t.ride.W) && brNear(B, t.x, t.y);
-  if (!no) t.poke = P = null; else if (!P || P.no !== no) { if (P && !P.no && P.dex === S[12]) P.no = no; else { const L = RN.host ? t.party.filter(function (q) { return q !== P; }) : []; let N = L.find(function (q) { return q.no === no; }) || L.find(function (q) { return !q.no && q.dex === S[12]; }); if (N) { N.x = t.x + S[16] / 2; N.y = t.y + S[17] / 2; N.z = 0; N.cast = N.act = N.evo = null; } else N = brMon(S[12], S[13], t.x + S[16] / 2, t.y + S[17] / 2); if (P && see && !(t.ride && t.ride.P === P)) brBallIn(B, P); N.no = no; N.an = ''; t.poke = P = N; t.pref = brPref(N); if (t.ride && !t.ride.W) t.ride.P = N; if (see && S[14] > 0) { sfx('swap'); pfxPlay('spawn/poof', N.x, N.y + 2); cry(N.dex, 1, 0.22); } } }
+  if (!no) t.poke = P = null; else if (!P || P.no !== no) { if (P && !P.no && P.dex === S[12]) P.no = no; else { const L = RN.host ? t.party.filter(function (q) { return q !== P; }) : []; let N = L.find(function (q) { return q.no === no; }) || L.find(function (q) { return !q.no && q.dex === S[12]; }); if (N) { N.x = t.x + S[16] / 2; N.y = t.y + S[17] / 2; N.z = 0; N.cast = N.act = N.evo = null; } else N = brMon(S[12], S[13], t.x + S[16] / 2, t.y + S[17] / 2); if (P && see && !(t.ride && t.ride.P === P)) brBallIn(B, P); N.no = no; N.an = ''; t.poke = P = N; t.pref = brPref(N); if (t.ride && !t.ride.W) t.ride.P = N; if (see && S[14] > 0) { sfx('swap'); pfxPlay('spawn/poof', N.x, N.y + 2); cry(N.dex, 1, 0.22); if (S[19] & 16) { N.shiny = 1; brShine(B, N); } } } }
   if (P) { if (P.dex !== S[12]) rnEvolved(B, t, P, S[12]); if (P.lv !== S[13]) brLevel(P, S[13]); P.mhp = S[15] || 1; if (S[14] > 0) { if (P.hp <= 0) { P.hp = S[14]; P.faintT = 0; } } else if (P.hp > 0) { rnKO(t); if (!see) P.faintT = 0; }
-    rnBitsIn(B, P, S[19], see); if (S[20]) { if (!P.evo && BYDEX[S[20]]) { P.evo = { t: 0, T: 130, to: S[20] }; scGet(S[20]); cryLoad(S[20]); P.cast = P.act = null; P.z = 0; } } else P.evo = null; }
+    rnBitsIn(B, P, S[19], see); if (S[20]) { if (!P.evo && BYDEX[S[20]]) { P.evo = { t: 0, T: 130, to: S[20] }; scGet(S[20]); if (P.shiny) scGet(S[20] + SHI); cryLoad(S[20]); P.cast = P.act = null; P.z = 0; } } else P.evo = null; }
   rnHp(t); rnParty(B, t, S[22]); }
 function rnWiRow(B, a) { // word of a wild one
   const id = a[0]; let w = RN.W.get(id); if (a[1] < 0) { if (w) rnWiGone(B, w, a[1]); return; } const first = !w, S = first ? [] : w.nS; rnPatch(S, a); const f = S[8], X = S[0] / 2, Y = S[1] / 2;
-  if (first) { if (!BYDEX[S[4]] || S.length < 12) return; w = brWild(B, S[4], S[5], X, Y, !!(f & 64), !!(f & 1), true); w.net = true; w.wid = id; w.nS = S; w.wz = 0; RN.W.set(id, w); if (w.raid) B.raid = w; const q = w.poke; q.fx = Math.cos(S[10] / RN_A); q.fy = Math.sin(S[10] / RN_A); if (f & 32) { w.shiny = q.shiny = 1; if (brNear(B, X, Y)) { emit('spark', X, Y - 8, 8, 18, { spd: 2.2, up: 1, life: 22 }); brTxt(B, X, Y - 56, '★', '#ffd23f', true, Y); } } }
+  if (first) { if (!BYDEX[S[4]] || S.length < 12) return; w = brWild(B, S[4], S[5], X, Y, !!(f & 64), !!(f & 1), true); w.net = true; w.wid = id; w.nS = S; w.wz = 0; RN.W.set(id, w); if (w.raid) B.raid = w; const q = w.poke; q.fx = Math.cos(S[10] / RN_A); q.fy = Math.sin(S[10] / RN_A); if (f & 32) { w.shiny = q.shiny = 1; scGet(q.dex + SHI); } }
   const P = w.poke, see = !first && brNear(B, P.x, P.y); w.nT = B.t; if (P.dex !== S[4]) rnEvolved(B, w, P, S[4]); if (P.lv !== S[5]) brLevel(P, S[5]); P.mhp = S[7] || 1;
   w.agg = !!(f & 1); w.shy = !!(f & 2); P.nap = f & 4 ? 1e9 : 0; if ((f & 8) && !w.warnT && see) cry(P.dex, 1, 0.22); w.warnT = f & 8 ? 1e9 : 0; w.fleeT = f & 16 ? 1e9 : 0; w.aqua = !!(f & 512); w.cocoon = f & 1024 ? 1 : 0; w.free = f & 2048 ? B.self : null; w.dazeT = f & 4096 ? 1e9 : 0; w.foe = B.nt[S[9] - 1] || null; if (w.raid) { w.dmg = {}; w.dmg[brIx(B, B.self)] = S[12]; w.dmgAll = 100; }
   if ((f & 128) && !w.downed) { w.downed = 1; brRaidDownSay(B, w); } if ((f & 256) && !P.holdT) { if (see) brHoldSay(B, P, w.myT > B.t - 90); } P.holdT = f & 256 ? 1e9 : 0; rnBitsIn(B, P, S[11], see); rnHp(w); }
@@ -8033,6 +8052,7 @@ function brStep(B, inp) {
   if (B.t % 30 === 15 && s.alive && !s.sky && !B.tipRide) { const R = s.party.find(function (p) { return brRideKind(p) && p.hp > 0; }); if (R) { B.tipRide = true; const RK = brRideKind(R); brTip(B, R.m.name + ' can carry you: ' + brKey(B, 'press M', 'press left on the D-pad', 'tap RIDE') + (RK === 'fly' ? ' to fly over anything' : RK === 'surf' ? ' to surf across water' : ' to ride at speed') + '. A hit knocks you off', true, 'ride'); } }
   if (B.t % 30 === 25 && s.alive && !s.sky && !s.room && !s.ride && !(B.tipMnt && B.tipTaxi)) for (let i = 0; i < B.mnts.length; i++) { const W = B.mnts[i], f = W.taxi ? 'tipTaxi' : 'tipMnt'; if (B[f] || W.who || W.away || Math.abs(W.x - s.x) > 260 || Math.abs(W.y - s.y) > 200 || !brOnScr(B, W.x, W.y - 12, 16)) continue; // the first ride and the first sky taxi you come across
     B[f] = true; brTip(B, W.poke.m.name + (W.taxi ? ' is a sky taxi: ' : ' carries anyone: ') + brKey(B, 'press M', 'press left on the D-pad', 'tap RIDE') + ' beside it' + (W.taxi ? ' and choose where on the map to fly' : ' and off you go. Your own Pokémon rests in its ball meanwhile'), true, W.taxi ? 'taxi' : 'mount', 420, function () { return !s.ride && !s.sky && B.mnts.indexOf(W) >= 0 && !W.who && !W.away && Math.abs(W.x - s.x) < 330 && Math.abs(W.y - s.y) < 260; }, f); break; }
+  if (B.t % 10 === 3) brShinySeen(B);
   if (B.t % 20 === 10 && s.alive && !s.sky && !B.tipNap) for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i]; if (w.alive && w.poke.nap > 0 && Math.abs(w.x - s.x) < 220 && Math.abs(w.y - s.y) < 170 && brOnScr(B, w.poke.x, w.poke.y - 12, 16)) { B.tipNap = true; brTip(B, brKey(B, 'Asleep! Hold C to sneak up', 'Asleep! Push the stick lightly to sneak up', 'Asleep! Push the stick lightly to sneak up') + ': running past wakes it, and sleepers are easier to catch', true, '', 420, function () { return brNearW(B, function (w) { return w.poke.nap > 0; }, 280, 210); }, 'tipNap'); break; } }
   if (B.t % 15 === 3 && s.alive && !s.sky) { const P0 = brMePos(B); // (since 1.49.0) the big map keeps the item balls you have passed; your waypoint goes once you reach it
     for (let i = 0; i < B.loot.length; i++) { const L = B.loot[i]; if (L.seen) continue; const lx = L.room ? L.room.dx : L.x, ly = L.room ? L.room.dy : L.y; if ((lx - P0.x) * (lx - P0.x) + (ly - P0.y) * (ly - P0.y) < 800 * 800) L.seen = 1; }
@@ -8130,7 +8150,7 @@ function brTell(B, t) { // a wild Pokémon's (since 1.73.0 any but your own) mov
   ctx.restore();
 }
 function brDrawMon(B, t) {
-  const P = t.poke, set = brSet(P.dex, t.self ? 2 : true); if (cries[P.dex] === undefined) cryLoad(P.dex);
+  const P = t.poke, set = brPk(P, t.self ? 2 : true); if (cries[P.dex] === undefined) cryLoad(P.dex);
   if (!set) { if (P.hp > 0 && !(P.act && P.act.k === 'burrow')) { ctx.globalAlpha = 0.26; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y, 9, 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 0.6; ctx.fillStyle = TCOL[P.m.ty[0]] || '#c5cde4'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 12 - P.z, 9, 11, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } return; } // (since 1.74.0) its sprite not in yet: a shadow and a pale body stand in, and brRender marks its wind-up, so nothing attacks unseen // on screen: fetch its sprite (and cry) ahead of the rest
   const faintF = P.hp > 0 ? 1 : P.faintT / 30; if (faintF <= 0) return;
   const bur = P.act && P.act.k === 'burrow', near = brNear(B, P.x, P.y);
@@ -8141,7 +8161,7 @@ function brDrawMon(B, t) {
   const tm = brMonAnim(B, P), ph = P.dex * 0.7 + t.dex * 0.3, still = P.hp > 0 && !P.cast && !P.act && !P.fireT && !rd && !t.who; // (with someone on its back it only moves as its legs do, and they with it: see brRidePose)
   const hop = still && !P.nap ? (P.moving ? -Math.abs(Math.sin(B.t * 0.3 + ph)) * 1.6 : Math.sin(B.t * 0.07 + ph) * 0.5) : 0, sc = (1.3 + (still && !P.moving ? Math.sin(B.t * 0.055 + ph) * 0.018 : 0)) * (P.big || 1);
   if (P.evo) { // evolving: a white shape flickering between the old form and the new, faster and faster, then a flash
-    const E = P.evo, k = E.t / E.T, s2 = brSet(E.to), nw = !!s2 && (RMQ.matches ? k > 0.5 : Math.sin(k * k * 80) > 0), a = 0.3 + throb(B.t * 0.3) * 0.15; // (since 1.102.0, with the device set to reduce motion, the shape changes once, halfway, and the flash stays soft: it had flickered between the forms 26 times)
+    const E = P.evo, k = E.t / E.T, s2 = brShi(E.to, P.shiny), nw = !!s2 && (RMQ.matches ? k > 0.5 : Math.sin(k * k * 80) > 0), a = 0.3 + throb(B.t * 0.3) * 0.15; // (since 1.102.0, with the device set to reduce motion, the shape changes once, halfway, and the flash stays soft: it had flickered between the forms 26 times)
     ctx.globalAlpha = a; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 14, 26 + k * 10, 30 + k * 10, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
     scDraw(ctx, nw ? s2 : set, 'Idle', B.t, P.row, P.x, P.y, sc * (nw ? 1.08 : 1), 'rgba(255,255,255,' + Math.min(1, 0.45 + k).toFixed(2) + ')');
     if (k > 0.9) { ctx.globalAlpha = (k - 0.9) * (RMQ.matches ? 4 : 10); ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(P.x, P.y - 14, 40 + (k - 0.9) * 300, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; }
@@ -8154,7 +8174,7 @@ function brDrawMon(B, t) {
   ctx.globalAlpha = faintF; if (pv > 0.5) { if (sink) { ctx.save(); ctx.beginPath(); ctx.rect(P.x - 160, P.y - 400, 320, 400); ctx.clip(); } scDraw(ctx, set, dA, dT, P.row, dX, dY, sc, wash); if (sink) ctx.restore(); }
   if (sink) { ctx.globalAlpha = faintF; islWaterline(ctx, P.x, P.y + sy - sink, rd ? 17 : clamp((set.h || 30) * sc * 0.3, 6, 18)); }
   if (P.z < 4 && islTerAt(B.map, P.x, P.y) === TT.TALL) islSkirt(ctx, P.x, P.y, 26 * Math.max(1, (P.big || 1) * 0.9));
-  pfxMon(pk, pstk, pfast, set, dA, dT, P.row, sc, dX, dY, 'front'); const pfx = pfxOn();
+  pfxMon(pk, pstk, pfast, set, dA, dT, P.row, sc, dX, dY, 'front'); if (P.shiny && P.hp > 0) brShineFx(B, P, dX, dY - set.h * sc * 0.5); const pfx = pfxOn();
   if (P.guard > 0 && !xGuard('xg' + pk, P.dex, P.x, P.y - P.z)) { const a = 0.35 + Math.sin(B.t * 0.4) * 0.12; ctx.globalAlpha = a * 0.5; ctx.fillStyle = '#bfe6fa'; ctx.beginPath(); ctx.ellipse(P.x, P.y - 14 - P.z, 22, 24, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = a + 0.3; ctx.strokeStyle = '#e8f8ff'; ctx.lineWidth = 2; ctx.stroke(); }
   ctx.globalAlpha = 1;
   if (near && P.hp > 0 && P.st && tkN(9) && !pfx) { const k = P.st.k; if (k === 4) emit('fire', P.x, P.y, 14, 1, { spd: 0.4, up: 1, life: 18, s: 4, jx: 14, ty: 9 }); else if (k === 5) emit('magic', P.x, P.y, 12, 1, { spd: 0.4, up: 0.8, life: 22, s: 4, jx: 14, ty: 3 }); else if (k === 1) emit('elec', P.x, P.y, 14, 1, { spd: 0.5, life: 7, jx: 18, jz: 14, s: 3 }); }
@@ -8213,7 +8233,7 @@ function brLearnCard(B, touch, narrow, lefty) { // "X wants to learn Y": pick th
   brUi(B, cx, cy, cw, ch, function () {}); brUiBg(B); // a tap on the card is not an attack (a mouse in a fight attacks through it, since 1.60.0)
   ctx.save(); hudRound(ctx, cx, cy, cw, ch, 12); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fillRect(cx, cy, cw, 4); ctx.fillStyle = TCOL[mv.t]; ctx.fillRect(cx, cy, cw * (armed ? 1 : Math.max(0, 1 - o.t / 900)), 4); ctx.restore(); // the time left to choose
   if (!cmp) { ctx.beginPath(); ctx.arc(cx + 24, cy + 28, 17, 0, 6.2832); ctx.fillStyle = TCOL[P.m.ty[0]]; ctx.fill(); ctx.beginPath(); ctx.arc(cx + 24, cy + 28, 15, 0, 6.2832); ctx.fillStyle = '#12182b'; ctx.fill(); }
-  if (!cmp) { const set = scGet(P.dex); if (set) { const k = clamp(26 / set.h, 0.5, 1.3); ctx.save(); ctx.beginPath(); ctx.arc(cx + 24, cy + 28, 14, 0, 6.2832); ctx.clip(); scDraw(ctx, set, 'Idle', B.t, 0, cx + 24, cy + 28 + set.h * k / 2, k); ctx.restore(); } } // the Pokemon that would learn it
+  if (!cmp) { const set = brPk(P); if (set) { const k = clamp(26 / set.h, 0.5, 1.3); ctx.save(); ctx.beginPath(); ctx.arc(cx + 24, cy + 28, 14, 0, 6.2832); ctx.clip(); scDraw(ctx, set, 'Idle', B.t, 0, cx + 24, cy + 28 + set.h * k / 2, k); ctx.restore(); } } // the Pokemon that would learn it
   const head = (o.tm ? BR_TMS[BR_IT[o.tm][3]][0] + ': ' : '') + P.m.name + ' wants to learn ', tx = cx + (cmp ? 12 : 46), room = cw - (cmp ? 22 : 56), hy = cy + (cmp ? 21 : 25);
   ctx.textAlign = 'left'; let hs = fit(head + mv.n + '!', room - (B.learn.length > 1 ? 50 : 0), '800', 14, 10); /* (room for "+1 more" at its right; since 1.69.0) */ const hw = ctx.measureText(head).width;
   if (hs.length === (head + mv.n + '!').length) { ctx.fillStyle = '#e8f4ff'; ctx.fillText(head, tx, hy); ctx.fillStyle = TLT[mv.t]; ctx.fillText(mv.n + '!', tx + hw, hy); } else { ctx.fillStyle = '#e8f4ff'; ctx.fillText(hs, tx, hy); }
@@ -8238,6 +8258,23 @@ function brBtns(B) { // on touch screens the 1v1 move buttons come back, labelle
   setc('dcd', 'height', Math.round(s.rollCd / BR_ROLL_CD * 100) + '%');
 }
 // ---- drawing the new pieces ----
+// ---- shiny Pokemon (since 1.124.0) ----
+function brShine(B, P) { if (!brNear(B, P.x, P.y)) return; P.shT = B.t; sfx('shiny'); } // stars circle it and Emerald's own shiny sound plays: as it is sent out, and when you first see a wild one
+function brShinySeen(B) { // a wild shiny one comes onto your screen for the first time
+  const s = B.self; brShinyGot(B, s); if (s.sky === 1) return; for (let i = 0; i < B.wilds.length; i++) { const w = B.wilds[i], P = w.poke; if (!w.shiny || w.shS || !w.alive || w.cap || !brOnScr(B, P.x, P.y - 12, 12)) continue;
+    w.shS = 1; brShine(B, P); if (s.alive && !B.tipStar) { B.tipStar = true; brTip(B, 'A shiny ' + P.m.name + '! About one wild Pokémon in 300 wears colours like these, and it keeps them when you catch it', true, 'shiny', 420, function () { return w.alive && brOnScr(B, w.poke.x, w.poke.y - 12, -60); }, 'tipStar'); } }
+}
+function brShinyGot(B, s) { // whatever shiny one you hold, caught or evolved, is in your collection from then on: the menu's list stars it (not from a match with changed rules, as with your record)
+  const R = s.party.concat(s.pen || []); for (let i = 0; i < R.length; i++) { const P = R[i]; if (!P.shiny || P.shC === P.dex) continue; P.shC = P.dex; if (st.br.sh.indexOf(P.dex) >= 0 || brRuleAny(B.rule)) continue;
+    st.br.sh.push(P.dex); save(); shMark(); B.feed.push({ msg: '★ New in your shiny collection: ' + P.m.name + ' (' + st.br.sh.length + ')', col: '#ffe14a', life: 300, dex: s.dex }); }
+}
+function brTwk(x, y, r, c) { const q = r * 0.4; ctx.fillStyle = c; ctx.fillRect(x - r, y - 0.6, r * 2, 1.2); ctx.fillRect(x - 0.6, y - r, 1.2, r * 2); ctx.fillRect(x - q, y - q, q * 2, q * 2); } // a four-pointed twinkle
+function brShineFx(B, P, x, y) { // (x, y): its middle. Eight stars go round it as it comes out; after that one twinkles on it now and then (with the device set to reduce motion they stand still and fade, and none follow)
+  const still = RMQ.matches, a = P.shT === undefined ? 99 : (B.t - P.shT) / 56, b = P.big || 1; if (a >= 0 && a < 1) for (let i = 0; i < 8; i++) { const q = i * 0.7854 + (still ? 0 : a * 3), d = (still ? 24 : 10 + a * 22) * b, k = Math.sin(a * 3.1416); if (still) ctx.globalAlpha = k * 0.8; brTwk(x + Math.cos(q) * d, y + Math.sin(q) * d * 0.85, still ? 4 : 5 * k + 0.5, i % 2 ? '#ffffff' : '#ffe14a'); }
+  else if (!still) { const n = B.t + P.dex * 29, m = n % 84, h = Math.floor(n / 84) * 2.4; if (m < 20) brTwk(x + Math.cos(h) * 11 * b, y + Math.sin(h * 1.7) * 10 * b, 4 * Math.sin(m / 20 * 3.1416), '#ffffff'); }
+  ctx.globalAlpha = 1;
+}
+function brShMk(P, x, y, r) { if (!P.shiny) return; ctx.fillStyle = 'rgba(10,14,30,.9)'; brStar(ctx, x, y, r + 2); ctx.fillStyle = '#ffe14a'; brStar(ctx, x, y, r); } // the star on a shiny one's picture
 function brStar(g, x, y, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -1.5708 + i * 0.6283, rr = i % 2 ? r * 0.45 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
 function brDrawLoot(B, x0, y0, x1, y1, put) { // item balls (Poke, Great or Ultra Ball by tier) and fallen trainers' bags, flat on the ground; put: the stacked view's camera is turned (each stands up where it lies)
   for (let i = 0; i < B.loot.length; i++) { const L = B.loot[i]; if (L.x < x0 || L.x > x1 || L.y < y0 || L.y > y1 || (L.room || null) !== B.vr) continue; if (put) put(L.x, L.y);
@@ -8257,7 +8294,7 @@ function brDrawLoot(B, x0, y0, x1, y1, put) { // item balls (Poke, Great or Ultr
 }
 function brDrawCap(B, w) { // pulled into the ball, the ball drops, wobbles, and clicks shut (or bursts open)
   const C = w.cap, P = w.poke, t = C.t, end = 42 + C.sh * 32;
-  if (t < 16) { const set = brSet(P.dex), k = 1 - t / 16; if (set) { ctx.globalAlpha = k; scDraw(ctx, set, 'Hurt', 0, P.row, P.x, P.y - (1 - k) * 12, 1.3 * (P.big || 1) * Math.max(0.12, k), 'rgba(255,96,96,.9)'); ctx.globalAlpha = 1; } }
+  if (t < 16) { const set = brPk(P), k = 1 - t / 16; if (set) { ctx.globalAlpha = k; scDraw(ctx, set, 'Hurt', 0, P.row, P.x, P.y - (1 - k) * 12, 1.3 * (P.big || 1) * Math.max(0.12, k), 'rgba(255,96,96,.9)'); ctx.globalAlpha = 1; } }
   const z = t < 16 ? 26 : t < 28 ? 26 * (1 - (t - 16) / 12) : t < 34 ? Math.sin((t - 28) / 6 * Math.PI) * 5 : 0; let rot = 0;
   for (let j = 0; j < C.sh; j++) { const s = t - (42 + 32 * j); if (s >= 0 && s < 22) rot = Math.sin(s / 22 * Math.PI * 2) * 0.5; }
   ctx.globalAlpha = 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(P.x, P.y + 1, 6, 2.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1;
@@ -8274,7 +8311,7 @@ function brWildHide(B, ents, lk, cs, sn) { // wild Pokemon standing close togeth
   for (let i = 0; i < ents.length; i++) { const e = ents[i]; if (e.e !== 2) continue; const t = e.t; if (!t.wild || !t.alive || t.cap || t.raid) continue; const P = t.poke; if (P.hp <= 0) continue;
     const d = s ? Math.hypot(P.x - s.x, P.y - s.y) : 0; L.push({ t: t, x: cs * P.x - sn * P.y, y: sn * P.x + cs * P.y, k: d - (s && s.lock === t ? 4000 : 0) - (t === B.ballTgt ? 3000 : 0) - (s && t.foe === s ? 2000 : 0) - (t.warnT > 0 ? 1000 : 0) - (P.hp < P.mhp ? 500 : 0) - (t.labOn ? 40 : 0) }); } // (x, y: where it lands on the screen, turned or not; labOn: it had the label last frame, so two at about the same distance do not flick; since 1.94.0 the one a ball from your bag goes at comes next after the lock, so its gold ring shows: the label had gone by other rules, so with two side by side the ring was often on neither, and one fighting another trainer no longer comes before it)
   if (L.length < 2) { if (L.length) L[0].t.labOn = true; return hide; }
-  L.sort(function (a, b) { return a.k - b.k; }); const W = 36 * lk, H = 24 * lk, kept = [];
+  L.sort(function (a, b) { return a.k - b.k; }); const W = 36 * lk, H = 27 * lk, kept = [];
   for (let i = 0; i < L.length; i++) { const a = L[i]; let hit = false; for (let j = 0; j < kept.length; j++) { const b = kept[j]; if (Math.abs(a.x - b.x) < W && Math.abs(a.y - b.y) < H) { hit = true; break; } } a.t.labOn = !hit; if (hit) hide.add(a.t); else kept.push(a); }
   return hide;
 }
@@ -8292,10 +8329,10 @@ function brWildTag(B, w, L, bare) { // a wild Pokemon's level under its feet; it
     ctx.fillStyle = '#ffffff'; ctx.font = '900 ' + Math.round(14 * pu) + 'px system-ui,sans-serif'; ctx.fillText('!', P.x, hy + 5 * pu); ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.lineWidth = 2.5; L(P.x, by); }
   if (!bare && (P.hp < P.mhp || w.foe)) { const BW = 24, f = P.hp / P.mhp; ctx.fillStyle = 'rgba(16,22,48,.85)'; ctx.fillRect(P.x - BW / 2 - 1, by + 9, BW + 2, 5); ctx.fillStyle = hpCol(f); ctx.fillRect(P.x - BW / 2, by + 10, BW * Math.max(0, f), 3); }
   { const s = B.self; if (!bare && s && s.alive && !s.sky && !w.cap && w.free !== s && P.hp > 0 && (P.x - s.x) * (P.x - s.x) + (P.y - s.y) * (P.y - s.y) < (BR_BALL_R + 30) * (BR_BALL_R + 30)) { const id = brBestBall(s, w); // your chance with the ball G would throw
-      if (id) { const tch = !!B.touch; if (tch) ctx.font = '800 10px "Trebuchet MS",system-ui,sans-serif'; /* (on a phone the chance is two points larger: since 1.64.0) */ const full = s.party.length >= BR_PARTY && (s.pen ? s.pen.length : 0) >= BR_PEN, c = brCatchP(s, w, id), pc = full ? 'FULL' : Math.round(c * 100) + '%', cy = by + (P.hp < P.mhp || w.foe ? 21 : 15) + (tch ? 1 : 0), col = full ? '#9aa3bd' : c >= 0.6 ? '#7fe08a' : c >= 0.3 ? '#ffd23f' : '#ff8a7a', tw = ctx.measureText(pc).width, x0 = P.x - (tw + 10) / 2;
+      if (id) { const tch = !!B.touch; if (tch) ctx.font = '800 10px "Trebuchet MS",system-ui,sans-serif'; /* (on a phone the chance is two points larger: since 1.64.0) */ const full = s.party.length >= BR_PARTY && (s.pen ? s.pen.length : 0) >= BR_PEN, c = brCatchP(s, w, id), pc = full ? 'FULL' : Math.round(c * 100) + '%', cy = by + (P.hp < P.mhp || w.foe ? 24 : 18) + (tch ? 1 : 0), col = full ? '#9aa3bd' : c >= 0.6 ? '#7fe08a' : c >= 0.3 ? '#ffd23f' : '#ff8a7a', tw = ctx.measureText(pc).width, x0 = P.x - (tw + 10) / 2;
         ctx.fillStyle = 'rgba(10,14,30,.85)'; ctx.beginPath(); ctx.arc(x0 + 3.5, cy - 3, 4.5, 0, 6.2832); ctx.fill(); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x0 + 3.5, cy - 3, 3.5, Math.PI, 6.2832); ctx.fill(); ctx.fillStyle = '#f4f6ff'; ctx.beginPath(); ctx.arc(x0 + 3.5, cy - 3, 3.5, 0, Math.PI); ctx.fill();
         ctx.textAlign = 'left'; ctx.strokeText(pc, x0 + 10, cy); ctx.fillStyle = col; ctx.fillText(pc, x0 + 10, cy); ctx.textAlign = 'center';
-        if (w === B.ballTgt && !full) { ctx.save(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; hudRound(ctx, x0 - 3.5, cy - (tch ? 11 : 10), tw + 17, tch ? 15 : 14, 6); ctx.stroke(); ctx.restore(); } } } } // (since 1.64.0) a gold ring round the chance of the one a ball from your bag goes at
+        if (w === B.ballTgt && !full) { ctx.save(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.5; hudRound(ctx, x0 - 3.5, cy - (tch ? 9.5 : 8.8), tw + 17, tch ? 13 : 12, 6); ctx.stroke(); ctx.restore(); } } } } // (since 1.64.0) a gold ring round the chance of the one a ball from your bag goes at
   if (P.st && !bare) { const S0 = STAT[P.st.k]; ctx.fillStyle = S0.c; ctx.fillRect(P.x + 14, by - 1, 20, 9); ctx.fillStyle = '#16203a'; ctx.font = '800 7px system-ui,sans-serif'; ctx.fillText(S0.n, P.x + 24, by + 6); }
   if (P.conf > 0 && !bare) { const cx = P.x + (P.st ? 36 : 14); ctx.fillStyle = STAT_CNF.c; ctx.fillRect(cx, by - 1, 20, 9); ctx.fillStyle = '#16203a'; ctx.font = '800 7px system-ui,sans-serif'; ctx.fillText(STAT_CNF.n, cx + 10, by + 6); }
   if (!bare) brTagsAt(P, P.x + 14 + (P.st ? 22 : 0) + (P.conf > 0 ? 22 : 0), by - 1);
@@ -8512,8 +8549,8 @@ function brPartyHud(B, X, Y, W, sc) { // your three Pokemon under the card: clic
   for (let i = 0; i < n; i++) { const x = X + i * (w + gap), P = s.party[i], act = !!P && P === s.poke;
     hudRound(ctx, x, Y, w, h, 9); ctx.fillStyle = act ? 'rgba(36,48,92,.92)' : 'rgba(14,20,40,.82)'; ctx.fill(); if (act) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2; ctx.stroke(); }
     if (!P) { ctx.font = '800 ' + (big ? 11 : 9) + 'px system-ui,sans-serif'; ctx.fillStyle = 'rgba(200,210,240,.4)'; ctx.textAlign = 'center'; ctx.fillText('EMPTY', x + w / 2, Y + h / 2 + 4); ctx.textAlign = 'left'; brCover(B, x * sc, Y * sc, w * sc, h * sc); continue; }
-    const set = scGet(P.dex), out = P.hp > 0, sT = big ? 18 : 2, sH = h - sT - 2;
-    if (set) { const a = set.an.Idle || set.an.Walk, k = a ? clamp((big ? 26 : 30) / set.h, 0.6, 1.4) : 1; ctx.save(); hudRound(ctx, x + 2, Y + sT, 34, sH, 8); ctx.clip(); ctx.globalAlpha = out ? 1 : 0.35; scDraw(ctx, set, out ? 'Idle' : 'Sleep', B.t + i * 17, 0, x + 19, Y + sT + sH / 2 + set.h * k / 2, k); ctx.restore(); ctx.globalAlpha = 1; }
+    const set = brPk(P), out = P.hp > 0, sT = big ? 18 : 2, sH = h - sT - 2;
+    if (set) { const a = set.an.Idle || set.an.Walk, k = a ? clamp((big ? 26 : 30) / set.h, 0.6, 1.4) : 1; ctx.save(); hudRound(ctx, x + 2, Y + sT, 34, sH, 8); ctx.clip(); ctx.globalAlpha = out ? 1 : 0.35; scDraw(ctx, set, out ? 'Idle' : 'Sleep', B.t + i * 17, 0, x + 19, Y + sT + sH / 2 + set.h * k / 2, k); ctx.restore(); ctx.globalAlpha = 1; } brShMk(P, x + 9, Y + sT + 7, 3.6);
     const room = big ? w - (P.held ? 30 : 14) : w - (P.held ? 56 : 42), nx = big ? x + 8 : x + 38, f0 = big ? 12 : 10, f1 = big ? 10 : 8; if (P.held) brIcon(ctx, P.held, x + w - 10, Y + 10, 0.5); // what it holds, in the corner
     let nm = P.m.name, fs = f0; ctx.font = '800 ' + fs + 'px "Trebuchet MS",system-ui,sans-serif'; while (fs > f1 && ctx.measureText(nm).width > room) { fs--; ctx.font = '800 ' + fs + 'px "Trebuchet MS",system-ui,sans-serif'; }
     if (ctx.measureText(nm).width > room) { while (nm.length > 3 && ctx.measureText(nm + '.').width > room) nm = nm.slice(0, -1); nm += '.'; } ctx.fillStyle = out ? '#ffffff' : '#9aa3bf'; ctx.fillText(nm, nx, Y + (big ? 15 : 14)); // (cut short with a dot, as the games do)
@@ -8661,8 +8698,8 @@ function brMgrCard(B, P, x, y, w, h, i, compact, T) { // one Pokemon in the list
   hudRound(ctx, x, y, w, h, 9); ctx.fillStyle = tgt ? 'rgba(60,96,150,.55)' : !P ? 'rgba(255,255,255,.03)' : sel ? 'rgba(44,58,108,.95)' : 'rgba(22,30,58,.92)'; ctx.fill();
   if (!P) { ctx.setLineDash([4, 4]); ctx.strokeStyle = tgt ? 'rgba(159,224,255,' + pulse + ')' : 'rgba(200,210,240,.22)'; ctx.lineWidth = tgt ? 2 : 1.5; ctx.stroke(); ctx.setLineDash([]); if (tgt && M.fs === i) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2.5; ctx.stroke(); } ctx.font = '800 ' + (B.touch ? 10 : 9) + 'px system-ui,sans-serif'; ctx.fillStyle = tgt ? '#9fe0ff' : 'rgba(200,210,240,.38)'; ctx.textAlign = 'center'; ctx.fillText(tgt ? 'MOVE HERE' : i < 3 ? 'EMPTY' : 'FREE', x + w / 2, y + h / 2 + 3); ctx.textAlign = 'left'; return; }
   ctx.strokeStyle = tgt ? 'rgba(159,224,255,' + pulse + ')' : M.swap === P ? '#9fe0ff' : sel ? '#ffd23f' : out ? 'rgba(255,210,63,.45)' : 'rgba(200,210,240,.12)'; ctx.lineWidth = sel || tgt || M.swap === P ? 2 : 1.2; ctx.stroke();
-  const set = scGet(P.dex, true), alive = P.hp > 0, bx = compact ? x + 4 : x + 4, by = compact ? y + 4 : y + 4, bw = compact ? 36 : h - 8, bh = compact ? 32 : h - 8;
-  if (set) { const a = set.an.Idle || set.an.Walk, k = a ? clamp(Math.min(bw, bh) * 0.92 / Math.max(a.fw, a.fh) * 1.25, 0.5, 1.4) : 1; ctx.save(); hudRound(ctx, bx, by, bw, bh, 7); ctx.clip(); ctx.globalAlpha = alive ? 1 : 0.4; scDraw(ctx, set, alive ? 'Idle' : 'Sleep', T + i * 17, 0, bx + bw / 2, by + bh * 0.62 + set.foot * k, k); ctx.restore(); ctx.globalAlpha = 1; }
+  const set = brPk(P, true), alive = P.hp > 0, bx = compact ? x + 4 : x + 4, by = compact ? y + 4 : y + 4, bw = compact ? 36 : h - 8, bh = compact ? 32 : h - 8;
+  if (set) { const a = set.an.Idle || set.an.Walk, k = a ? clamp(Math.min(bw, bh) * 0.92 / Math.max(a.fw, a.fh) * 1.25, 0.5, 1.4) : 1; ctx.save(); hudRound(ctx, bx, by, bw, bh, 7); ctx.clip(); ctx.globalAlpha = alive ? 1 : 0.4; scDraw(ctx, set, alive ? 'Idle' : 'Sleep', T + i * 17, 0, bx + bw / 2, by + bh * 0.62 + set.foot * k, k); ctx.restore(); ctx.globalAlpha = 1; } brShMk(P, bx + 7, by + 7, 4);
   const tx = compact ? x + 44 : x + bw + 12, room = x + w - tx - (P.held ? 18 : 6); let nm = P.m.name, fs = compact ? 10 : 12;
   ctx.font = '800 ' + fs + 'px "Trebuchet MS",system-ui,sans-serif'; while (fs > 8 && ctx.measureText(nm).width > room) { fs--; ctx.font = '800 ' + fs + 'px "Trebuchet MS",system-ui,sans-serif'; } while (nm.length > 3 && ctx.measureText(nm).width > room) nm = nm.slice(0, -1);
   ctx.fillStyle = alive ? '#ffffff' : '#9aa3bf'; ctx.fillText(nm, tx, y + (compact ? 15 : 17));
@@ -8704,12 +8741,13 @@ function brDrawMgr(B, touch, narrow) {
     RX = X + 14; RY = Y + 222; RW = W - 28; RH = H - 222 - 14; }
   hudRound(ctx, RX, RY, RW, RH, 12); ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fill();
   // the one chosen: who it is, its health, what it holds and its moves
-  const inPen = s.party.indexOf(P) < 0, alive = P.hp > 0, sb = tall ? 58 : 70, set = scGet(P.dex);
+  const inPen = s.party.indexOf(P) < 0, alive = P.hp > 0, sb = tall ? 58 : 70, set = brPk(P);
   hudRound(ctx, RX + 10, RY + 10, sb, sb, 10); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
-  if (set) { const a = set.an.Idle || set.an.Walk, k = a ? Math.min(1.8, sb * 0.9 / Math.max(a.fw, a.fh) * 1.25) : 1.2; ctx.save(); hudRound(ctx, RX + 10, RY + 10, sb, sb, 10); ctx.clip(); ctx.globalAlpha = alive ? 1 : 0.4; scDraw(ctx, set, alive ? 'Idle' : 'Sleep', T, 0, RX + 10 + sb / 2, RY + 10 + sb * 0.6 + set.foot * k, k); ctx.restore(); ctx.globalAlpha = 1; }
+  if (set) { const a = set.an.Idle || set.an.Walk, k = a ? Math.min(1.8, sb * 0.9 / Math.max(a.fw, a.fh) * 1.25) : 1.2; ctx.save(); hudRound(ctx, RX + 10, RY + 10, sb, sb, 10); ctx.clip(); ctx.globalAlpha = alive ? 1 : 0.4; scDraw(ctx, set, alive ? 'Idle' : 'Sleep', T, 0, RX + 10 + sb / 2, RY + 10 + sb * 0.6 + set.foot * k, k); ctx.restore(); ctx.globalAlpha = 1; } brShMk(P, RX + 20, RY + 20, 5);
   const NX = RX + sb + 22; ctx.font = '800 17px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(P.m.name, NX, RY + 28); { const nw = ctx.measureText(P.m.name).width; ctx.font = '800 12px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText('Lv ' + P.lv, NX + nw + 8, RY + 28);
     ctx.font = '900 9px system-ui,sans-serif'; ctx.fillStyle = inPen ? '#9fe0ff' : P === s.poke ? '#ffd23f' : '#9aa6c8'; ctx.textAlign = 'right'; ctx.fillText(inPen ? 'IN YOUR PEN' : P === s.poke ? 'OUT NOW' : 'IN YOUR PARTY', RX + RW - 12, RY + 22); ctx.textAlign = 'left'; }
   let tx = NX; for (let i = 0; i < P.m.ty.length; i++) { const ty = P.m.ty[i], lb = TY[ty].toUpperCase(); ctx.font = '800 9px system-ui,sans-serif'; const w = ctx.measureText(lb).width + 10; hudRound(ctx, tx, RY + 34, w, 12, 4); ctx.fillStyle = TCOL[ty]; ctx.fill(); ctx.fillStyle = TINK[ty]; ctx.fillText(lb, tx + 5, RY + 43); tx += w + 4; }
+  if (P.shiny) { ctx.font = '800 9px system-ui,sans-serif'; const w = ctx.measureText('SHINY').width + 10; hudRound(ctx, tx, RY + 34, w, 12, 4); ctx.fillStyle = '#ffe14a'; ctx.fill(); ctx.fillStyle = '#16203a'; ctx.fillText('SHINY', tx + 5, RY + 43); tx += w + 4; }
   if (P.st) { const S0 = STAT[P.st.k]; hudRound(ctx, tx, RY + 34, 30, 12, 4); ctx.fillStyle = S0.c; ctx.fill(); ctx.fillStyle = '#16203a'; ctx.font = '800 9px system-ui,sans-serif'; ctx.fillText(S0.n, tx + 6, RY + 43); }
   { const f = P.hp / P.mhp, bw = RX + RW - 12 - NX; ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(NX, RY + 52, bw, 10); ctx.fillStyle = alive ? hpCol(f) : '#5a6078'; ctx.fillRect(NX + 1, RY + 53, (bw - 2) * Math.max(0, f), 8);
     ctx.font = '800 10px system-ui,sans-serif'; ctx.fillStyle = alive ? '#ffffff' : '#ff8a8a'; ctx.fillText(alive ? 'HP ' + P.hp + ' / ' + P.mhp : 'FAINTED', NX, RY + 76);
@@ -8806,9 +8844,9 @@ function brBagKey(B, k) { const M = B.mgr, n = BR_POCKETS.length; // keys while 
 function brBagCard(B, P, x, y, w, h, i, T) { // a Pokemon as one row of the bag's USE ON list (i: 0-2 the party, 3-5 the pen; an empty slot is a dashed outline); gives back where its HP bar is
   const s = B.self; hudRound(ctx, x, y, w, h, 8);
   if (!P) { ctx.fillStyle = 'rgba(255,255,255,.03)'; ctx.fill(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(200,210,240,.2)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]); ctx.font = '800 9px system-ui,sans-serif'; ctx.fillStyle = 'rgba(200,210,240,.35)'; ctx.textAlign = 'center'; ctx.fillText(i < 3 ? 'EMPTY' : 'PEN · FREE', x + w / 2, y + h / 2 + 3); ctx.textAlign = 'left'; return null; }
-  const alive = P.hp > 0, out = P === s.poke, set = scGet(P.dex, true), bs = h - 6;
+  const alive = P.hp > 0, out = P === s.poke, set = brPk(P, true), bs = h - 6;
   ctx.fillStyle = 'rgba(22,30,58,.92)'; ctx.fill(); ctx.strokeStyle = out ? 'rgba(255,210,63,.45)' : 'rgba(200,210,240,.12)'; ctx.lineWidth = 1.2; ctx.stroke();
-  if (set) { const a = set.an.Idle || set.an.Walk, k = a ? clamp(bs * 0.92 / Math.max(a.fw, a.fh) * 1.25, 0.5, 1.4) : 1; ctx.save(); hudRound(ctx, x + 3, y + 3, bs, bs, 6); ctx.clip(); ctx.globalAlpha = alive ? 1 : 0.4; scDraw(ctx, set, alive ? 'Idle' : 'Sleep', T + i * 17, 0, x + 3 + bs / 2, y + 3 + bs * 0.62 + set.foot * k, k); ctx.restore(); ctx.globalAlpha = 1; }
+  if (set) { const a = set.an.Idle || set.an.Walk, k = a ? clamp(bs * 0.92 / Math.max(a.fw, a.fh) * 1.25, 0.5, 1.4) : 1; ctx.save(); hudRound(ctx, x + 3, y + 3, bs, bs, 6); ctx.clip(); ctx.globalAlpha = alive ? 1 : 0.4; scDraw(ctx, set, alive ? 'Idle' : 'Sleep', T + i * 17, 0, x + 3 + bs / 2, y + 3 + bs * 0.62 + set.foot * k, k); ctx.restore(); ctx.globalAlpha = 1; } brShMk(P, x + 10, y + 10, 4);
   const tx = x + bs + 9, room = x + w - tx - (P.held ? 18 : 6); let nm = P.m.name, fs = 11; ctx.font = '800 11px "Trebuchet MS",system-ui,sans-serif';
   while (fs > 9 && ctx.measureText(nm).width > room) { fs--; ctx.font = '800 ' + fs + 'px "Trebuchet MS",system-ui,sans-serif'; } if (ctx.measureText(nm).width > room) { while (nm.length > 3 && ctx.measureText(nm + '…').width > room) nm = nm.slice(0, -1); nm += '…'; }
   ctx.fillStyle = alive ? '#ffffff' : '#9aa3bf'; ctx.fillText(nm, tx, y + 14);
@@ -8872,9 +8910,9 @@ function brDrawBag(B, X, Y, W, H, tall, touch, sc, U, T, now) { // the bag tab: 
   const cy = RY + ib + 30 + (DL.length - 1) * 15 + 24, best = brBagBest(B, id, true), wd = K === 'ball' ? brBagWild(B) : null, wn = wd ? brBallNo(B, s, wd) : '';
   if (K === 'ball') { lab('THROW IT AT', wd ? 'the wild Pokémon in reach' : '', RX + 12, cy); const x = RX + 10, y = cy + 6, w = RW - 20, h = 58;
     hudRound(ctx, x, y, w, h, 9); ctx.fillStyle = wd ? 'rgba(22,30,58,.92)' : 'rgba(255,255,255,.03)'; ctx.fill(); if (wd && !wn) { ctx.strokeStyle = 'rgba(255,210,63,' + (0.6 + 0.4 * throb(T * 0.15)) + ')'; ctx.lineWidth = 2; } else { ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(200,210,240,.22)'; ctx.lineWidth = 1.5; } ctx.stroke(); ctx.setLineDash([]);
-    if (wd) { const P = wd.poke, set = scGet(P.dex, true), pc = brCatchP(s, wd, id), f = Math.max(0, P.hp) / P.mhp;
-      if (set) { const a = set.an.Idle || set.an.Walk, k = a ? clamp(46 * 1.25 / Math.max(a.fw, a.fh), 0.5, 1.5) : 1; ctx.save(); hudRound(ctx, x + 4, y + 4, 50, 50, 7); ctx.clip(); scDraw(ctx, set, 'Idle', T, 0, x + 29, y + 4 + 50 * 0.62 + set.foot * k, k); ctx.restore(); }
-      ctx.font = '800 13px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText('Wild ' + P.m.name, x + 62, y + 20); { const nw = ctx.measureText('Wild ' + P.m.name).width; ctx.font = '800 10px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText('Lv ' + P.lv, x + 68 + nw, y + 20); }
+    if (wd) { const P = wd.poke, set = brPk(P, true), pc = brCatchP(s, wd, id), f = Math.max(0, P.hp) / P.mhp;
+      if (set) { const a = set.an.Idle || set.an.Walk, k = a ? clamp(46 * 1.25 / Math.max(a.fw, a.fh), 0.5, 1.5) : 1; ctx.save(); hudRound(ctx, x + 4, y + 4, 50, 50, 7); ctx.clip(); scDraw(ctx, set, 'Idle', T, 0, x + 29, y + 4 + 50 * 0.62 + set.foot * k, k); ctx.restore(); } brShMk(P, x + 12, y + 12, 4.5);
+      ctx.font = '800 13px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; const wdN = (P.shiny ? 'Shiny ' : 'Wild ') + P.m.name; ctx.fillText(wdN, x + 62, y + 20); { const nw = ctx.measureText(wdN).width; ctx.font = '800 10px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText('Lv ' + P.lv, x + 68 + nw, y + 20); }
       ctx.font = '900 9px system-ui,sans-serif'; ctx.fillStyle = wn ? '#ffb060' : '#ffd23f'; ctx.fillText(wn ? (wd.cap ? 'A BALL IS ON IT: WAIT' : wd.free === s ? 'YOU LET IT GO: IT WON’T COME BACK' : wd.raid && !wd.downed ? 'TOO STRONG: KNOCK IT BELOW THE GOLD MARK' : 'NO ROOM: RELEASE ONE ON THE POKÉMON TAB') : pc >= 0.995 ? 'A SURE CATCH WITH THIS BALL' : 'ABOUT ' + Math.round(pc * 100) + '% TO CATCH IT WITH THIS BALL', x + 62, y + 35);
       ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x + 62, y + 42, w - 74, 6); ctx.fillStyle = hpCol(f); ctx.fillRect(x + 62, y + 42, (w - 74) * f, 6);
       U(x, y, w, h, function () { const S0 = BR; if (S0 && S0.mgr) brBagThrow(S0, id); }); if (hov(x, y, w, h)) tip = ['Throw the ' + BR_IT[id][0] + ' at the wild ' + P.m.name, '#b8f0c8']; }
@@ -9068,12 +9106,12 @@ function brDrawRes(B) { // the result: your placing, what you did, your team, an
   if (!win && B.place) { const a = B.outBy ? 'Knocked out by ' + B.outBy : 'Caught in the storm', b = B.won && B.winner ? brName(B.winner) + ' took the crown' : ''; ctx.font = '700 11px system-ui,sans-serif'; ctx.fillStyle = '#c5cde4'; if (nar) { ctx.fillText(a, tx, Y + 96, W - 98); if (b) ctx.fillText(b, tx, Y + 110, W - 98); } else ctx.fillText(a + (b ? ' · ' + b : ''), tx, Y + 98, W - 122); } // who or what ended your run
   const st4 = [['KOs', String(me.kills || 0)], ['CAUGHT', String(me.caught || 0)], ['BEST LV', String(best)], ['SURVIVED', mmss(surv)]];
   for (let i = 0; i < 4; i++) { const x = nar ? X + 20 + (i % 2) * 154 : X + 20 + i * 106, y = Y + (nar ? 122 + Math.floor(i / 2) * 56 : 116), w = nar ? 146 : 98; hudRound(ctx, x, y, w, 50, 10); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill(); ctx.textAlign = 'center'; ctx.font = '900 20px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(st4[i][1], x + w / 2, y + 26); ctx.font = '800 ' + (nar ? 10 : 9) + 'px system-ui,sans-serif'; ctx.fillStyle = '#9aa6c8'; ctx.fillText(st4[i][0], x + w / 2, y + 42); } // (two by two on a narrow phone)
-  if (nar) for (let i = 0; i < me.party.length; i++) { const P = me.party[i], x = X + 20 + (BR_PARTY - me.party.length) * 51 + i * 102, y = Y + 236, set = scGet(P.dex); hudRound(ctx, x, y, 96, 86, 10); ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fill(); // a narrow phone: each one stands over its name
-    if (set) { const k = clamp(36 / set.h, 0.8, 1.8); ctx.save(); hudRound(ctx, x, y, 96, 86, 10); ctx.clip(); scDraw(ctx, set, P.hp > 0 ? 'Idle' : 'Sleep', B.t + i * 11, 0, x + 48, y + 50, k); ctx.restore(); }
+  if (nar) for (let i = 0; i < me.party.length; i++) { const P = me.party[i], x = X + 20 + (BR_PARTY - me.party.length) * 51 + i * 102, y = Y + 236, set = brPk(P); hudRound(ctx, x, y, 96, 86, 10); ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fill(); // a narrow phone: each one stands over its name
+    if (set) { const k = clamp(36 / set.h, 0.8, 1.8); ctx.save(); hudRound(ctx, x, y, 96, 86, 10); ctx.clip(); scDraw(ctx, set, P.hp > 0 ? 'Idle' : 'Sleep', B.t + i * 11, 0, x + 48, y + 50, k); ctx.restore(); } brShMk(P, x + 13, y + 13, 5);
     ctx.textAlign = 'center'; let nm = P.m.name, fs = 12; ctx.font = '800 12px "Trebuchet MS",system-ui,sans-serif'; while (fs > 10 && ctx.measureText(nm).width > 86) ctx.font = '800 ' + (--fs) + 'px "Trebuchet MS",system-ui,sans-serif'; if (ctx.measureText(nm).width > 86) { while (nm.length > 3 && ctx.measureText(nm + '…').width > 86) nm = nm.slice(0, -1); nm += '…'; }
     ctx.fillStyle = '#ffffff'; ctx.fillText(nm, x + 48, y + 67); ctx.font = '800 10px system-ui,sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText('Lv ' + P.lv, x + 48, y + 80); }
-  else for (let i = 0; i < me.party.length; i++) { const P = me.party[i], x = X + 20 + (BR_PARTY - me.party.length) * 71 + i * 142, set = scGet(P.dex); hudRound(ctx, x, Y + 178, 134, 70, 10); ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fill();
-    if (set) { const k = clamp(44 / set.h, 0.9, 2.2); ctx.save(); hudRound(ctx, x, Y + 178, 134, 70, 10); ctx.clip(); scDraw(ctx, set, P.hp > 0 ? 'Idle' : 'Sleep', B.t + i * 11, 0, x + 34, Y + 236, k); ctx.restore(); }
+  else for (let i = 0; i < me.party.length; i++) { const P = me.party[i], x = X + 20 + (BR_PARTY - me.party.length) * 71 + i * 142, set = brPk(P); hudRound(ctx, x, Y + 178, 134, 70, 10); ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fill();
+    if (set) { const k = clamp(44 / set.h, 0.9, 2.2); ctx.save(); hudRound(ctx, x, Y + 178, 134, 70, 10); ctx.clip(); scDraw(ctx, set, P.hp > 0 ? 'Idle' : 'Sleep', B.t + i * 11, 0, x + 34, Y + 236, k); ctx.restore(); } brShMk(P, x + 13, Y + 191, 5);
     ctx.textAlign = 'left'; let nm = P.m.name, fs = 12; ctx.font = '800 12px "Trebuchet MS",system-ui,sans-serif'; while (fs > 9 && ctx.measureText(nm).width > 62) ctx.font = '800 ' + (--fs) + 'px "Trebuchet MS",system-ui,sans-serif'; if (ctx.measureText(nm).width > 62) { while (nm.length > 3 && ctx.measureText(nm + '…').width > 62) nm = nm.slice(0, -1); nm += '…'; } // (a long name fits its box, since 1.55.0)
     ctx.fillStyle = '#ffffff'; ctx.fillText(nm, x + 66, Y + 206); ctx.font = '800 10px system-ui,sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText('Lv ' + P.lv, x + 66, Y + 222); }
   ctx.textAlign = 'left';
@@ -9629,10 +9667,10 @@ function brRender(B) {
     const e = ents[i]; if (!e.e || e.e === 3) continue; const t = e.t; if (!t.alive || t.cap || brUnseen(B, t)) continue; // (no labels on one hidden in smoke)
     if (e.e === 2) { // the Pokemon's level and health
       const P = t.poke; if (P.hp <= 0 || (P.act && P.act.k === 'burrow')) continue;
-      if (t.mnt) { brMntTag(B, t, lab); continue; } if (!scGet(P.dex)) continue; if (t.wild) { brWildTag(B, t, function (ax, ay) { lab(P.x, P.y, ax, ay); }, wHide.has(t)); continue; } const by = P.y + 6, pkf = P.hp / P.mhp, BW = 26, bx = P.x - BW / 2 + 6; // under its feet, clear of the trainer's nameplate
+      if (t.mnt) { brMntTag(B, t, lab); continue; } if (!brPk(P)) continue; if (t.wild) { brWildTag(B, t, function (ax, ay) { lab(P.x, P.y, ax, ay); }, wHide.has(t)); continue; } const by = P.y + 6, pkf = P.hp / P.mhp, BW = 26, bx = P.x - BW / 2 + 6; // under its feet, clear of the trainer's nameplate
       lab(P.x, P.y, P.x, by);
       ctx.font = '800 8px "Trebuchet MS",system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,30,.85)';
-      const mL = !t.self && B.self && B.self.poke ? B.self.poke.lv : 0, gap = mL ? P.lv - mL : 0, lv = t.self ? String(P.lv) : (gap >= 3 ? '▲' : '') + 'Lv ' + P.lv; // (since 1.69.0) a rival's level against yours: red 3 or more above, green 3 or more below. It was a plain white number, and 39 of 105 fights a stand-in walked into were against one 3+ levels up
+      const mL = !t.self && B.self && B.self.poke ? B.self.poke.lv : 0, gap = mL ? P.lv - mL : 0, lv = (P.shiny ? '★ ' : '') + (t.self ? String(P.lv) : (gap >= 3 ? '▲' : '') + 'Lv ' + P.lv); // (since 1.69.0) a rival's level against yours: red 3 or more above, green 3 or more below. It was a plain white number, and 39 of 105 fights a stand-in walked into were against one 3+ levels up
       if (!t.self) ctx.font = '900 9px "Trebuchet MS",system-ui,sans-serif'; ctx.strokeText(lv, bx - 2, by + 5); ctx.fillStyle = t.self ? '#ffd23f' : gap >= 3 ? '#ff7f6e' : gap <= -3 ? '#a6f08a' : '#e4e8ff'; ctx.fillText(lv, bx - 2, by + 5);
       ctx.fillStyle = 'rgba(16,22,48,.85)'; ctx.fillRect(bx - 1, by, BW + 2, 5); ctx.fillStyle = hpCol(pkf); ctx.fillRect(bx, by + 1, BW * Math.max(0, pkf), 3);
       if (!t.self && t.party.length > 1) for (let k = 0; k < t.party.length; k++) { ctx.fillStyle = 'rgba(10,14,30,.85)'; ctx.fillRect(bx + k * 6 - 1, by + 6, 5, 5); ctx.fillStyle = t.party[k].hp > 0 ? '#ffffff' : '#5a6380'; ctx.fillRect(bx + k * 6, by + 7, 3, 3); } // its party: one pip each, grey once fainted
@@ -9693,9 +9731,9 @@ function brRender(B) {
     ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(X + 46, Y + 28, W - 58, 9); ctx.fillStyle = mp && mp.hp > 0 ? hpCol(hpf) : '#ff6a4a'; ctx.fillRect(X + 47, Y + 29, (W - 60) * Math.max(0, hpf), 7);
     ctx.font = '700 ' + (8 + fz) + 'px system-ui,sans-serif'; { const t = 'TRAINER ' + Math.ceil(me.hp) + '/' + me.mhp; ctx.lineJoin = 'round'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(8,12,24,.85)'; ctx.strokeText(t, X + 50, Y + 35.5); ctx.fillStyle = '#ffffff'; ctx.fillText(t, X + 50, Y + 35.5); } // (an outline: white on the green bar was under 2:1, since 1.60.0)
     if (mp) {
-      const py = Y + 46, pset = scGet(mp.dex);
+      const py = Y + 46, pset = brPk(mp);
       hudRound(ctx, X + 10, py, 52, 64, 9); ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
-      if (pset) { const a = pset.an.Idle || pset.an.Walk, sc = a ? Math.min(1.6, 50 / Math.max(a.fw, a.fh) * 1.25) : 1.2; ctx.save(); hudRound(ctx, X + 10, py, 52, 64, 9); ctx.clip(); ctx.globalAlpha = mp.hp > 0 ? 1 : 0.4; scDraw(ctx, pset, mp.hp > 0 ? 'Idle' : 'Sleep', B.t, 0, X + 36, py + 34 + pset.foot * sc, sc); ctx.restore(); ctx.globalAlpha = 1; }
+      if (pset) { const a = pset.an.Idle || pset.an.Walk, sc = a ? Math.min(1.6, 50 / Math.max(a.fw, a.fh) * 1.25) : 1.2; ctx.save(); hudRound(ctx, X + 10, py, 52, 64, 9); ctx.clip(); ctx.globalAlpha = mp.hp > 0 ? 1 : 0.4; scDraw(ctx, pset, mp.hp > 0 ? 'Idle' : 'Sleep', B.t, 0, X + 36, py + 34 + pset.foot * sc, sc); ctx.restore(); ctx.globalAlpha = 1; } brShMk(mp, X + 19, py + 9, 4.5);
       ctx.font = '800 14px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffffff'; ctx.fillText(mp.m.name, X + 72, py + 14);
       const nw = ctx.measureText(mp.m.name).width; ctx.font = '800 11px "Trebuchet MS",system-ui,sans-serif'; ctx.fillStyle = '#ffd23f'; ctx.fillText('Lv ' + mp.lv, X + 78 + nw, py + 14);
       let tx = X + 72; for (let i = 0; i < mp.m.ty.length; i++) { const ty = mp.m.ty[i], lb = TY[ty].toUpperCase(); ctx.font = '800 ' + (8 + fz) + 'px system-ui,sans-serif'; const w = ctx.measureText(lb).width + 10; hudRound(ctx, tx, py + 19 - fz / 2, w, 11 + fz, 4); ctx.fillStyle = TCOL[ty]; ctx.fill(); ctx.fillStyle = TINK[ty]; ctx.fillText(lb, tx + 5, py + 27.5 + fz / 4); tx += w + 4; } // (since 1.94.0 the type and status tags grow as much as the card's other small words: half as much had left them at 7.2 px on an upright phone)
