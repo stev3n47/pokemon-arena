@@ -4,6 +4,12 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.113.0: Cut shots out of the air, and hits that knock back
+
+- Royale: your Pokémon's close blows (STRIKE moves and combos) now knock shots out of the air: strike at a rival's or a wild Pokémon's shot as it comes in and it is cut in two (CUT!). It works from the start of the dart in until a moment after the blow, so in the tests a strike at a shot anywhere from 30 to 180 px away met it 20 times in 20. Beams and blasts go through. Only yours cuts: rivals' blows, which are aimed at you and not at shots, had knocked down one of yours every 50 seconds or so by luck.
+- Royale: a hit knocks a Pokémon back, further for a stronger move (about 7 to 10 px), and it runs back to its trainer's side. Not a raid boss, nor a Pokémon in the middle of a move that carries it. Combos still land every hit.
+- The balance is as it was: in 60 duels each at the same level against a stand-in player with human reactions, the player won 49 before, 55 with this, and 53 when cutting shots.
+
 ## 1.112.0: Fights mark the Royale's ground
 
 - Royale: big hits now leave their mark on the island, as they do on Battle's floor: craters from blows, charred ground and embers from fire, puddles, frost, jagged scorch lines from electric moves, torn turf, poison stains, shadows burnt in by ghosts, a hole where Dig comes up, long cracks from Earthquake and the track of a dash. They take the colours of the ground they are on (soil, sand, rock, paving), stop at the water's edge, and break planks on a bridge. They last a minute and a half, then fade, up to 40 at a time. Looks only.
