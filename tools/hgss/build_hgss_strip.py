@@ -6,7 +6,7 @@
 The folder is searched (with its subfolders) for the texture files named below, which come with The Models Resource's
 HGSS location rips (Route 29, New Bark Town and Olivine City, by Kuramapika1). They are packed into a strip under the
 LimeZu and Cainos pieces of assets/arena.png (its first BASE_H rows are kept exactly as they are), and their places are
-written into the ATL table in index.html as hg_* keys. Everything packed under the old strip since (the towns' tw_*
+written into the ATL table in js/core/assets.js as hg_* keys. Everything packed under the old strip since (the towns' tw_*
 pieces, tools/town/town_sprites.py) is kept too: moved down or up by as much as the strip grew or shrank, with its ATL
 places moved to match (since 1.101.0; before, running this again cut them off the atlas). Running it again with the same
 files changes nothing but hg_tuft (see below).
@@ -30,7 +30,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ATLAS = os.path.join(ROOT, 'assets', 'arena.png')
-PAGE = os.path.join(ROOT, 'index.html')
+ATL_JS = os.path.join(ROOT, 'js', 'core', 'assets.js')
 BASE_H = 249  # the LimeZu and Cainos pieces; the strip goes under them
 PROPS = [('hg_tree', 'tree01gs'), ('hg_rock', 'rock01'), ('hg_tuft', 'grass02_a'), ('hg_fl1', 'flower01.1'), ('hg_fl2', 'flower02.1')]
 GROUND = [('hg_g_grass', 'grass01gs'), ('hg_g_grass2', 'grass02'), ('hg_g_tall', 'egrass'), ('hg_g_path', 'road01'),
@@ -76,10 +76,10 @@ def main():
         places[key] = (x, y, w, h)
         x, row = x + w + 1, max(row, h)
     end = y + row  # the new strip's last row + 1
-    page = open(PAGE, encoding='utf-8').read()
-    m = re.search(r'^const ATL = (\{.*?\});$', page, re.M)
+    src = open(ATL_JS, encoding='utf-8').read()
+    m = re.search(r'^const ATL = (\{.*?\});', src, re.M)
     if not m:
-        sys.exit('no ATL table in index.html')
+        sys.exit('no ATL table in js/core/assets.js')
     atl = json.loads(m.group(1))
     base = load(ATLAS)
     # what was packed under the old strip (the towns' pieces) moves with its bottom edge
@@ -103,8 +103,8 @@ def main():
         atl[k] = [atl[k][0], atl[k][1] + shift, atl[k][2], atl[k][3]]
     for key, _, _ in pieces:
         atl[key] = list(places[key])
-    page = page[:m.start(1)] + json.dumps(atl, separators=(',', ':')) + page[m.end(1):]
-    open(PAGE, 'w', encoding='utf-8').write(page)
+    src = src[:m.start(1)] + json.dumps(atl, separators=(',', ':')) + src[m.end(1):]
+    open(ATL_JS, 'w', encoding='utf-8').write(src)
     print('assets/arena.png is now %dx%d; %d hg_ pieces in ATL; %d pieces under the strip moved by %d rows' % (W, H, len(pieces), len(moved), shift))
     print('now run tools/ground/grid_sprites.py to redraw hg_tuft')
     for key, name, im in pieces:

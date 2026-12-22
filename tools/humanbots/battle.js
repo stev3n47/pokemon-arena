@@ -1,7 +1,7 @@
 // Battle difficulty, measured with human-speed bots instead of the CPU playing itself.
 // Usage: node battle.js [fights=120] [fresh,casual,decent] [easy,normal,hard] ['{"hard":{"err":16}}' to try DIFF changes]
 // Needs the repo served locally (python3 -m http.server 8099 --bind 127.0.0.1 from the repo root) and Playwright with Chromium.
-// PAGE=other.html tests another copy of the page (e.g. the last release, from git show HEAD:index.html > other.html).
+// PORT=8098 tests another copy of the game (e.g. the last release: git worktree add ../last <its commit>, served on that port).
 // ITEMS=both (default): every fighter on both sides holds an ordinary item. ITEMS=new: what a new player has (nothing, but a Mega Stone on
 // those that have one), and the CPU what startBattle gives it. FIRST=6,65,94: the player's first fighter is one of these, in turn.
 // Human-proxy bot vs the Battle CPU. The bot plays with human limits: it reacts 200-470 ms after it sees something,

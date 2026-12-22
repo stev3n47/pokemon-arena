@@ -27,4 +27,4 @@ The script's docstring explains where to get the editor.
 To add an effect:
 
 1. Add it to `EFFECTS` in the script and run the script.
-2. Add a line to `EFX` in `index.html`.
+2. Add a line to `EFX` in `js/core/efk.js`.

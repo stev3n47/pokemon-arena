@@ -5,7 +5,7 @@
 // as you (row wins) and as the bot (fights it won against you), and the mean of the two.
 // Usage: node royale_starters.js [levels=5,16,36] [reps=8]   (each level takes about two minutes at 8 reps)
 // Needs the repo served locally (python3 -m http.server 8099 --bind 127.0.0.1 from the repo root) and Playwright with Chromium.
-// PAGE=other.html tests another copy of the page (e.g. the last release, from git show HEAD:index.html > other.html).
+// PORT=8098 tests another copy of the game (e.g. the last release: git worktree add ../last <its commit>, served on that port).
 // SET=1,4,7,74,63,147 tests those six (the default is the classic six, BR_STARTERS); SEED=n tests the six a match with that seed offers.
 // Above a stage's evolution level the evolved form fights, by the page's own rules (brWildForm: since 1.44.0, Charmeleon at 11).
 const { chromium } = require('playwright');

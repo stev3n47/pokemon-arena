@@ -6,7 +6,7 @@
 // model casts a shadow onto the ground the same way. A stack is drawn once per camera angle into a cached picture.
 // The ground turns with the camera (drawn into a buffer one world px to a pixel, so its pixels stay square on screen);
 // trainers and Pokemon stay upright sprites, turned to the row that faces the way they face on the turned ground.
-// Inject into a running page (after index.html's script) and call STK.render(BR, angle) instead of brRender(BR).
+// Inject into a running page (after the game's scripts) and call STK.render(BR, angle) instead of brRender(BR).
 (function () {
   'use strict';
   const V = 2; // world px per voxel

@@ -7,7 +7,7 @@ trainer comes a second time in other clothes, so the rows do not repeat so soon.
 hue; skin, hair, black, white and grey stay.
 
 Layout: cells of CW x CH, one character a column. Rows: trainers down, right, up, left; the same in other clothes; the
-Pokemon. usage: python3 tools/build_crowd.py   (needs Pillow; writes assets/crowd.png and prints what index.html needs)
+Pokemon. usage: python3 tools/build_crowd.py   (needs Pillow; writes assets/crowd.png and prints its size and cells, which js/battle/arenas.js draws it by)
 """
 import colorsys
 import os

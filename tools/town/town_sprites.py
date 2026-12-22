@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The towns' street furniture (since 1.46.0), packed into a strip under the old atlas in assets/arena.png.
 
-What goes in the strip, each under its name in index.html's ATL:
+What goes in the strip, each under its name in ATL (js/core/assets.js):
   tw_mail, tw_sign, tw_lamp, tw_bench, tw_plant   drawn with sprite-gen (props-spec.json; its chosen frames are in props-grid.txt)
   tw_fount                                        sprite-gen's fountain (fountain-grid.txt) if there is one, else the one drawn below
   tw_fw, tw_fb, tw_fs                             fences two cells (16 px) wide that join end to end: white pickets, brown rails, a stone wall
@@ -12,7 +12,7 @@ was written); the strip is built afresh under it each run, so running it twice c
 worked out from ATL, so a taller HGSS strip from tools/hgss/build_hgss_strip.py is not cut off.)
 Run from the repository root:
 
-    python3 tools/town/town_sprites.py                  # write the strip into assets/arena.png and the names into index.html
+    python3 tools/town/town_sprites.py                  # write the strip into assets/arena.png and the names into js/core/assets.js
     python3 tools/town/town_sprites.py --preview out.png  # also save an enlarged sheet of them on grass to look at
 """
 import json, math, os, re, sys
@@ -210,8 +210,8 @@ def sprites():
 
 
 def main():
-    html = open('index.html', encoding='utf-8').read()
-    m = re.search(r'const ATL = (\{.*?\});', html)
+    src = open('js/core/assets.js', encoding='utf-8').read()
+    m = re.search(r'const ATL = (\{.*?\});', src)
     atl = {k: v for k, v in json.loads(m.group(1)).items() if not k.startswith('tw_')}
     BASE_H = max(v[1] + v[3] for v in atl.values())  # the old atlas ends with its lowest piece
     base = Image.open('assets/arena.png').convert('RGBA').crop((0, 0, 512, BASE_H))
@@ -229,8 +229,8 @@ def main():
         out.paste(im, tuple(slots[n][:2]))
     out.save('assets/arena.png', optimize=True)
     atl.update(slots)
-    html = html[:m.start(1)] + json.dumps(atl, separators=(',', ':')) + html[m.end(1):]
-    open('index.html', 'w', encoding='utf-8').write(html)
+    src = src[:m.start(1)] + json.dumps(atl, separators=(',', ':')) + src[m.end(1):]
+    open('js/core/assets.js', 'w', encoding='utf-8').write(src)
     if '--preview' in sys.argv:
         Z = 6
         sheet = Image.new('RGBA', (sum(im.width * Z + Z * 4 for im in S.values()), max(im.height for im in S.values()) * Z + Z * 4), rgb(GRASS[3]) + (255,))

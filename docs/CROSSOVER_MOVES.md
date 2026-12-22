@@ -5,7 +5,7 @@ The 115 crossover fighters (ids 20001 and up) fight with Pokémon moves, and unt
 **How it works**
 
 - The names live in `tools/cross/cross.json`, as each fighter's `moves`: the 4 moves in the row's order, then the Ultimate.
-- To rebuild the roster in `index.html`, run `python3 tools/cross/build.py --embed index.html --no-sprites`. The `--no-sprites` flag leaves the art alone.
+- To rebuild the roster in `js/battle/cross.js`, run `python3 tools/cross/build.py --embed js/battle/cross.js --no-sprites`. The `--no-sprites` flag leaves the art alone.
 - The game shows these names everywhere a player reads a move: the move buttons, the Battle Royale move bar, the Ultimate callout, the info card, the draft cards and search.
 - Underneath, each move is still the Pokémon move it is built on. Type, power, kind, cooldown, sounds and the Pokémon-style animations (with PIXEL EFFECTS off) all come from that move.
 

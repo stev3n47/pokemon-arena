@@ -1,0 +1,123 @@
+/* What every game on the page shares: the page itself, sheets, buttons, the canvas of a match with its touch controls, the pause card. */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#141a2e;color:#eef1fa;font-family:"Trebuchet MS",system-ui,-apple-system,sans-serif;font-size:14px;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.hid{display:none!important}
+#menu{max-width:720px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 10px calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+h1{margin:4px 0 0;font-size:22px;letter-spacing:.02em}
+h1 small{display:block;font-size:11px;font-weight:400;color:#8f9ac0;margin-top:2px}
+.row{display:flex;gap:6px;flex-wrap:wrap}
+.pill{flex:1;padding:10px 6px;border-radius:12px;background:#232c4d;color:#c5cde4;font-weight:700;font-size:12px;white-space:nowrap}
+.pill.on{background:#fff;color:#16203a;box-shadow:0 0 0 3px #ffd23f}
+.chip{flex:none;padding:6px 11px;border-radius:99px;font-size:11px;font-weight:700;text-transform:uppercase;background:var(--c,#3a4675);color:#fff;opacity:.5}
+.chip.on{opacity:1;box-shadow:0 0 0 2px #fff}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 10px calc(10px + env(safe-area-inset-bottom));background:#141a2e;border-top:2px solid #232c4d;display:flex;gap:8px;justify-content:center;z-index:5}
+#bar button{max-width:240px}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(10,14,30,.8);display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{width:100%;max-width:520px;max-height:92%;overflow-y:auto;background:#fff;color:#16203a;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:9px}
+.dtop{display:flex;gap:12px;align-items:center}
+.dtop img{width:80px;height:80px;image-rendering:pixelated;border-radius:12px;background:#dfe5f3}
+.dtop h2{margin:0 0 4px;font-size:20px}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:800;text-transform:uppercase;color:#fff;background:var(--c,#888);margin-right:4px}
+.stat{display:flex;align-items:center;gap:8px;font-size:11px;color:#55607c}.stat span{width:54px}.stat i{flex:1;height:8px;border-radius:99px;background:#e3e7f2;overflow:hidden}.stat i u{display:block;height:100%;background:#f0503c;border-radius:99px}
+.mvl{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.mvl div{padding:8px 9px;border-radius:10px;background:#eef1f8;border-left:5px solid var(--c,#888);font-size:12px}.mvl b{display:block}.mvl span{font-size:10px;color:#55607c}
+.sheet p{margin:0;font-size:11px;color:#55607c;line-height:1.45}#how p{font-size:13px;color:#46506c;line-height:1.5} /* (since 1.58.0 How to play reads at a size you can read on a phone) */
+.sheet .pill{padding:13px}
+#battle{position:fixed;inset:0;background:#0c1020;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.glass{background:rgba(16,22,48,.55);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-radius:14px;color:#fff}
+#pz{position:absolute;right:8px;top:calc(78px + env(safe-area-inset-top));font-weight:800;z-index:8}.pzb{display:inline-block;width:4px;height:14px;margin:0 2px;border-radius:1.5px;background:currentColor;vertical-align:middle}
+html.ts1 #menu,html.ts1 .sheet>div,html.ts1 #paused,html.ts1 #toast{zoom:1.15}html.ts2 #menu,html.ts2 .sheet>div,html.ts2 #paused,html.ts2 #toast{zoom:1.3}html.ts1 #bar{zoom:1.08}html.ts2 #bar{zoom:1.15}@media (max-width:340px){html.ts2 #bar{zoom:1.08}}#bar>button{height:auto;min-height:56px;padding-top:4px;padding-bottom:4px}html.ts1 .mode span,html.ts2 .mode span{white-space:normal}html.ts1 #top h1,html.ts2 #top h1{white-space:normal;line-height:1.05} /* TEXT SIZE in Settings (since 1.85.0): pinch-zoom stays off, as a game needs; the bottom bar's buttons are big already, so it grows less, and at any size a button grows to fit its words (a 320 px phone too) */ /* (the pause sign: two bars drawn, since 1.83.0, not the letters II that a screen reader would read out beside its name) */
+.mv .cdw{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(6,10,28,.62);pointer-events:none}
+#stick{position:absolute;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+#knob{width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.88);pointer-events:none}
+#btns{position:absolute;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));width:min(210px,54vw);display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.mv{position:relative;overflow:hidden;height:52px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;border-bottom:4px solid var(--c,#888)}
+.mv b{font-size:12px;line-height:1.05;text-align:center;position:relative;z-index:1;text-shadow:0 1px 2px rgba(0,0,0,.6)}.mv b.lw{font-size:10px} /* a word of 12 letters or more (since 1.70.0: Futsunomitama read utsunomitam) */
+.mv span{font-size:9px;color:rgba(255,255,255,.75);position:relative;z-index:1;text-transform:uppercase}
+.mv span em{font-style:normal;font-weight:800;color:#fff;white-space:nowrap}.mv.e0{opacity:.6}.mv.e0 span em{color:#ffb0a8}.mv.eL span em{color:#ffd9a0}.mv.eH span em{color:#b6ffb0} /* a move's effect on the foe out now (since 1.68.0) */
+.mv.dn{transform:scale(.95);background:rgba(255,255,255,.3)}
+#dodge{height:52px;border-bottom-color:#8fd0ff}#basic{height:52px}
+#pz{width:44px;height:44px}
+.mv span{font-size:10px}
+.cdn{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.9);pointer-events:none}
+@keyframes rdy{0%{box-shadow:0 0 0 0 rgba(255,255,255,.9)}100%{box-shadow:0 0 0 10px rgba(255,255,255,0)}}.mv.rdy{animation:rdy .35s ease-out}
+.glass{background:rgba(16,22,48,.68)}
+.mv[data-cd="1"] b,.mv[data-cd="1"] span{opacity:.2}
+@media (max-width:429px){#btns{width:min(196px,50vw)}}
+@media (pointer:fine){#stick{display:none}.key{font-size:10px}}
+#menu,#bar{-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#battle.lefty #stick{left:auto;right:14px}#battle.lefty #btns{right:auto;left:10px}
+.padf{outline:3px solid #ffd23f!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(255,210,63,.25)!important}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:5px}
+#pzk{margin:2px 0 0;font-size:12px;color:#9aa6c8;display:none}@media (hover:hover) and (pointer:fine){#pzk{display:block}}#pzk.pad{display:block} /* the pause card's and the result card's keys, on a computer */
+#pzset .pill{background:#131a33;color:#8f9abb;box-shadow:inset 0 0 0 1.5px #3a4570;font-size:11px;padding:8px 6px}#pzset .pill.on{background:#131a33;color:#fff;box-shadow:inset 0 0 0 1.5px #6d7cb0}@media (pointer:coarse){#paused .pill{min-height:44px}} /* (since 1.66.0 a solid fill, so a tip under the card cannot show through, and 44 px tall on touch) */ /* switches, not buttons: RESUME stays the one lit button (since 1.56.0) */
+@media (pointer:fine){.key{position:absolute;right:4px;top:2px;font-size:9px;color:rgba(255,255,255,.88);text-shadow:0 1px 2px rgba(0,0,0,.8)}}
+@media (pointer:coarse){.key{display:none}}
+@media (min-width:760px){#btns{width:260px}} /* (since 1.70.0 left-handed too: its own right:10px with the centring shift put the 3rd Pokémon under the stick) */
+#pz{right:calc(8px + env(safe-area-inset-right))}#stick{left:calc(14px + env(safe-area-inset-left))}#btns{right:calc(10px + env(safe-area-inset-right))}#battle.lefty #stick{left:auto;right:calc(14px + env(safe-area-inset-right))}#battle.lefty #btns{right:auto;left:calc(10px + env(safe-area-inset-left))} /* (since 1.70.0) clear of an iPhone's notch held sideways: the stick, buttons, health bars and pause had sat up to 39 px into it */
+#paused{position:absolute;inset:0;z-index:9;background:rgba(10,14,30,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+#paused h2{margin:0;font-size:34px}
+#paused .row{width:min(360px,90%)}
+#credits .sheet>div a,#credits a{color:#2a5cc0}
+/* ---- team screen ---- */
+:root{--bg:#0f1424;--panel:#1a2138;--panel2:#232c4a;--line:rgba(255,255,255,.08);--txt:#eef1fa;--dim:#8f9ac0;--acc:#ffd23f;--red:#d63b27} /* (--red: since 1.83.0 a deeper red, as white words on the old #f0503c were too faint to read, 3.5:1, now 4.65:1) */
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+html,body{background:var(--bg);font-family:ui-rounded,-apple-system,BlinkMacSystemFont,"SF Pro Rounded","Segoe UI",system-ui,sans-serif}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#menu{max-width:760px;padding:0 12px calc(104px + env(safe-area-inset-bottom));gap:12px}
+#top{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 0 8px;background:var(--bg)}
+#top>div:first-child{flex:1;min-width:0}
+h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;white-space:nowrap}
+.seg{display:flex;background:var(--panel);border-radius:12px;padding:3px;gap:2px}
+.seg button{flex:1;min-width:38px;height:38px;padding:0 10px;border-radius:9px;background:transparent;color:var(--dim);font-weight:700;font-size:14px;transition:background-color .18s ease-out,color .18s ease-out,transform .12s ease-out}
+.seg button.on{background:#fff;color:#16203a;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.seg.wide button{height:44px;font-size:15px}
+.seg button:active,.icon:active,.chip:active,.btn:active{transform:scale(.97)}
+.icon{flex:none;width:44px;height:44px;border-radius:12px;background:var(--panel);color:var(--txt);font-size:20px;transition:transform .12s ease-out}
+.lbl{font-size:11px;font-weight:700;color:var(--dim);margin:2px 2px -6px;text-transform:uppercase;letter-spacing:.07em}
+.scroller{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px;-webkit-overflow-scrolling:touch}
+.scroller::-webkit-scrollbar{display:none}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:99px;font-size:13px;font-weight:700;text-transform:capitalize;background:var(--panel);color:#c5cde4;opacity:1;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c,#5a6690) 60%,transparent);transition:transform .12s ease-out,background-color .18s ease-out,color .18s ease-out}
+.chip.on{background:var(--c,#fff);color:var(--ti,#16203a);box-shadow:none;opacity:1}
+#bar{background:rgba(15,20,36,.84);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:10px}
+.sheet{align-items:flex-end;background:rgba(6,9,20,0);transition:background-color .22s ease-out}
+.sheet.open{background:rgba(6,9,20,.62)}
+.sheet>div{background:#fff;border-radius:22px 22px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));gap:12px;transform:translateY(100%);transition:transform .26s cubic-bezier(.32,.72,0,1);will-change:transform;overscroll-behavior:contain}
+.sheet.open>div{transform:translateY(0)}
+.grab{flex:none;width:40px;height:5px;border-radius:99px;background:#c8cede;margin:2px auto 4px}
+.dtop h2{font-size:24px;letter-spacing:-0.02em;margin:0}
+.dtop img{background:#eef1f8}
+.mvl div{border-radius:12px;padding:10px 12px}.mvl b{font-size:14px}.mvl span{font-size:11px}
+.stats2{display:flex;flex-direction:column;gap:5px}.stat b{width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.acts{display:flex;flex-direction:column;gap:8px;position:sticky;bottom:0;background:#fff;padding-top:6px}
+.btn{flex:none;height:52px;border-radius:14px;background:#eef1f8;color:#16203a;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s ease-out}
+.btn.primary{background:var(--red);color:#fff}.btn.danger{background:#fde8e5;color:#c0321f}
+#settings .col{display:flex;flex-direction:column;gap:8px}
+#settings .pill{flex:none;height:50px;border-radius:14px;font-size:15px;background:#eef1f8;color:#55607c;box-shadow:none}
+#settings .pill.on{background:#16203a;color:#fff;box-shadow:none}
+.ver{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:#646e8c;padding-top:2px}.ver #verl{font-weight:700;color:#55607c}.ver #vers{width:100%;text-align:center}.ver .btn{width:100%}
+.mode{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-width:0;min-height:68px;padding:9px 12px;border-radius:16px;background:var(--panel);color:var(--txt);text-align:left;transition:transform .12s ease-out}
+.onjoin{display:flex;gap:8px}.onjoin input{flex:1;min-width:0;height:52px;border-radius:14px;border:2px solid #dfe5f3;padding:0 12px;font:800 22px system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;text-align:center;color:#16203a;background:#fff;-webkit-user-select:text;user-select:text}.onjoin .btn{width:110px}
+.oncode{font-size:46px;font-weight:900;letter-spacing:.2em;text-align:center;color:#16203a;padding:4px 0 0;-webkit-user-select:all;user-select:all}#scrow{gap:8px}#scrow .btn{flex:1}#scin{width:100%;box-sizing:border-box;min-height:84px;border-radius:14px;border:2px solid #dfe5f3;padding:10px 12px;font:600 16px ui-monospace,Menlo,Consolas,monospace;color:#16203a;background:#fff;resize:vertical;word-break:break-all;-webkit-user-select:text;user-select:text}#scin::placeholder{font:600 15px system-ui,sans-serif;color:#6b7593;word-break:normal}
+.onstat{min-height:18px;font-size:13px;font-weight:700;color:#55607c;text-align:center}.onstat.ok{color:#167a45}.onstat.err{color:#c0321f}.onstat.wait::after{content:'';display:inline-block;width:10px;height:10px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:onspin .8s linear infinite;vertical-align:-1px}
+@keyframes onspin{to{transform:rotate(360deg)}}
+.mode:active{transform:scale(.97)}.mode b{font-size:15px;font-weight:800}.mode span{max-width:100%;font-size:11px;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn:disabled{opacity:.45}
+img:not([src]){visibility:hidden}img{-webkit-touch-callout:none;-webkit-user-drag:none}
+body.boot #menu,body.boot #bar{pointer-events:none}body.boot #bar>button{opacity:.5}
+@media (prefers-reduced-motion:reduce){#menu *,#bar *,.sheet,.sheet>div{transition-duration:.01ms!important;animation-duration:.01ms!important}.mv.rdy{animation:none}} /* (since 1.61.0 Battle too: no pulse on a ready move, the VS banner fades without sliding, the heal nudge holds still) */
+@media (hover:hover) and (pointer:fine){.chip:hover{filter:brightness(1.15)}}
+#battle,#battle *{touch-action:none}
+.shx{position:sticky;top:0;align-self:flex-end;z-index:3;flex:none;width:36px;height:36px;margin:-4px -6px -36px 0;border-radius:50%;background:#eef1f8;color:#16203a;font-size:20px;font-weight:800;line-height:36px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.12)} /* the x on a sheet with no close button of its own */
+.sheet>div{scroll-padding-bottom:96px}.sheet>div:focus{outline:none}
+.acts{bottom:calc(-18px - env(safe-area-inset-bottom));padding-bottom:calc(18px + env(safe-area-inset-bottom));margin-bottom:calc(-18px - env(safe-area-inset-bottom))} /* (the pinned buttons cover the strip under them too) */
+html{scroll-padding-top:calc(190px + env(safe-area-inset-top));scroll-padding-bottom:90px}
+@media (max-height:500px){#top{position:static}.acts{position:static;margin-bottom:0}html{scroll-padding-top:0}} /* a phone on its side: the header and the team scroll away, so the list has room */
+@media (max-width:429px){#top{gap:6px}#top h1{font-size:19px}#top .icon{width:38px;height:38px;font-size:18px}} /* (a phone: the title, three team tabs, ? and the gear in one row) */
+@media (max-width:374px){#top h1{font-size:16px}#top .icon{width:34px}}@media (max-width:339px){#top h1{font-size:14px}}
+.setsub{margin:8px 0 0;font-size:12px;font-weight:800;letter-spacing:.08em;color:#646e8c}
+#toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:14px;background:#16203a;color:#fff;font-weight:700;font-size:14px;box-shadow:0 6px 22px rgba(0,0,0,.4);white-space:nowrap}
+#toast.wrap{white-space:normal;width:max-content;max-width:min(460px,calc(100vw - 32px));line-height:1.3}
+#toast button{background:#ffd23f;color:#16203a;border-radius:10px;padding:9px 14px;font-weight:900;font-size:14px}

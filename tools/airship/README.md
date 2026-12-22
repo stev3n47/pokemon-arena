@@ -7,7 +7,7 @@ Claude model writes the picture as a grid of palette keys, and sprite-gen checks
 - `spec.json`: what was asked for. It is a blueprint in two frames of 48 px that share one palette: `top` (the ship
   from straight above) and `side` (from its left). Both are at the same scale, with the nose to the right, from column 5
   (tail) to column 44 (nose).
-- `grid.txt`: the drawing the game uses, which is sprite-gen's own output file. `BR_SHIP_GRID` in `index.html` holds the
+- `grid.txt`: the drawing the game uses, which is sprite-gen's own output file. `BR_SHIP_GRID` in `js/royale/draw.js` holds the
   same rows.
 
 ## How it was made
@@ -29,7 +29,7 @@ sprite-gen pixel-draw --grid tools/airship/grid.txt --kind icon --out-dir runs/a
 
 ## How the game uses it
 
-`mkShip` in the `STK` module of `index.html` reads the two views at 3.075 voxels per drawn pixel, so the 40 px from tail
+`mkShip` in the `STK` module (`js/royale/stacked.js`) reads the two views at 3.075 voxels per drawn pixel, so the 40 px from tail
 to nose become 123 voxels (about 246 px in the world).
 
 - **The envelope:** its radius along the ship is measured off the drawing. That gives a fat cylinder, a raised collar

@@ -4,6 +4,16 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.128.0: the game in files, so the Royale can get a home of its own
+
+- **The game's code is no longer one file of 1.8 MB.** It is in files by subject now: what both games share in `js/core/`, Battle in `js/battle/`, the Royale in `js/royale/`, and the styles in `css/`. Both games play as before; six whole Royale matches, seven online ones and 60 battles, replayed step by step, came out the same. It is the groundwork for moving the Royale to a site and a repo of its own ([ROYALE_SPLIT.md](ROYALE_SPLIT.md)).
+- **A version is saved whole for playing offline.** A new one takes the old one's place only once every file of it is on your device. If the connection drops halfway, the version you had keeps working.
+- **It starts on a poor connection too.** Once a version has come over the network twice, only the small page itself (13 KB) is asked for when you open the game; the rest comes from your device.
+- **If a part of the game does not arrive,** the page says so and offers TRY AGAIN. It would otherwise have stayed at its loading line.
+- **Battle's pause card no longer shows SHARE THIS MATCH,** a Royale button that did nothing there (since 1.120.0).
+- In an online battle the effects keep moving under the pause card, as the fight itself does.
+- For whoever works on the code: `node tools/release.js 1.129.0` makes a release's version, date and file addresses agree, and `tools/eslint.config.mjs` checks that the shared code names neither game and the two games never name each other.
+
 ## 1.127.0: Mega raids in the Royale
 
 - **In about half the Royale's matches the raid is a Pokémon that Mega Evolves:** Charizard, Alakazam, Slowbro, Gengar, Kangaskhan, Aerodactyl or Mewtwo. The other half still bring a legendary bird.
