@@ -320,7 +320,7 @@ body:has(#q:focus) #bar{display:none} /* typing a search: the Battle bar steps a
   <h2 style="margin:0">How to play</h2>
   <p><b>Phone:</b> left thumb moves. Hold ATTACK for your quick basic attack. Tap a move to use it; attacks aim by themselves at the nearest target, the foe or a wild critter (a yellow marker shows when a critter is the target). Move toward the one you want. DODGE rolls through attacks and cancels your own wind-up. Tap a teammate's picture to switch. ULTIMATE fills as you deal and take damage; tap it when it glows.</p>
   <p><b>Computer:</b> WASD or arrows move, mouse aims. Hold left click (or F) for the basic attack, right click or J K L ; (or 1 to 4) use moves. Space dodges, Q and E switch, R is the ultimate, P or Esc pauses. When it ends, Enter is REMATCH (or NEXT) and Esc is TEAMS; REMATCH keeps both teams and the arena. Esc also closes any open panel on the menu, and a phone's Back button pauses or closes a panel instead of leaving the page. On the list, the arrow keys move from Pokémon to Pokémon (Tab goes on to Battle and Royale), Enter opens one and + (or A) puts it on your team or takes it off. The first Tab on the page can skip straight to Battle and Royale.</p>
-  <p><b>Flying, leaping and burrowing moves</b> take your Pokémon off the ground: once it is up (or under), it cannot be hit until it comes down. You can steer a flight or a dig; a leap goes straight to where you aimed. The ring on the ground shows where it will hit. Dodge out of a foe's ring. <b>Beam clash:</b> when two beams meet they lock together, and the stronger one pushes through. Two equal beams fizzle out, and a rock between them stops the clash.</p>
+  <p><b>Flying, leaping and burrowing moves</b> take your Pokémon off the ground: once it is up (or under), it cannot be hit until it comes down. You can steer a flight or a dig; a leap goes straight to where you aimed. The ring on the ground shows where it will hit. Dodge out of a foe's ring. <b>Beam clash:</b> when two beams meet they lock together, and the stronger one pushes through. Two equal beams fizzle out, and a rock between them stops the clash. <b>Moving Ultimates:</b> Hyper Beam and Psybeam swing across the arena, and Hydro Cannon turns three jets of water round its user. The ground first shows everything they will pass over, with arrows for the way they turn. Roll through one against its turn, get behind a rock, or step out of the ring. Yours follow your aim a little as they turn, and you can walk while your jets spin.</p>
   <p><b>Status:</b> burn and poison drain health, paralysis slows, sleep and freeze stop you briefly. <b>The arena reacts:</b> big hits leave craters and crack rocks until they break, fire leaves burning ground, water leaves puddles that boost electric hits, ice leaves slick patches. <b>Supplies</b> drop during the fight: green heals, gold charges your ultimate, blue speeds you up. <b>Types:</b> each move button says SUPER, RESISTED or NO EFFECT against the foe in front of you. On your team's pictures, a red ! means the foe's moves hit that one hard and a green tick means it resists them, so you can see when to switch.</p>
   <p><b>Wild critters</b> wander in now and then. Beat one with anything and it drops a pick-up for whoever grabs it first: a heal, ultimate energy, a power boost or a speed boost. <b>Held items:</b> open a Pokémon on the team screen to give it one: a sword or wand for harder hits, a ring for speed, an amulet against status, a potion for one emergency heal, or a fan to charge the ultimate faster. On Easy and Normal the computer gives items to as many of its Pokémon as you did; on Hard all of its Pokémon carry one. Each side's item shows beside its name in a fight.</p>
   <p><b>Online battle:</b> tap Online battle, then Create a room and send your friend the code or the link. They open the link, or tap Join with the code. You each bring your own team. The room maker's device runs the match, so the friend's moves reach it after the connection's delay (shown beside the clock). The battle cannot be paused online, and a rematch starts when both of you press it.</p>
@@ -482,7 +482,7 @@ function getAsset(url) {
 // drawn effects, so a slow or blocked download never leaves a hole.
 // The version shown in Settings. Bump it, and the date, with every release to main: Settings fetches the live page and
 // compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.116.0', VDATE = '22 December 2026';
+const VERSION = '1.117.0', VDATE = '22 December 2026';
 const QS = new URLSearchParams(location.search);
 try { performance.setResourceTimingBufferSize(2000); } catch (e) { } // (the list of what the first visit loaded, for the service worker)
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || QS.get('sw') === '1') && QS.get('sw') !== '0') { // since 1.78.0 sw.js keeps what the game has loaded, so once opened online it starts and plays offline (?sw=1 tries it on a local server, ?sw=0 leaves it out)
@@ -936,7 +936,7 @@ function scCredit(dex) {
 // ===== RULES =====
 const AW = 1040, AH = 720, PR = 15, ULT_MAX = 100, KD = /*KD*/0.17;
 const T_GROUND = 4, T_ROCK = 5, T_FIGHT = 1, T_STEEL = 8, T_FIRE = 9, T_WATER = 10, T_GRASS = 11, T_ELEC = 12, T_PSY = 13, T_ICE = 14, T_DRAGON = 15, T_DARK = 16, T_FAIRY = 17, T_POISON = 3, T_GHOST = 7;
-const KLABEL = { melee: 'strike', flurry: 'combo', dash: 'charge', shot: 'shot', multi: 'volley', beam: 'beam', cone: 'spray', nova: 'blast', air: 'fly', leap: 'leap', burrow: 'burrow', rain: 'barrage', erupt: 'eruption', hex: 'status', heal: 'heal', guard: 'protect', haste: 'speed up', power: 'power up' };
+const KLABEL = { melee: 'strike', flurry: 'combo', dash: 'charge', shot: 'shot', multi: 'volley', beam: 'beam', cone: 'spray', nova: 'blast', air: 'fly', leap: 'leap', burrow: 'burrow', rain: 'barrage', erupt: 'eruption', hex: 'status', heal: 'heal', guard: 'protect', haste: 'speed up', power: 'power up', sweep: 'sweeping laser', jets: 'spinning jets' };
 function mp(m) { // how a real move plays in the arena; cooldowns sit in fixed brackets (60 ticks = 1 s)
   const p = m.p;
   switch (m.k) {
@@ -964,14 +964,22 @@ MOVES.forEach(function (m) { m.q = mp(m); });
 // Some famous moves have a style of their own: a barrage falling from the sky, or an eruption racing along the ground.
 const USTYLE = { 'Thunder': 'rain', 'Draco Meteor': 'rain', 'Origin Pulse': 'rain', 'Rock Slide': 'rain', 'Ancient Power': 'rain', 'Meteor Beam': 'rain', 'Make It Rain': 'rain', 'Wildbolt Storm': 'rain', 'Doom Desire': 'rain', 'Future Sight': 'rain', 'Icicle Crash': 'rain', 'Star Assault': 'rain', 'Diamond Storm': 'rain', 'Rock Wrecker': 'rain', 'Seed Flare': 'rain', 'Judgment': 'rain', 'Thunderbolt': 'rain', 'Hurricane': 'rain', 'Power Gem': 'rain',
   'Blast Burn': 'erupt', 'Frenzy Plant': 'erupt', 'Eruption': 'erupt', 'Earth Power': 'erupt', 'Precipice Blades': 'erupt', 'Stone Edge': 'erupt', 'Magma Storm': 'erupt', 'Power Whip': 'erupt', 'Solar Beam': 'beam', 'Leaf Storm': 'erupt', 'Overheat': 'erupt', 'Fire Blast': 'erupt', 'Sludge Wave': 'erupt', 'Land’s Wrath': 'erupt', 'Thousand Arrows': 'rain', 'Water Spout': 'erupt', 'Surf': 'erupt', 'Muddy Water': 'erupt', 'Inferno': 'erupt', 'Petal Blizzard': 'nova', 'Explosion': 'nova' };
-const UQ = { rain: { wind: 42, n: 5, r: 78, frac: 0.42 }, erupt: { wind: 42, n: 6, r: 64, frac: 0.6 }, beam: { wind: 42, dur: 40, len: 520, w: 24, every: 5 }, nova: { wind: 42, r: 185 }, cone: { wind: 42, range: 270, half: 0.7 }, shot: { wind: 42, spd: 8.5, r: 20, life: 90 }, dash: { wind: 42, t: 20, spd: 12.5 }, flurry: { wind: 42, hits: 5, gap: 6, range: 74 }, air: { wind: 30, T: 78, r: 150 }, leap: { wind: 30, T: 26, r: 135, reach: 330 }, burrow: { wind: 30, T: 64, r: 150 } };
-MONS.forEach(function (m) { const b = MOVES[m.ult === undefined ? m.mv[0] : m.ult], k = USTYLE[b.n] || (b.k === 'melee' ? 'flurry' : b.k === 'multi' ? 'shot' : UQ[b.k] ? b.k : 'nova'); m.ultMv = { n: b.n, t: b.t, p: Math.min(240, Math.max(110, b.p) * 1.6), k: k, sp: b.sp, drain: b.drain, ail: b.ail, ch: b.ch, ult: true, q: UQ[k] }; });
+// Two kinds of beam Ultimate move as they fire (since 1.117.0). A laser (Hyper Beam, Psybeam) starts at one side of where it was
+// aimed and sweeps across to the other; Hydro Cannon turns three jets of water round its user. They hurt for as long as they are on you, so
+// a roll through (even a late one), a rock, Protect or a step outside the fan or the ring helps. Yours lean toward where you aim as they
+// turn, as a straight beam does; the CPU's go exactly where the mark on the ground says. (sw: half the angle a laser sweeps; spin: how far
+// the jets turn a tick; lean: how far yours can be bent a tick, all in radians; bend: how much a jet curves back, in ticks a px; in: ticks it builds up in place first; every: ticks
+// between strikes on a body it is touching; hit: the share of the move's power in each; max: the most of them one pass deals; walk: the
+// pace you can walk at while the jets spin: the CPU stands still, so the ring it marked stays put.)
+const UBEAM = { 'Hyper Beam': 'sweep', 'Psybeam': 'sweep', 'Hydro Cannon': 'jets' };
+const UQ = { sweep: { wind: 42, dur: 50, len: 520, w: 18, sw: 0.62, in: 10, lean: 0.018, every: 3, hit: 0.17, max: 6 }, jets: { wind: 42, dur: 100, len: 260, w: 12, jets: 3, spin: 0.034, bend: 0.035, in: 14, lean: 0.018, walk: 0.6, every: 3, hit: 0.15, max: 5 }, rain: { wind: 42, n: 5, r: 78, frac: 0.42 }, erupt: { wind: 42, n: 6, r: 64, frac: 0.6 }, beam: { wind: 42, dur: 40, len: 520, w: 24, every: 5 }, nova: { wind: 42, r: 185 }, cone: { wind: 42, range: 270, half: 0.7 }, shot: { wind: 42, spd: 8.5, r: 20, life: 90 }, dash: { wind: 42, t: 20, spd: 12.5 }, flurry: { wind: 42, hits: 5, gap: 6, range: 74 }, air: { wind: 30, T: 78, r: 150 }, leap: { wind: 30, T: 26, r: 135, reach: 330 }, burrow: { wind: 30, T: 64, r: 150 } };
+MONS.forEach(function (m) { const b = MOVES[m.ult === undefined ? m.mv[0] : m.ult], ub = CROSS[m.dex] ? 0 : UBEAM[b.n], k = ub ? 'beam' : USTYLE[b.n] || (b.k === 'melee' ? 'flurry' : b.k === 'multi' ? 'shot' : UQ[b.k] ? b.k : 'nova'); m.ultMv = { n: b.n, t: b.t, p: Math.min(240, Math.max(110, b.p) * 1.6), k: k, sp: b.sp, drain: b.drain, ail: b.ail, ch: b.ch, ult: true, q: UQ[ub || k], kl: ub || k }; }); // (a crossover fighter's Kamehameha stays a straight beam)
 // A crossover fighter's moves are Pokémon moves underneath (type, power, kind, sounds and animations all come from the
 // move), shown under the fighter's own names: CROSS[dex].mvn holds its 4 moves', then its Ultimate's (Kamehameha, not Hyper Beam).
 MONS.forEach(function (m) { const c = CROSS[m.dex]; if (c && c.mvn) { m.mvN = c.mvn.slice(0, 4); m.ultMv.dn = c.mvn[4]; } });
 function mvName(m, i) { return i === 9 ? m.ultMv.dn || m.ultMv.n : (m.mvN && m.mvN[i]) || MOVES[m.mv[i]].n; } // what a move is called on screen
 function MV(M, mi) { return mi === 9 ? M.ultMv : MOVES[M.mv[mi]]; } // slot 9 is the ultimate
-function ultRange(S, me, foe, d) { const k = act(me).m.ultMv.k; return k === 'nova' ? d < 150 : k === 'cone' ? d < 220 : k === 'flurry' ? d < 210 : k === 'dash' ? d < 300 : k === 'leap' ? d < 300 : k === 'air' || k === 'burrow' || k === 'rain' ? d < 460 : k === 'erupt' ? d < 400 : d < 440 && los(S, me.x, me.y, foe.x, foe.y); }
+function ultRange(S, me, foe, d) { const u = act(me).m.ultMv, k = u.k; return u.q.jets ? d < u.q.len * 0.8 : k === 'nova' ? d < 150 : k === 'cone' ? d < 220 : k === 'flurry' ? d < 210 : k === 'dash' ? d < 300 : k === 'leap' ? d < 300 : k === 'air' || k === 'burrow' || k === 'rain' ? d < 460 : k === 'erupt' ? d < 400 : d < 440 && los(S, me.x, me.y, foe.x, foe.y); }
 // Status: 1 paralysis, 2 sleep, 3 freeze, 4 burn, 5 poison. Short and readable, never a random lock-out.
 const STAT = { 1: { n: 'PAR', c: '#e8b818', t: 180 }, 2: { n: 'SLP', c: '#b4b8e0', t: 120 }, 3: { n: 'FRZ', c: '#70c8d8', t: 72 }, 4: { n: 'BRN', c: '#f07828', t: 360 }, 5: { n: 'PSN', c: '#c070d0', t: 480 }, 6: { n: 'TOX', c: '#a87cf2', t: 9999 } };
 const STIMM = { 1: [T_ELEC], 3: [T_ICE], 4: [T_FIRE], 5: [T_POISON, T_STEEL], 6: [T_POISON, T_STEEL] };
@@ -1092,8 +1100,8 @@ function hurt(S, ti, mv, frac, kx, ky, cls, src) {
     if (!sp && AF.st && AF.st.k === 4) v *= 0.75; if ((AF.it === 'sword' && !sp) || (AF.it === 'wand' && sp)) v *= 1.12; if (CROSS[AF.m.dex] && !mv.ult && !mv.basic) v *= XPOW; }
   const surge = t === T_ELEC && (P.wet || P.soak > 0); /* Electric on a soaked target surges */ if (A.power > 0) v *= 1.3; if (surge) v *= 1.3; if (under) v *= 1.5; if (ti === 0) v *= S.diff.out; // Easy softens the CPU's hits
   v = Math.max(1, Math.round(v)); F.hp = Math.max(0, F.hp - v); P.flash = 10; AF.dmg = (AF.dmg || 0) + v; F.took = (F.took || 0) + v;
-  // weight of the hit: freeze-frame, shake and knockback grow with the move
-  const fk = cls === 'b' ? 'tick' : cls === 'm' || mv.basic ? 'tap' : mv.ult ? 'ult' : mv.p <= 50 ? 'light' : mv.p <= 85 ? 'mid' : mv.p <= 110 ? 'heavy' : 'huge', kb = FEEL[fk].kb, kl = Math.hypot(kx || 0, ky || 0); let hs = FEEL[fk].hs, tr = FEEL[fk].tr;
+  // weight of the hit: freeze-frame, shake and knockback grow with the move (a beam Ultimate's small aftershocks, 0.12 of its power each, land as a middling hit since 1.117.0: each had frozen the fight as long as an Ultimate's full hit)
+  const fk = cls === 'b' ? 'tick' : cls === 'm' || mv.basic ? 'tap' : mv.ult ? (frac <= 0.12 ? 'mid' : 'ult') : mv.p <= 50 ? 'light' : mv.p <= 85 ? 'mid' : mv.p <= 110 ? 'heavy' : 'huge', kb = FEEL[fk].kb, kl = Math.hypot(kx || 0, ky || 0); let hs = FEEL[fk].hs, tr = FEEL[fk].tr;
   if (e > 1 && !mv.basic && cls !== 'b') { hs += 2; tr += 0.1; } if (cls === 'p') hs = Math.max(0, hs - 2); if (t === T_ELEC && hs > 0) hs += 2;
   feel(S, fk, P.x, P.y, kl > 0.01 ? kx / kl : 0, kl > 0.01 ? ky / kl : 0, { hs: hs, tr: tr }); ev(S, { t: 'snd', n: cls === 'b' ? 'tick' : e > 1 ? 'super' : e < 1 ? 'weak' : hs >= 7 ? 'heavy' : 'hit', ty: t, mn: mv.n });
   if (cls !== 'b') { A.combo = (A.comboT > 0 ? A.combo : 0) + 1; A.comboT = 100; } P.combo = 0; P.comboT = 0; // hits in a row; being hit ends your own run
@@ -1188,12 +1196,12 @@ function dashTrail(S, P, mv) { const D = P.dash; if (D && D.x0 !== undefined && 
 function blast(S, pi, x, y, r, mv, col, frac, src) { // (since 1.72.0 the hit test is the ellipse the ring is drawn as, 0.66 as tall as wide: a circle had reached 64 px past the drawn ring up and down)
   const E = S.pl[1 - pi], t = mv.t === undefined ? act(S.pl[pi]).m.ty[0] : mv.t, d = Math.hypot(E.x - x, (E.y - y) / (pi === 0 && !netGame ? 1 : 0.66)); /* (since 1.92.0 your own rings against the CPU keep the wider circle, as in the Royale; online both sides have the drawn ellipse) */
   ev(S, { t: 'nova', ty: t, x: x, y: y, r: r, ult: !!mv.ult, mn: mv.n, d: (src || act(S.pl[pi])).m.dex, k: mv.k });
-  ev(S, { t: 'scar', k: mv.k === 'burrow' ? (t === T_GHOST ? 'burn2' : t === T_WATER ? 'puddle' : 'hole') : t === T_GROUND && (mv.k === 'nova' || mv.ult) ? 'quake' : scarKind(t), x: x, y: y, r: r * 0.62 }); ev(S, { t: 'debris', x: x, y: y, n: 8 }); /* Dig comes up through a dug hole, Earthquake splits the ground */ ev(S, { t: 'snd', n: 'boom', ty: t, mn: mv.n }); ev(S, { t: 'shake', v: mv.ult ? 0.5 : 0.18 });
+  ev(S, { t: 'scar', k: mv.k === 'burrow' ? (t === T_GHOST ? 'burn2' : t === T_WATER ? 'puddle' : 'hole') : t === T_GROUND && (mv.k === 'nova' || mv.ult) ? 'quake' : scarKind(t), x: x, y: y, r: r * 0.62 }); ev(S, { t: 'debris', x: x, y: y, n: 8 }); /* Dig comes up through a dug hole, Earthquake splits the ground */ ev(S, { t: 'snd', n: 'boom', ty: t, mn: mv.n }); ev(S, { t: 'shake', v: mv.ult && !(frac <= 0.12) ? 0.5 : 0.18 });
   if (alive(E) && d < r + PR) hurt(S, 1 - pi, mv, frac || 1, d > 1 ? E.x - x : 1, d > 1 ? E.y - y : 0, undefined, src); critsAt(S, x, y, r, critDmg(mv) * (frac || 1) + 10);
   for (let i = S.ob.length - 1; i >= 0; i--) if (Math.hypot(S.ob[i].x - x, S.ob[i].y - y) < r + S.ob[i].r * 0.5) hitRock(S, i, t === T_GROUND || t === T_ROCK || t === T_FIGHT || t === T_STEEL || mv.ult ? 2 : 1);
   elemental(S, t, x, y, Math.min(70, r * 0.55));
 }
-function fire(S, pi, mi, ax, ay, isUlt) {
+function fire(S, pi, mi, ax, ay, isUlt, sw) {
   const P = S.pl[pi], E = S.pl[1 - pi], F = act(P), M = F.m;
   const mv = MV(M, mi), q = mv.q, col = TCOL[mv.t]; ev(S, { t: 'cast', pi: pi, mn: mv.n });
   if (isUlt) { P.inv = Math.max(P.inv, 20); ev(S, { t: 'snd', n: 'ult' }); }
@@ -1210,7 +1218,7 @@ function fire(S, pi, mi, ax, ay, isUlt) {
   else if (mv.k === 'shot' || mv.k === 'multi' || mv.k === 'hex') {
     const n = q.count || 1, base = Math.atan2(ay, ax); ev(S, { t: 'snd', n: 'shot', ty: mv.t, mn: mv.n });
     for (let i = 0; i < n; i++) { const a = base + (i - (n - 1) / 2) * 0.2; S.proj.push({ x: P.x + Math.cos(a) * 18, y: P.y - 12 + Math.sin(a) * 18, vx: Math.cos(a) * q.spd, vy: Math.sin(a) * q.spd, r: q.r, own: pi, mv: mv, frac: 1 / n, life: q.life, c: mv.k === 'hex' ? STAT[mv.ail].c : col, hex: mv.k === 'hex', multi: n > 1, src: F, boom: mv.ult ? 96 : 0, hm: !!mv.hm && !mv.ult && !P.tgC, d: M.dex }); if (mv.hm && !mv.ult) S.proj[S.proj.length - 1].life = Math.round(q.life * 1.5); }
-  } else if (mv.k === 'beam') { P.beam = { t: q.dur, ax: ax, ay: ay, mi: mi }; ev(S, { t: 'snd', n: 'beam', ty: mv.t, mn: mv.n }); }
+  } else if (mv.k === 'beam') { P.beam = q.in ? { t: q.dur, ax: ax, ay: ay, mi: mi, a0: Math.atan2(ay, ax), sw: sw || 1, ln: [], nx: [], hits: [], R: Math.round(clamp(d, 120, 400)) } : { t: q.dur, ax: ax, ay: ay, mi: mi }; ev(S, { t: 'snd', n: 'beam', ty: mv.t, mn: mv.n }); }
   else if (mv.k === 'cone') {
     ev(S, { t: 'spray', ty: mv.t, x: P.x, y: P.y, a: Math.atan2(ay, ax), r: q.range, h: q.half, mn: mv.n, d: M.dex }); ev(S, { t: 'snd', n: 'boom', ty: mv.t, mn: mv.n });
     let da = Math.atan2(E.y - P.y, E.x - P.x) - Math.atan2(ay, ax); while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832;
@@ -1241,11 +1249,45 @@ function stepAir(S, pi, P, E, ix, iy, il) {
 }
 // How far a beam reaches before a rock stops it (the same cut as in stepSide)
 function beamReach(S, P, B, len) { for (let i = 0; i < S.ob.length; i++) { const o = S.ob[i], wx = o.x - P.x, wy = o.y - P.y, al = wx * B.ax + wy * B.ay; if (al > 0 && al < len + o.r && Math.abs(wx * B.ay - wy * B.ax) < o.r) len = Math.max(20, al - o.r * 0.7); } return len; }
+// The beams that move (UBEAM). Which way one turns (1 clockwise on screen, -1 the other way) is set as its wind-up starts, so the mark on
+// the ground shows it. Yours comes at a foe from the side it is walking toward; the CPU's from either. A jet is water: what comes out
+// takes (bend) ticks a px to get there, so it curves back from its turn, and hits where it is drawn.
+function turnSide(S, pi, ax, ay) { const E = S.pl[1 - pi], c = ax * E.fy - ay * E.fx; return (pi === 0 || netGame) && E.moving && Math.abs(c) > 0.2 ? (c > 0 ? -1 : 1) : rnd() < 0.5 ? -1 : 1; }
+function turnN(q, n) { n -= q.in; return n <= 0 ? 0 : n < 8 ? n * n / 16 : n - 4; } // how much of its turn it has made n ticks in, in ticks at full speed (it gathers speed over the first 8)
+function turnA(q, B, j, n, r) { const k = turnN(q, n - (r || 0) * (q.bend || 0)); return q.jets ? B.a0 + B.sw * (q.spin * k - 3.1416 / q.jets) + j * 6.2832 / q.jets : B.a0 + B.sw * q.sw * (2 * k / turnN(q, q.dur) - 1); } // where it (jet j) points n ticks in, r px out; the jets start either side of the aim
+function turnAt(q, P, B, j, n, len, x, y, r) { // how far along it touches a body of radius r at (x, y), or -1
+  const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy); if (d > len + r) return -1;
+  const g = Math.atan2(dy, dx) - turnA(q, B, j, n, d), c = Math.cos(g); return c > 0 && Math.abs(Math.sin(g)) * d < q.w + r ? d * c : -1;
+}
+function turnEta(q, P, B, x, y) { // ticks until one reaches a body at (x, y): 0 while it is on it, 1e9 if none will
+  const dx = x - P.x, dy = y - P.y, d = Math.hypot(dx, dy), n = q.dur - B.t; if (d > q.len + PR) return 1e9;
+  const wd = Math.asin(Math.min(1, (q.w + PR) / Math.max(d, 1))), at = Math.atan2(dy, dx), sp = q.jets ? q.spin : 2 * q.sw / turnN(q, q.dur); let best = 1e9;
+  for (let j = 0; j < (q.jets || 1); j++) { let g = B.sw * (at - turnA(q, B, j, n, d)); g -= Math.floor(g / 6.2832) * 6.2832; const e = g > 6.2832 - wd || g < wd ? 0 : (g - wd) / sp + Math.max(0, q.in + 4 + d * (q.bend || 0) - n); if (e < B.t && e < best) best = e; }
+  return best;
+}
+function stepTurn(S, pi, P, E, mv, B, ax, ay, ix, iy, il) { // one tick of it
+  const q = mv.q, n = q.dur - B.t, nb = q.jets || 1, my = pi === 0 || netGame, F = act(P);
+  if (!B.hold && n > q.in && my) { let da = 9; for (let j = 0; j < nb; j++) { let x = Math.atan2(ay, ax) - turnA(q, B, j, n); x -= Math.round(x / 6.2832) * 6.2832; if (Math.abs(x) < Math.abs(da)) da = x; } B.a0 = Math.round((B.a0 + clamp(da, -q.lean, q.lean)) * 1e4) / 1e4; } // yours leans toward your aim: the nearest jet does
+  for (let j = 0; j < nb; j++) {
+    let len = q.len * Math.min(1, (n + 3) / q.in), rock = -1; if (j === 0 && B.clip > 0) len = Math.min(len, B.clip); // (another beam it has locked with, the walls and a rock stop it)
+    for (let r = 20; r < len; r += 10) { const a = turnA(q, B, j, n, r), x = P.x + Math.cos(a) * r, y = P.y + Math.sin(a) * r; if (x < 26 || y < 26 || x > AW - 26 || y > AH - 26) len = r; }
+    for (let i = 0; i < S.ob.length; i++) { const o = S.ob[i], al = turnAt(q, P, B, j, n, len, o.x, o.y, o.r - q.w); if (al >= 0) { len = Math.max(20, al - o.r * 0.7); rock = i; } }
+    const a = turnA(q, B, j, n), ux = Math.cos(a), uy = Math.sin(a); B.ln[j] = Math.round(len); if (j === 0) { B.ax = P.fx = ux; B.ay = P.fy = uy; B.len = len; } if (B.hold) continue;
+    if (alive(E) && n >= (B.nx[j] || 0) && (B.hits[j] || 0) < q.max && turnAt(q, P, B, j, n, len, E.x, E.y, PR) >= 0) { B.nx[j] = n + q.every; if (hurt(S, 1 - pi, mv, q.hit, ux, uy, 'b')) B.hits[j] = (B.hits[j] || 0) + 1; }
+    if (rock >= 0 && n % 5 === 0) hitRock(S, rock, 0.4);
+    if (n % 3 === 0) for (let i = 0; i < S.crit.length; i++) { const c = S.crit[i]; if (turnAt(q, P, B, j, n, len, c.x, c.y, 10) >= 0) critHit(S, c, 30, ux, uy); }
+    if (q.jets) for (let i = S.proj.length - 1; i >= 0; i--) { const p = S.proj[i]; if (p.own !== pi && !p.boom && turnAt(q, P, B, j, n, len, p.x, p.y + 12, p.r) >= 0) { ev(S, { t: 'impact', ty: mv.t, x: p.x, y: p.y, vx: ux * 6, vy: uy * 6, big: false, pw: 0, hit: false, mn: p.mv.n, d: p.d }); S.proj.splice(i, 1); } } // the water washes shots away
+    else { const k0 = turnN(q, n - 1), k1 = turnN(q, n), K = turnN(q, q.dur) / 5; for (let i = 0; i < 5; i++) { const at = (i + 0.5) * K; if (k0 < at && at <= k1) { ev(S, { t: 'scar', k: 'trail', x: P.x + ux * 60, y: P.y + uy * 60, x2: P.x + ux * len, y2: P.y + uy * len, r: 11, ty: mv.t }); if (B.R < len) S.tele.push({ x: clamp(P.x + ux * B.R, 40, AW - 40), y: clamp(P.y + uy * B.R, 40, AH - 40), r: 46, t: 34, t0: 34, own: pi, mv: mv, frac: 0.12, src: F }); } } } // where it has been, the ground bursts half a second later
+  }
+  if (n % 6 === 0) ev(S, { t: 'shake', v: 0.07 });
+  if (q.walk && il > 0.12 && my) { const sp = spdOf(F.m) * walkMul(P, F, F.m, q.walk); moveP(S, P, ix * sp, iy * sp); P.moving = true; }
+  if (!B.hold && --B.t <= 0) { for (let j = 0; j < nb; j++) { const a = turnA(q, B, j, n, B.ln[j]), x = P.x + Math.cos(a) * B.ln[j], y = P.y + Math.sin(a) * B.ln[j]; ev(S, { t: 'scar', k: scarKind(mv.t), x: x, y: y, r: 30 }); elemental(S, mv.t, x, y, 36); } P.beam = null; P.rec = 12; }
+}
 // Two beams that meet lock together. The stronger one drives the meeting point back until it breaks through.
 function clash(S, A, B) {
   const a = A.beam, b = B.beam, ax = A.x, ay = A.y - 12, bx = B.x, by = B.y - 12, FA = act(A), FB = act(B), ma = MV(FA.m, a.mi), mb = MV(FB.m, b.mi);
   const den = a.ax * b.ay - a.ay * b.ax, dx = bx - ax, dy = by - ay, off = function () { a.clip = b.clip = 0; a.hold = b.hold = false; S.clash = null; }; let ta, tb, head = false;
-  if (a.spent || b.spent) { a.hold = b.hold = false; S.clash = null; return; } // (since 1.104.0) two beams that drew fizzle out where they met, and do not lock again
+  if (a.spent || b.spent || ma.q.jets || mb.q.jets) { a.hold = b.hold = false; S.clash = null; return; } // (since 1.104.0) two beams that drew fizzle out where they met, and do not lock again
   if (Math.abs(den) < 0.24) { const along = dx * a.ax + dy * a.ay, perp = Math.abs(dx * a.ay - dy * a.ax); if (a.ax * b.ax + a.ay * b.ay > 0 || along <= 20 || perp > ma.q.w + mb.q.w + 8) return off(); head = true; ta = tb = along / 2; }
   else { ta = (dx * b.ay - dy * b.ax) / den; tb = (dx * a.ay - dy * a.ax) / den; }
   if (ta <= 10 || tb <= 10 || ta > beamReach(S, A, a, ma.q.len) || tb > beamReach(S, B, b, mb.q.len)) return off(); // (since 1.104.0 a beam stopped short by a rock cannot reach the other one)
@@ -1257,7 +1299,7 @@ function clash(S, A, B) {
   const cx = head ? ax + a.ax * a.clip : ax + a.ax * ta, cy = head ? ay + a.ay * a.clip : ay + a.ay * ta;
   a.hold = b.hold = true; C.x = cx; C.y = cy; ev(S, { t: 'clash', x: cx, y: cy, ta: ma.t, tb: mb.t }); if (C.t % 5 === 0) ev(S, { t: 'shake', v: 0.08 });
   if (done) { const win = C.push > 0 ? A : C.push < 0 ? B : null, lose = win === A ? B : A, ca = a.clip, cb = b.clip; off();
-    if (win) { lose.beam = null; lose.rec = 30; win.beam.t = Math.max(win.beam.t, 16); fxText(S, lose.x, lose.y - 70, 'OVERPOWERED!', '#ff8a6a', true); { const ox = lose.x - win.x, oy = lose.y - win.y, od = Math.hypot(ox, oy) || 1; feel(S, 'overpower', lose.x, lose.y, ox / od, oy / od); } ev(S, { t: 'snd', n: 'boom' }); }
+    if (win) { lose.beam = null; lose.rec = 30; if (!win.beam.ln) win.beam.t = Math.max(win.beam.t, 16); /* (a laser goes on with its sweep) */ fxText(S, lose.x, lose.y - 70, 'OVERPOWERED!', '#ff8a6a', true); { const ox = lose.x - win.x, oy = lose.y - win.y, od = Math.hypot(ox, oy) || 1; feel(S, 'overpower', lose.x, lose.y, ox / od, oy / od); } ev(S, { t: 'snd', n: 'boom' }); }
     else { a.t = Math.min(a.t, 4); b.t = Math.min(b.t, 4); a.spent = b.spent = true; a.clip = ca; b.clip = cb; } }
 }
 function los(S, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1; for (let i = 0; i < S.ob.length; i++) { const o = S.ob[i], t = clamp(((o.x - x0) * dx + (o.y - y0) * dy) / l2, 0, 1); if (Math.hypot(x0 + dx * t - o.x, y0 + dy * t - o.y) < o.r * 0.9) return false; } return true; }
@@ -1286,6 +1328,7 @@ function stepSide(S, pi, inp) {
   }
   let ax = E.x - P.x, ay = E.y - P.y; const ad = Math.hypot(ax, ay); if (ad < 0.5) { ax = P.fx; ay = P.fy; } else { ax /= ad; ay /= ad; }
   if (inp.aim && Math.abs(inp.aim.x) + Math.abs(inp.aim.y) > 0.1) { ax = inp.aim.x; ay = inp.aim.y; }
+  if (P.beam && P.beam.ln) { stepTurn(S, pi, P, E, MV(M, P.beam.mi), P.beam, ax, ay, ix, iy, il); return; }
   if (P.beam) {
     const mv = MV(M, P.beam.mi), q = mv.q, B = P.beam, cur = Math.atan2(B.ay, B.ax); let da = Math.atan2(ay, ax) - cur; while (da > Math.PI) da -= 6.2832; while (da < -Math.PI) da += 6.2832;
     const tr = mv.ult && pi === 1 && !netGame ? 0 : mv.hm ? 0.06 : 0.02, na = cur + clamp(da, -tr, tr); B.ax = Math.cos(na); B.ay = Math.sin(na); P.fx = B.ax; P.fy = B.ay;
@@ -1320,8 +1363,8 @@ function stepSide(S, pi, inp) {
   if (P.cast) {
     const C = P.cast, q = MV(M, C.mi).q;
     if (C.t > C.t0 * 0.4) { C.ax = ax; C.ay = ay; C.cr = inp.tx !== undefined; } P.fx = C.ax; P.fy = C.ay; mult = q.wind >= 18 ? 0.25 : 0.55;
-    if (--C.t <= 0) { P.cast = null; if (C.ult) F.ult = 0; else F.cds[C.mi] = q.cd; P.tgC = !!C.cr; fire(S, pi, C.mi, C.ax, C.ay, C.ult); if (P.dash || P.flurry || P.beam || P.air) return; }
-  } else if (P.rec === 0 && inp.ult && F.ult >= ULT_MAX && !evoShut(F, 9)) { P.cast = { ult: true, mi: 9, t: M.ultMv.q.wind, t0: M.ultMv.q.wind, ax: ax, ay: ay }; feel(S, 'ultCast', P.x, P.y - 20, 0, 0); fxText(S, P.x, P.y - 74, mvName(M, 9).toUpperCase().replace(/!*$/, '!'), '#ffd23f', true); ev(S, { t: 'ultc', pi: pi, ty: M.ultMv.t }); ev(S, { t: 'snd', n: 'charge' }); ev(S, { t: 'cry', dex: M.dex, rate: 1.08, vol: 0.6 }); }
+    if (--C.t <= 0) { P.cast = null; if (C.ult) F.ult = 0; else F.cds[C.mi] = q.cd; P.tgC = !!C.cr; fire(S, pi, C.mi, C.ax, C.ay, C.ult, C.sw); if (P.dash || P.flurry || P.beam || P.air) return; }
+  } else if (P.rec === 0 && inp.ult && F.ult >= ULT_MAX && !evoShut(F, 9)) { P.cast = { ult: true, mi: 9, t: M.ultMv.q.wind, t0: M.ultMv.q.wind, ax: ax, ay: ay }; if (M.ultMv.q.in) P.cast.sw = turnSide(S, pi, ax, ay); feel(S, 'ultCast', P.x, P.y - 20, 0, 0); fxText(S, P.x, P.y - 74, mvName(M, 9).toUpperCase().replace(/!*$/, '!'), '#ffd23f', true); ev(S, { t: 'ultc', pi: pi, ty: M.ultMv.t }); ev(S, { t: 'snd', n: 'charge' }); ev(S, { t: 'cry', dex: M.dex, rate: 1.08, vol: 0.6 }); }
   else if (P.rec === 0 && inp.move >= 0 && inp.move < M.mv.length && F.cds[inp.move] === 0 && !evoShut(F, inp.move)) { const mv0 = MOVES[M.mv[inp.move]], q = mv0.q, k0 = mv0.k, tl = S.diff.tell || 0, tell = pi !== 1 || netGame ? 0 : k0 === 'melee' || k0 === 'flurry' || k0 === 'cone' ? tl : k0 === 'dash' || k0 === 'shot' || k0 === 'multi' || k0 === 'hex' ? Math.max(0, Math.round(8 + tl - q.wind - Math.max(0, Math.hypot(E.x - P.x, E.y - P.y) - 40) / q.spd)) : 0; P.cast = { mi: inp.move, t: q.wind + tell, t0: q.wind + tell, ax: ax, ay: ay }; fxText(S, P.x, P.y - 64, mvName(M, inp.move), TLT[mv0.t] || '#ffffff'); } // every move says its name as it starts. (Since 1.104.0 the CPU's close shots, volleys, status shots and dashes get its wind-up too, scaled so that from its first sign to the hit takes as long as its strike)
   else if (inp.basic && P.basicCd === 0 && P.rec === 0 && (E.koT === 0 || inp.tx !== undefined)) { // the always-ready basic attack: a quick lunge for physical Pokemon, a bolt for special ones
     P.basicCd = 30; P.fx = ax; P.fy = ay; P.sn++;
@@ -1450,15 +1493,17 @@ function aiInput(S, pi) {
     else if (!lb && (d > 300 || !seen)) { let cb = null, cbd = 1e9; for (let i = 0; i < S.crit.length; i++) { const c = S.crit[i]; if (c.die || S.t < c.t0) continue; const cd = Math.hypot(c.x - me.x, c.y - me.y); if (cd < cbd) { cb = c; cbd = cd; } }
       if (cb && cbd < 420) { ai.crit = cb; if (cbd > (phys ? 50 : 160)) { mx = (cb.x - me.x) / cbd; my = (cb.y - me.y) / cbd; } } else ai.crit = null; } else ai.crit = null; } else ai.crit = null;
   if (D.smart) for (let i = 0; i < S.zones.length; i++) { const z = S.zones[i]; if ((z.k === 'fire' && M.ty.indexOf(T_FIRE) < 0) || (z.k === 'ice' && M.ty.indexOf(T_ICE) < 0)) { const zx = me.x - z.x, zy = me.y - z.y, zd = Math.hypot(zx, zy) || 1; if (zd < z.r) { mx += zx / zd * 0.8; my += zy / zd * 0.8; } } }
-  let danger = false; const mx0 = mx, my0 = my;
+  let danger = false, dq = 1; const mx0 = mx, my0 = my;
   const see = D.see || 0; // a threat has to be in sight this long before the CPU can react to it, as for a person: no frame-perfect dodges
-  if (fa && foe.cast && foe.cast.t0 - foe.cast.t >= see) { const fq = MV(act(foe).m, foe.cast.mi).q, fk = MV(act(foe).m, foe.cast.mi).k; if (fk === 'nova' && d < fq.r + 40) { mx = -ux; my = -uy; danger = foe.cast.t < 12; } else if (fk === 'beam' || fk === 'cone' || fk === 'dash') { mx = -uy * ai.strafe; my = ux * ai.strafe; danger = foe.cast.t < 6 && d < 300; } }
+  if (fa && foe.cast && foe.cast.t0 - foe.cast.t >= see) { const fq = MV(act(foe).m, foe.cast.mi).q, fk = MV(act(foe).m, foe.cast.mi).k; if (fk === 'nova' && d < fq.r + 40) { mx = -ux; my = -uy; danger = foe.cast.t < 12; } else if (fk === 'beam' || fk === 'cone' || fk === 'dash') { mx = -uy * ai.strafe; my = ux * ai.strafe; danger = foe.cast.t < 6 && d < 300 && !fq.in; } }
+  if (fa && foe.beam && foe.beam.ln) { const B = foe.beam, q = MV(act(foe).m, B.mi).q, e = q.wind + q.dur - B.t >= see ? turnEta(q, foe, B, me.x, me.y) : 1e9; // a beam coming round: rolled through against its turn as it arrives (hard to time: less often than it rolls from other things); until then out of the jets' ring, or round with them close in
+    if (e < 1e9) { const tx = uy * B.sw, ty = -ux * B.sw; danger = e < 6; if (danger) { mx = -tx; my = -ty; dq = 0.65; } else if (q.jets) { const o = d < 110; mx = o ? tx : -ux; my = o ? ty : -uy; } } }
   if (fa && foe.air && foe.air.t >= see && d < foe.air.q.r + 50) { mx = -ux + -uy * ai.strafe * 0.5; my = -uy + ux * ai.strafe * 0.5; danger = foe.air.q.T - foe.air.t < 14; }
   for (let i = 0; i < S.tele.length; i++) { const q = S.tele[i], qx = me.x - q.x, qy = me.y - q.y, qd = Math.hypot(qx, qy) || 1; if (q.own !== pi && qd < q.r + 26 && q.t < 26 && q.t0 - q.t >= see) { mx = qx / qd; my = qy / qd; if (q.t < 9) danger = true; } }
   for (let i = 0; i < S.proj.length; i++) { const p = S.proj[i]; if (p.own === pi || p.small || (p.age || 0) < see) continue; const rx = me.x - p.x, ry = me.y - 12 - p.y, rd = Math.hypot(rx, ry); if (rd < 90 && rx * p.vx + ry * p.vy > 0) { mx = -p.vy; my = p.vx; if (rd < 46) danger = true; } }
   if (!ai.alert) { mx = mx0; my = my0; danger = false; } // on lower difficulties the CPU often fails to notice an attack coming
   if (S.haz && S.haz.t < 70) { const hx = me.x - S.haz.x, hy = me.y - S.haz.y, hd = Math.hypot(hx, hy) || 1; if (hd < S.haz.r + 30) { mx = hx / hd; my = hy / hd; } }
-  if (danger && !ai.dng) { ai.dng = true; if (me.dodgeCd === 0 && rnd() < D.dodge) inp.dodge = true; } else if (!danger) ai.dng = false; // one decision per threat
+  if (danger && !ai.dng) { ai.dng = true; if (me.dodgeCd === 0 && rnd() < D.dodge * dq) inp.dodge = true; } else if (!danger) ai.dng = false; // one decision per threat
   const ml = Math.hypot(mx, my) || 1; inp.mx = mx / ml * D.mv; inp.my = my / ml * D.mv;
   if (me.cast) return inp; ai.aim = inp.aim = null;
   if (ai.pause > 0) { ai.pause--; return inp; }
@@ -1727,7 +1772,7 @@ function openDetail(m) {
     G.ev.forEach(function (e) { if (e[1] < 0) chip('Lv ' + e[0], '→ ' + BYDEX[e[2]].name, '', true); else chip('Lv ' + e[0], MOVES[e[1]].n, TCOL[MOVES[e[1]].t]); });
     if (!brEvoNext(G.last) && BR_EVO[G.last]) chip('Stone', '→ ' + BR_EVO[G.last].map(function (e) { return BYDEX[e[0]] ? BYDEX[e[0]].name : ''; }).filter(Boolean).join(', '), '', true); box.appendChild(t); }
   const ml = el('div', 'mvl'); m.mv.forEach(function (id, i) { const mv = MOVES[id], d = el('div'); d.style.setProperty('--c', TCOL[mv.t]); d.appendChild(el('b', '', mvName(m, i))); d.appendChild(el('span', '', TY[mv.t] + ' · ' + KLABEL[mv.k] + (mv.p ? ' · ' + mv.p : '') + (mv.hm ? ' · homing' : '') + ' · ' + (Math.round(mv.q.cd / 6) / 10) + 's')); ml.appendChild(d); });
-  { const u = m.ultMv, c2 = el('div', 'ultl'); c2.appendChild(el('b', '', '★ ' + mvName(m, 9))); c2.appendChild(el('span', '', 'Ultimate · ' + TY[u.t] + ' · ' + KLABEL[u.k])); ml.appendChild(c2); } box.appendChild(ml);
+  { const u = m.ultMv, c2 = el('div', 'ultl'); c2.appendChild(el('b', '', '★ ' + mvName(m, 9))); c2.appendChild(el('span', '', 'Ultimate · ' + TY[u.t] + ' · ' + KLABEL[u.kl])); ml.appendChild(c2); } box.appendChild(ml);
   const sts = el('div', 'stats2'); ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'].forEach(function (n, i) { const r = el('div', 'stat'), bar = el('i'), u = el('u'); u.style.width = Math.min(100, m.st[i] / 1.8) + '%'; bar.appendChild(u); r.appendChild(el('span', '', n)); r.appendChild(bar); r.appendChild(el('b', '', String(m.st[i]))); sts.appendChild(r); }); box.appendChild(sts);
   { const wrap = el('div', 'itm'), row = el('div', 'itrow'), desc = el('p', 'itd'); wrap.appendChild(el('h3', '', 'Held item'));
     const show = function () { const k = st.held[m.dex]; row.querySelectorAll('button').forEach(function (b) { const on = (b.dataset.k || '') === (k || ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); desc.textContent = k ? ITEMS[ICON[k]].n + ': ' + ITEMS[ICON[k]].d : 'No item. Pick one to bring into battle.'; };
@@ -2416,7 +2461,51 @@ function drawVfx() {
     else if (f.k === 'frost') { gL.globalAlpha = Math.min(1, k * 2); gL.strokeStyle = '#e6f8ff'; gL.lineWidth = PXS; gL.beginPath(); for (let j = 0; j < 6; j++) { const an = f.a + j * 1.0472, l2 = f.r * e, bx = f.x + Math.cos(an) * l2 * 0.6, by = f.y + Math.sin(an) * l2 * 0.6; gL.moveTo(f.x, f.y); gL.lineTo(f.x + Math.cos(an) * l2, f.y + Math.sin(an) * l2); gL.moveTo(bx, by); gL.lineTo(bx + Math.cos(an + 0.8) * l2 * 0.3, by + Math.sin(an + 0.8) * l2 * 0.3); gL.moveTo(bx, by); gL.lineTo(bx + Math.cos(an - 0.8) * l2 * 0.3, by + Math.sin(an - 0.8) * l2 * 0.3); } gL.stroke(); gL.globalAlpha = 1; }
     if (!(paused && !netGame) && --f.life <= 0) vfx.splice(i, 1); }
 }
+// Where a moving beam will go, marked on the ground while it is readied: a laser's fan, with the side it starts from solid and arrows
+// the way it sweeps; the ring the jets reach, their three lanes and the way they turn.
+function castTurn(P, C, q, foe, tc, t) {
+  const g = gG, x = P.x, y = P.y - 6, k = 1 - C.t / C.t0, B = { a0: Math.atan2(C.ay, C.ax), sw: C.sw || 1 }, w = foe ? '#ff3a2a' : '#8fd0ff', ph = RMQ.matches ? 0.5 : (t % 40) / 40, D = function (a, r) { return [x + Math.cos(a) * r, y + Math.sin(a) * r]; };
+  const lane = function (a, r, al) { const p = D(a, 22), e = D(a, r); g.globalAlpha = al; g.lineWidth = q.w * 2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(e[0], e[1]); g.stroke(); };
+  const chev = function (a, r, al) { const p = D(a, r - 9), e = D(a, r + 9), m = D(a + B.sw * 12 / r, r); g.globalAlpha = al; g.lineWidth = PXS * 2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(m[0], m[1]); g.lineTo(e[0], e[1]); g.stroke(); };
+  g.save(); g.beginPath(); g.rect(26, 20, AW - 52, AH - 46); g.clip(); g.fillStyle = tc; g.strokeStyle = w;
+  if (q.jets) {
+    g.globalAlpha = 0.08 + 0.12 * k; g.beginPath(); g.arc(x, y, q.len + q.w, 0, 6.2832); g.fill(); g.globalAlpha = 0.9; g.lineWidth = PXS; g.setLineDash([10, 8]); g.stroke(); g.setLineDash([]);
+    for (let j = 0; j < q.jets; j++) { const a = turnA(q, B, j, 0); lane(a, q.len, 0.16 + 0.3 * k); for (let i = 1; i < 5; i++) { const b = (i + ph) / 5; chev(a + B.sw * (0.12 + b * 1.6), q.len * 0.62, (1 - b) * (0.4 + 0.6 * k)); } }
+  } else {
+    const a0 = turnA(q, B, 0, 0), a1 = turnA(q, B, 0, q.dur); g.globalAlpha = 0.1 + 0.14 * k; g.beginPath(); g.moveTo(x, y); g.arc(x, y, q.len, Math.min(a0, a1), Math.max(a0, a1)); g.closePath(); g.fill(); g.globalAlpha = 0.9; g.lineWidth = PXS; g.setLineDash([10, 8]); g.stroke(); g.setLineDash([]);
+    lane(a0, q.len, 0.22 + 0.4 * k); for (let r = 130; r < q.len; r += 120) for (let i = 0; i < 4; i++) { const b = (i + ph) / 4; chev(a0 + (a1 - a0) * (0.1 + b * 0.85), r, (1 - b * 0.7) * (0.35 + 0.6 * k)); }
+  }
+  g.restore(); g.globalAlpha = 1;
+}
+// The beam itself. A laser drags a glow behind it and throws sparks where it bites into the ground; the jets are drawn as water under pressure.
+function drawTurn(P, M, pi, mv, B, t) {
+  const q = mv.q, n = q.dur - B.t, x = P.x, y = P.y - 12, on = !(paused && !netGame);
+  if (q.jets) { for (let j = 0; j < q.jets; j++) drawJet(x, y, q, B, j, n, B.ln[j] || 20, t, on); return; }
+  const a = turnA(q, B, 0, n), len = B.ln[0] || 20;
+  for (let i = 7; i > 0; i--) { const b = turnA(q, B, 0, n - i); if (Math.abs(b - a) < 0.004) continue; gL.globalAlpha = 0.05 + 0.035 * (7 - i); gL.strokeStyle = TCOL[mv.t]; gL.lineWidth = q.w * 1.5; gL.beginPath(); gL.moveTo(x + Math.cos(b) * 20, y + Math.sin(b) * 20); gL.lineTo(x + Math.cos(b) * len, y + Math.sin(b) * len); gL.stroke(); } gL.globalAlpha = 1;
+  const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; drawBeam(x + Math.cos(a) * 16, y + Math.sin(a) * 16, x2, y2, q.w, mv.t, t, M.dex, 'xb' + pi, mv);
+  if (on) { emit('spark', x2, y2 + 12, 4, 2, { dir: a + 3.1416, arc: 1.1, spd: 4, up: 3, life: 14 }); emit('debris', x2, y2 + 12, 2, 1, { dir: a + 3.1416, arc: 1.3, spd: 2.2, up: 3.2, life: 20, s: 3, c: pcol('debris', 0, t) }); const r = 60 + Math.random() * (len - 60); emit('dust', x + Math.cos(a) * r, y + 14 + Math.sin(a) * r, 0, 1, { spd: 0.7, up: 0.3, life: 18, s: 5 }); }
+}
+// One jet: a stream that curves back from its turn, with foam along its edges, a sheet of spray behind it and a splash where it ends.
+function drawJet(x, y, q, B, j, n, len, t, on) {
+  const R = [], sw = B.sw; for (let r = 16; r < len; r += 9) R.push(r); R.push(len);
+  const at = function (r, m) { const a = turnA(q, B, j, n - (m || 0), r); return [x + Math.cos(a) * r, y + Math.sin(a) * r, -Math.sin(a), Math.cos(a), a]; };
+  const wd = function (r) { return q.w * (0.5 + 0.5 * Math.min(1, r / 70)) * (1 + 0.13 * Math.sin(r * 0.12 - t * 1.1 + j * 2)) + Math.max(0, 7 - (len - r) * 0.2); }, C = R.map(function (r) { return at(r); }), W = R.map(wd);
+  const body = function (g, c, k, off, jit) { g.fillStyle = c; g.beginPath(); for (let i = 0; i < R.length; i++) { const p = C[i], o = W[i] * (off + k) + (Math.random() - 0.5) * jit; g.lineTo(p[0] + p[2] * o, p[1] + p[3] * o); } for (let i = R.length - 1; i >= 0; i--) { const p = C[i], o = W[i] * (off - k) + (Math.random() - 0.5) * jit; g.lineTo(p[0] + p[2] * o, p[1] + p[3] * o); } g.closePath(); g.fill(); };
+  const line = function (g, off, from, to) { g.beginPath(); for (let i = 0; i < R.length; i++) if (R[i] >= from && R[i] <= to) g.lineTo(C[i][0] + C[i][2] * W[i] * off, C[i][1] + C[i][3] * W[i] * off); g.stroke(); };
+  const tip = C[C.length - 1], sp = turnN(q, n) > 1;
+  if (sp) for (let m = 9; m > 0; m -= 2) { gG.globalAlpha = 0.26 - m * 0.02; gG.strokeStyle = m > 5 ? '#6ab4f0' : '#cdeeff'; gG.lineWidth = q.w * 1.8; gG.beginPath(); for (let i = 0; i < R.length; i++) { const p = at(R[i], m); gG.lineTo(p[0], p[1] + 13); } gG.stroke(); } // the sheet of spray it drags over the floor
+  gG.globalAlpha = 0.3; gG.strokeStyle = '#0a2448'; gG.lineWidth = q.w * 1.5; gG.beginPath(); for (let i = 0; i < R.length; i++) gG.lineTo(C[i][0], C[i][1] + 15); gG.stroke(); gG.globalAlpha = 1;
+  light(tip[0], tip[1] + 12, 90, TRGB[T_WATER], 0.32); light((x + tip[0]) / 2, (y + tip[1]) / 2 + 12, len * 0.45, TRGB[T_WATER], 0.14);
+  body(gA, '#143f7c', 1.12, 0, 3); body(gA, '#2a72c8', 0.92, 0, 2); body(gA, '#5aa8ee', 0.56, sw * 0.24, 2); body(gA, '#a6dcff', 0.26, sw * 0.38, 2); // lit along the edge it leads with
+  gA.lineCap = 'butt'; gA.lineWidth = PXS; const F = [[0.05, '#ffffff', 9, 27, 15], [-0.45, '#8fd0ff', 14, 24, 12], [0.62, '#ffffff', 16, 13, 17], [-0.78, '#0f3468', 10, 16, 10]]; for (let i = 0; i < F.length; i++) { const f = F[i]; gA.strokeStyle = f[1]; gA.setLineDash([f[2], f[3]]); gA.lineDashOffset = -t * f[4] - j * 13; line(gA, sw * f[0], 22, len); } gA.setLineDash([]);
+  for (let i = Math.floor(len / 26); i > 0; i--) { const k = 1 + Math.floor(Math.random() * (R.length - 2)), p = C[k]; if (!p) continue; const o = Math.random() < 0.7 ? -sw : sw, e = W[k] * (0.8 + Math.random() * 0.5) * o; gA.fillStyle = Math.random() < 0.6 ? '#ffffff' : '#cdeeff'; disc(gA, p[0] + p[2] * e, p[1] + p[3] * e, 1.5 + Math.random() * 2.5); } // foam
+  for (let i = 0; i < 9; i++) { const a = i * 0.698 + t * 0.4, r = q.w * (0.4 + Math.random() * 1.2); gA.fillStyle = i % 3 ? '#e8f8ff' : '#8fd0ff'; disc(gA, tip[0] + Math.cos(a) * r, tip[1] + Math.sin(a) * r * 0.8, 3 + Math.random() * 4); } gL.globalAlpha = 0.4; gL.fillStyle = '#bfe6ff'; disc(gL, tip[0], tip[1], q.w * 1.2); gL.globalAlpha = 1;
+  if (!on) return; emit('water', tip[0], tip[1] + 12, 4, 5, { dir: tip[4], arc: 1.5, spd: 3.4, up: 3.6, life: 28, s: 3.8, c: WATC[t % 3] }); if (t % 2) emit('mist', tip[0], tip[1] + 10, 4, 1, { spd: 1.2, up: 0.5, life: 18, s: 7 });
+  for (let i = 0; i < 2; i++) { const k = Math.floor(Math.random() * R.length), p = C[k]; emit('water', p[0] - p[2] * sw * W[k], p[1] + 12 - p[3] * sw * W[k], 12, 1, { dir: p[4] - sw * 0.9, arc: 0.35, spd: 2.6, up: 1.1, life: 20, s: 3, c: WATC[(t + i) % 3] }); } // drops flung off behind it
+}
 function drawZones(t) {
+  for (let k = 0; k < 2; k++) { const Q = S.pl[k], C = Q.cast, B = Q.beam; if (B && B.ln && alive(Q)) { const q = MV(act(Q).m, B.mi).q; if (q.jets) { gG.globalAlpha = 0.7; gG.strokeStyle = k ? '#ff3a2a' : '#8fd0ff'; gG.lineWidth = PXS; gG.setLineDash([10, 8]); gG.beginPath(); gG.arc(Q.x, Q.y - 6, q.len + q.w, 0, 6.2832); gG.stroke(); gG.setLineDash([]); gG.globalAlpha = 1; } } /* (the ring the jets reach stays marked while they spin) */ if (C && alive(Q)) { const mv = MV(act(Q).m, C.mi); if (mv.q.in) castTurn(Q, C, mv.q, k === 1, TCOL[mv.t], t); } }
   if (S.haz) { const h = S.haz, k = 1 - h.t / h.t0, c = h.k === 'fire' ? '#ff5a1a' : '#2a8ae0'; gG.globalAlpha = 0.12 + 0.3 * k; gG.fillStyle = c; gG.beginPath(); gG.ellipse(h.x, h.y, h.r, h.r * 0.66, 0, 0, 6.2832); gG.fill(); gG.globalAlpha = 0.95; gG.strokeStyle = !RMQ.matches && (t >> 2) % 2 ? '#ffffff' : c; /* (the edge flashes white, but not when the device asks for less motion) */ gG.lineWidth = PXS; gG.stroke(); gG.beginPath(); gG.ellipse(h.x, h.y, h.r * k, h.r * k * 0.66, 0, 0, 6.2832); gG.stroke(); gG.globalAlpha = 1; if (!paused && h.k === 'fire') emit('fire', h.x, h.y, 0, 1, { spd: 0.4, up: 1.6, life: 18, s: 4, jx: h.r * k * 2 }); else if (!paused) emit('water', h.x, h.y, 0, 1, { spd: 0.6, up: 2.4, life: 18, s: 3, jx: h.r * k * 2, c: WATC[t % 3] }); }
   for (let i = 0; i < S.tele.length; i++) { const q = S.tele[i], k = 1 - q.t / q.t0, foe = q.own === 1, c = TCOL[q.mv.t]; gG.globalAlpha = 0.1 + 0.25 * k; gG.fillStyle = c; gG.beginPath(); gG.ellipse(q.x, q.y, q.r, q.r * 0.66, 0, 0, 6.2832); gG.fill(); gG.globalAlpha = 0.95; gG.strokeStyle = foe ? '#ff3030' : '#8fd0ff'; gG.lineWidth = PXS; gG.stroke(); gG.beginPath(); gG.ellipse(q.x, q.y, q.r * k, q.r * k * 0.66, 0, 0, 6.2832); gG.stroke(); gG.globalAlpha = 1;
     if (q.sky && q.t < 12) { const h = q.t * 44, kd = PKIND[TSTY[q.mv.t]]; gA.strokeStyle = TCOL[q.mv.t]; gA.lineWidth = 10; gA.beginPath(); gA.moveTo(q.x + h * 0.25, q.y - h - 70); gA.lineTo(q.x + h * 0.08, q.y - h); gA.stroke(); gL.strokeStyle = '#ffffff'; gL.lineWidth = 4; gL.beginPath(); gL.moveTo(q.x + h * 0.2, q.y - h - 50); gL.lineTo(q.x + h * 0.08, q.y - h); gL.stroke(); gA.fillStyle = TLT[q.mv.t]; disc(gA, q.x + h * 0.08, q.y - h, 9); if (!paused) trail(kd, q.mv.t, q.x + h * 0.1, q.y, h + 20, 0, 0); light(q.x, q.y, q.r * 1.5, TRGB[q.mv.t], 0.3); } }
@@ -3393,8 +3482,8 @@ function netAim(a) {
   if (a > NET.tick + 30) { a = undefined; NET.lastA = -1; if (NET.open && !(performance.now() - NET.bkAt < 1000)) netIsBack(); } /* (and since 1.91.0 the host is asked to take your controls again from your next message, as after an app switch: a stop too short to notice left it ahead of you) */ // the host has played half a second more of your ticks than you have made: your page was stopped and the host went on. Its word on your timers is about ticks still to come (and its words just before, as your page stopped, set them too far on): you are drawn where it has you, and your moves wait for its word, till it takes your controls again from your next message and its next word sets them afresh (since 1.89.0)
   if (a !== undefined) {
     NET.lastA = a; while (H.length && H[0] <= a) H.splice(0, 5);
-    const hb = a + (S.hitstop | 0) + (S.intro | 0), D = P.dash, de = D ? hb + (D.t | 0) + (F && F.m && MV(F.m, D.mi).ult && D.pass < 2 ? 16 * (2 - D.pass) : 0) : 0, B = P.beam, be = B ? hb + (B.t | 0) + (B.hold ? 1 : 0) : 0, wb = Math.max(de, be, hb + Math.max(P.hDodge | 0, P.lock | 0, P.koT | 0)), rb = Math.max(de, be, hb + Math.max(P.lock | 0, P.koT | 0));
-    if (B) NET.bm = [a, be]; else if (NET.bm[1] > a && a >= NET.bm[0]) NET.bm[1] = a; // a beam roots you where you stand till it ends (a clash holds it on)
+    const hb = a + (S.hitstop | 0) + (S.intro | 0), D = P.dash, de = D ? hb + (D.t | 0) + (F && F.m && MV(F.m, D.mi).ult && D.pass < 2 ? 16 * (2 - D.pass) : 0) : 0, B = P.beam, be = B ? hb + (B.t | 0) + (B.hold ? 1 : 0) : 0, bw = B && F && F.m && MV(F.m, B.mi).q.walk || 0, wb = Math.max(de, bw ? 0 : be, hb + Math.max(P.hDodge | 0, P.lock | 0, P.koT | 0)), rb = Math.max(de, be, hb + Math.max(P.lock | 0, P.koT | 0));
+    if (B) { NET.bm = [a, be]; NET.bw = bw; } else if (NET.bm[1] > a && a >= NET.bm[0]) NET.bm[1] = a; // a beam roots you where you stand till it ends (a clash holds it on); while jets spin round you, you walk slowly (NET.bw)
     if (a >= NET.haS) NET.haE = hb + (P.haste | 0) - 1; NET.boE = hb + (P.boost | 0) - 1; // (your speed-up runs out on the host's count)
     if (D) netDashSync(P, D, a, hb); else if (NET.ds && a >= NET.ds.s && !(P.cast && P.cast.mi === NET.ds.mi)) netDsOff(); // a dash of yours the host has not made, or has ended early (against a rock): its steps go
     for (let i = 0; i < H.length; i += 5) if (H[i] <= (H[i + 3] === 2 ? hb : H[i + 3] ? rb : wb)) H[i + 1] = H[i + 2] = 0; // the host does not walk you through a freeze, a roll, a dash or a stagger, nor roll you through a stagger
@@ -3423,7 +3512,7 @@ function netKnock(P) { let kx = NET.kx, ky = NET.ky; const o = { x: P.tx, y: P.t
 const NET_HOLD = { flurry: 1, air: 1, burrow: 1, leap: 1 }; // moves that move you themselves once they go off: the guest waits for the host's (a dash it plays itself, netDash)
 function netRec(k) { return k === 'nova' || k === 'cone' ? 14 : k === 'melee' || k === 'shot' ? 8 : 0; } // (as fire sets P.rec)
 function netPush(g, dx, dy, r, m) { NET.ph.push(g, dx, dy, r, m); if (NET.ph.length > 600) NET.ph.splice(0, 5); } // (two seconds with no word from the host: the oldest steps go)
-function netSlow(g) { return g > NET.c0 && g <= NET.ce ? NET.cm : g > NET.ce && g < NET.re ? 0.6 : 1; } // your walk's pace on tick g of yours: readying a move, just after one, or neither (as stepSide and walkMul have it)
+function netSlow(g) { return NET.bw && g > NET.bm[0] && g <= NET.bm[1] ? NET.bw : g > NET.c0 && g <= NET.ce ? NET.cm : g > NET.ce && g < NET.re ? 0.6 : 1; } // your walk's pace on tick g of yours: readying a move, just after one, or neither (as stepSide and walkMul have it)
 function netAimAt(P, inp) { const E = S.pl[1], ex = E.tx !== undefined ? E.tx : E.x, ey = E.ty !== undefined ? E.ty : E.y; let ax = ex - P.tx, ay = ey - P.ty; const ad = Math.hypot(ax, ay); if (ad < 0.5) { ax = P.fx; ay = P.fy; } else { ax /= ad; ay /= ad; } const im = inp.af ? null : inp.aim; if (im && Math.abs(im.x) + Math.abs(im.y) > 0.1) { ax = im.x; ay = im.y; } return [ax, ay]; } // the aim stepSide takes for you: your stick or mouse, else at the foe where the host last had it
 function netCAim(P, inp) { const d = netAimAt(P, inp); NET.cax = d[0]; NET.cay = d[1]; NET.ccr = inp.tx !== undefined; }
 function netHS(E, mv, cls) { // the freeze a hit of yours on the foe will set off on the host (hurt), or 0 if it will not land
@@ -3484,12 +3573,12 @@ function netStep(inp) { // guest, each tick: your own moves, as stepSide will pl
   else if (g > NET.c0 && g <= NET.ce && NET.ce - g + 1 > NET.cw * 0.4) netCAim(P, inp); // the aim it goes off at sets until the last 40% of the readying, as stepSide's
   if (g >= NET.ce && NET.ce > NET.c0 && NET.fired !== NET.c0 && g - NET.ce < 12) { const e = NET.ce, mv = MV(M, NET.cmi), q = mv && mv.q; NET.fired = NET.c0; // the move goes off on tick e, as fire has it, once (already gone, if the host's word of it came late)
     if (q && mv.k === 'dash') { NET.ds = { s: e, mi: NET.cmi, t: q.t, dx: NET.cax, dy: NET.cay, pass: 0, hit: false, tg: NET.ccr }; P.moving = true; for (let k = e + 1; k <= g && NET.ds; k++) netDash(P, k, inp, g); return; } // a dash moves you from the next tick
-    if (q && mv.k === 'beam') { NET.bm = [e, e + q.dur]; NET.re = e + q.dur + 12; } // a beam roots you while it lasts
+    if (q && mv.k === 'beam') { NET.bm = [e, e + q.dur]; NET.bw = q.walk || 0; NET.re = e + q.dur + 12; } // a beam roots you while it lasts (jets slow you)
     if (q && mv.k === 'haste') { NET.haS = e; NET.haE = e + q.t - 1; } }
-  if (g >= NET.bm[0] && g <= NET.bm[1]) { P.moving = false; return; } // (a press is counted down above)
+  const jw = g >= NET.bm[0] && g <= NET.bm[1]; if (jw && !(NET.bw && g > NET.bm[0])) { P.moving = false; return; } // (a press is counted down above)
   P.moving = il > 0.12; if (!P.moving) return;
   const m = netSlow(g), sp = spdOf(M) * walkMul({ haste: g <= NET.haE ? 1 : 0, boost: g <= NET.boE ? 1 : 0, rec: 0, slowZ: P.slowZ }, F, M, m); netMove(P, ix * sp, iy * sp);
-  if (!(g >= NET.c0 && g < NET.ce)) { P.fx = ix / il; P.fy = iy / il; } netPush(g, ix * sp, iy * sp, 0, m);
+  if (!(g >= NET.c0 && g < NET.ce) && !jw) { P.fx = ix / il; P.fy = iy / il; } netPush(g, ix * sp, iy * sp, 0, m);
 }
 function netTx(s) { const c = NET && NET.conn; if (!c || !NET.open) return; try { c.send(s); NET.txB += s.length; } catch (e) { } }
 function netStall() { NET.offs.length = 0; NET.offIg = performance.now() + 150; NET.stJ = true; NET.stK = 0; } // host: your page stopped for over a quarter of a second while the guest's ticks ran on. What the queue knew of how late its messages come no longer holds (it would play the guest that much later from now on), so it learns it again from the messages that come next, not from those that waited for your page (since 1.81.0)
@@ -3551,7 +3640,7 @@ function netStartMatch() { // host: a new match against the guest, then everythi
 function netGo(m) { // guest: the host started a match (or, with re, took you back after your link dropped: the match as it stands, on the screen already up, since 1.82.0)
   const re = !!(m.re && NET.rjT0 && NET.live && S && netGame); NET.tk = typeof m.tk === 'string' ? m.tk : null;
   S = { t: 0, ev: [], fx: [], pl: [mkSide([], 240), mkSide([], AW - 240)], ais: [mkAI(), mkAI()] };
-  Object.assign(NET, { ph: [], pw: false, kx: 0, ky: 0, kHb: 0, fz: 0, ds: null, bm: [0, 0], haS: 0, haE: 0, boE: 0, swS: 0, swTo: 0, cw: 0, cmi: 0, fired: 0, cax: 1, cay: 0, ccr: false, busy: 0, busyR: 0, lastA: -1, rxS: performance.now(), cdTo: [0, 0, 0, 0], mcd: [], pAct: -1, c0: 0, ce: 0, cm: 1, re: 0, hold: 0, ultOff: false, dgTo: 0, ldT: 0, ldx: 0, ldy: 0, ldE: 0, pgT: 0, prd: false }); netApply(m.d); S.pl.forEach(function (P) { P.snSeen = P.sn; });
+  Object.assign(NET, { ph: [], pw: false, kx: 0, ky: 0, kHb: 0, fz: 0, ds: null, bm: [0, 0], bw: 0, haS: 0, haE: 0, boE: 0, swS: 0, swTo: 0, cw: 0, cmi: 0, fired: 0, cax: 1, cay: 0, ccr: false, busy: 0, busyR: 0, lastA: -1, rxS: performance.now(), cdTo: [0, 0, 0, 0], mcd: [], pAct: -1, c0: 0, ce: 0, cm: 1, re: 0, hold: 0, ultOff: false, dgTo: 0, ldT: 0, ldx: 0, ldy: 0, ldE: 0, pgT: 0, prd: false }); netApply(m.d); S.pl.forEach(function (P) { P.snSeen = P.sn; });
   if (re) { NET.rjT0 = 0; NET.peerAway = false; NET.inS = ''; aimTgt = null; cut = null; buildHud(); toastTop('Back in the match!'); netRjSave(); return; }
   const back = !!(m.re && NET.rjT0); NET.rjT0 = 0; NET.rs = false; // (a page that reloaded mid-match, netResume: the match starts on it as it stands)
   NET.live = true; NET.again = NET.peerAgain = false; NET.overShown = false; NET.rxS = performance.now(); curDiff = 'normal'; mode = null;
@@ -8457,6 +8546,7 @@ function drawFighter(pi) {
     ctx.lineWidth = 2.5; ctx.strokeStyle = warn; ctx.fillStyle = tc;
     if (kd === 'nova') reticle(x, y, q.r, k, pi === 1, tc);
     else if (kd === 'cone') { ctx.globalAlpha = 0.14 + 0.2 * k; ctx.beginPath(); ctx.moveTo(x, y - 10); ctx.arc(x, y - 10, q.range, an - q.half, an + q.half); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 0.9; ctx.stroke(); }
+    else if (q.in) { } /* (marked on the ground: castTurn) */
     else if (kd === 'beam') { ctx.globalAlpha = 0.3 + 0.5 * k; ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.lineTo(x + C.ax * q.len, y - 12 + C.ay * q.len); ctx.stroke(); ctx.setLineDash([]); }
     else if (kd === 'beam0' || kd === 'erupt' || kd === 'flurry' && mv.ult) { ctx.globalAlpha = 0.3 + 0.5 * k; ctx.setLineDash([4, 8]); ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.lineTo(x + C.ax * (kd === 'flurry' ? 110 : 420), y - 12 + C.ay * (kd === 'flurry' ? 110 : 420)); ctx.stroke(); ctx.setLineDash([]); }
     else if (kd === 'dash') { ctx.globalAlpha = 0.3 + 0.5 * k; ctx.setLineDash([6, 6]); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + C.ax * q.spd * q.t, y + C.ay * q.spd * q.t); ctx.stroke(); ctx.setLineDash([]); }
@@ -8492,7 +8582,8 @@ function drawFighter(pi) {
   if (P.guard > 0 && !xGuard('xg' + pi, M.dex, x, y + 2)) { gA.globalAlpha = 0.2; gA.fillStyle = '#bfe6fa'; gA.beginPath(); gA.ellipse(x, y - 16, 28, 30, 0, 0, 6.2832); gA.fill(); gA.globalAlpha = 0.9; gA.strokeStyle = (t >> 2) % 2 ? '#ffffff' : '#8fd0ff'; gA.lineWidth = PXS; gA.stroke(); gA.globalAlpha = 1; for (let q = 0; q < 3; q++) { const an = t * 0.12 + q * 2.1; gL.fillStyle = '#ffffff'; gL.fillRect(x + Math.cos(an) * 26, y - 16 + Math.sin(an) * 28, PXS, PXS); } }
   if (P.power > 0 && tkN(3)) emit('fire', x, y, 2, 1, { spd: 0.3, up: 1.4, life: 16, s: 3, jx: 26 });
   if ((P.haste > 0 || P.boost > 0) && tkN(2) && !pfx) emit('wind', x - P.fx * 14, y, 4 + Math.random() * 26, 1, { dir: Math.atan2(-P.fy, -P.fx), arc: 0.2, spd: 3, life: 9 });
-  if (P.beam) { const mv = MV(M, P.beam.mi), B = P.beam, len = B.len || mv.q.len; drawBeam(x + B.ax * 16, y - 12 + B.ay * 16, x + B.ax * len, y - 12 + B.ay * len, mv.q.w, mv.t, t, M.dex, 'xb' + pi, mv); }
+  if (P.beam && P.beam.ln) drawTurn(P, M, pi, MV(M, P.beam.mi), P.beam, t);
+  else if (P.beam) { const mv = MV(M, P.beam.mi), B = P.beam, len = B.len || mv.q.len; drawBeam(x + B.ax * 16, y - 12 + B.ay * 16, x + B.ax * len, y - 12 + B.ay * len, mv.q.w, mv.t, t, M.dex, 'xb' + pi, mv); }
   if (!a) { const f = F.hp / F.mhp; ctx.fillStyle = 'rgba(10,14,30,.75)'; ctx.fillRect(x - 21, y + 15, 42, 6); ctx.fillStyle = hpCol(f); ctx.fillRect(x - 20, y + 16, 40 * f, 4); }
 }
 function drawLoot(L, t) { const c = LOOTC[L.k], bob = Math.sin((t + L.x) * 0.12) * 3, bl = L.life < 150 && (t >> 3) % 2, up = L.t0 > 0 ? L.t0 * 1.2 : 0;

@@ -4,6 +4,20 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.117.0: Lasers that sweep and jets that spin, in Battle
+
+- Hyper Beam, as an Ultimate, was a straight line that one step to the side avoided. Now it swings 71 degrees across the arena in two thirds of a second, with a trail of light behind it, and leaves scorched lines that burst in five places about half a second later. Psybeam (Mr. Mime and Mime Jr.) does the same in pink. 80 Pokémon have one of the two.
+- Hydro Cannon now turns three jets of water round its user, 160 degrees in a second and a half. They curve back as they turn, like a sprinkler's, and wash the foe's shots away. Blastoise, Feraligatr, Swampert, Empoleon, Samurott, Greninja, Primarina and Inteleon have it.
+- The ground shows all of it first, for 0.7 seconds: the laser's fan with the side it starts from filled in, or the jets' ring and where each jet starts, with arrows for the way they turn. The foe's are red and yours are blue. With reduced motion on, the arrows stand still.
+- They hurt for as long as they touch you. A roll against the turn as one arrives avoids it, and a late one still saves some of your health. A rock or Protect stops them, and out of the ring the jets don't reach.
+- Yours lean toward your aim as they turn, and start ahead of a foe that is walking, so they meet it. You can walk, slowly, while your jets spin. The computer's go exactly where the ground showed, start on either side at random, and it stands still for them. It does not know in advance when to roll through yours: it has to see it coming, and gets it right less often than with a plain attack.
+- They take about as much health as before. A stand-in for a casual player on Normal took 13% off the foe with each Hyper Beam, as before, and 12% with Hydro Cannon, from 11%. The computer's took 8% and 8% off that player, from 8% and 6%. On Hard they took less off a practised one: 7% and 6%, from 9% and 7% (320 fights each).
+- The small blasts a beam leaves had each frozen the fight as long as the Ultimate itself. They now freeze it for a twelfth of a second, from a fifth, and shake and shove less.
+- A laser can still lock with another beam; jets can't. Crossover fighters keep straight beams, so the Kamehameha is as it was.
+- Online, both players see the same sweep, and a guest who walks with their jets stays where the other sees them: the same place at the same moment, tested at 120 ms.
+- A Pokémon's page says "sweeping laser" or "spinning jets" beside such an Ultimate, and How to play has a word on them.
+- `tools/humanbots/battle.js`, the stand-in player, sees these coming and rolls through them a little early or late, as a person does.
+
 ## 1.116.0: Something new at every few levels, in the Royale
 
 - Some Pokémon went half a match without learning anything. Machop, at the middle trainer's pace, had nothing new for its first 7.7 minutes, and Growlithe, Poliwag, Tentacool and Geodude nothing for 7. Now 73 Pokémon also learn moves from later games, 158 in all, placed where they waited longest. Each is a move that Pokémon really learns by level there, at 70% of that level, as with the others: Machop's Knock Off at 11, Geodude's Bulldoze at 8, Vulpix's Incinerate at 11, Charmeleon's Fire Fang at 13.
