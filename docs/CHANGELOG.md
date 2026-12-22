@@ -4,6 +4,25 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.125.0: Moves that charge, build up and blow up
+
+More moves in the Royale now do what they are known for in the main games. Battle plays as before.
+
+- **Solar Beam, Skull Bash and Sky Attack charge first,** for up to a second, and then hit much harder. You can turn yours almost until it goes off, and an arc at your Pokémon's feet shows how far along it is. Skull Bash's user tucks its head in and is hurt 40% less meanwhile.
+- **Hyper Beam** is the strongest beam of all, and afterwards its user has to rest for a moment.
+- **Rollout** rolls up to five times, each roll harder than the last. You turn it between rolls, and the first one that hits nobody ends it.
+- **Future Sight** marks a spot and strikes it two seconds later, while you fight on.
+- **Magnitude is new:** a quake of size 4 to 10, with the games' odds. The size stands over it, and a 10 is worth running from. Diglett, Geodude and Sandshrew learn it early.
+- **Fury Cutter is new:** each hit in a row is harder, up to double. Beedrill, Paras, Sandshrew, Scyther and Farfetch'd learn it.
+- **Self-Destruct and Explosion are new:** after a second everything in a wide ring is hit very hard, and the user faints. Changed your mind? Press the move again and it stops; its button says STOP. Holding the button down doesn't stop it.
+- **Watch out for a wild Koffing, Voltorb or Geodude** that is nearly beaten: some blow up. You read "IT'S ABOUT TO BLOW!" and see a red ring more than a second before. Get out of the ring, tap DODGE as it goes off, or throw a ball, which stops it. If it does blow up, whoever hurt it most still gets the experience.
+- **You can see all of it coming.** Whatever a rival charges is marked in red on the ground, and its aim is fixed a third of a second before it goes off, so there is time to step aside. Rivals use blasts as a last resort only, and they run out of the ring of anyone else's.
+- The new moves have their own Mystery Dungeon sounds, and effects where that game has them. A line explains each kind the first time you use one.
+- **Mr. Mime, Jynx, Electabuzz and Magmar now live on the island.** That makes 145 of the first 151 you can have shiny; only the legendary ones can't be (and Ditto isn't in the game).
+- A beam is no longer drawn wider than it hits. Solar Beam's light was almost twice as wide as its reach, so it seemed to pass through people.
+- All of it works online too.
+- Test matches took as long as before (about 15 minutes).
+
 ## 1.124.0: Shiny Pokémon look shiny
 
 - About one wild Pokémon in 300 has long been shiny in the Royale, but only a gold star by its level told you. **Now it wears its real shiny colours.** They come from PMD Sprite Collab, like the other sprites, and every Pokémon on the island has them.

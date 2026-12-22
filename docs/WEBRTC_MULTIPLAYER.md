@@ -440,7 +440,8 @@ In the code, `rnGate(src, tgt)` answers "does this hit count here?" for every
 hit, status move and grip. `t.hum` is a trainer a person plays, `t.ni` its
 number in the roster (people first, the host 0), and `w.wid` a wild Pokémon's
 number. Offline `RN` is null and none of this runs: the same match number and
-the same inputs give the same match as before, tick for tick.
+the same inputs give the same match as before (the tests compare the whole state
+every 5 seconds).
 
 ### What travels
 
@@ -455,7 +456,8 @@ times a second at most:
   it is sent 15 times a second (wild ones 10), within about 1,500 px 5 times
   (wild ones 4), and the other trainers once a second. Wild Pokémon further
   away than that are not sent at all.
-- **Events** are what can't be a number in a row: a move starts, a roll, a hit,
+- **Events** are what can't be a number in a row: a move starts, where a charging
+  one is aimed and when it is called off (`cq` and `cx`, since 1.125.0), a roll, a hit,
   a grip, a faint, someone is out, items appear and go, a ball is thrown, a
   building falls, the storm moves on, experience. `RN_EV` lists them all, and
   `RN_UP` those a host accepts from a guest. A guest may only speak for its own
