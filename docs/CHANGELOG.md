@@ -4,6 +4,19 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.120.0: One number decides a Royale match, and you can play it your way
+
+- Every Royale match has a number. It used to decide the island and the six partners on offer; the rest was drawn as the match started. Now it decides everything that is settled before the first step: the 23 rivals, how good they are, what they bring and where they jump, the airship's path, every item ball and what is in it, the first 190 wild Pokémon, all six storm circles, the supply drops, and the legendary bird with its landing spot. What happens in the match is up to you and them.
+- **SAME MATCH** on the result (R on a keyboard, Y on a controller) plays it once more. PLAY AGAIN draws a new number, as before.
+- **Royale your way** is a new tile on the menu. Start halfway through a match (two circles closed, 19 rivals, everyone at Lv 20 with three Pokémon) or in the final circle (5 rivals, Lv 40), or set out on foot without the airship. You can also change the number of rivals (1 to 23), the level (5 to 50), the storm (fast or off), what everyone's bag holds, how many wild Pokémon there are, and the difficulty. It remembers your last choices.
+- What each start gives was measured in whole matches between bots: how many trainers were left at that point, and at what level. In test matches a usual one took about 15 minutes, a fast storm 8, one from halfway 7 to 8, and the final circle 2 to 3.
+- Starting later, everyone is safe for 3 seconds and you for 5, or until you attack. In 12 final-circle test matches a player who only stood there had lost nothing after 5 seconds and a tenth of their team's HP after 20.
+- A match with changed rules is practice: the result says so, and it stays out of your record. Changing only the difficulty doesn't make it practice.
+- **Send a match to a friend.** Copy link and Share are on the tile's panel, and SHARE THIS MATCH is on the pause and SHARE on the result. Whoever opens the link sees which match it is and by what rules, and starts it with one press. The difficulty goes along, as it decides how good the rivals are.
+- A link can also be written by hand: `?seed=7919&start=final&foes=5&lv=40&storm=fast&bag=full&wilds=none&diff=hard`, each part optional (see the README).
+- A level above 5 changes the partners on offer to what they have become by then, and their cards say so. Your two companions are named on the card.
+- With the storm off there are no circles and no time limit. The minimap shows everyone once five rivals are left, as always.
+
 ## 1.119.0: The other five arenas, seen at an angle
 
 - Forest, Seaside, Volcano, Ice and Ruins were flat tiled floors with a border. Each is now a place with height to it, seen at the stadium's angle and painted pixel by pixel, with a battlefield laid out in what the place is made of.
