@@ -4,6 +4,15 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.114.0: Evolution battle
+
+- A new mode on the menu, against the computer: your three start as their first forms and evolve during the fight. Pick any stage of a line: Charmander, Charmeleon or Charizard all start as Charmander and end as Charizard. Where a line branches (Eevee, Gloom, Tyrogue) the branch is drawn for each match, and a REMATCH keeps it. Normal battles, the ladder, the draft and online are unchanged.
+- Each fighter earns EXP of its own, shown as a thin bar under its health: 1 a second on the field, 0.2 a point of damage dealt, 0.1 a point taken, and 25 when a teammate faints. At 50 and at 90 it takes its next step and heals 30%, never in the middle of a move. In computer matches the first evolution came at about 16 s and the last at about 28 s, and a match lasted about 90 s (61 s in a normal battle).
+- A fighter looks, is named and is typed as the form it is in, but has its last form's four moves and Ultimate from the start, so the buttons never change under your thumb. Its strength is a share of the last form's: 80, 90, then 100% for a line of three stages, 85, 93, 100% for two.
+- A Pokémon with one stage starts at 77% and grows at the same two marks. In 345 computer matches such teams won 46.7% against lines of three stages, as in a normal battle (47%).
+- Eight crossover fighters transform: Goku, Vegeta, SSJ Gohan, Gotenks, Luffy, Naruto, Nami and Yoh.
+- The next form's picture is fetched ahead of time, and until it is in, the old form stays on screen. The mode keeps a record of its own, and a Pokémon's page shows its line. The table of who evolves into whom is from PokéAPI (1.2 KB).
+
 ## 1.113.0: Cut shots out of the air, and hits that knock back
 
 - Royale: your Pokémon's close blows (STRIKE moves and combos) now knock shots out of the air: strike at a rival's or a wild Pokémon's shot as it comes in and it is cut in two (CUT!). It works from the start of the dart in until a moment after the blow, so in the tests a strike at a shot anywhere from 30 to 180 px away met it 20 times in 20. Beams and blasts go through. Only yours cuts: rivals' blows, which are aimed at you and not at shots, had knocked down one of yours every 50 seconds or so by luck.
