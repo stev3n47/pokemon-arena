@@ -4,6 +4,16 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.115.0: Moves open as you level up, in Evolution battles
+
+- A fighter in an Evolution battle now goes through five levels, shown under its health. Lv 1 is its first form with two attacks. Lv 2 opens its status move, Lv 3 is its next form, Lv 4 opens its strongest other attack, and Lv 5 is its last form with its Ultimate. The levels come at 25, 50, 70 and 90 EXP. In 1.114.0 all four moves and the Ultimate were there from the start.
+- A closed move's button is grey, with a lock and its level, and a tap on it says when it opens. As a move opens its button lights up, and NEW MOVE! and the move's name show over your fighter. The result card lists the level each fighter reached, and a Pokémon's page says which moves it starts with and when it learns the others.
+- The computer's fighters think one difficulty lower until they first evolve. With few moves open they had hit far more often than a person did: on Hard a stand-in for a casual player won 42% of these battles, against 59% of normal ones. Now it wins 64% (173 of 272), and a new player 49%, against 41%.
+- The change of form is now the games': a white shape flickers between the old form and the new, then a quick flash, and there it is with its name. Before, the flash came first and hid all of it.
+- Two Pokémon on your team that look alike but will become different ones, such as two Eevee, could show each other's moves on the buttons. Fixed.
+- Teams of Pokémon with one stage won 45% against lines of three stages, and those with two stages 51%, in 305 computer matches each. A match lasts about 96 s.
+- `tools/humanbots/battle.js`, the stand-in player, no longer presses a move that is still closed.
+
 ## 1.114.0: Evolution battle
 
 - A new mode on the menu, against the computer: your three start as their first forms and evolve during the fight. Pick any stage of a line: Charmander, Charmeleon or Charizard all start as Charmander and end as Charizard. Where a line branches (Eevee, Gloom, Tyrogue) the branch is drawn for each match, and a REMATCH keeps it. Normal battles, the ladder, the draft and online are unchanged.

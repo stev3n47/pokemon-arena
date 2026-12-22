@@ -18,6 +18,7 @@ const N = +(process.argv[2] || 120), WHO = (process.argv[3] || 'casual,decent').
       fresh: { rt: [20, 34], pCast: 0.15, pProj: 0.2, pTele: 0.35, pDodge: 0.3, wild: 0.4, idle: 0.35, D: { react: 20, err: 0, dodge: 0, swap: 0.05, burst: 99, pause: 0, lazy: 0, clash: 0, mv: 1, avoid: 0, out: 1, lead: 0, smart: false } },
       decent: { rt: [12, 20], pCast: 0.55, pProj: 0.6, pTele: 0.8, pDodge: 0.5, D: { react: 12, err: 0, dodge: 0, swap: 0.4, burst: 99, pause: 0, lazy: 0, clash: 0.3, mv: 1, avoid: 0, out: 1, lead: 0, smart: true } } };
     window.humanInput = function (Z, H, m) {
+      const shut = (F, i) => typeof evoShut === 'function' && evoShut(F, i); // a move that has not opened yet (an Evolution battle)
       const me = Z.pl[0], foe = Z.pl[1], t = Z.t, R = () => H.rt[0] + Math.floor(Math.random() * (H.rt[1] - H.rt[0] + 1));
       const d0 = Z.diff; Z.diff = H.D; const a = Object.assign({}, aiInput(Z, 0)); Z.diff = d0;
       const inp = { mx: a.mx, my: a.my, move: -1, basic: a.basic, dodge: false, swap: -1, ult: false, aim: null };
@@ -27,8 +28,8 @@ const N = +(process.argv[2] || 120), WHO = (process.argv[3] || 'casual,decent').
       for (const q of Z.tele) { if (q.own === 0 || m.seen.has(q)) continue; m.seen.add(q); const qx = me.x - q.x, qy = me.y - q.y, qd = Math.hypot(qx, qy) || 1; if (qd < q.r + 40 && Math.random() < H.pTele) m.q.push({ at: t + R(), k: 'ev', dur: Math.max(20, q.t), x: qx / qd, y: qy / qd, dodge: false }); }
       if (alive(foe) && foe.air && foe.air !== m.air) { m.air = foe.air; if (Math.random() < H.pCast) { const dx = me.x - foe.x, dy = me.y - foe.y, l = Math.hypot(dx, dy) || 1; m.q.push({ at: t + R(), k: 'ev', dur: 40, x: dx / l, y: dy / l, dodge: Math.random() < H.pDodge }); } }
       // the decisions the move chooser made: pressed a reaction time later
-      if (H.wild && a.move < 0 && !a.ult && a.swap < 0 && t % 20 === 0 && Math.random() < H.wild * 0.5) { const F = act(me), rdy = []; for (let i = 0; i < F.m.mv.length; i++) if (F.cds[i] === 0) rdy.push(i); if (rdy.length) a.move = rdy[Math.floor(Math.random() * rdy.length)]; }
-      else if (H.wild && a.move >= 0 && Math.random() < H.wild) { const F = act(me), rdy = []; for (let i = 0; i < F.m.mv.length; i++) if (F.cds[i] === 0) rdy.push(i); if (rdy.length) a.move = rdy[Math.floor(Math.random() * rdy.length)]; }
+      if (H.wild && a.move < 0 && !a.ult && a.swap < 0 && t % 20 === 0 && Math.random() < H.wild * 0.5) { const F = act(me), rdy = []; for (let i = 0; i < F.m.mv.length; i++) if (F.cds[i] === 0 && !shut(F, i)) rdy.push(i); if (rdy.length) a.move = rdy[Math.floor(Math.random() * rdy.length)]; }
+      else if (H.wild && a.move >= 0 && Math.random() < H.wild) { const F = act(me), rdy = []; for (let i = 0; i < F.m.mv.length; i++) if (F.cds[i] === 0 && !shut(F, i)) rdy.push(i); if (rdy.length) a.move = rdy[Math.floor(Math.random() * rdy.length)]; }
       if (H.idle) { if (!(m.idleT > t) && t % 60 === 0 && Math.random() < H.idle) m.idleT = t + 20 + Math.floor(Math.random() * 30); if (m.idleT > t) { a.mx = a.my = 0; } inp.mx = a.mx; inp.my = a.my; }
       if (a.move >= 0 || a.ult || a.swap >= 0) m.q.push({ at: t + R(), k: 'press', move: a.move, ult: a.ult, swap: a.swap });
       for (let i = m.q.length - 1; i >= 0; i--) { const e = m.q[i]; if (e.at > t) continue; m.q.splice(i, 1);
