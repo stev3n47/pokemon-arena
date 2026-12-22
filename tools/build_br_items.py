@@ -32,6 +32,8 @@ NAMES = [
     'full-restore', 'max-potion', 'hp-up', 'protein', 'iron', 'calcium', 'zinc', 'carbos',
     # drinks that heal the trainer (cells 52-54, since 1.47.0)
     'fresh-water', 'soda-pop', 'lemonade',
+    # Mega Evolves the Pokemon that is out (cell 55, since 1.127.0)
+    'key-stone',
 ]
 
 

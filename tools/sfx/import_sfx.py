@@ -20,8 +20,9 @@ poisoned, badly poisoned), conf (confused), dash, dig, swing, charge, shot, pew,
 and in the Royale: throw (a Poke Ball thrown), ballin (a wild Pokemon drawn into the ball), bounce2 (the ball's second
 bounce), wobble (each shake), caught, breakout (it breaks free), knock (knocked off a mount), lock and unlock (target lock),
 door and exit (going into and out of a building), lvl (a level up), item (an item ball picked up), heal (healed on a
-Pokemon Center mat), use (an item used), warp (a wild Pokemon teleporting away), storm (storm damage), fall (jumping
-from the airship), land (landing), crack and smash (a building cracking and coming down).
+Pokemon Center mat), use (an item used), warp (a wild Pokemon teleporting away), shiny (a shiny Pokemon's sparkle),
+storm (storm damage), fall (jumping from the airship), land (landing), crack and smash (a building cracking and coming
+down).
 Each of those falls back on an older sound until it has a file of its own. A hit with a file still layers its move
 type's synthesised tone over it, unless the move has its own Mystery Dungeon sound, which then plays with it.
 
@@ -40,7 +41,7 @@ import sys
 NAMES = ('pick', 'cursor', 'deny', 'swap', 'recall', 'ball', 'bounce', 'bounce2', 'tick', 'ko', 'hit', 'heavy', 'super', 'weak',
          'block', 'knock', 'status', 'st1', 'st2', 'st3', 'st4', 'st5', 'st6', 'conf', 'dash', 'dig', 'swing', 'charge', 'shot', 'pew',
          'beam', 'boom', 'ult', 'storm', 'fall', 'land', 'crack', 'smash',
-         'throw', 'ballin', 'wobble', 'caught', 'breakout', 'lock', 'unlock', 'door', 'exit', 'lvl', 'item', 'heal', 'use', 'warp')
+         'throw', 'ballin', 'wobble', 'caught', 'breakout', 'lock', 'unlock', 'door', 'exit', 'lvl', 'item', 'heal', 'use', 'warp', 'shiny')
 EXTS = ('.wav', '.ogg', '.mp3', '.flac', '.aif', '.aiff', '.m4a', '.opus')
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'assets', 'sfx')

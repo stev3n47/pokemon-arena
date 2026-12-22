@@ -4,6 +4,219 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.127.0: Mega raids in the Royale
+
+- **In about half the Royale's matches the raid is a Pokémon that Mega Evolves:** Charizard, Alakazam, Slowbro, Gengar, Kangaskhan, Aerodactyl or Mewtwo. The other half still bring a legendary bird.
+- It lands as itself and waits. **Come close and it Mega Evolves in front of you,** in the same shell of light as in Battle. If anyone hits it first, it does so at once.
+- **A new prize, the Key Stone:** a beaten Mega raid leaves one beside its Master Ball. It Mega Evolves your own Pokémon, if it is one of those seven, for 90 seconds: 100 more stat points, and sometimes a new type. The seconds left show on your card and stop while it rests in its ball. If it faints, it turns back.
+- To use it, press X with a trainer or the raid near you, tap it in the item bar, or choose it in the bag. Its tile has a rainbow edge while it would work.
+- About three more Key Stones lie on the island each match, in the best item balls. Computer trainers can use one too.
+- **You can catch a Mega raid:** it turns back to normal, keeps the four moves it fought with, and leaves a Key Stone as well.
+- Each of the seven has its own strength as a raid, set in test fights. A stand-in player alone, with three Pokémon at the middle level, beats any of them in about six fights of ten (a bird in about three of four). In 15 test matches the computer trainers took one to five minutes to bring a raid down, and left two standing, so there is time to get there.
+- On the maps a Mega raid's star changes through the colours of the rainbow; a bird's stays gold. Both have a dark edge now, so they stand out from the land and the sea.
+- It works in the online Royale: everyone sees the same form at the same time, also after a dropped connection.
+- With the device set to reduce motion, the form changes once, without flicker or flying pieces.
+- **Long messages are no longer cut short.** One that does not fit takes two lines, so you can read the raid's whole prize on a phone. (It used to end in "…".)
+- The raid's name stays on the screen when the raid stands at its edge.
+
+## 1.126.0: Mega Evolution in Battle
+
+- **41 Pokémon can Mega Evolve in Battle,** among them Charizard, Alakazam, Gengar, Kangaskhan, Mewtwo, Steelix, Tyranitar, Gardevoir, Lucario and Rayquaza. Kyogre and Groudon return to their Primal forms. They are the ones whose Mega form PMD Sprite Collab's artists have drawn so far.
+- **How it works:** each of them carries its Mega Stone unless you give it another item. When its Ultimate is ready, the button turns to rainbow colours and says MEGA EVOLUTION. Press it: the fight stops, a shell of light closes round your Pokémon and breaks, and the Mega form comes out with a roar and fires its Ultimate.
+- From then on it is stronger, as in the main games: 100 points more over its stats, and sometimes a new type. It keeps its HP and its moves, and stays Mega until it faints, even when you switch it out.
+- **Each side can do this once a battle,** so with two stones on your team you choose who gets it.
+- A stone takes the place of a held item and is worth about as much. In test fights between equals, the side with a stone won 52 to 58% against one with an ordinary item.
+- **The computer does it too:** always on Hard, and on Easy and Normal when you bring a stone.
+- **In an Evolution battle nobody needs a stone.** At Lv 5, a last form that can Mega Evolve does so with its first Ultimate.
+- **Eight crossover fighters power up the same way.** Goku, Vegeta and Gotenks turn Super Saiyan and SSJ Gohan goes one step further, Luffy shifts into second gear, Naruto takes on the Nine-Tails cloak, Nami brings out the Perfect Clima-Tact and Yoh the Spirit Sword.
+- **Finding them:** the Pokémon list has a Mega filter, and the search box knows "mega" and every stone's name. Each one's page shows its Mega form moving and what changes.
+- **It works in online 1v1** when both players have this version or a newer one. Against an older version neither side has a stone.
+- A button you press while someone Mega Evolves counts as soon as the fight goes on.
+- With the device set to reduce motion, the form changes once, without flicker or flying pieces.
+- The artists of each Mega form are named on the Pokémon's page.
+- On phones the held item's icon moved down beside your team's dots, so names have more room.
+
+## 1.125.0: Moves that charge, build up and blow up
+
+More moves in the Royale now do what they are known for in the main games. Battle plays as before.
+
+- **Solar Beam, Skull Bash and Sky Attack charge first,** for up to a second, and then hit much harder. You can turn yours almost until it goes off, and an arc at your Pokémon's feet shows how far along it is. Skull Bash's user tucks its head in and is hurt 40% less meanwhile.
+- **Hyper Beam** is the strongest beam of all, and afterwards its user has to rest for a moment.
+- **Rollout** rolls up to five times, each roll harder than the last. You turn it between rolls, and the first one that hits nobody ends it.
+- **Future Sight** marks a spot and strikes it two seconds later, while you fight on.
+- **Magnitude is new:** a quake of size 4 to 10, with the games' odds. The size stands over it, and a 10 is worth running from. Diglett, Geodude and Sandshrew learn it early.
+- **Fury Cutter is new:** each hit in a row is harder, up to double. Beedrill, Paras, Sandshrew, Scyther and Farfetch'd learn it.
+- **Self-Destruct and Explosion are new:** after a second everything in a wide ring is hit very hard, and the user faints. Changed your mind? Press the move again and it stops; its button says STOP. Holding the button down doesn't stop it.
+- **Watch out for a wild Koffing, Voltorb or Geodude** that is nearly beaten: some blow up. You read "IT'S ABOUT TO BLOW!" and see a red ring more than a second before. Get out of the ring, tap DODGE as it goes off, or throw a ball, which stops it. If it does blow up, whoever hurt it most still gets the experience.
+- **You can see all of it coming.** Whatever a rival charges is marked in red on the ground, and its aim is fixed a third of a second before it goes off, so there is time to step aside. Rivals use blasts as a last resort only, and they run out of the ring of anyone else's.
+- The new moves have their own Mystery Dungeon sounds, and effects where that game has them. A line explains each kind the first time you use one.
+- **Mr. Mime, Jynx, Electabuzz and Magmar now live on the island.** That makes 145 of the first 151 you can have shiny; only the legendary ones can't be (and Ditto isn't in the game).
+- A beam is no longer drawn wider than it hits. Solar Beam's light was almost twice as wide as its reach, so it seemed to pass through people.
+- All of it works online too.
+- Test matches took as long as before (about 15 minutes).
+
+## 1.124.0: Shiny Pokémon look shiny
+
+- About one wild Pokémon in 300 has long been shiny in the Royale, but only a gold star by its level told you. **Now it wears its real shiny colours.** They come from PMD Sprite Collab, like the other sprites, and every Pokémon on the island has them.
+- The first time one comes onto your screen, stars circle it, Pokémon Emerald's own shiny sound plays, and a tip says what it is. After that a star twinkles on it now and then.
+- **Catch it and it keeps its colours:** beside you, as your ride, when it evolves, on your party cards, in the Pokémon and bag screens and on the result card. Its picture has a gold star and the Pokémon screen says SHINY. The stars and the sound come again each time you send it out.
+- Rivals can catch one too. You read "Hiker caught a shiny Onix!", and it shows the star by its level.
+- In an online match everyone sees the same shiny Pokémon.
+- **Your shiny collection.** Every kind you have had shiny, caught or evolved, is remembered from the moment you have it. In the menu's Pokémon list it gets a gold star, and a ★ Shiny filter shows just those. A match with changed rules doesn't count, as with your record. A save code carries the collection along.
+- The page of each of the first 151 Pokémon shows its usual and its shiny colours side by side, moving, and says whether you have had a shiny one. Of those 151, 141 can be shiny on the island; the raid Pokémon can't, for example.
+- It is only for looks: a shiny Pokémon is as strong as any other.
+- With the device set to reduce motion, the stars stand still and fade, and none twinkle afterwards.
+- Each Pokémon's page also names the artists of its shiny colours.
+- Fixed: a plain Pokémon you let go could turn shiny. One in 300 did.
+- Fixed: a type filter that was on had white letters whatever its colour, so Electric's were white on yellow. Each now has dark or white ones, whichever reads better.
+- Fixed: the gold ring round a catch chance cut through the level above it, or sat on the health bar. It has its own line now.
+
+## 1.123.0: Royale with friends
+
+- **Up to eight of you can now play one Royale together online.** Tap Royale with friends on the menu, make a room, and send your friends the 5-letter code or the link. Everyone is on their own, and rivals fill the other seats. There is no account and no server of ours: the match runs in the browser of whoever made the room.
+- The host picks the rules (the same ones as Royale your way) and starts each match. Everyone chooses from the same six partners and has 20 seconds. After a win the host can start the next match straight from the result card; anyone who joins during a match plays in the next one.
+- **Your own moves have no delay**, however far away the host is, and what you dodge on your screen you have dodged. Only what you see of the others is as late as the connection.
+- **Dropped out? You get back in by yourself.** If a line drops, a page reloads or a phone locks, a rival plays on for that person with their own Pokémon and items, and they get their trainer back when they return. What it caught for them is theirs, and moves their Pokémon could learn meanwhile wait for them to choose.
+- People's names stand in green over their heads, and you read them in the messages and on the card of whoever you watch. Once you are out you can watch the others or go back to the room.
+- Online, the match goes on while your bag, map or pause card is open, and it tells you so the first time.
+- With the usual rules an online match counts in your record.
+- **What to know:** the match ends for everyone when the host leaves, and the game asks before it lets them. If the host's phone locks or they switch to another app, everyone waits, for up to a minute.
+- Not tested here: the public matchmaking server, and phones on mobile data. This build machine's network blocks both. The online battle connects the same way.
+- Fixed: while you flew on a sky taxi, the airship and everyone still on it or falling stood still (since 1.121.0).
+- A match number now gives exactly the same island in every browser. The last digit of some sums could differ from one to another before.
+
+## 1.122.0: Moves that last
+
+Some moves in the Royale now do what they are known for, instead of being one more shot or strike. Battle plays as before.
+
+- **Patches on the ground.** Fire Spin burns, Sand Tomb slows you and drags you in, Whirlpool drags, and Poison Gas poisons whoever stays in it. Each lies there for 5 to 6 seconds. A broken red edge means it can hurt you; a whole blue one means it is yours. On foot, a person in the middle is out of fire in about half a second, a whirlpool in one and sand in one and a half; a roll takes a fifth of a second. A Water move puts fire out, and a Flying one blows gas and smoke away.
+- **Smokescreen hides you.** For 7 seconds nobody more than a few steps away can see you, aim at you or find you on their map. Attacking gives you away for a second. Rivals use it too, when they are hurt.
+- **Wrap, Bind and Clamp hold on** for 2.5 seconds and squeeze. A held Pokémon can still attack, but it can't be switched out. Roll to shake the grip off. A hard enough hit on the one holding does it too. A wild Pokémon you hold can't run, and is one and a half times as easy to catch.
+- **Thrash, Outrage and Petal Dance are four blows in a row**, half a second apart, and you steer each one. If all four land they do about twice what the single hit did, but your Pokémon is confused afterwards. Roll away from the first and the rest usually fall short.
+- **Leech Seed** saps the Pokémon it lands on every 2 seconds for 12 seconds and feeds yours. Going back in its ball, Rapid Spin or a Full Heal gets rid of it, and Grass types can't be seeded.
+- **Weight counts.** Low Kick hits heavy targets harder, and Heavy Slam hits harder the more its user outweighs the target. Any hit knocks a light Pokémon back further than a heavy one.
+- **Who learns them:** Bulbasaur starts with Leech Seed. Charmander learns Smokescreen at 13 and Fire Spin at 19, Magmar Fire Spin at 11, Sandshrew Sand Tomb at 19, Shellder Clamp at 15, Gyarados Whirlpool as it evolves, Snorlax Heavy Slam at 35 and Golem at 42. The rest come at the levels they already did.
+- Each kind has its own word on the move button (PATCH, CLOUD, SMOKE, HOLD, RAMPAGE). A line explains it the first time you learn or use one, and a tap on a move in your Pokémon screen says it again. A Pokémon that is held or seeded has a HELD or SEED tag, on your card too.
+- Rivals know what to do about them: they walk or roll out of a patch, go round one in their way, and roll out of a hold. The better the trainer, the sooner. Only the weakest walk into a patch.
+- 16 more moves play their own Mystery Dungeon sounds, among them Confuse Ray, Supersonic, Rock Throw and Low Kick.
+- Test matches took as long as before (about 15 minutes) and ended at the same levels.
+- Fixed: with the camera turned in the stacked view, the marks that warn of an attack pointed the wrong way, and rings lay at a slant. Now the mark, the blast and the area it hits match at every angle.
+
+## 1.121.0: Rides around the island, and sky taxis
+
+- You no longer need a big Pokémon of your own to ride in the Royale. **16 rides stand around the island for anyone:** Rapidash, Dodrio, Arcanine, Tauros, Onix and Rhydon. Walk up to one and press M (RIDE on a phone, D-pad left on a controller). They run 1.65 to 2.1 times as fast as you, and your own Pokémon rests and heals in its ball until you get down.
+- A trainer's hit on you lands on the ride, and nobody loses HP. Tauros and Onix shrug off one hit and Rhydon two; the next knocks you off. You can't attack, throw balls or go indoors from the saddle, and rides won't swim.
+- **Six sky taxis perch at landmarks:** Pidgeot, Dragonite, Charizard and Aerodactyl. Get on one, choose any place on the map, and it flies you there in 3 to 24 seconds. Nothing can hit you on the way, not even the storm. Space (JUMP OFF on a phone, A on a controller) lets go early, and you glide down and steer.
+- The map says before you fly if a place won't do: no land there, close enough to walk, or in the storm by the time you arrive.
+- Both show on the map and the minimap, and on the airship's map, so you can land by one. The match number decides where they stand.
+- There are fewer as the circles close, and none in the last two, which are fought on foot. Those the storm leaves behind move into the circle.
+- Rivals ride them too, back into the circle and from town to town: 7 to 14 rides a match in three test matches, which took about as long as before (15 to 16 minutes). They don't take taxis.
+- Riders now sit in the saddle. On all six rides, the four taxis and every Pokémon of your own that can carry you, the trainer sits on its back as it turns and runs, and fliers beat their wings. Before, you stood at one fixed height on all of them.
+- The camera looks a little ahead of you while you ride or fly.
+- Fixed: with the camera turned in the stacked view, the airship was partly or wholly off the top of the screen, and so were you on the way down.
+- Fixed: houses and trees turned see-through under you while you were in the air (on the airship, gliding down or on a taxi), as if you stood behind them. They stay solid now.
+- Fixed: on the big map, item balls in a town covered its name.
+- Fixed: on a controller, the D-pad direction that opened a screen also counted as a press inside it when you held it.
+- Fixed: on a computer, a long match number ran into "ROYALE WINNER!" on the result (since 1.120.0).
+
+## 1.120.0: One number decides a Royale match, and you can play it your way
+
+- Every Royale match has a number. It used to decide the island and the six partners on offer; the rest was drawn as the match started. Now it decides everything that is settled before the first step: the 23 rivals, how good they are, what they bring and where they jump, the airship's path, every item ball and what is in it, the first 190 wild Pokémon, all six storm circles, the supply drops, and the legendary bird with its landing spot. What happens in the match is up to you and them.
+- **SAME MATCH** on the result (R on a keyboard, Y on a controller) plays it once more. PLAY AGAIN draws a new number, as before.
+- **Royale your way** is a new tile on the menu. Start halfway through a match (two circles closed, 19 rivals, everyone at Lv 20 with three Pokémon) or in the final circle (5 rivals, Lv 40), or set out on foot without the airship. You can also change the number of rivals (1 to 23), the level (5 to 50), the storm (fast or off), what everyone's bag holds, how many wild Pokémon there are, and the difficulty. It remembers your last choices.
+- What each start gives was measured in whole matches between bots: how many trainers were left at that point, and at what level. In test matches a usual one took about 15 minutes, a fast storm 8, one from halfway 7 to 8, and the final circle 2 to 3.
+- Starting later, everyone is safe for 3 seconds and you for 5, or until you attack. In 12 final-circle test matches a player who only stood there had lost nothing after 5 seconds and a tenth of their team's HP after 20.
+- A match with changed rules is practice: the result says so, and it stays out of your record. Changing only the difficulty doesn't make it practice.
+- **Send a match to a friend.** Copy link and Share are on the tile's panel, and SHARE THIS MATCH is on the pause and SHARE on the result. Whoever opens the link sees which match it is and by what rules, and starts it with one press. The difficulty goes along, as it decides how good the rivals are.
+- A link can also be written by hand: `?seed=7919&start=final&foes=5&lv=40&storm=fast&bag=full&wilds=none&diff=hard`, each part optional (see the README).
+- A level above 5 changes the partners on offer to what they have become by then, and their cards say so. Your two companions are named on the card.
+- With the storm off there are no circles and no time limit. The minimap shows everyone once five rivals are left, as always.
+
+## 1.119.0: The other five arenas, seen at an angle
+
+- Forest, Seaside, Volcano, Ice and Ruins were flat tiled floors with a border. Each is now a place with height to it, seen at the stadium's angle and painted pixel by pixel, with a battlefield laid out in what the place is made of.
+- **Forest:** a clearing walled in by trees, on a ledge over a river with a plank bridge. The Poké Ball is drawn in the dirt where the paths meet.
+- **Seaside:** a wooden pier on piles, with a worn, painted Poké Ball, roped off from a beach with palms, parasols and sailing boats.
+- **Volcano:** a floor of basalt columns in a lake of lava, with the glow showing in the cracks near its edges and stepping stones at the sides.
+- **Ice:** a rink with its lines under the ice, cracks and patches of snow, floes in the dark water round it, and snowbanks and snowy trees beyond.
+- **Ruins:** a flagstone court with a mosaic Poké Ball, between old columns, statues and steps, under a wall whose stones spell WATER and LIGHT on either side of the gate.
+- People have come to all of them: 24 to 46 trainers and small Pokémon stand along the trees, on the sand, on top of the columns, on the snowbanks and between the ruins' columns, and cheer as the stadium's do. The arena's own Pokémon stand on solid ground now: along the forest's edge instead of up in the trees, and some on the beach while the rest swim.
+- The river, the sea, the icy water and the lava move. Two layers slide over each other, so you don't see a pattern repeat; the sea had been one striped tile, and the lava had stood still.
+- The fields are the same size, with the rocks, crates and pillars where they were, so fights play as before. Each floor is about as bright as the one it replaces, so warning rings and marks stand out as they did.
+- A floor is painted once a visit, a few thousandths of a second at a time while a menu is open, and the next match's first: on a phone slowed four times it is ready 2 seconds after the page opens, and all six after 22. Start sooner and the rest is finished as the match starts. The old ones were painted again before every match. Frames take as long as before, on all six.
+- "Random" now picks its arena ahead of time, so that one is painted first too.
+- With reduced motion on, the water, the lava and the people stand still. Pausing stops them.
+
+## 1.118.0: A real stadium, seen at an angle
+
+- Battle's Grass arena was a flat striped field with rows of coloured dots for a crowd. It is now a stage in the middle of a full stadium, and it is called Stadium.
+- The pitch is mown in diamonds, with a Poké Ball chalked at its centre and a box for each side. Round it run a stone rim with lamps, a lit front with depth to it (blue on your half, red on the foe's) and a floor. Circles on the ground are drawn at the same angle as the warning rings.
+- The stands on all four sides are full of people: the Royale's trainers, the same in other clothes, and small Pokémon. The far ones face you, those at the sides look across from stands that climb away, and the near ones have their backs to you. 26 blocks of them stand between the stairs.
+- They react. A knockout has the whole stadium jumping, an Ultimate or one of the hardest hits sets off the blocks near it, now and then a block stirs by itself, and a wave goes round behind the results.
+- A light board on the far wall scrolls both fighters' names, calls out the Ultimate in its type's colour and every K.O., and ends on the winner's name.
+- The field is the same size, so fights play as before. The camera goes 48 px further past the two sides, so the stands show when you fight near one.
+- With reduced motion on, the crowd stands still and the board does not scroll. Pausing stops both.
+- On a phone slowed four times it takes as long to paint as the old one (0.3 seconds), but only once a visit instead of before every match, and frames take as long as before. The crowd is one 48 KB picture.
+
+## 1.117.0: Lasers that sweep and jets that spin, in Battle
+
+- Hyper Beam, as an Ultimate, was a straight line that one step to the side avoided. Now it swings 71 degrees across the arena in two thirds of a second, with a trail of light behind it, and leaves scorched lines that burst in five places about half a second later. Psybeam (Mr. Mime and Mime Jr.) does the same in pink. 80 Pokémon have one of the two.
+- Hydro Cannon now turns three jets of water round its user, 160 degrees in a second and a half. They curve back as they turn, like a sprinkler's, and wash the foe's shots away. Blastoise, Feraligatr, Swampert, Empoleon, Samurott, Greninja, Primarina and Inteleon have it.
+- The ground shows all of it first, for 0.7 seconds: the laser's fan with the side it starts from filled in, or the jets' ring and where each jet starts, with arrows for the way they turn. The foe's are red and yours are blue. With reduced motion on, the arrows stand still.
+- They hurt for as long as they touch you. A roll against the turn as one arrives avoids it, and a late one still saves some of your health. A rock or Protect stops them, and out of the ring the jets don't reach.
+- Yours lean toward your aim as they turn, and start ahead of a foe that is walking, so they meet it. You can walk, slowly, while your jets spin. The computer's go exactly where the ground showed, start on either side at random, and it stands still for them. It does not know in advance when to roll through yours: it has to see it coming, and gets it right less often than with a plain attack.
+- They take about as much health as before. A stand-in for a casual player on Normal took 13% off the foe with each Hyper Beam, as before, and 12% with Hydro Cannon, from 11%. The computer's took 8% and 8% off that player, from 8% and 6%. On Hard they took less off a practised one: 7% and 6%, from 9% and 7% (320 fights each).
+- The small blasts a beam leaves had each frozen the fight as long as the Ultimate itself. They now freeze it for a twelfth of a second, from a fifth, and shake and shove less.
+- A laser can still lock with another beam; jets can't. Crossover fighters keep straight beams, so the Kamehameha is as it was.
+- Online, both players see the same sweep, and a guest who walks with their jets stays where the other sees them: the same place at the same moment, tested at 120 ms.
+- A Pokémon's page says "sweeping laser" or "spinning jets" beside such an Ultimate, and How to play has a word on them.
+- `tools/humanbots/battle.js`, the stand-in player, sees these coming and rolls through them a little early or late, as a person does.
+
+## 1.116.0: Something new at every few levels, in the Royale
+
+- Some Pokémon went half a match without learning anything. Machop, at the middle trainer's pace, had nothing new for its first 7.7 minutes, and Growlithe, Poliwag, Tentacool and Geodude nothing for 7. Now 73 Pokémon also learn moves from later games, 158 in all, placed where they waited longest. Each is a move that Pokémon really learns by level there, at 70% of that level, as with the others: Machop's Knock Off at 11, Geodude's Bulldoze at 8, Vulpix's Incinerate at 11, Charmeleon's Fire Fang at 13.
+- For the Pokémon you can start with, the first new move now comes at 2 minutes, where it was 3.5 (medians). The longest wait is 3.5 minutes, from 4.4, and the worst 4.5, from 7.7. Eight of 24 waited over five minutes; now none does. A line learns 6 moves in a match, up from 5.
+- Counting only what makes it stronger (an attack that joins its best four, or a new form), the longest wait went from 5.8 minutes to 3.8.
+- Every line but Meowth's and Kangaskhan's now learns an attack of its own type of power 75 or more by Lv 35. Thirteen had none before: Nidoqueen's best was Poison Sting. No main game teaches those two a stronger one.
+- The card in the corner says what comes next, beside EXP: "Metal Claw at Lv 9", or "Charmeleon at Lv 11" in gold when that is first.
+- The Pokémon screen has a third row under the moves: the next one, with its level, type and power, and what the Pokémon becomes, with how many moves only that form knows. A tap, or the mouse over it, says more.
+- On the menu, a Kanto Pokémon's page lists its whole line in the Royale, level by level.
+- Nine more Pokémon can be among the six on offer, 33 in all: Ekans, Sandshrew, Nidoran♀, Nidoran♂, Clefairy, Bellsprout, Koffing, Omanyte and Kabuto. Ten of the 33 are Water types and ten Poison types, and a set has room for one of each, so those two places are now drawn first. Each Pokémon is offered in 9% to 35% of matches, from 11% to 44%.
+- The fights are about as hard as before. A stand-in player won 70% against wild Pokémon, from 68%, and 65% against rivals, from 62% (about 1,000 fights each). The starters against each other are a little more even: the weakest won 33% and the strongest 77%, from 21% and 78%.
+- Fixed: closing a panel on the menu and opening another within a few hundredths of a second could make the next close leave the page. It had lost the step in the browser's history that the Back button uses.
+- The five legendaries keep the moves they had, since those are what makes each raid. `tools/build_br_moves.py` holds the added moves and checks every one against PokéAPI's data.
+
+## 1.115.0: Moves open as you level up, in Evolution battles
+
+- A fighter in an Evolution battle now goes through five levels, shown under its health. Lv 1 is its first form with two attacks. Lv 2 opens its status move, Lv 3 is its next form, Lv 4 opens its strongest other attack, and Lv 5 is its last form with its Ultimate. The levels come at 25, 50, 70 and 90 EXP. In 1.114.0 all four moves and the Ultimate were there from the start.
+- A closed move's button is grey, with a lock and its level, and a tap on it says when it opens. As a move opens its button lights up, and NEW MOVE! and the move's name show over your fighter. The result card lists the level each fighter reached, and a Pokémon's page says which moves it starts with and when it learns the others.
+- The computer's fighters think one difficulty lower until they first evolve. With few moves open they had hit far more often than a person did: on Hard a stand-in for a casual player won 42% of these battles, against 59% of normal ones. Now it wins 64% (173 of 272), and a new player 49%, against 41%.
+- The change of form is now the games': a white shape flickers between the old form and the new, then a quick flash, and there it is with its name. Before, the flash came first and hid all of it.
+- Two Pokémon on your team that look alike but will become different ones, such as two Eevee, could show each other's moves on the buttons. Fixed.
+- Teams of Pokémon with one stage won 45% against lines of three stages, and those with two stages 51%, in 305 computer matches each. A match lasts about 96 s.
+- `tools/humanbots/battle.js`, the stand-in player, no longer presses a move that is still closed.
+
+## 1.114.0: Evolution battle
+
+- A new mode on the menu, against the computer: your three start as their first forms and evolve during the fight. Pick any stage of a line: Charmander, Charmeleon or Charizard all start as Charmander and end as Charizard. Where a line branches (Eevee, Gloom, Tyrogue) the branch is drawn for each match, and a REMATCH keeps it. Normal battles, the ladder, the draft and online are unchanged.
+- Each fighter earns EXP of its own, shown as a thin bar under its health: 1 a second on the field, 0.2 a point of damage dealt, 0.1 a point taken, and 25 when a teammate faints. At 50 and at 90 it takes its next step and heals 30%, never in the middle of a move. In computer matches the first evolution came at about 16 s and the last at about 28 s, and a match lasted about 90 s (61 s in a normal battle).
+- A fighter looks, is named and is typed as the form it is in, but has its last form's four moves and Ultimate from the start, so the buttons never change under your thumb. Its strength is a share of the last form's: 80, 90, then 100% for a line of three stages, 85, 93, 100% for two.
+- A Pokémon with one stage starts at 77% and grows at the same two marks. In 345 computer matches such teams won 46.7% against lines of three stages, as in a normal battle (47%).
+- Eight crossover fighters transform: Goku, Vegeta, SSJ Gohan, Gotenks, Luffy, Naruto, Nami and Yoh.
+- The next form's picture is fetched ahead of time, and until it is in, the old form stays on screen. The mode keeps a record of its own, and a Pokémon's page shows its line. The table of who evolves into whom is from PokéAPI (1.2 KB).
+
+## 1.113.0: Cut shots out of the air, and hits that knock back
+
+- Royale: your Pokémon's close blows (STRIKE moves and combos) now knock shots out of the air: strike at a rival's or a wild Pokémon's shot as it comes in and it is cut in two (CUT!). It works from the start of the dart in until a moment after the blow, so in the tests a strike at a shot anywhere from 30 to 180 px away met it 20 times in 20. Beams and blasts go through. Only yours cuts: rivals' blows, which are aimed at you and not at shots, had knocked down one of yours every 50 seconds or so by luck.
+- Royale: a hit knocks a Pokémon back, further for a stronger move (about 7 to 10 px), and it runs back to its trainer's side. Not a raid boss, nor a Pokémon in the middle of a move that carries it. Combos still land every hit.
+- The balance is as it was: in 60 duels each at the same level against a stand-in player with human reactions, the player won 49 before, 55 with this, and 53 when cutting shots.
+
+## 1.112.0: Fights mark the Royale's ground
+
+- Royale: big hits now leave their mark on the island, as they do on Battle's floor: craters from blows, charred ground and embers from fire, puddles, frost, jagged scorch lines from electric moves, torn turf, poison stains, shadows burnt in by ghosts, a hole where Dig comes up, long cracks from Earthquake and the track of a dash. They take the colours of the ground they are on (soil, sand, rock, paving), stop at the water's edge, and break planks on a bridge. They last a minute and a half, then fade, up to 40 at a time. Looks only.
+- For phones: a mark is painted over two frames, about 3 to 8 ms each with the processor slowed four times, and 40 on screen add about half a millisecond a frame. Battle's marks are drawn by the same code and come out exactly as before.
+- Royale: sudden death that starts while a circle is on the move closes on a spot you can walk to and stand on. It had closed on wherever the circle's middle was at that moment, which was in deep water, in a wall or on a cut-off islet 1 time in 11.
+
 ## 1.111.0: Fixes from a review of the Royale's storm, endgame and spectating, and of its loot and held items
 
 - Royale: when you and a rival go out on the same tick (the storm takes you both, or one blast does), your place is worked out as the crown is: the one with more KOs is ahead, and a tie is yours. Every such rival had counted as ahead of you, which cost you a place on the card and in your record.
