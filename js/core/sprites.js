@@ -141,5 +141,5 @@ function scCredit(dex, sh) { // (sh: of its shiny sheets, since 1.124.0)
   });
 }
 // ===== TRAINERS (trainers/): people, drawn by the same sprite loader as Pokemon, under numbers from 30001 on =====
-// TRAINER[number]: a name, the name of its Pokemon Showdown portrait (slug) and the colour of its name plate (tone).
+// TRAINER[number]: a name and the colour of its name plate (tone).
 const TRAINER = {}; // (a page that has them fills this in: since 1.128.0)
