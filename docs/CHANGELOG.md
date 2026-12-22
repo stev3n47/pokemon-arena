@@ -4,6 +4,20 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.116.0: Something new at every few levels, in the Royale
+
+- Some Pokémon went half a match without learning anything. Machop, at the middle trainer's pace, had nothing new for its first 7.7 minutes, and Growlithe, Poliwag, Tentacool and Geodude nothing for 7. Now 73 Pokémon also learn moves from later games, 158 in all, placed where they waited longest. Each is a move that Pokémon really learns by level there, at 70% of that level, as with the others: Machop's Knock Off at 11, Geodude's Bulldoze at 8, Vulpix's Incinerate at 11, Charmeleon's Fire Fang at 13.
+- For the Pokémon you can start with, the first new move now comes at 2 minutes, where it was 3.5 (medians). The longest wait is 3.5 minutes, from 4.4, and the worst 4.5, from 7.7. Eight of 24 waited over five minutes; now none does. A line learns 6 moves in a match, up from 5.
+- Counting only what makes it stronger (an attack that joins its best four, or a new form), the longest wait went from 5.8 minutes to 3.8.
+- Every line but Meowth's and Kangaskhan's now learns an attack of its own type of power 75 or more by Lv 35. Thirteen had none before: Nidoqueen's best was Poison Sting. No main game teaches those two a stronger one.
+- The card in the corner says what comes next, beside EXP: "Metal Claw at Lv 9", or "Charmeleon at Lv 11" in gold when that is first.
+- The Pokémon screen has a third row under the moves: the next one, with its level, type and power, and what the Pokémon becomes, with how many moves only that form knows. A tap, or the mouse over it, says more.
+- On the menu, a Kanto Pokémon's page lists its whole line in the Royale, level by level.
+- Nine more Pokémon can be among the six on offer, 33 in all: Ekans, Sandshrew, Nidoran♀, Nidoran♂, Clefairy, Bellsprout, Koffing, Omanyte and Kabuto. Ten of the 33 are Water types and ten Poison types, and a set has room for one of each, so those two places are now drawn first. Each Pokémon is offered in 9% to 35% of matches, from 11% to 44%.
+- The fights are about as hard as before. A stand-in player won 70% against wild Pokémon, from 68%, and 65% against rivals, from 62% (about 1,000 fights each). The starters against each other are a little more even: the weakest won 33% and the strongest 77%, from 21% and 78%.
+- Fixed: closing a panel on the menu and opening another within a few hundredths of a second could make the next close leave the page. It had lost the step in the browser's history that the Back button uses.
+- The five legendaries keep the moves they had, since those are what makes each raid. `tools/build_br_moves.py` holds the added moves and checks every one against PokéAPI's data.
+
 ## 1.115.0: Moves open as you level up, in Evolution battles
 
 - A fighter in an Evolution battle now goes through five levels, shown under its health. Lv 1 is its first form with two attacks. Lv 2 opens its status move, Lv 3 is its next form, Lv 4 opens its strongest other attack, and Lv 5 is its last form with its Ultimate. The levels come at 25, 50, 70 and 90 EXP. In 1.114.0 all four moves and the Ultimate were there from the start.

@@ -70,7 +70,7 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 | What | Source |
 |---|---|
 | Types, the 18-type chart, base stats, and 388 moves for 963 Pokémon (`DATA`) | [PokéAPI](https://pokeapi.co) |
-| Royale level-up learnsets and the 40 TMs and HMs with their compatibility lists (`BR_LEARN`, `BR_TMS`) | PokéAPI's FireRed/LeafGreen data, written in by `tools/build_br_moves.py` |
+| Royale level-up learnsets and the 40 TMs and HMs with their compatibility lists (`BR_LEARN`, `BR_TMS`) | PokéAPI's FireRed/LeafGreen data, with 158 level-up moves from its data on later games (`LATER` in the script), written in by `tools/build_br_moves.py` |
 | Who evolves into whom, for Evolution battles (`EVO_A`, `EVO_B`: 452 links in 1.2 KB) | [PokéAPI](https://pokeapi.co)'s species list |
 | Rules borrowed from the games | The Gen 3/4 catch formula (with wobbles), Gen 5's scaled experience formula |
 | Crossover fighters' stats, moves and move names | `tools/cross/cross.json`, written in by `tools/cross/build.py` |
