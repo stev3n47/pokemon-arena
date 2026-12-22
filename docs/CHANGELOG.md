@@ -4,6 +4,20 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.123.0: Royale with friends
+
+- **Up to eight of you can now play one Royale together online.** Tap Royale with friends on the menu, make a room, and send your friends the 5-letter code or the link. Everyone is on their own, and rivals fill the other seats. There is no account and no server of ours: the match runs in the browser of whoever made the room.
+- The host picks the rules (the same ones as Royale your way) and starts each match. Everyone chooses from the same six partners and has 20 seconds. After a win the host can start the next match straight from the result card; anyone who joins during a match plays in the next one.
+- **Your own moves have no delay**, however far away the host is, and what you dodge on your screen you have dodged. Only what you see of the others is as late as the connection.
+- **Dropped out? You get back in by yourself.** If a line drops, a page reloads or a phone locks, a rival plays on for that person with their own Pokémon and items, and they get their trainer back when they return. What it caught for them is theirs, and moves their Pokémon could learn meanwhile wait for them to choose.
+- People's names stand in green over their heads, and you read them in the messages and on the card of whoever you watch. Once you are out you can watch the others or go back to the room.
+- Online, the match goes on while your bag, map or pause card is open, and it tells you so the first time.
+- With the usual rules an online match counts in your record.
+- **What to know:** the match ends for everyone when the host leaves, and the game asks before it lets them. If the host's phone locks or they switch to another app, everyone waits, for up to a minute.
+- Not tested here: the public matchmaking server, and phones on mobile data. This build machine's network blocks both. The online battle connects the same way.
+- Fixed: while you flew on a sky taxi, the airship and everyone still on it or falling stood still (since 1.121.0).
+- A match number now gives exactly the same island in every browser. The last digit of some sums could differ from one to another before.
+
 ## 1.122.0: Moves that last
 
 Some moves in the Royale now do what they are known for, instead of being one more shot or strike. Battle plays as before.
