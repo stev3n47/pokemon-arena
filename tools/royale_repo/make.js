@@ -1,21 +1,18 @@
 #!/usr/bin/env node
-// Puts the Royale's own repository together from this one (docs/ROYALE_SPLIT.md, step 4). Nothing here is changed.
+// Puts IsleMon, the Royale in a repository of its own, together from this one (docs/ROYALE_SPLIT.md, step 4). Nothing here is changed.
 //
-//   node tools/royale_repo/make.js <folder> [--name "Isle 151"] [--repo isle-151] [--owner stev3n47]
+//   node tools/royale_repo/make.js <folder>
 //
 // The folder must be new or empty (a fresh clone, with nothing but .git, is fine). It takes, as they stand here:
 //   the shared code (js/core, css/core.css) and the Royale's (js/royale, css/royale.css), its pictures, sounds, trainers and tools;
 //   and from tools/royale_repo/site what is the new game's own: its page, start screen, README, docs and tests.
 // Then it writes the list of scripts into the page (in the order this page loads them), docs/HISTORY.md (this game's change log up to here)
-// and core.json (the commit the shared code came from, see tools/sync_core.js there), puts the name in, and runs the release check and the layer check.
+// and core.json (the commit the shared code came from, see tools/sync_core.js there), and runs the release check and the layer check.
 'use strict';
 const fs = require('fs'), path = require('path'), cp = require('child_process'), HERE = path.dirname(path.dirname(__dirname)), SITE = path.join(__dirname, 'site');
-const arg = process.argv.slice(2), opt = function (k, d) { const i = arg.indexOf('--' + k); return i < 0 ? d : arg.splice(i, 2)[1]; };
-const NAME = opt('name', 'Isle 151'), REPO = opt('repo', 'isle-151'), OWNER = opt('owner', 'stev3n47'), OUT = arg[0] && path.resolve(arg[0]);
+const NAME = 'IsleMon', OUT = process.argv[2] && path.resolve(process.argv[2]);
 const die = function (s) { console.error(s); process.exit(1); };
-if (!OUT) die('node tools/royale_repo/make.js <folder> [--name "Isle 151"] [--repo isle-151] [--owner stev3n47]');
-if (/["\\<>`$]/.test(NAME)) die('the name goes into the page and its script as it is: without quotes, < > and the like');
-if (!/^[A-Za-z0-9._-]+$/.test(REPO) || !/^[A-Za-z0-9-]+$/.test(OWNER)) die('--repo and --owner as GitHub writes them');
+if (!OUT) die('node tools/royale_repo/make.js <folder>');
 if (fs.existsSync(OUT) && fs.readdirSync(OUT).some(function (f) { return f !== '.git'; })) die(OUT + ' is not empty');
 const git = function () { return cp.execFileSync('git', ['-C', HERE].concat([].slice.call(arguments)), { encoding: 'utf8' }).trim(); };
 
@@ -40,19 +37,15 @@ let html = fs.readFileSync(page, 'utf8'); [['<!-- CORE -->', 'core'], ['<!-- ROY
 const at = git('rev-parse', 'HEAD'), was = here.match(/const VERSION = '([^']*)', VDATE = '([^']*)'/);
 require(path.join(OUT, 'tools', 'sync_core.js')).note(OUT, HERE); // (core.json)
 const log = fs.readFileSync(path.join(HERE, 'docs', 'CHANGELOG.md'), 'utf8'), first = log.search(/^## /m); if (first < 0) die('no entries in docs/CHANGELOG.md');
-const old = log.match(/^## [0-9.]+/gm).pop().slice(3), SRC = 'https://github.com/' + OWNER + '/pokemon-arena/', links = log.slice(first).replace(/\]\((?!https?:|#)([^)#]+)/g, function (m, u) { return '](' + SRC + 'blob/' + at + '/' + path.posix.normalize('docs/' + u); }); // (what an entry points to is there, as it was then)
+const old = log.match(/^## [0-9.]+/gm).pop().slice(3), SRC = 'https://github.com/stev3n47/pokemon-arena/', links = log.slice(first).replace(/\]\((?!https?:|#)([^)#]+)/g, function (m, u) { return '](' + SRC + 'blob/' + at + '/' + path.posix.normalize('docs/' + u); }); // (what an entry points to is there, as it was then)
 fs.writeFileSync(path.join(OUT, 'docs', 'HISTORY.md'), '# History: up to 2.0.0\n\n' + NAME + ' began as a mode of [Pokémon Arena](' + SRC + '), called the Royale. It came in with version 1.10.0, on 9 December 2026, and grew there up to ' + was[1] + ', on ' + was[2] +
   '. Below are that game\'s releases from ' + old + ' on, as they were written, those of its other mode, Battle, included, since the shared code changed with both. Earlier ones are in that repository\'s commits, as is the full history of every file: the first commit here was made from [`' + at.slice(0, 7) + '`](' + SRC + 'commit/' + at +
   ') there. This game\'s own releases start at 2.0.0: [CHANGELOG.md](CHANGELOG.md).\n\nA comment in the code that says "since 1.x.0" means a version of Pokémon Arena.\n\n' + links);
-
-// ----- the name -----
-const TEXT = /\.(html|md|js|mjs|css|json|webmanifest|py|txt|sh)$/, own = function (d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap(function (e) { const f = path.join(d, e.name); return e.isDirectory() ? own(f) : [f]; }); };
-own(SITE).map(function (f) { return path.join(OUT, path.relative(SITE, f)); }).filter(function (f) { return TEXT.test(f) && fs.existsSync(f); }).forEach(function (f) {
-  const a = fs.readFileSync(f, 'utf8'), b = a.split('stev3n47').join(OWNER).split('isle-151').join(REPO).split('Isle 151').join(NAME); if (a !== b) fs.writeFileSync(f, b); });
 
 // ----- does it hang together? -----
 const run = function (what, cmd, args) { const r = cp.spawnSync(cmd, args, { cwd: OUT, encoding: 'utf8' }), out = ((r.stdout || '') + (r.stderr || '')).trim(); console.log((r.status === 0 ? 'ok    ' : 'NOT OK ') + what + (out ? ': ' + out.split('\n').slice(-6).join('\n       ') : '')); return r.status === 0; };
 let ok = run('release check', process.execPath, ['tools/release.js', '--check']);
 if (process.env.ESLINT) ok = run('layer check', process.env.ESLINT, ['-c', 'tools/eslint.config.mjs', 'js', 'sw.js']) && ok; else console.log('       (layer check: npx eslint@9 -c tools/eslint.config.mjs js sw.js, in the new folder; ESLINT=<path to eslint> runs it here)');
+const own = function (d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap(function (e) { const f = path.join(d, e.name); return e.isDirectory() ? own(f) : [f]; }); };
 const all = own(OUT).filter(function (f) { return f.indexOf(path.join(OUT, '.git') + path.sep) !== 0; }), size = all.reduce(function (n, f) { return n + fs.statSync(f).size; }, 0);
 console.log(all.length + ' files, ' + (size / 1048576).toFixed(1) + ' MB in ' + OUT + ', from ' + at.slice(0, 7)); process.exit(ok ? 0 : 1);

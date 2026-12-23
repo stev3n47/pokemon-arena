@@ -16,7 +16,7 @@ Where the game is served from, what it loads, and what to do if that has to chan
 - After changing a picture in `assets/`, raise its tag so that returning players fetch it again: `ART_V` in `js/core/assets.js` for `arena.png` and the music, `BR_IT_V` in `js/royale/items.js` for `br_items.png`, `TR_V` in `js/core/sprites.js` for the trainers.
 - Cache Storage and service workers need https or localhost. Safari may clear a site's stored data after 7 days without a visit.
 
-**Two games on one address.** Every site under `stev3n47.github.io` shares one browser storage. This game's own names keep them apart: `SITE` in `index.html` (the save `pokemon-royale-v1`, the download cache `pokemon-royale-assets-v1`, the session keys `pkr.…`, the rooms `pkroyale-v2-…`) and `CORE`/`OWN` in `sw.js`. Don't change them after people have started playing: a new save name is an empty save.
+**Two games on one address.** Every site under `stev3n47.github.io` shares one browser storage. This game's own names keep them apart: `SITE` in `index.html` (the save `islemon-v1`, the download cache `islemon-assets-v1`, the session keys `im.…`, the rooms `islemon-v1-…`) and `CORE`/`OWN` in `sw.js`. Don't change them after people have started playing: a new save name is an empty save.
 
 ## Limits
 

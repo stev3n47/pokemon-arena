@@ -1,17 +1,17 @@
 # Moving the Royale to its own repo
 
-The plan and how far it has come. Written 18 December 2026, brought up to date on 22 December for 1.129.0.
+The plan and how far it has come. Written 18 December 2026, brought up to date on 23 December, when the new game got its repo.
 
-**In short:** the code is split, the new game is put together by one command and runs on its own, and nothing has been taken out here. What is needed next is the new repo itself.
+**In short:** the Royale has a repo of its own, [stev3n47/IsleMon](https://github.com/stev3n47/IsleMon), and runs there by itself. Nothing has been taken out here: both stand side by side until its owner says otherwise.
 
 | Step | | |
 |---|---|---|
 | 1 | Decide how | done, 18 December (below) |
 | 2 | Split the page's script into files | done, 1.128.0 |
 | 3 | A clean line between the shared code and the two games | done, 1.128.0 |
-| 4 | Make the new repo | ready: `tools/royale_repo/` |
-| 5 | Keep the shared code in one place | ready: `tools/sync_core.js` in the new repo |
-| 6 | Run both side by side for a while | |
+| 4 | Make the new repo | done, 23 December: stev3n47/IsleMon |
+| 5 | Keep the shared code in one place | done: `tools/sync_core.js` there |
+| 6 | Run both side by side for a while | from 23 December |
 | 7 | Take the Royale out of this repo | only when that is said to be time |
 
 ## How the code is split
@@ -33,23 +33,21 @@ The plan and how far it has come. Written 18 December 2026, brought up to date o
 
 ## The new repo
 
-`tools/royale_repo/` puts it together from what is here, as it stands:
+`tools/royale_repo/` put it together from what was here:
 
 ```
-node tools/royale_repo/make.js <empty folder> --name "Isle 151" --repo isle-151
+node tools/royale_repo/make.js <empty folder>
 ```
 
-It copies `js/core/`, `js/royale/`, their styles, the pictures, sounds, trainers and tools the Royale uses (about 15 MB; the rest of this repo's size is the crossover fighters' source sheets), and adds what is the new game's own, from `tools/royale_repo/site/`:
+That was for the start: from then on IsleMon changes in its own repo, and only core is brought over (below). The command copies `js/core/`, `js/royale/`, their styles, the pictures, sounds, trainers and tools the Royale uses (about 15 MB; the rest of this repo's size is the crossover fighters' source sheets), and adds what is the new game's own, from `tools/royale_repo/site/`, as it was on that day:
 
 - **a page that opens on the game:** PLAY, your record, what a match is like, playing with friends, your own rules, how strong the rivals are, and a field guide;
-- **a save of its own.** The first time it opens, it takes over the record, the shiny collection and the settings from `pokemon-arena-v1`, once. A save code from here works there too;
+- **a save of its own** (`islemon-v1`). The first time it opens, it takes over the record, the shiny collection and the settings from `pokemon-arena-v1`, once. A save code from here works there too;
 - **its own README and docs:** how the game works, playing with friends, where everything comes from (every credit it needs), hosting, how the code is laid out, and this repo's change log as its history;
 - **its own tests:** whole matches, online matches between several copies, and the page on a phone and a computer;
 - **`core.json`,** the commit here that the shared code came from.
 
-"Isle 151" is a working title. The name is the owner's to choose, and `--name` puts another one everywhere.
-
-**Making it:** create the repo on GitHub (public, empty), run `make.js` into a clone of it, run its tests, push, and switch on GitHub Pages for its `main` branch.
+**What is left to do there:** switch on GitHub Pages for its `main` branch (Settings → Pages). It is then at https://stev3n47.github.io/IsleMon/.
 
 ## Keeping the shared code in step
 
@@ -77,5 +75,5 @@ Then here: `js/royale/`, `css/royale.css`, `trainers/`, `assets/br_items.png`, `
 ## Risks
 
 - **The two cores drift** if the sync isn't run, or if core is changed over there. The sync refuses the second, and `core.json` shows the first.
-- **The shared storage.** A new cache or save name in one game must not begin like the other's: `pa-` and `pokemon-arena-` here, `pkr` and `pokemon-royale-` there.
+- **The shared storage.** A new cache or save name in one game must not begin like the other's: `pa-` and `pokemon-arena-` here, `im-` and `islemon-` there.
 - **The live sources** (Sprite Collab, PokéAPI, PMD Origins, Showdown) are fetched by address from both sites, so nothing changes for them.

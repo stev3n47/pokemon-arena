@@ -18,7 +18,7 @@ async function test(name, shots) {
   const T = { server: server, n: 0, ok: function (yes, what) { T.n++; if (!yes) wrong.push(what); return yes; } };
   // a page of its own, with its own storage, as if on another machine
   T.open = async function (size, query, save) {
-    const c = await browser.newContext(SIZES[size]), p = await c.newPage(); await c.addInitScript(function (s) { try { if (!localStorage.getItem('pokemon-royale-v1')) localStorage.setItem('pokemon-royale-v1', JSON.stringify(s)); } catch { /* storage is off */ } }, Object.assign({ snd: false, mus: false }, save));
+    const c = await browser.newContext(SIZES[size]), p = await c.newPage(); await c.addInitScript(function (s) { try { if (!localStorage.getItem('islemon-v1')) localStorage.setItem('islemon-v1', JSON.stringify(s)); } catch { /* storage is off */ } }, Object.assign({ snd: false, mus: false }, save));
     p.on('pageerror', function (e) { wrong.push('an error: ' + String(e.stack || e).split('\n').slice(0, 3).join(' | ')); });
     p.on('console', function (m) { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) wrong.push('on the console: ' + m.text().slice(0, 300)); });
     await p.goto(base + '?sc=stand-in/&cry=none/&mv=none/&mfx=none/&sd=none/&peer=127.0.0.1:' + server.port + '/peer' + (query || '')); await T.ready(p); return p;

@@ -13,7 +13,7 @@ Up to eight people play one match together, and rivals fill the other seats. Eve
 
 | Piece | What is used |
 |---|---|
-| Finding each other | [PeerJS](https://peerjs.com) 1.5.5 (MIT, in `assets/vendor/`) with the free public broker `0.peerjs.com`. The host's peer ID is `pkroyale-v2-<CODE>` (`SITE.room` in `index.html`). `?peer=host:port[/path]`, or `https://host/path`, points at your own PeerServer instead. |
+| Finding each other | [PeerJS](https://peerjs.com) 1.5.5 (MIT, in `assets/vendor/`) with the free public broker `0.peerjs.com`. The host's peer ID is `islemon-v1-<CODE>` (`SITE.room` in `index.html`). `?peer=host:port[/path]`, or `https://host/path`, points at your own PeerServer instead. |
 | Getting through | STUN at `stun.cloudflare.com:3478` and `stun.l.google.com:19302`, plus PeerJS's free TURN relay for networks that block a direct line. |
 | Transport | One reliable, ordered data channel to each guest, JSON text. |
 

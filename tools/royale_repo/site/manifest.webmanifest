@@ -1,6 +1,6 @@
 {
-  "name": "Isle 151",
-  "short_name": "Isle 151",
+  "name": "IsleMon",
+  "short_name": "IsleMon",
   "description": "24 trainers, one island, one winner. A Pokémon battle royale in the browser, alone or with friends.",
   "start_url": "./",
   "scope": "./",

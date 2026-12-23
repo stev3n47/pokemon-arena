@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
-<title>Isle 151</title>
+<title>IsleMon</title>
 <meta name="description" content="24 trainers, one island, last one standing wins. A Pokémon battle royale in your browser, on your own or with up to seven friends.">
 <meta name="theme-color" content="#0f1424">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Isle 151">
+<meta name="apple-mobile-web-app-title" content="IsleMon">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Isle 151">
+<meta property="og:title" content="IsleMon">
 <meta property="og:description" content="24 trainers. One island. Last one standing wins.">
-<meta property="og:image" content="https://stev3n47.github.io/isle-151/assets/lobby/share.jpg">
+<meta property="og:image" content="https://stev3n47.github.io/IsleMon/assets/lobby/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png">
@@ -38,7 +38,7 @@ addEventListener('error', function (e) {
   <div id="hero">
     <picture id="art"><source media="(max-width: 700px) and (orientation: portrait)" srcset="assets/lobby/isle-tall.webp"><img src="assets/lobby/isle.webp" alt="" width="1920" height="1080" fetchpriority="high"></picture>
     <header id="top"><button id="helpq" class="icon" type="button" aria-label="How to play">?</button><button id="gear" class="icon" type="button" aria-label="Settings and help">⚙</button></header>
-    <div id="name"><h1>Isle 151</h1><p>24 trainers. One island. Last one standing wins.</p></div>
+    <div id="name"><h1>IsleMon</h1><p>24 trainers. One island. Last one standing wins.</p></div>
   </div>
   <div class="wrap">
     <dl id="rec" class="hid" aria-label="Your record"></dl>
@@ -171,8 +171,8 @@ addEventListener('error', function (e) {
 // ===== THE PAGE =====
 // The version shown in Settings. "node tools/release.js 2.1.0" sets it with every release, with its date and the ?v= of every file
 // below. Settings fetches the live page and compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '2.0.0', VDATE = '22 December 2026';
-const SITE = { id: 'pkr', name: 'Isle 151', save: 'pokemon-royale-v1', cache: 'pokemon-royale-assets-v1', room: 'pkroyale-v2-' }; // this page's own names: what it keeps in the browser, and its rooms, go by them, so another game at the same address stays out of its way
+const VERSION = '2.0.0', VDATE = '23 December 2026';
+const SITE = { id: 'im', name: 'IsleMon', save: 'islemon-v1', cache: 'islemon-assets-v1', room: 'islemon-v1-' }; // this page's own names: what it keeps in the browser, and its rooms, go by them, so another game at the same address stays out of its way
 // The Royale first lived beside another game on one page, at this same address. Whoever played it there keeps their record, shiny
 // collection, name and settings: they are copied once, the first time this page opens. That page's own save is left as it is.
 try {

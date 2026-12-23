@@ -1,10 +1,10 @@
-# Isle 151
+# IsleMon
 
 24 trainers land on one island. The storm closes in, and the last one standing wins.
 
 A Pokémon battle royale for the browser, on a phone or a computer, on your own or with up to seven friends. Nothing to install: one page, plain JavaScript, no build step.
 
-**Play:** https://stev3n47.github.io/isle-151/
+**Play:** https://stev3n47.github.io/IsleMon/
 
 ![The airship over the island](assets/lobby/isle.webp)
 
