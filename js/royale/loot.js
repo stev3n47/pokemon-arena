@@ -77,7 +77,7 @@ function brShipInit(B) { // a straight run over the island from sea to sea; ever
     t.dropX = q.x; t.dropY = q.y; t.dropAt = Math.min(S.jumpBy, Math.round(s * S.T + (R() - 0.5) * 60 * S.T / 960)); }
   for (let i = 0; i < B.nt.length; i++) { const t = B.nt[i]; t.sky = 1; t.x = S.x; t.y = S.y; t.z = BR_SHIP_Z; }
 }
-function brJump(B, t) { const S = B.ship; t.sky = 2; t.fT = 0; t.x = S.x + (Math.random() - 0.5) * 30; t.y = S.y + (Math.random() - 0.5) * 20; t.z = BR_SHIP_Z; if (t.self) { sfx('fall'); B.feed.push({ msg: 'Jump! Steer to where you want to land', col: '#9fe0ff', life: 180 }); } }
+function brJump(B, t) { const S = B.ship; t.sky = 2; t.fT = 0; t.x = S.x + (Math.random() - 0.5) * 30; t.y = S.y + (Math.random() - 0.5) * 20; t.z = BR_SHIP_Z; if (t.self) { if (B.mgr) brMgrClose(B); /* (the map: from here on you steer) */ sfx('fall'); B.feed.push({ msg: 'Jump! Steer to where you want to land', col: '#9fe0ff', life: 180 }); } }
 function brLand(B, t) { // touch down on dry land (nudged off water and walls), with your Pokemon popping out beside you
   const M = B.map; if (!islFree(M, t.x, t.y) || !islReach(M, t.x, t.y) || islTerAt(M, t.x, t.y) === TT.BRIDGE) { const q = islLand(M, Math.random, t.x, t.y, 160, 120) || islLand(M, Math.random, t.x, t.y, 600, 200) || islLand(M, Math.random); if (q) { t.x = q.x; t.y = q.y; } }
   const H = t.hop; t.hop = null; if (H) t.shieldT = Math.max(t.shieldT || 0, B.t + 60); // off a sky taxi (since 1.121.0): a second's safety, and no new beginner's half minute

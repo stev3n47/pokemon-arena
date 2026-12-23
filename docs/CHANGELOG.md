@@ -4,6 +4,13 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.130.0: watch the airship on the Royale's map
+
+- **The map is live on the airship.** Open it before you jump (tap or click the minimap, or N) and you see the airship fly along its line. Playing alone, the flight used to stop while the map was open.
+- **Jump from the map.** A JUMP button counts down the seconds you have left; Space, Enter or A on a controller does it too. Tap a town first and you glide toward it.
+- The map says which town or square you are over, and its list of marks shows the airship. If the line ends while the map is open, you jump and the map closes, so you can steer.
+- On the ground nothing changes: when you play alone, the match waits while the map is open.
+
 ## 1.129.0: the trainers show their faces
 
 - **The rings on the cards, name plates and news of the Royale show the trainers' faces.** Until now you only ever saw a letter there: the pictures were asked for from another site, which does not let other pages use them. The game now cuts each face from the trainer's own walking sprite, so it is the very person you meet on the island, sharp at every size, and it is there offline too.
