@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Our own small sprites, drawn by hand as grids of palette keys, written into slots of assets/arena.png.
 
-A sprite is rows of one-character keys: a digit is a tone of a ramp (the same ramps as the ground painter, GRD in index.html),
-'.' is transparent. Each sprite goes into an existing slot of the atlas (its name in index.html's ATL), which must be its size,
+A sprite is rows of one-character keys: a digit is a tone of a ramp (the same ramps as the ground painter, GRD in js/royale/ground.js),
+'.' is transparent. Each sprite goes into an existing slot of the atlas (its name in ATL, js/core/assets.js), which must be its size,
 so nothing that draws the slot changes. Run from the repository root:
 
     python3 tools/ground/grid_sprites.py            # write the sprites into assets/arena.png
@@ -35,14 +35,13 @@ def rgb(h):
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
-def atlas_slots(html):
-    m = re.search(r'const ATL = (\{.*?\});', html)
+def atlas_slots(src):
+    m = re.search(r'const ATL = (\{.*?\});', src)
     return json.loads(m.group(1))
 
 
 def main():
-    html = open('index.html', encoding='utf-8').read()
-    slots = atlas_slots(html)
+    slots = atlas_slots(open('js/core/assets.js', encoding='utf-8').read())
     im = Image.open('assets/arena.png').convert('RGBA')
     tiles = []
     for name, (ramp, rows) in SPRITES.items():

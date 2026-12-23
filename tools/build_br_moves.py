@@ -3,7 +3,7 @@
 
 Level-1 moves are kept: a Pokemon starts a match with its latest four moves for its level.
 
-The game only knows the moves in its own move table (DATA.moves in index.html), so each
+The game only knows the moves in its own move table (DATA.moves in js/core/data.js), so each
 FireRed/LeafGreen move is matched to it by name and the rest are dropped (mostly status moves
 the Royale has no use for: Growl, Leer, Tail Whip...).
 
@@ -19,12 +19,13 @@ Usage:
 
 DIR holds PokeAPI's pokemon_moves.csv, moves.csv and machines.csv (data/v2/csv in
 github.com/PokeAPI/pokeapi). Without --csv they are downloaded to a temporary folder.
-The tables are written into index.html between the BR_MOVES markers.
+The tables are written into js/royale/items.js between the BR_MOVES markers.
 """
 import argparse, csv, json, os, re, sys, tempfile, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-HTML = os.path.join(ROOT, 'index.html')
+DATA_JS = os.path.join(ROOT, 'js', 'core', 'data.js')
+OUT_JS = os.path.join(ROOT, 'js', 'royale', 'items.js')
 SRC = 'https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/'
 FILES = ['pokemon_moves.csv', 'moves.csv', 'machines.csv']
 FRLG = '7'          # PokeAPI version group: FireRed / LeafGreen
@@ -77,8 +78,8 @@ def main():
             print('downloading', f, file=sys.stderr)
             urllib.request.urlretrieve(SRC + f, os.path.join(d, f))
 
-    html = open(HTML, encoding='utf-8').read()
-    m = re.search(r'const DATA = (\{.*?\});\n', html, re.S)
+    m = re.search(r'const DATA = (\{.*?\});\n', open(DATA_JS, encoding='utf-8').read(), re.S)
+    src = open(OUT_JS, encoding='utf-8').read()
     game = json.loads(m.group(1))
     index = {norm(mv[0]): i for i, mv in enumerate(game['moves'])}
 
@@ -150,11 +151,11 @@ def main():
              'const BR_LEARN = ' + json.dumps(L, separators=(',', ':')) + ';\n'
              'const BR_TMS = ' + json.dumps(T, separators=(',', ':')) + ';\n'
              + END)
-    if BEGIN in html:
-        html = re.sub(re.escape(BEGIN) + r'.*?' + re.escape(END), lambda _: block, html, flags=re.S)
+    if BEGIN in src:
+        src = re.sub(re.escape(BEGIN) + r'.*?' + re.escape(END), lambda _: block, src, flags=re.S)
     else:
-        sys.exit('markers not found in index.html: add ' + BEGIN + ' / ' + END + ' where the tables go')
-    open(HTML, 'w', encoding='utf-8').write(html)
+        sys.exit('markers not found in js/royale/items.js: add ' + BEGIN + ' / ' + END + ' where the tables go')
+    open(OUT_JS, 'w', encoding='utf-8').write(src)
     pairs = sum(len(v) // 2 for v in L.values())
     print('learnsets: %d species, %d moves (%d from later games); TMs: %d' % (len(L), pairs, len(later), len(T)), file=sys.stderr)
 

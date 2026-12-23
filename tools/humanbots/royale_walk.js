@@ -1,7 +1,7 @@
 // Royale wild Pokemon, from a person's point of view.
 // Usage: node royale_walk.js [runs=4] [minutes=4] [run,fight]
 // Needs the repo served locally (python3 -m http.server 8099 --bind 127.0.0.1 from the repo root) and Playwright with Chromium.
-// PAGE=other.html tests another copy of the page (e.g. the last release, from git show HEAD:index.html > other.html).
+// PORT=8098 tests another copy of the game (e.g. the last release: git worktree add ../last <its commit>, served on that port).
 // Human-proxy walker in the Royale: lands, then walks from spot to spot like a player heading for loot (no sneaking).
 // When a wild Pokemon goes for it, it notices a reaction time later and either runs off or fights back with human aim.
 const { chromium } = require('playwright');

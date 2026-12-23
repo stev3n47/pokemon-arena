@@ -3,8 +3,8 @@
 
 PMD Origins (github.com/audinowho/PMDODump) keeps, for every move, which Mystery Dungeon effect
 graphics it plays and where: its Data/Skill/<move>.json files. This script reads those files for
-the game's own moves (DATA.moves in index.html), sorts each effect by the role it plays in PMD
-Origins, and writes a compact table into index.html between the MFX markers. The graphics
+the game's own moves (DATA.moves in js/core/data.js), sorts each effect by the role it plays in PMD
+Origins, and writes a compact table into js/core/movefx.js between the MFX markers. The graphics
 themselves are not copied: the game loads them live from the same archive (Content/Particle and
 Content/Beam), as it does the move sounds.
 
@@ -25,12 +25,13 @@ Usage:
 
 DIR is a checkout of github.com/audinowho/DumpAsset holding at least Data/Skill,
 Content/Particle and Content/Beam (a sparse checkout of those three folders is enough).
---check prints the table and a summary without writing index.html.
+--check prints the table and a summary without writing anything.
 """
 import argparse, json, os, re, struct, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-HTML = os.path.join(ROOT, 'index.html')
+DATA_JS = os.path.join(ROOT, 'js', 'core', 'data.js')
+OUT_JS = os.path.join(ROOT, 'js', 'core', 'movefx.js')
 BEGIN, END = '/* MFX:BEGIN */', '/* MFX:END */'
 ROLES = 'ctskaxhbz'
 # the hit spark every damaging hit plays in PMD Origins (the engine adds it; no move file names it)
@@ -134,10 +135,10 @@ def read_files(dump):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dump', required=True, help='DumpAsset checkout (Data/Skill, Content/Particle, Content/Beam)')
-    ap.add_argument('--check', action='store_true', help='print the table, do not write index.html')
+    ap.add_argument('--check', action='store_true', help='print the table, write nothing')
     a = ap.parse_args()
-    html = open(HTML, encoding='utf-8').read()
-    m = re.search(r'^const DATA = (\{.*\});\s*$', html, re.M)
+    m = re.search(r'^const DATA = (\{.*\});\s*$', open(DATA_JS, encoding='utf-8').read(), re.M)
+    src_js = open(OUT_JS, encoding='utf-8').read()
     moves = [mv[0] for mv in json.loads(m.group(1))['moves']]
     files = read_files(a.dump)
 
@@ -210,11 +211,11 @@ def main():
     if a.check:
         print(block)
         return
-    if BEGIN not in html:
-        sys.exit('markers not found in index.html: add ' + BEGIN + ' / ' + END + ' where the table goes')
-    html = re.sub(re.escape(BEGIN) + r'.*?' + re.escape(END), lambda _: block, html, flags=re.S)
-    open(HTML, 'w', encoding='utf-8').write(html)
-    print('written into index.html')
+    if BEGIN not in src_js:
+        sys.exit('markers not found in js/core/movefx.js: add ' + BEGIN + ' / ' + END + ' where the table goes')
+    src_js = re.sub(re.escape(BEGIN) + r'.*?' + re.escape(END), lambda _: block, src_js, flags=re.S)
+    open(OUT_JS, 'w', encoding='utf-8').write(src_js)
+    print('written into js/core/movefx.js')
 
 
 if __name__ == '__main__':

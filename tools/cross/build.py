@@ -1,6 +1,6 @@
 """Build the crossover fighters' sprites from the ripped sheets in assets/roster/.
 
-    python3 tools/cross/build.py [--js js/cross.js | --embed index.html] [--no-sprites]
+    python3 tools/cross/build.py --embed js/battle/cross.js [--no-sprites]
 
 Run from the repository root. Reads tools/cross/cross.json and writes, for each fighter (unless --no-sprites, which only
 writes the roster, for a change such as a move name that leaves the art as it is):
@@ -11,9 +11,10 @@ writes the roster, for a change such as a move name that leaves the art as it is
 - cross/portrait/<dex>/Normal.png, a 40x40 head shot cut from the first idle frame;
 - cross/sprite/<dex>/credits.txt, naming the source game and sheet.
 
-Then the roster itself: with --js the file is written as a script that defines CROSS (dex -> name, series, source,
-credit, and mvn: the fighter's own names for its 4 moves and its Ultimate), CROSS_MONS (rows in the games' own Pokemon format) and CROSS_V (a hash of cross/, for cache busting); with
---embed the same text replaces what sits between the /* CROSS:BEGIN */ and /* CROSS:END */ markers in that file.
+Then the roster itself: --embed writes it between the /* CROSS:BEGIN */ and /* CROSS:END */ markers of that file: it fills
+CROSS (dex -> name, series, source, credit, and mvn: the fighter's own names for its 4 moves and its Ultimate; empty in
+js/core/data.js, as a page without these fighters leaves it) and defines CROSS_MONS (rows in the game's own Pokemon format)
+and CROSS_V (a hash of cross/, for cache busting).
 Fighters dropped from the manifest lose their folders.
 
 Frames are scaled so the first idle frame stands `px` art pixels tall (Pokemon sprites stand about 22-30), unless the
@@ -206,7 +207,7 @@ def roster_js(man, ver):
             '// CROSS_V: a hash of the files in cross/, added to their addresses so a rebuilt file is not served from a stale cache.\n'
             'const CROSS_V = \'' + ver + '\';\n'
             'const CROSS_GAMES = ' + js(games) + ';\n'
-            'const CROSS = ' + js(cross) + ';\n'
+            'Object.assign(CROSS, ' + js(cross) + ');\n'
             'Object.keys(CROSS).forEach(function (d) { const c = CROSS[d], g = CROSS_GAMES[c.game]; c.credit = g.credit; c.set = c.set || g.set; });\n'
             'const CROSS_MONS = ' + js(rows) + ';\n')
 
@@ -224,10 +225,7 @@ def main(argv):
             print('%5d %-18s scale %-6s frame %dx%d' % (f['row'][0], i['name'], i['scale'], i['frame'][0], i['frame'][1]))
         tidy({str(f['row'][0]) for f in man['fighters']})
     js = roster_js(man, digest())
-    if len(argv) >= 2 and argv[0] == '--js':
-        with open(argv[1], 'w', encoding='utf-8', newline='\n') as fh:
-            fh.write(js)
-    elif len(argv) >= 2 and argv[0] == '--embed':
+    if len(argv) >= 2 and argv[0] == '--embed':
         with open(argv[1], encoding='utf-8') as fh:
             s = fh.read()
         a, b = s.index('/* CROSS:BEGIN */'), s.index('/* CROSS:END */')

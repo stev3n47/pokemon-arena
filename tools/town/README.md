@@ -3,7 +3,7 @@
 The Royale's towns got mailboxes, signboards, street lamps, benches, planters, a fountain, and fences in four kinds.
 `town_sprites.py` packs them into a strip under the old atlas in `assets/arena.png`, and writes their names
 (`tw_mail`, `tw_sign`, `tw_lamp`, `tw_bench`, `tw_plant`, `tw_fount`, `tw_fw`, `tw_fb`, `tw_fs`, `tw_fh`) into
-`ATL` in `index.html`.
+`ATL` in `js/core/assets.js`.
 
 Most of them were drawn with [sprite-gen](https://github.com/aldegad/sprite-gen) (Apache-2.0, version 4.4.0) and its
 `pixel-draw` verb. In that verb a Claude model writes each picture as a grid of palette keys, and sprite-gen checks the
@@ -37,7 +37,7 @@ python3 tools/town/town_sprites.py --preview sheet.png  # also save an enlarged 
 ```
 
 The old atlas is the top 314 rows of `arena.png`. The strip is built afresh under them on every run, so a second run
-changes nothing. Bump `ART_V` in `index.html` when the strip changes, so browsers fetch the new atlas.
+changes nothing. Bump `ART_V` in `js/core/assets.js` when the strip changes, so browsers fetch the new atlas.
 
 ## How the game uses them
 
@@ -49,7 +49,7 @@ In the flat view, `islMake` places them as props:
 - a signboard where the main street leaves town at each end;
 - benches, planters and the fountain on the square.
 
-Each town's theme (`ISL_THEME` in `index.html`) picks its fence, whether it has mailboxes or lamps, and its square.
+Each town's theme (`ISL_THEME` in `js/royale/island.js`) picks its fence, whether it has mailboxes or lamps, and its square.
 
 The stacked view does not use these sprites. `mkTown` in the `STK` module builds a voxel model of each one in the same
 colours.

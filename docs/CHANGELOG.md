@@ -4,6 +4,24 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.129.0: the trainers show their faces
+
+- **The rings on the cards, name plates and news of the Royale show the trainers' faces.** Until now you only ever saw a letter there: the pictures were asked for from another site, which does not let other pages use them. The game now cuts each face from the trainer's own walking sprite, so it is the very person you meet on the island, sharp at every size, and it is there offline too.
+- One download fewer from elsewhere: nothing comes from play.pokemonshowdown.com any more.
+- The key hints along the bottom of the Royale's screen on a computer lost the little black spikes round some of their letters.
+- **In an online Royale a ball comes down where the wild Pokémon really is.** When one was caught on the run, the other players could see the ball wobble up to 100 pixels away from it.
+- For whoever works on the code: each game names the big effects it plays (`efx` in its `GAMES` entry), and only those are fetched. Here that is still all fifteen, as Battle plays them all; the Royale alone needs three.
+
+## 1.128.0: the game in files, so the Royale can get a home of its own
+
+- **The game's code is no longer one file of 1.8 MB.** It is in files by subject now: what both games share in `js/core/`, Battle in `js/battle/`, the Royale in `js/royale/`, and the styles in `css/`. Both games play as before; six whole Royale matches, seven online ones and 60 battles, replayed step by step, came out the same. It is the groundwork for moving the Royale to a site and a repo of its own ([ROYALE_SPLIT.md](ROYALE_SPLIT.md)).
+- **A version is saved whole for playing offline.** A new one takes the old one's place only once every file of it is on your device. If the connection drops halfway, the version you had keeps working.
+- **It starts on a poor connection too.** Once a version has come over the network twice, only the small page itself (13 KB) is asked for when you open the game; the rest comes from your device.
+- **If a part of the game does not arrive,** the page says so and offers TRY AGAIN. It would otherwise have stayed at its loading line.
+- **Battle's pause card no longer shows SHARE THIS MATCH,** a Royale button that did nothing there (since 1.120.0).
+- In an online battle the effects keep moving under the pause card, as the fight itself does.
+- For whoever works on the code: `node tools/release.js 1.129.0` makes a release's version, date and file addresses agree, and `tools/eslint.config.mjs` checks that the shared code names neither game and the two games never name each other.
+
 ## 1.127.0: Mega raids in the Royale
 
 - **In about half the Royale's matches the raid is a Pokémon that Mega Evolves:** Charizard, Alakazam, Slowbro, Gengar, Kangaskhan, Aerodactyl or Mewtwo. The other half still bring a legendary bird.
@@ -121,7 +139,7 @@ Some moves in the Royale now do what they are known for, instead of being one mo
 
 ## 1.120.0: One number decides a Royale match, and you can play it your way
 
-- Every Royale match has a number. It used to decide the island and the six partners on offer; the rest was drawn as the match started. Now it decides everything that is settled before the first step: the 23 rivals, how good they are, what they bring and where they jump, the airship's path, every item ball and what is in it, the first 190 wild Pokémon, all six storm circles, the supply drops, and the legendary bird with its landing spot. What happens in the match is up to you and them.
+- Every Royale match has a number. It used to decide the island and the six partners on offer; the rest was drawn as the match started. Now it decides everything that is settled before the first step: the 23 rivals, how good they are, what they bring and where they jump, the airship's path, every item ball and what is in it, the first 120 or so wild Pokémon, all six storm circles, the supply drops, and the legendary bird with its landing spot. What happens in the match is up to you and them.
 - **SAME MATCH** on the result (R on a keyboard, Y on a controller) plays it once more. PLAY AGAIN draws a new number, as before.
 - **Royale your way** is a new tile on the menu. Start halfway through a match (two circles closed, 19 rivals, everyone at Lv 20 with three Pokémon) or in the final circle (5 rivals, Lv 40), or set out on foot without the airship. You can also change the number of rivals (1 to 23), the level (5 to 50), the storm (fast or off), what everyone's bag holds, how many wild Pokémon there are, and the difficulty. It remembers your last choices.
 - What each start gives was measured in whole matches between bots: how many trainers were left at that point, and at what level. In test matches a usual one took about 15 minutes, a fast storm 8, one from halfway 7 to 8, and the final circle 2 to 3.

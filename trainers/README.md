@@ -1,6 +1,6 @@
 # Trainer sprites
 
-The 26 trainers of the Royale: overworld walk and idle sheets, one folder per trainer under `sprite/<dex>/`, shaped like a SpriteCollab Pokémon folder so the game's sprite loader reads them with no special cases. Ids run from 30001 (Pokémon are 1–963, crossover fighters 20001+). `trainers.json` maps each id to its class name, its Pokémon Showdown portrait name (`slug`) and where on which sheet it came from (`src`); the game reads it as `TRAINER` in `index.html`.
+The 26 trainers of the Royale: overworld walk and idle sheets, one folder per trainer under `sprite/<dex>/`, shaped like a SpriteCollab Pokémon folder so the game's sprite loader reads them with no special cases. Ids run from 30001 (Pokémon are 1–963, crossover fighters 20001+). `trainers.json` maps each id to its class name, a short name (`slug`) and where on which sheet it came from (`src`); the game holds the same list as `TRAINER` in `js/royale/trainers.js`.
 
 ## Source: Gen 4
 
@@ -21,11 +21,11 @@ They are official game sprites with no licence; see `credits.txt`. Neither sheet
 python3 -I tools/import_gen4_trainers.py --hgss "<HGSS Trainers (Overworld).png>" --pt "<Platinum NPCs.png>"
 ```
 
-The sheets have to be downloaded by hand: The Spriters Resource does not allow scripted downloads. The script needs Python 3 with Pillow, and it stops if the sheets are not the sizes the manifest was made for (957×1101 and 575×1955). After cutting them again, raise `TR_V` in `index.html` so players' 30-day cache fetches the new sheets.
+The sheets have to be downloaded by hand: The Spriters Resource does not allow scripted downloads. The script needs Python 3 with Pillow, and it stops if the sheets are not the sizes the manifest was made for (957×1101 and 575×1955). After cutting them again, raise `TR_V` in `js/core/sprites.js` so players' 30-day cache fetches the new sheets.
 
-## Portraits
+## Faces
 
-The trainer cards in the Royale show each trainer's portrait, loaded live from Pokémon Showdown (`play.pokemonshowdown.com/sprites/trainers/<slug>.png`, official art). They are not stored here. If one fails to load, the card shows the trainer's initial.
+The cards, name plates and news of a match show a trainer's face in a ring. The game cuts it from the first idle frame, the one that looks down at you: 20×20 pixels round the middle of the head (`trFace` in `js/royale/trainers.js`, since 1.129.0). Until the sprite is in, the ring shows the trainer's initial.
 
 ## History
 

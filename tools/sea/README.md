@@ -5,8 +5,8 @@ The little wave crests that roll over the Royale's open sea come from a drawing 
 Claude model writes the picture as a grid of palette keys, and sprite-gen checks the grid and renders it.
 
 - `spec.json`: what was asked for. It is a 32 px tile of deep sea seen from above, in four frames (`f1` to `f4`) of a swell
-  rolling to the right, drawn in the seven colours of our own sea ramp (`GRD.R.sea` in `index.html`) and its foam.
-- `grid.txt`: the drawing the game uses, which is sprite-gen's own output file. `ISL_SEA_GRID` in `index.html` holds the
+  rolling to the right, drawn in the seven colours of our own sea ramp (`GRD.R.sea` in `js/royale/ground.js`) and its foam.
+- `grid.txt`: the drawing the game uses, which is sprite-gen's own output file. `ISL_SEA_GRID` in `js/royale/sea.js` holds the
   same rows.
 
 ## How it was made

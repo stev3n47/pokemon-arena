@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Mega Evolution table (MEGA_T in index.html) and the stones' sheet (assets/mega_stones.png).
+"""Build the Mega Evolution table (MEGA_T in js/core/mega.js) and the stones' sheet (assets/mega_stones.png).
 
 A Mega form is in the game when SpriteCollab has walking sprites for it and its Pokemon is on the roster. FORMS names each
 one: the Pokemon, the form's name in PokeAPI, the stone, the name the game shows, and how it moves when that differs from
@@ -9,9 +9,9 @@ its Pokemon. Everything else is looked up:
   - SpriteCollab's tracker.json: the folder its sprites (and its portrait, when there is one) are in
   - PokeAPI's item pictures: the stone, one 32 px cell each, in the order of FORMS, and the two colours it is made of
 
-It writes the table into index.html between the MEGA markers. Everything downloaded is kept in --cache.
+It writes the table into js/core/mega.js between the MEGA markers. Everything downloaded is kept in --cache.
 
-  python3 -I tools/build_mega.py [--cache DIR] [--check] [--html FILE] [--out PNG]
+  python3 -I tools/build_mega.py [--cache DIR] [--check] [--js FILE] [--out PNG]
 """
 import argparse, colorsys, csv, json, os, re, sys, urllib.request
 from PIL import Image
@@ -140,7 +140,7 @@ def colours(im):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--cache', default=os.path.join(ROOT, '.cache', 'mega'), help='where what is downloaded is kept')
-    ap.add_argument('--html', default=os.path.join(ROOT, 'index.html'))
+    ap.add_argument('--js', default=os.path.join(ROOT, 'js', 'core', 'mega.js'), help='the file the table goes into')
     ap.add_argument('--out', default=os.path.join(ROOT, 'assets', 'mega_stones.png'))
     ap.add_argument('--check', action='store_true', help='print the table, write nothing')
     a = ap.parse_args()
@@ -175,14 +175,14 @@ def main():
     print(block)
     if a.check:
         return
-    html = open(a.html, encoding='utf-8').read()
-    if BEGIN not in html:
-        sys.exit('markers not found in %s: add %s / %s where the table goes' % (a.html, BEGIN, END))
-    html = re.sub(re.escape(BEGIN) + r'.*?' + re.escape(END), lambda _: block, html, flags=re.S)
-    with open(a.html, 'w', encoding='utf-8') as f:
-        f.write(html)
+    src = open(a.js, encoding='utf-8').read()
+    if BEGIN not in src:
+        sys.exit('markers not found in %s: add %s / %s where the table goes' % (a.js, BEGIN, END))
+    src = re.sub(re.escape(BEGIN) + r'.*?' + re.escape(END), lambda _: block, src, flags=re.S)
+    with open(a.js, 'w', encoding='utf-8') as f:
+        f.write(src)
     sheet.save(a.out, optimize=True)
-    print('wrote %s and %s: %d forms' % (a.out, a.html, len(FORMS)))
+    print('wrote %s and %s: %d forms' % (a.out, a.js, len(FORMS)))
 
 
 if __name__ == '__main__':

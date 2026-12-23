@@ -1,7 +1,7 @@
 // One aggressive wild Pokemon next to your starter on open ground, from a person's point of view.
 // Usage: node royale_duel.js [dex list=21,23,56,72,98] [wild level=8] [reps=6] [run|fight]
 // Needs the repo served locally (python3 -m http.server 8099 --bind 127.0.0.1 from the repo root) and Playwright with Chromium.
-// PAGE=other.html tests another copy of the page (e.g. the last release, from git show HEAD:index.html > other.html).
+// PORT=8098 tests another copy of the game (e.g. the last release: git worktree add ../last <its commit>, served on that port).
 // One aggressive wild at about 100 px on open ground. The human notices after a reaction time and runs straight away (or fights).
 const { chromium } = require('playwright');
 const DEX = (process.argv[2] || '21,23,56,72,98').split(',').map(Number), LV = +(process.argv[3] || 8), REPS = +(process.argv[4] || 6), STYLE = process.argv[5] || 'run';

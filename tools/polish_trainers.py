@@ -11,7 +11,7 @@ Polish every trainer sprite sheet under trainers/sprite/300xx/ in place:
 - Lift saturation and darken shadows slightly so flat Gen-3 palettes feel
   closer to the shaded PMDCollab look.
 - Rewrite AnimData.xml with the new 32/64 frame dims — the engine reads those
-  at load time, so no index.html change is needed for sprite size.
+  at load time, so no code change is needed for sprite size.
 
 Idempotent: a sheet already containing the outline sentinel (a stored flag in
 a sidecar `.polished` file) is skipped so repeated runs stay cheap.

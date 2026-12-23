@@ -1,7 +1,7 @@
 // Catching wild Pokemon in the Royale, from a person's point of view.
 // Usage: node royale_catch.js [runs=3] [minutes=4] [weaken,direct]
 // Needs the repo served locally (python3 -m http.server 8099 --bind 127.0.0.1 from the repo root) and Playwright with Chromium.
-// PAGE=other.html tests another copy of the page (e.g. the last release, from git show HEAD:index.html > other.html).
+// PORT=8098 tests another copy of the game (e.g. the last release: git worktree add ../last <its commit>, served on that port).
 // The walker heads for the nearest wild Pokemon it can see, stepping sideways round anything that blocks it. 'weaken' hits it with human aim until its health bar looks low
 // (a threshold drawn between 25% and 60%), then presses G; 'direct' presses G straight away, as a new player does.
 // It sees everything a reaction time late (270-480 ms) and points the mouse where it saw the target, a little off.

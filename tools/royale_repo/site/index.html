@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<title>IsleMon</title>
+<meta name="description" content="24 trainers, one island, last one standing wins. A Pokémon battle royale in your browser, on your own or with up to seven friends.">
+<meta name="theme-color" content="#0f1424">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="IsleMon">
+<meta property="og:type" content="website">
+<meta property="og:title" content="IsleMon">
+<meta property="og:description" content="24 trainers. One island. Last one standing wins.">
+<meta property="og:image" content="https://stev3n47.github.io/IsleMon/assets/lobby/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png">
+<link rel="apple-touch-icon" href="assets/icons/icon-180.png">
+<script>
+// A part of the game that does not arrive (the connection drops while it loads): say so, with a button to try again.
+addEventListener('error', function (e) {
+  const t = e.target, u = (t && (t.src || t.href)) || ''; if (window.partMissing || !/\/(js|css)\/[^?]+\?v=/.test(u)) return; window.partMissing = u;
+  const say = function () { const d = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button'); d.setAttribute('role', 'alert');
+    d.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#0f1424;color:#eef1fa;font:600 16px/1.4 system-ui,sans-serif;text-align:center';
+    p.style.margin = '0'; p.textContent = 'Part of the game did not load. Check your connection, then try again.'; b.textContent = 'TRY AGAIN'; b.style.cssText = 'padding:14px 22px;border:0;border-radius:12px;background:#ffd23f;color:#16203a;font:800 15px system-ui,sans-serif';
+    b.onclick = function () { location.reload(); }; addEventListener('online', function () { location.reload(); }); d.appendChild(p); d.appendChild(b); document.body.appendChild(d); b.focus(); };
+  if (document.body) say(); else addEventListener('DOMContentLoaded', say);
+}, true);
+</script>
+<link rel="stylesheet" href="css/core.css?v=2.0.0">
+<link rel="stylesheet" href="css/royale.css?v=2.0.0">
+<link rel="stylesheet" href="css/page.css?v=2.0.0">
+</head>
+<body class="boot">
+<main id="menu" aria-busy="true">
+  <button id="skipb" type="button">Skip to Play</button>
+  <div id="hero">
+    <picture id="art"><source media="(max-width: 700px) and (orientation: portrait)" srcset="assets/lobby/isle-tall.webp"><img src="assets/lobby/isle.webp" alt="" width="1920" height="1080" fetchpriority="high"></picture>
+    <header id="top"><button id="helpq" class="icon" type="button" aria-label="How to play">?</button><button id="gear" class="icon" type="button" aria-label="Settings and help">⚙</button></header>
+    <div id="name"><h1>IsleMon</h1><p>24 trainers. One island. Last one standing wins.</p></div>
+  </div>
+  <div class="wrap">
+    <dl id="rec" class="hid" aria-label="Your record"></dl>
+    <ol id="steps" class="hid" aria-label="How a match goes">
+      <li><img src="assets/lobby/step1.webp" alt="" width="320" height="180" loading="lazy"><b>Pick a partner</b><span>Six to choose from, a new six every match.</span></li>
+      <li><img src="assets/lobby/step2.webp" alt="" width="320" height="180" loading="lazy"><b>Jump</b><span>Leave the airship where you like and glide down.</span></li>
+      <li><img src="assets/lobby/step3.webp" alt="" width="320" height="180" loading="lazy"><b>Catch and grow</b><span>Up to three at your side. They learn and evolve as you play.</span></li>
+      <li><img src="assets/lobby/step4.webp" alt="" width="320" height="180" loading="lazy"><b>Outlast the storm</b><span>The circle closes in. Be the last of 24.</span></li>
+    </ol>
+    <div id="modes"><button id="rmb" class="mode" type="button"><b>Royale with friends</b><span>Up to 8 of you on one island. Share a room code.</span></button><button id="brsb" class="mode" type="button"><b>Royale your way</b><span>Start late, change the rules, or play a match by its number.</span></button></div>
+    <div id="diffbox"><div class="lbl" id="diffl">Difficulty</div><div id="diffrow" class="seg wide" role="group" aria-labelledby="diffl"></div><p id="diffsub"></p></div>
+    <section id="guide" aria-labelledby="guideh">
+      <h2 id="guideh">Field guide</h2>
+      <div id="find"><input id="q" type="search" placeholder="Search a name, type or move" aria-label="Search the field guide" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="qx" class="hid" type="button" aria-label="Clear search">✕</button></div>
+      <div id="chips" class="scroller"></div>
+      <div id="count" role="status"></div>
+      <div id="grid"></div>
+    </section>
+    <footer id="foot"><p>An unofficial, non-commercial fan game. Pokémon and all related names © Nintendo, Creatures Inc. and GAME FREAK inc., who have no part in it.</p></footer>
+  </div>
+</main>
+<div id="toast" class="hid" role="status"><span id="toastt"></span><button id="toastb" type="button">OK</button></div>
+<div id="bar" role="region" aria-label="Start a match"><button id="brgo" type="button"><b>PLAY</b><span>Loading…</span></button></div>
+<div id="detail" class="sheet hid" role="dialog" aria-modal="true" aria-label="Pokémon"><div id="dbox"></div></div>
+<div id="settings" class="sheet hid" role="dialog" aria-modal="true" aria-label="Settings"><div><div class="grab"></div><h2 style="margin:0">Settings</h2><button class="btn" id="howb" type="button">How to play</button><div id="setrow" class="col"></div><button class="btn" id="saveb" type="button">Save code</button><button class="btn" id="credb" type="button">Credits</button><button class="btn primary" id="setx" type="button">Done</button><div class="ver"><span id="verl"></span><span id="vers"></span></div></div></div>
+<div id="how" class="sheet hid" role="dialog" aria-modal="true" aria-label="How to play"><div><div class="grab"></div>
+  <h2 style="margin:0">How to play</h2>
+  <nav id="howto" aria-label="Sections"></nav>
+  <section id="h-goal"><h3>The match</h3>
+    <p>You and 23 other trainers land on one island. The storm closes in, and the last trainer standing wins. A match takes about 15 minutes.</p>
+    <p><b>Your partner.</b> You pick one of six Pokémon, a new and fair six every match. Each card says what it becomes, and when it can carry you.</p>
+    <p><b>The jump.</b> Leave the airship when you like and steer to where you want to land. For your first half minute on the ground no rival starts a fight with you, unless you hit it first.</p></section>
+  <section id="h-ctl"><h3>Controls</h3>
+    <p class="ct"><b>Phone.</b> The stick moves you, and a light push sneaks. Tap a move to use it on the nearest target: a trainer who just hit you comes first, and the shot leads one on the move. Or drag the move to aim it yourself. DODGE rolls and HEAL heals. RIDE mounts; with a ride or a sky taxi beside you, the button says which. Tap a rival or a wild Pokémon to lock on to it.</p>
+    <p class="ct">Tap your party to switch, and hold the Pokémon that is out to release it. Tap an item in the bar to use it, or BAG at its start to see the whole bag. Tap the minimap for the big map, then a spot or a town for a waypoint. The round buttons by the map turn the camera; the compass turns it back to north.</p>
+    <p class="ck"><b>Computer.</b> WASD moves and the mouse aims. Left and right click, or 1 to 4, use moves; hold one to keep using it. Space rolls, C sneaks, Q and E switch, G or middle click throws a ball, R heals, X uses the best item, M rides and gets down, Shift locks on to a target. V twice releases the Pokémon that is out.</p>
+    <p class="ck">Tab or I opens your Pokémon, B your bag, N the map and Esc the pause card. When a move is on offer, T and then 1 to 4 picks the one to forget, and N skips it. On the map, click a spot for a waypoint; C clears it, Z puts it in the safe zone and H at the nearest Pokémon Center. [ and ] turn the camera, and the mouse wheel brings it closer.</p>
+    <p class="cp"><b>Controller.</b> Press any button and the game shows its buttons. The left stick moves, and a light push sneaks. The right stick aims, and settles on a rival a little off its line. RT, LT, X and Y are your moves. A rolls and jumps, B heals, LB and RB switch. On the D-pad: up throws a ball, down uses an item, left rides, right opens the map. View opens your Pokémon; hold it and press LB or RB to turn the camera. Press the right stick to lock on. Menu pauses.</p></section>
+  <section id="h-fight"><h3>Fighting</h3>
+    <p>Your Pokémon fights at your side with four moves. While it stands, or the next one is on its way out, a hit on you only staggers you. With none left you can still run, and catch another.</p>
+    <p><b>Read a rival.</b> Its level is red when it is 3 or more above your Pokémon's, with a pip for each Pokémon it has. It flashes a red <b>!</b> before it first fires at you. Until four trainers are left only one rival hunts you at a time, unless you hit another. When one beats your Pokémon it holds fire for a few seconds: run.</p>
+    <p><b>Roll</b> through attacks. A close blow (a STRIKE or a combo) knocks shots out of the air: strike at one as it comes in. A move that will hit an area shows it on the ground first.</p>
+    <p><b>Status.</b> Burn and poison drain health, paralysis slows, sleep and freeze stop your Pokémon for a moment. Confused, its aim wanders and it sometimes hurts itself.</p></section>
+  <section id="h-catch"><h3>Catching and growing</h3>
+    <p>Wild Pokémon live in the grass, the woods, on rocks, along the shore and in the sea, and keep pace with the trainers' levels. The colour of the level says how one behaves: red with ▲ attacks your Pokémon on sight, green only fights back, blue with » runs off. Some are asleep.</p>
+    <p>Weaken one, then throw a Poké Ball. It is easier when the Pokémon has not noticed you, so sneak up from behind. You have up to 3 with you, and 3 more wait in your pen.</p>
+    <p><b>Levels.</b> Pokémon learn moves and evolve as they level up. The card in the corner says what comes next. They earn more experience while they are below the other trainers' level. When a fifth move comes along, or you find a TM, a card asks which move to forget.</p>
+    <p><b>Healing.</b> A Pokémon in its ball heals all the time, faster once no trainer is fighting you. A fainted one comes round after 45 seconds clear of fights. On the mat in a Pokémon Center you are safe while your party heals.</p></section>
+  <section id="h-items"><h3>Items</h3>
+    <p>Item balls lie outdoors and in every building: Poké Balls, potions, Revives, drinks that heal you, Rare Candy, vitamins, TMs, held items and evolution stones. A beaten trainer drops its bag. Later in the match, supply drops fall inside the next circle; gold rings on the map mark them.</p></section>
+  <section id="h-move"><h3>Getting around</h3>
+    <p>You can wade through the shallows and swim in deep water, slowly. Fliers such as Charizard and Pidgeot carry you over anything, Water types over deep water, and land mounts such as Rapidash and Arcanine run faster than you do. You cannot attack while you ride, and a hit knocks you off.</p>
+    <p><b>Rides for anyone</b> stand around the island: Rapidash, Dodrio, Arcanine, Tauros, Onix and Rhydon. At landmarks wait <b>sky taxis</b>. Get on one and choose a place on the map, and it flies you there.</p></section>
+  <section id="h-storm"><h3>The storm and the raid</h3>
+    <p>The storm hurts you and the Pokémon you have out. The white ring on the map is where the next circle will be: be inside before the storm gets there.</p>
+    <p><b>The raid</b> lands in the middle of a match. It is a legendary bird, or a Pokémon that Mega Evolves as you come near. Beat it for a Master Ball. A Mega one leaves a Key Stone too. It Mega Evolves your own Charizard, Alakazam, Slowbro, Gengar, Kangaskhan, Aerodactyl or Mewtwo for 90 seconds.</p></section>
+  <section id="h-special"><h3>Moves worth knowing</h3>
+    <p><b>Moves that last.</b> Fire Spin, Sand Tomb, Whirlpool and Poison Gas stay on the ground for a few seconds. A red broken edge can hurt you, a blue one is yours. A Water move puts fire out, and a Flying one blows gas and smoke away. Smokescreen hides you from anyone more than a few steps off, until you attack.</p>
+    <p><b>Moves that hold.</b> Wrap, Bind and Clamp hold a Pokémon and squeeze it. It can still attack, but it cannot be switched out until you roll to shake it off. Holding a wild one stops it running and makes it easier to catch.</p>
+    <p><b>Moves that charge.</b> Solar Beam, Skull Bash and Sky Attack charge for up to a second while you turn them, and then hit much harder. A rival's is marked in red on the ground: step aside. After a Hyper Beam your Pokémon has to rest for a moment.</p>
+    <p><b>Moves that build up.</b> Rollout rolls up to five times, each roll harder, until one misses. Fury Cutter gets harder with each hit in a row. Thrash, Outrage and Petal Dance are four blows that you steer, and then your Pokémon is confused.</p>
+    <p><b>Moves that blow up.</b> Self-Destruct and Explosion hit everything in a wide ring very hard, and your Pokémon faints. Use the move again before it goes off to stop it. A wild Koffing, Voltorb or Geodude that is nearly beaten may do it too: leave the red ring, or throw a ball to stop it.</p></section>
+  <section id="h-more"><h3>With friends, and your way</h3>
+    <p><b>Royale with friends.</b> Up to 8 of you share one island, with rivals in the other places. One of you makes a room, sends the code or the link, chooses the rules and starts each match. The match runs in that player's browser, so it ends for everyone if they leave. It waits for nobody: with your bag, the map or the pause card open you stand where you are. If your connection drops or your page loads again, a rival plays on for you until you are back. Once you are out you can watch the others.</p>
+    <p><b>Royale your way.</b> Start halfway or in the final circle, or change the number of rivals, the level, the storm, the bags and the wild Pokémon. A match with changed rules is practice and stays out of your record.</p>
+    <p><b>Every match has a number.</b> It decides the island, the partners, the rivals, the items and the storm. Type a number to play that match, or send a friend the link and compare how far you each get.</p>
+    <p><b>Shiny Pokémon.</b> About one wild Pokémon in 300 is shiny. Catch one and it joins your collection, which the field guide keeps.</p></section>
+  <button class="pill on" id="howx" type="button">CLOSE</button>
+</div></div>
+<div id="credits" class="sheet hid" role="dialog" aria-modal="true" aria-label="Credits"><div>
+  <h2 style="margin:0">Credits</h2>
+  <p>All Pokémon sprites and portraits are loaded live from the PMD Sprite Collab (<a href="https://sprites.pmdcollab.org" target="_blank" rel="noopener">sprites.pmdcollab.org</a>, <a href="https://github.com/PMDCollab/SpriteCollab" target="_blank" rel="noopener">github.com/PMDCollab/SpriteCollab</a>), shared under CC BY-NC 4.0. Each Pokémon's page in the field guide lists the artists of its sprites; entries marked CHUNSOFT are official Pokémon Mystery Dungeon sprites.</p>
+  <p>Names, types, stats and moves come from PokéAPI data (pokeapi.co). Pokémon cries are loaded live from the PokéAPI cries archive (<a href="https://github.com/PokeAPI/cries" target="_blank" rel="noopener">github.com/PokeAPI/cries</a>); they are official game audio and belong to Nintendo, Creatures and GAME FREAK.</p>
+  <p>Move effects and move sounds: Pokémon Mystery Dungeon's own, as <a href="https://github.com/audinowho/PMDODump" target="_blank" rel="noopener">PMD Origins</a> assigns them to each move, loaded live from its asset archive (<a href="https://github.com/audinowho/DumpAsset" target="_blank" rel="noopener">audinowho/DumpAsset</a>). They are official game assets and belong to Nintendo, Creatures, GAME FREAK and Spike Chunsoft.</p>
+  <p>Trainers: Gen 4 overworld sprites from Pokémon HeartGold/SoulSilver (ripped by Dragoon) and Pokémon Platinum (ripped by spaceemotion), from The Spriters Resource, belonging to Nintendo, Creatures and GAME FREAK. The shots with MOVE ART: CLASSIC come from the <a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">Pokémon Showdown client</a>.</p>
+  <p>The island's trees and boulders: textures from Pokémon HeartGold/SoulSilver's Route 29, New Bark Town and Olivine City maps, ripped by Kuramapika1 for <a href="https://www.models-resource.com" target="_blank" rel="noopener">The Models Resource</a>, belonging to Nintendo, Creatures and GAME FREAK. Barrels and crates from Serene Village by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a> (CC BY 4.0) and Pixel Art Top Down Basic by <a href="https://cainos.itch.io/" target="_blank" rel="noopener">Cainos</a>.</p>
+  <p>Item icons (Poké Balls, potions, stones, Rare Candy and the rest): the official item sprites from <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokéAPI/sprites</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
+  <p>Heal, level-up and other big effects: sample effects from the <a href="https://effekseer.github.io" target="_blank" rel="noopener">Effekseer</a> editor (CC0) by NextSoft, tktk, AndrewFM, Pierre and the Effekseer project, played by EffekseerForWebGL (MIT).</p>
+  <p>Status, speed, pick-up, heal, faint and confetti effects: <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">pixelfx</a> by Patch (MIT), with parts adapted from Hugo Duprez's Sprite Fusion pixel art VFX (MIT).</p>
+  <p>Airship, water, surf and town details drawn with <a href="https://github.com/aldegad/sprite-gen" target="_blank" rel="noopener">sprite-gen</a> by aldegad.</p>
+  <p>Music: original music by Marllon Silva (xDeviruchi), from <a href="https://xdeviruchi.itch.io/16-bit-fantasy-adventure-music-pack" target="_blank" rel="noopener">16-Bit Fantasy &amp; Adventure</a>. More of his music: <a href="https://www.youtube.com/xdeviruchi" target="_blank" rel="noopener">youtube.com/xdeviruchi</a>.</p>
+  <p>Sound effects for Poké Balls, hits, fainting, menus, doors, level-ups and items: Pokémon Emerald, ripped by iteachvader, and Pokémon HeartGold/SoulSilver, ripped by spaceemotion, both for <a href="https://www.sounds-resource.com" target="_blank" rel="noopener">The Sounds Resource</a>. These sounds are official game assets and belong to Nintendo, Creatures and GAME FREAK.</p>
+  <p>Playing with friends: <a href="https://peerjs.com" target="_blank" rel="noopener">PeerJS</a> (MIT), with free public STUN and TURN servers.</p>
+  <p>Pokémon and all related names © Nintendo, Creatures Inc. and GAME FREAK inc. This is an unofficial, non-commercial fan project and is not affiliated with them.</p>
+  <button class="pill on" id="credx" type="button">CLOSE</button>
+</div></div>
+<div id="savecode" class="sheet hid" role="dialog" aria-modal="true" aria-label="Save code"><div><div class="grab"></div>
+  <h2 style="margin:0">Save code</h2>
+  <p>Your record, shiny collection and settings are kept in this browser only, and a browser can clear them: Safari on an iPhone does, for one, when you have not visited for a while. A save code holds all of them. Keep a copy somewhere safe, or load it in another browser, phone or computer.</p>
+  <div id="scrow" class="row"><button class="btn primary" id="sccopy" type="button">Copy my code</button><button class="btn" id="scshare" type="button">Share</button></div>
+  <textarea id="scin" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Paste a save code here" aria-label="A save code to load"></textarea>
+  <button class="btn" id="scload" type="button">Load this code</button>
+  <div id="scstat" class="onstat" role="status" aria-live="polite"></div>
+  <button class="pill on" id="scx" type="button">CLOSE</button>
+</div></div>
+<div id="rmset" class="sheet hid" role="dialog" aria-modal="true" aria-labelledby="rmh"><div><div class="grab"></div>
+  <h2 id="rmh" style="margin:0">Royale with friends</h2>
+  <p id="rmp">Up to 8 of you on one island, browser to browser, with rivals in the other places. One of you makes a room and sends the code or the link; the others join with it.</p>
+  <label class="brrow"><span>Your name</span><input id="rmn" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Up to 12 letters"></label>
+  <div id="rmmain" class="col">
+    <button class="btn primary" id="rmhostb" type="button">Create a room</button>
+    <div class="onjoin"><input id="rmcode" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code"><button class="btn" id="rmjoinb" type="button">Join</button></div>
+  </div>
+  <div id="rmroom" class="hid"><div class="oncode" id="rmshow"></div><div class="row"><button class="btn" id="rmcopy" type="button">Copy link</button><button class="btn" id="rmshare" type="button">Share</button></div>
+    <ul id="rmlist" aria-label="Players in the room"></ul><div class="rmrl"><p id="rmrule"></p><button class="btn" id="rmrules" type="button">Rules</button></div></div>
+  <div class="acts"><div id="rmstat" class="onstat" role="status" aria-live="polite"></div><button class="btn primary hid" id="rmgo" type="button">Start</button><button class="btn" id="rmx" type="button">Close</button></div>
+</div></div>
+<div id="brset" class="sheet hid" role="dialog" aria-modal="true" aria-labelledby="brsh"><div><div class="grab"></div>
+  <h2 id="brsh" style="margin:0">Royale your way</h2>
+  <p id="brsp"></p>
+  <div id="brsa" role="group" aria-label="Start"></div>
+  <div id="brsr"></div>
+  <div id="brsnw" class="onjoin"><input id="brsn" inputmode="numeric" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Match number: a new one" aria-label="Match number"><button class="btn" id="brsnx" type="button">New</button></div>
+  <p id="brsi"></p>
+  <div class="acts"><div id="brsst" class="onstat" role="status"></div><button class="btn primary" id="brsgo" type="button">Start</button><div class="row"><button class="btn" id="brscopy" type="button">Copy link</button><button class="btn" id="brsshare" type="button">Share</button><button class="btn" id="brsx" type="button">Close</button></div></div>
+</div></div>
+<div id="battle" class="hid" role="main">
+  <canvas id="cv"></canvas>
+  <button id="pz" class="glass" type="button" aria-label="Pause"><span class="pzb"></span><span class="pzb"></span></button>
+  <div id="stick" class="glass"><div id="knob"></div></div>
+  <div id="btns">
+    <button class="mv glass" id="m0" type="button"></button><button class="mv glass" id="m1" type="button"></button>
+    <button class="mv glass" id="m2" type="button"></button><button class="mv glass" id="m3" type="button"></button>
+    <button class="mv glass" id="basic" type="button"><b>HEAL</b><span></span></button><button class="mv glass" id="dodge" type="button"><b>DODGE</b><div class="cdw" id="dcd"></div><i class="key">SPACE</i></button>
+  </div>
+  <div id="paused" class="hid" role="dialog" aria-label="Paused"><h2>Paused</h2><div class="row" id="pzset"></div><div class="row"><button class="pill on" id="resume" type="button">RESUME</button><button class="pill" id="quit" type="button">QUIT</button></div><p id="pzk">Esc or P resumes · Tab or the arrows move · Enter chooses</p></div>
+</div>
+<script>
+'use strict';
+// ===== THE PAGE =====
+// The version shown in Settings. "node tools/release.js 2.1.0" sets it with every release, with its date and the ?v= of every file
+// below. Settings fetches the live page and compares, so a player can see whether the copy they are playing is the newest one.
+const VERSION = '2.0.0', VDATE = '23 December 2026';
+const SITE = { id: 'im', name: 'IsleMon', save: 'islemon-v1', cache: 'islemon-assets-v1', room: 'islemon-v1-' }; // this page's own names: what it keeps in the browser, and its rooms, go by them, so another game at the same address stays out of its way
+// The Royale first lived beside another game on one page, at this same address. Whoever played it there keeps their record, shiny
+// collection, name and settings: they are copied once, the first time this page opens. That page's own save is left as it is.
+try {
+  if (localStorage.getItem(SITE.save) === null) { const was = JSON.parse(localStorage.getItem('pokemon-arena-v1') || 'null'), mine = {}; if (was && typeof was === 'object') {
+    ['br', 'brr', 'nick', 'rmr', 'stk', 'cam', 'hudz', 'snd', 'mus', 'sv', 'mv', 'shake', 'shkSet', 'efk', 'pfx', 'mfx', 'left', 'ts', 'diff'].forEach(function (k) { if (was[k] !== undefined) mine[k] = was[k]; });
+    localStorage.setItem(SITE.save, JSON.stringify(mine)); } }
+} catch (e) { }
+</script>
+<!-- core: the shared code -->
+<!-- CORE -->
+<!-- the Royale -->
+<!-- ROYALE -->
+<!-- this page -->
+<script src="js/page.js?v=2.0.0"></script>
+</body>
+</html>

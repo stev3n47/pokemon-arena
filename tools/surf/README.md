@@ -8,7 +8,7 @@ Claude model writes the picture as a grid of palette keys, and sprite-gen checks
   of a wave seen from above, breaking towards a beach off the top of the picture, on a transparent background, in our
   foam whites and the sea's light blues.
 - `grid-sprite-gen.txt`: sprite-gen's own output file (candidate 1, its own pick of two).
-- `grid.txt`: the drawing the game uses. `ISL_SURF_GRID` in `index.html` holds the same rows. It is sprite-gen's drawing
+- `grid.txt`: the drawing the game uses. `ISL_SURF_GRID` in `js/royale/sea.js` holds the same rows. It is sprite-gen's drawing
   redrawn by hand: at play size its one-pixel lines and loose foam pixels were too faint to read, so the arcs were made
   two pixels thick with a blue underside, and the break was made a band of foam that thins out over the last two frames.
 
