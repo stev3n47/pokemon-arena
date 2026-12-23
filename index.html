@@ -22,9 +22,9 @@ addEventListener('error', function (e) {
   if (document.body) say(); else addEventListener('DOMContentLoaded', say);
 }, true);
 </script>
-<link rel="stylesheet" href="css/core.css?v=1.129.0">
-<link rel="stylesheet" href="css/battle.css?v=1.129.0">
-<link rel="stylesheet" href="css/royale.css?v=1.129.0">
+<link rel="stylesheet" href="css/core.css?v=1.130.0">
+<link rel="stylesheet" href="css/battle.css?v=1.130.0">
+<link rel="stylesheet" href="css/royale.css?v=1.130.0">
 </head>
 <body class="boot">
 <main id="menu" aria-busy="true">
@@ -172,74 +172,74 @@ addEventListener('error', function (e) {
 // ===== THE PAGE =====
 // The version shown in Settings. "node tools/release.js 1.129.0" sets it with every release, with its date and the ?v= of every file
 // below. Settings fetches the live page and compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.129.0', VDATE = '22 December 2026';
+const VERSION = '1.130.0', VDATE = '23 December 2026';
 const SITE = { id: 'pa', name: 'Pokémon Arena', save: 'pokemon-arena-v1', cache: 'pokemon-arena-assets-v1', room: 'pkroyale-v1-' }; // (since 1.128.0) this page's own names: what it keeps in the browser goes by them, so two games at one address stay out of each other's way
 </script>
 <!-- core: what every game uses -->
-<script src="js/core/base.js?v=1.129.0"></script>
-<script src="js/core/data.js?v=1.129.0"></script>
-<script src="js/core/mega.js?v=1.129.0"></script>
-<script src="js/core/assets.js?v=1.129.0"></script>
-<script src="js/core/sprites.js?v=1.129.0"></script>
-<script src="js/core/save.js?v=1.129.0"></script>
-<script src="js/core/ui.js?v=1.129.0"></script>
-<script src="js/core/sound.js?v=1.129.0"></script>
-<script src="js/core/screen.js?v=1.129.0"></script>
-<script src="js/core/fx.js?v=1.129.0"></script>
-<script src="js/core/pixelfx.js?v=1.129.0"></script>
-<script src="js/core/efk.js?v=1.129.0"></script>
-<script src="js/core/movefx.js?v=1.129.0"></script>
-<script src="js/core/net.js?v=1.129.0"></script>
-<script src="js/core/input.js?v=1.129.0"></script>
+<script src="js/core/base.js?v=1.130.0"></script>
+<script src="js/core/data.js?v=1.130.0"></script>
+<script src="js/core/mega.js?v=1.130.0"></script>
+<script src="js/core/assets.js?v=1.130.0"></script>
+<script src="js/core/sprites.js?v=1.130.0"></script>
+<script src="js/core/save.js?v=1.130.0"></script>
+<script src="js/core/ui.js?v=1.130.0"></script>
+<script src="js/core/sound.js?v=1.130.0"></script>
+<script src="js/core/screen.js?v=1.130.0"></script>
+<script src="js/core/fx.js?v=1.130.0"></script>
+<script src="js/core/pixelfx.js?v=1.130.0"></script>
+<script src="js/core/efk.js?v=1.130.0"></script>
+<script src="js/core/movefx.js?v=1.130.0"></script>
+<script src="js/core/net.js?v=1.130.0"></script>
+<script src="js/core/input.js?v=1.130.0"></script>
 <!-- Battle -->
-<script src="js/battle/cross.js?v=1.129.0"></script>
-<script src="js/battle/rules.js?v=1.129.0"></script>
-<script src="js/battle/evolution.js?v=1.129.0"></script>
-<script src="js/battle/cpu.js?v=1.129.0"></script>
-<script src="js/battle/ladder.js?v=1.129.0"></script>
-<script src="js/battle/menu.js?v=1.129.0"></script>
-<script src="js/battle/arenas.js?v=1.129.0"></script>
-<script src="js/battle/essentials.js?v=1.129.0"></script>
-<script src="js/battle/fx.js?v=1.129.0"></script>
-<script src="js/battle/crowd.js?v=1.129.0"></script>
-<script src="js/battle/draw.js?v=1.129.0"></script>
-<script src="js/battle/cut.js?v=1.129.0"></script>
-<script src="js/battle/match.js?v=1.129.0"></script>
-<script src="js/battle/online.js?v=1.129.0"></script>
-<script src="js/battle/game.js?v=1.129.0"></script>
+<script src="js/battle/cross.js?v=1.130.0"></script>
+<script src="js/battle/rules.js?v=1.130.0"></script>
+<script src="js/battle/evolution.js?v=1.130.0"></script>
+<script src="js/battle/cpu.js?v=1.130.0"></script>
+<script src="js/battle/ladder.js?v=1.130.0"></script>
+<script src="js/battle/menu.js?v=1.130.0"></script>
+<script src="js/battle/arenas.js?v=1.130.0"></script>
+<script src="js/battle/essentials.js?v=1.130.0"></script>
+<script src="js/battle/fx.js?v=1.130.0"></script>
+<script src="js/battle/crowd.js?v=1.130.0"></script>
+<script src="js/battle/draw.js?v=1.130.0"></script>
+<script src="js/battle/cut.js?v=1.130.0"></script>
+<script src="js/battle/match.js?v=1.130.0"></script>
+<script src="js/battle/online.js?v=1.130.0"></script>
+<script src="js/battle/game.js?v=1.130.0"></script>
 <!-- the Royale -->
-<script src="js/royale/rules.js?v=1.129.0"></script>
-<script src="js/royale/trainers.js?v=1.129.0"></script>
-<script src="js/royale/island.js?v=1.129.0"></script>
-<script src="js/royale/ground.js?v=1.129.0"></script>
-<script src="js/royale/places.js?v=1.129.0"></script>
-<script src="js/royale/sea.js?v=1.129.0"></script>
-<script src="js/royale/props.js?v=1.129.0"></script>
-<script src="js/royale/combat.js?v=1.129.0"></script>
-<script src="js/royale/moves.js?v=1.129.0"></script>
-<script src="js/royale/items.js?v=1.129.0"></script>
-<script src="js/royale/rides.js?v=1.129.0"></script>
-<script src="js/royale/growth.js?v=1.129.0"></script>
-<script src="js/royale/plan.js?v=1.129.0"></script>
-<script src="js/royale/mega.js?v=1.129.0"></script>
-<script src="js/royale/party.js?v=1.129.0"></script>
-<script src="js/royale/catching.js?v=1.129.0"></script>
-<script src="js/royale/wilds.js?v=1.129.0"></script>
-<script src="js/royale/loot.js?v=1.129.0"></script>
-<script src="js/royale/bots.js?v=1.129.0"></script>
-<script src="js/royale/match.js?v=1.129.0"></script>
-<script src="js/royale/online.js?v=1.129.0"></script>
-<script src="js/royale/hud.js?v=1.129.0"></script>
-<script src="js/royale/draw.js?v=1.129.0"></script>
-<script src="js/royale/pokemon.js?v=1.129.0"></script>
-<script src="js/royale/bag.js?v=1.129.0"></script>
-<script src="js/royale/map.js?v=1.129.0"></script>
-<script src="js/royale/stacked.js?v=1.129.0"></script>
-<script src="js/royale/render.js?v=1.129.0"></script>
-<script src="js/royale/room.js?v=1.129.0"></script>
-<script src="js/royale/lobby.js?v=1.129.0"></script>
-<script src="js/royale/game.js?v=1.129.0"></script>
+<script src="js/royale/rules.js?v=1.130.0"></script>
+<script src="js/royale/trainers.js?v=1.130.0"></script>
+<script src="js/royale/island.js?v=1.130.0"></script>
+<script src="js/royale/ground.js?v=1.130.0"></script>
+<script src="js/royale/places.js?v=1.130.0"></script>
+<script src="js/royale/sea.js?v=1.130.0"></script>
+<script src="js/royale/props.js?v=1.130.0"></script>
+<script src="js/royale/combat.js?v=1.130.0"></script>
+<script src="js/royale/moves.js?v=1.130.0"></script>
+<script src="js/royale/items.js?v=1.130.0"></script>
+<script src="js/royale/rides.js?v=1.130.0"></script>
+<script src="js/royale/growth.js?v=1.130.0"></script>
+<script src="js/royale/plan.js?v=1.130.0"></script>
+<script src="js/royale/mega.js?v=1.130.0"></script>
+<script src="js/royale/party.js?v=1.130.0"></script>
+<script src="js/royale/catching.js?v=1.130.0"></script>
+<script src="js/royale/wilds.js?v=1.130.0"></script>
+<script src="js/royale/loot.js?v=1.130.0"></script>
+<script src="js/royale/bots.js?v=1.130.0"></script>
+<script src="js/royale/match.js?v=1.130.0"></script>
+<script src="js/royale/online.js?v=1.130.0"></script>
+<script src="js/royale/hud.js?v=1.130.0"></script>
+<script src="js/royale/draw.js?v=1.130.0"></script>
+<script src="js/royale/pokemon.js?v=1.130.0"></script>
+<script src="js/royale/bag.js?v=1.130.0"></script>
+<script src="js/royale/map.js?v=1.130.0"></script>
+<script src="js/royale/stacked.js?v=1.130.0"></script>
+<script src="js/royale/render.js?v=1.130.0"></script>
+<script src="js/royale/room.js?v=1.130.0"></script>
+<script src="js/royale/lobby.js?v=1.130.0"></script>
+<script src="js/royale/game.js?v=1.130.0"></script>
 <!-- this page -->
-<script src="js/page.js?v=1.129.0"></script>
+<script src="js/page.js?v=1.130.0"></script>
 </body>
 </html>
