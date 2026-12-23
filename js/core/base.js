@@ -13,6 +13,7 @@ const GAMES = [], GAME = {
   turn: function () { return 0; }, // the turn that keeps a flat ring level on the screen, when the camera is turned
   cries: 0, // the most cries at once (0: as many as come)
   sized: function () { }, // the canvas has a new size
+  efx: null, // the names of the big effects it plays (see EFX in core/efk.js): only those are fetched. null: any of them
   tell: function () { return false; }, // (msg) it shows a line in its own way: true once it has
   bind: function () { }, // once, as the page starts: its own listeners, its settings and its rows on the pause card
   sets: function () { }, // Settings opens: its rows there as things stand

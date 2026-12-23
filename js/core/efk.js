@@ -30,8 +30,9 @@ function efkSetup() {
   const c = effekseer.createContext(); c.init(gl, { instanceMaxCount: 4000, squareMaxCount: 16000, enablePremultipliedAlpha: true }); c.setRestorationOfStatesFlag(false);
   const E = EFK = { c: c, gl: gl, cv: cv, fx: {}, live: [], t: -1, ut: {} };
   cv.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (EFK === E) EFK = null; });
-  let left = Object.keys(EFX).length; const done = function () { if (--left === 0 && EFK === E) efkWarm(E); };
-  Object.keys(EFX).forEach(function (k) { const ef = c.loadEffect(EFK_DIR + EFX[k][0] + '.efk', EFX[k][1], function () { E.fx[k] = ef; done(); }, done); });
+  const L = Object.keys(EFX).filter(function (k) { return GAMES.some(function (g) { return !g.efx || g.efx.indexOf(k) >= 0; }); }); // (since 1.129.0 only those that a game on the page plays: all of them are 1.6 MB)
+  let left = L.length; const done = function () { if (--left === 0 && EFK === E) efkWarm(E); };
+  L.forEach(function (k) { const ef = c.loadEffect(EFK_DIR + EFX[k][0] + '.efk', EFX[k][1], function () { E.fx[k] = ef; done(); }, done); });
 }
 // draw every effect once, out of sight, so their shaders are built now and not on the frame a player's first ultimate lands
 function efkWarm(E) {

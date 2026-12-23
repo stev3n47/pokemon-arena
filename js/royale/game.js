@@ -106,7 +106,7 @@ function brMonPage(m, box, live) { // on a Pokemon's page: how it grows here, le
 }
 const brGame = addGame({
   on: function () { return !!BR; }, busy: function () { return !!brLoadEl; }, stop: function () { if (BR) brClear(); }, clock: function () { return BR.t; },
-  goes: function () { return RN ? 'The match goes on!' : ''; }, turn: function () { return BR.sa ? -BR.sa : 0; }, cries: 3, // (since 1.122.0 a flat ring is turned with the camera: it had leaned with the ground)
+  goes: function () { return RN ? 'The match goes on!' : ''; }, turn: function () { return BR.sa ? -BR.sa : 0; }, cries: 3, efx: ['heal', 'burst', 'power'], // (since 1.122.0 a flat ring is turned with the camera: it had leaned with the ground)
   tell: function (msg) { if (!BR.self) return false; BR.tipNet = true; brTip(BR, msg, true); return true; }, // (as a tip: a toast would sit on the touch controls)
   bind: brBind, sets: brHudPills, mon: brMonPage, key: brKeyDn, keyUp: brKeyUp, pad: brPad, padKeys: { basic: 'B' }, down: brDown, moved: brMoved, held: mvHoldBtns, up: brUp,
   stick: function (u) { return u < 0.4 ? u * 1.25 : Math.min(1, 0.5 + (u - 0.4) * 2); }, // (since 1.69.0) full speed from two thirds of the way out, half speed (sneaking) up to 40%: a thumb at 70% walked slower than the bots, and 0 of 24 got away
