@@ -9,6 +9,7 @@ What changed in each version, newest first. A feature is described where it stan
 - **The rings on the cards, name plates and news of the Royale show the trainers' faces.** Until now you only ever saw a letter there: the pictures were asked for from another site, which does not let other pages use them. The game now cuts each face from the trainer's own walking sprite, so it is the very person you meet on the island, sharp at every size, and it is there offline too.
 - One download fewer from elsewhere: nothing comes from play.pokemonshowdown.com any more.
 - The key hints along the bottom of the Royale's screen on a computer lost the little black spikes round some of their letters.
+- **In an online Royale a ball comes down where the wild Pokémon really is.** When one was caught on the run, the other players could see the ball wobble up to 100 pixels away from it.
 
 ## 1.128.0: the game in files, so the Royale can get a home of its own
 

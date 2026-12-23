@@ -68,7 +68,7 @@ function listen(port, folder) {
   const server = http.createServer(function (req, res) {
     const p = path.posix.normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)); if (name(p, res)) return;
     let body = null, type = ''; const fake = /^\/stand-in\/(.*)$/.exec(p); if (fake) { const f = standInFile(fake[1]); if (f) { body = f[0]; type = f[1]; } }
-    else { const f = path.join(root, p === '/' ? 'index.html' : p); if (f.indexOf(root + path.sep) === 0 && !/\/\.git(\/|$)/.test(p)) try { body = fs.readFileSync(f); type = TYPES[f.split('.').pop()] || 'application/octet-stream'; } catch { /* not there */ } }
+    else { const f = path.join(root, /\/$/.test(p) ? p + 'index.html' : p); if (f.indexOf(root + path.sep) === 0 && !/\/\.git(\/|$)/.test(p)) try { body = fs.readFileSync(f); type = TYPES[f.split('.').pop()] || 'application/octet-stream'; } catch { /* not there */ } }
     if (!body) { if (!fake && p.indexOf('/none/') !== 0) missing.push(p); res.writeHead(404); res.end(); return; } // (/none/: an address for downloads a test does without)
     const tag = '"' + crypto.createHash('sha1').update(body).digest('hex').slice(0, 16) + '"'; if (req.headers['if-none-match'] === tag) { res.writeHead(304, { ETag: tag }); res.end(); return; }
     res.writeHead(200, { 'Content-Type': type, 'Content-Length': body.length, ETag: tag, 'Cache-Control': 'no-cache' }); res.end(body);

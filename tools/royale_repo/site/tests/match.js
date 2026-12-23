@@ -31,7 +31,7 @@ const HASH = `globalThis.HASH = function (B) { let h = 2166136261; const mix = f
 const WATCH = `globalThis.WATCH = function (B) { const bad = [], ok = function (yes, what) { if (!yes && bad.length < 5) bad.push(what); }, num = Number.isFinite, inside = function (o, room) { return num(o.x) && num(o.y) && (!!room || (o.x > -200 && o.y > -200 && o.x < BR_MAP_W + 200 && o.y < BR_MAP_H + 200)); }; // (rooms lie beside the island)
   const poke = function (p, who, room) { ok(p.hp >= 0 && p.hp <= p.mhp && num(p.hp), who + ': HP ' + p.hp + ' of ' + p.mhp); ok(p.lv >= 1 && p.lv <= 100, who + ': level ' + p.lv); ok(p.mv.length <= 4 && new Set(p.mv).size === p.mv.length && p.mv.every(function (m) { return !!BRM[m]; }), who + ': moves ' + p.mv); ok(inside(p, room), who + ' is at ' + p.x + ', ' + p.y); };
   for (const t of B.tr) { const who = brName(t) + ' (' + B.tr.indexOf(t) + ')'; ok(inside(t, t.room), who + ' is at ' + t.x + ', ' + t.y); ok(num(t.hp) && t.hp <= 100 && (t.alive ? t.hp > 0 : true), who + ': HP ' + t.hp + (t.alive ? ', standing' : ', out')); ok(t.party.length <= BR_PARTY && (t.pen || []).length <= BR_PEN, who + ' has ' + t.party.length + ' and ' + (t.pen || []).length);
-    ok(Object.values(t.bag).every(function (n) { return num(n) && n >= 0; }), who + "'s bag " + JSON.stringify(t.bag)); if (t.alive) for (const p of t.party) poke(p, who + "'s " + p.m.name, t.room); }
+    ok(Object.values(t.bag).every(function (n) { return num(n) && n >= 0; }), who + "'s bag " + JSON.stringify(t.bag)); if (t.alive) for (const p of t.party) poke(p, who + "'s " + p.m.name, t.room || p !== t.poke); } // (one in its ball keeps the place it was last at)
   for (const w of B.wilds) if (w.alive) poke(w.poke, 'a wild ' + w.poke.m.name);
   ok(B.wilds.length < 320 && B.proj.length < 400 && B.loot.length < 900 && B.txt.length < 400, 'too much: ' + [B.wilds.length, B.proj.length, B.loot.length, B.txt.length]); ok(num(B.zone.r) && num(B.zone.cx) && num(B.zone.cy), 'the circle: ' + [B.zone.cx, B.zone.cy, B.zone.r]);
   return bad; };`;
@@ -43,9 +43,9 @@ function start(seed, rule, rs) {
   return g;
 }
 function play(seed, hash) {
-  const rule = MATCHES[seed] || {}, bad = [], t0 = Date.now(), g = start(seed, rule, seed * 7919 + 13);
-  // the same number, other random numbers: the same match
-  const a = JSON.parse(g.run('START(BR)')), b = JSON.parse(start(seed, rule, 99991).run('START(BR)'));
+  const rule = MATCHES[seed] || {}, bad = [], t0 = Date.now();
+  // the same number, other random numbers: the same match. (The one that is played comes last: Math is one for both, and so is its random())
+  const b = JSON.parse(start(seed, rule, 99991).run('START(BR)')), g = start(seed, rule, seed * 7919 + 13), a = JSON.parse(g.run('START(BR)'));
   Object.keys(a).forEach(function (k) { if (JSON.stringify(a[k]) !== JSON.stringify(b[k])) bad.push('at the start, ' + k + ' is not the same for the same number'); });
   g.run(player(seed * 31 + 5, HUNTS.indexOf(seed) >= 0, 300 + (seed % 5) * 200) + 'brPickStarter(BR, ' + (seed % 6) + ');');
   let now = 0, i = 0, left = 24, won = 0;

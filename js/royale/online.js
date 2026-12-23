@@ -244,7 +244,7 @@ function rnPup(B, t) { // another machine's trainer
   rnMonTick(B, t); }
 function rnPups(B) { for (let i = 0; i < B.nt.length; i++) { const t = B.nt[i]; if (t.net && t.alive) rnPup(B, t); } }
 function rnWildTick(B, w) { // the host's wild Pokemon, on a guest
-  const P = w.poke, S = w.nS; if (w.cap) { brCapTick(B, w); return; } if (P.hp <= 0 || !S) return; const vx = S[2] / 10, vy = S[3] / 10, n = rnAge(B, w); rnMonAt(P, S[0] / 2 + vx * n, S[1] / 2 + vy * n, S[10], S[11]); if (w.warnT) { if (!P.act) P.z = Math.abs(Math.sin(++w.wz * 0.21)) * 5; } else if (w.wz) { w.wz = 0; if (!P.act) P.z = 0; }
+  const P = w.poke, S = w.nS; if (w.cap) { if (S && w.cap.t < 28) { rnChase(P, S[0] / 2, S[1] / 2, 0.3); w.x = P.x; w.y = P.y; } brCapTick(B, w); return; } /* (since 1.129.0 its ball comes down where the host has it: of one that ran, it had wobbled where it was last seen, up to 100 px off) */ if (P.hp <= 0 || !S) return; const vx = S[2] / 10, vy = S[3] / 10, n = rnAge(B, w); rnMonAt(P, S[0] / 2 + vx * n, S[1] / 2 + vy * n, S[10], S[11]); if (w.warnT) { if (!P.act) P.z = Math.abs(Math.sin(++w.wz * 0.21)) * 5; } else if (w.wz) { w.wz = 0; if (!P.act) P.z = 0; }
   rnMonTick(B, w); w.x = P.x; w.y = P.y; w.vx = vx; w.vy = vy; }
 // -- the start: everyone builds the same island, chooses a partner, and the host says go --
 const RN_PICK = 20000, RN_WAIT = 60000; // how long you have to choose, from when everyone is ready; and how long the host waits for a page that is still loading
