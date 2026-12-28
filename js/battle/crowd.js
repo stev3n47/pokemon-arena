@@ -57,15 +57,15 @@ function spStep() { // once a frame, with the particles
 function spDraw(s) { // one of the crowd, feet at (x, y)
   const set = owGet(s.dex); if (!set) return; const k = clamp(set.s * 0.72, 0.8, 1.35), hop = s.c === 0 && s.h > 0 && !RMQ.matches ? Math.round(Math.sin(s.ht / 16 * Math.PI) * 5) : 0, x = s.x, y = s.y - hop;
   if (s.sw) { const wl = s.y - 7 + Math.round(Math.sin((s.ph + s.x) * 0.06) * 1.5); ctx.save(); ctx.beginPath(); ctx.rect(x - 40, wl - 90, 80, 90); ctx.clip(); scDraw(ctx, set, hop ? 'Hop' : 'Idle', hop ? s.ht : s.ph, s.row, x, y, k); ctx.restore(); // (swimming: under the water line it is hidden)
-    ctx.globalAlpha = 0.55; ctx.strokeStyle = '#e8f6ff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, wl, 11 + (s.ph >> 3) % 3, 3.5, 0, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1; }
-  else { ctx.globalAlpha = 0.3 - hop * 0.03; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(x, s.y, 9, 3.5, 0, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; scDraw(ctx, set, hop ? 'Hop' : 'Idle', hop ? s.ht : s.ph, s.row, x, y, k); }
+    ctx.globalAlpha = 0.6; ctx.fillStyle = '#e8f6ff'; bxHoop(ctx, x, wl, 11 + (s.ph >> 4) % 2 * 2, 4); ctx.globalAlpha = 1; }
+  else { ctx.globalAlpha = 0.34 - hop * 0.03; bxEll(ctx, x + 4, s.y - 1, 10, 3.5, '#121a36'); ctx.globalAlpha = 1; scDraw(ctx, set, hop ? 'Hop' : 'Idle', hop ? s.ht : s.ph, s.row, x, y, k); }
   if (s.et > 0 && s.em) { const top = Math.round(y - set.h * k - 18), bx = x - 7, I = SP_ICON[s.em]; ctx.globalAlpha = Math.min(1, s.et / 10);
     ctx.fillStyle = '#16203a'; ctx.fillRect(bx - 1, top - 1, 16, 16); ctx.fillRect(x - 2, top + 15, 4, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(bx, top, 14, 14); ctx.fillRect(x - 1, top + 14, 2, 2);
     ctx.fillStyle = SP_ICOL[s.em]; for (let r = 0; r < 5; r++) for (let q = 0; q < 5; q++) if (I[r][q] === 'X') ctx.fillRect(bx + 2 + q * 2, top + 2 + r * 2, 2, 2); ctx.globalAlpha = 1; }
 }
 function spDrawTop() { // camera flashes and confetti, over everything on the field
   for (let i = 0; i < SPF.length; i++) { const f = SPF[i], a = f.t < 2 ? 7 : f.t < 4 ? 4 : 1, x = f.x, y = f.y;
-    if (f.t < 4) { ctx.globalAlpha = f.t < 2 ? 0.45 : 0.22; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x, y, a * 2.2, 0, 6.2832); ctx.fill(); }
+    if (f.t < 4) { ctx.globalAlpha = f.t < 2 ? 0.45 : 0.22; bxEll(ctx, x, y, a * 2.2, a * 2.2, '#ffffff'); }
     ctx.globalAlpha = f.t < 5 ? 1 : 0.6; ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 1, y - 1, 3, 3); if (a > 1) { ctx.fillRect(x - a, y, a * 2 + 1, 1); ctx.fillRect(x, y - a, 1, a * 2 + 1); } }
   for (let i = 0; i < SPC.length; i++) { const c = SPC[i], fl = Math.cos(c.ph * 1.3); ctx.globalAlpha = c.t > 460 ? (520 - c.t) / 60 : 1; ctx.fillStyle = fl < 0 ? c.c[1] : c.c[0]; const w = Math.abs(fl) > 0.7 ? 4 : Math.abs(fl) > 0.3 ? 2 : 1; ctx.fillRect(Math.round(c.x) - (w >> 1), Math.round(c.y), w, 3); } // (a 4x3 slip turning over: narrower edge-on, its back darker)
   ctx.globalAlpha = 1;

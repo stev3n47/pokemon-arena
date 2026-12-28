@@ -17,7 +17,7 @@ function btPad(p) { // the controller: the left stick moves, RT / LT / X / Y the
   if (tap(0)) padKey(' '); if (tap(1)) padKey('r'); if (tap(5)) padKey('f'); if (p.rel(5)) padKey('f', true); if (tap(4) || tap(14)) padKey('q'); if (tap(15)) padKey('e'); if (tap(9)) padKey('Escape'); }
 function btDown(e) { if (e.pointerType !== 'mouse') return; e.preventDefault(); audio(); mouseAt(e); if (e.button === 2) press(0); else { held.basic = true; if (!paused) held.basicT = 6; } } // the mouse: attack, and the right button the first move
 function btSized() { // a new canvas: how close the camera is, what it frames, and the dark round the edges
-  zoomBase = zoom = clamp(Math.min(vw, vh) / 400, 0.9, 1.7); camBand();
+  zoomBase = zoom = bxZoom(Math.max(clamp(Math.min(vw, vh) / 400, 0.9, 1.7), Math.min(vw / 1300, vh / 560))); camBand(); // (since 1.131.0 a floor texel is a whole number of screen pixels, and on a very large screen the camera comes closer, so the scenery fills it)
   vig = document.createElement('canvas'); vig.width = Math.max(2, vw >> 1); vig.height = Math.max(2, vh >> 1); const g = vig.getContext('2d'), vg = g.createRadialGradient(vig.width / 2, vig.height * 0.44, Math.min(vig.width, vig.height) * 0.35, vig.width / 2, vig.height * 0.44, Math.max(vig.width, vig.height) * 0.8); vg.addColorStop(0, 'rgba(8,10,30,0)'); vg.addColorStop(1, 'rgba(8,10,30,.42)'); g.fillStyle = vg; g.fillRect(0, 0, vig.width, vig.height); }
 function btBind() {
   $('again').addEventListener('click', function () { if (netGame) netAgain(); else startBattle(true); }); $('back').addEventListener('click', endBattle); $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); coachGo(); });

@@ -178,12 +178,13 @@ function bakeForest() {
     const L = []; let s = 77; const r = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }, pick = function (a) { return a[Math.floor(r() * a.length)]; }, clear = function (x, y) { return path(x, y) < -14; };
     for (let k = 0; k < 16; k++) { const X = 30 + r() * (AW - 60), Y = 40 + r() * (AH - 60), kind = pick(['sv_fl1', 'sv_fl3', 'sv_fl4', 'hg_fl1', 'hg_fl2']); for (let q = 0; q < 2 + r() * 4; q++) { const x = X + (r() - 0.5) * 70, y = Y + (r() - 0.5) * 46; if (clear(x, y) && x > 20 && x < AW - 20 && y > 30 && y < AH - 4) L.push([kind, x, y, 2]); } }
     for (let k = 0; k < 60; k++) { const x = 20 + r() * (AW - 40), y = 30 + r() * (AH - 40); if (clear(x, y)) L.push(['hg_tuft', x, y, 2]); }
-    L.sort(function (a, b) { return a[2] - b[2]; }); const F = L.slice(); L.length = 0; apPut(F, g);
+    F.live = L.slice(); L.length = 0; // (the flowers and tufts bend: js/battle/alive.js draws them)
     const row = function (y, dx, j, sh) { for (let x = -MG - 20 + sh; x < AW + MG + 30; x += dx) { const X = x + (r() - 0.5) * j; if (Math.abs(X - 600) < (y > -58 ? 62 : y > -88 ? 48 : 20)) continue; L.push(['hg_tree', X, y + (r() - 0.5) * 10, 2]); } };
     row(-104, 58, 14, 0); for (let k = 0; k < 6; k++) L.push(['#', 'rgba(14,40,46,.13)', -78, -MG, -MG, AW + MG * 2, 42 + k * 12]); row(-66, 64, 14, 30); for (let k = 0; k < 6; k++) L.push(['#', 'rgba(14,44,44,.07)', -44, -MG, -MG, AW + MG * 2, 62 + k * 12]); row(-28, 70, 14, 8);
     for (let y = 34; y < AH + 6; y += 50) for (const q of [-1, 1]) for (let k = 0; k < 3; k++) L.push(['hg_tree', q < 0 ? -62 - k * 48 - r() * 10 : AW + 62 + k * 48 + r() * 10, y + (k & 1) * 24 + r() * 10, 2]);
     L.forEach(function (q) { if (q[0] === 'hg_tree' && q[2] > -48) apOval(g, q[1] + 8, q[2] - 4, 42, 12, 'rgba(10,30,24,.35)'); }); apPut(L, g);
   }, ['22,48,28']);
+  F.grow = function (x, y) { return path(x, y) > -12 ? 0 : apN(x, y, 46) > 0.56 ? 0.95 : 0.22; };
   apSeats(F, 0, apCrowd(20, 31, function (a, b) { const x = -10 + a * (AW + 20); return Math.abs(x - 600) < 24 ? [x, -30 - b * 34] : [x, -7 - b * 9]; }), '14,40,40', 0.05, 0.7);
   for (const q of [0, 1]) apSeats(F, q ? 3 : 1, apCrowd(6, 35 + q * 2, function (a, b) { return [q ? AW + 12 + b * 12 : -12 - b * 12, 40 + a * (AH - 70)]; }), '14,40,34', 0.05, 0.6); return F;
 }
@@ -314,10 +315,12 @@ function bakeRuins() {
   }, function (g) {
     const L = []; let s = 91; const r = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }, pick = function (a) { return a[Math.floor(r() * a.length)]; };
     for (let k = 0; k < 40; k++) { const x = r() * AW, y = 14 + r() * (AH - 20); if (apEll(x, y) > 150) L.push([pick(['cp_g1', 'cp_g2', 'cp_g3', 'cp_g4', 'hg_tuft']), x, y, 2]); }
+    F.live = L.slice(); L.length = 0;
     for (let y = -20; y < AH + 60; y += 54) for (const q of [-1, 1]) { L.push([pick(['cp_bush1', 'cp_bush2', 'cp_bush3']), q < 0 ? -84 - r() * 20 : AW + 84 + r() * 20, y + 20 + r() * 14, 2]); L.push(['hg_tree', q < 0 ? -128 - r() * 16 : AW + 128 + r() * 16, y + r() * 16, 2]); }
     for (let x = -MG; x < AW + MG; x += 66) if (Math.abs(x - AW / 2) > 210) L.push([pick(['cp_bush1', 'cp_bush2', 'cp_bush4', 'cp_bigrock']), x + r() * 26, AH + 104 + r() * 16, pick([1, 2])]);
     for (const q of [-124, 124]) { apOval(g, AW / 2 + q + 4, AH + 112, 22, 7, 'rgba(16,24,12,.4)'); L.push(['cp_statue', AW / 2 + q, AH + 114, 1]); } apPut(L, g);
   }, ['34,51,28']);
+  F.grow = function (x, y) { if (apEll(x, y) < 150) return 0; const o = Math.min(x + 16, AW + 16 - x, y + 58, AH + 14 - y), ms = N4(x + 90, y) * 0.75 + (N5(x, y) - 0.5) * 0.3 + Math.max(0, 1 - o / 110) * 0.3; return ms > 0.64 ? 0.9 : ms > 0.55 && y % 44 < 5 ? 0.5 : 0; };
   apSeats(F, 0, apCrowd(24, 61, function (a, b) { const x = a * AW, d = Math.abs(x - AW / 2); return d < 44 || Math.abs((d + 104) % 104 - 52) < 24 ? null : [x, -26 - b * 22]; }), '40,44,28', 0.04, 0.5);
   for (const q of [0, 1]) apSeats(F, q ? 3 : 1, apCrowd(5, 65 + q * 2, function (a, b) { return [q ? AW + 32 + b * 14 : -32 - b * 14, 60 + a * (AH - 90)]; }), '30,44,24', 0.05, 0.5);
   apSeats(F, 2, apCrowd(12, 71, function (a, b) { const x = 20 + a * (AW - 40); return Math.abs(x - AW / 2) < 150 ? null : [x, AH + 74 + b * 18]; }), '24,36,20', 0.05, 0.5); return F;
@@ -336,7 +339,7 @@ function arAhead() { // the next match's arena briskly, then the others at a gen
   setTimeout(arAhead, w); }
 setTimeout(arAhead, 1200);
 function bake(ai) { // the arena's floor, and a clean sheet for the fight's marks
-  arPaint(ai, 0); artWhen(CROWD_URL, crBuild); bg = ARF[ai].c; scar = document.createElement('canvas'); scar.width = AW >> 1; scar.height = AH >> 1; scarG = scar.getContext('2d', { willReadFrequently: true }); scarN = 0; scarPts = []; scBgD = null;
+  arPaint(ai, 0); artWhen(CROWD_URL, crBuild); bg = ARF[ai].c; scar = document.createElement('canvas'); scar.width = AW >> 1; scar.height = AH >> 1; scarG = scar.getContext('2d', { willReadFrequently: true }); scarN = 0; scarPts = []; alBuild(ai, S.ob); scBgD = null;
 }
 // The people round the arenas are the Royale's trainers and some small Pokémon, from one sheet (assets/crowd.png,
 // tools/build_crowd.py). They are drawn from strips made once, standing, or with every other one up (three strips a group), so
@@ -378,14 +381,19 @@ function stadLed(v) {
 }
 function ledSay(s, col, ms) { if (S.arena !== 0) return; const q = ledStrip([[s, col]]), T = crT * 100; ledX = { c: q.c, w: q.w, t0: T, t1: T + ms }; }
 const obCache = {};
-function drawOb(o) {
+function obPic(o) { // a rock's picture, and its dark shape (sil)
   const lvl = o.hp >= 3 ? 0 : o.hp > 1.4 ? 1 : 2, key = S.arena + '|' + o.r + '|' + lvl + '|' + Math.round(o.x) + '|' + Math.round(o.y); let c = obCache[key];
   if (!c) { const w = Math.ceil(o.r * 2.9 / PXS) + 2, h = Math.ceil(o.r * 5 / PXS) + 2, raw = document.createElement('canvas'); raw.width = w; raw.height = h; const g = raw.getContext('2d'); g.scale(1 / PXS, 1 / PXS); paintOb(g, o, w * PXS / 2, h * PXS * 0.8);
     const sil = document.createElement('canvas'); sil.width = w; sil.height = h; const sg = sil.getContext('2d'); sg.drawImage(raw, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#17121c'; sg.fillRect(0, 0, w, h);
-    c = obCache[key] = document.createElement('canvas'); c.width = w; c.height = h; const cg = c.getContext('2d'); cg.drawImage(sil, 1, 0); cg.drawImage(sil, -1, 0); cg.drawImage(sil, 0, 1); cg.drawImage(sil, 0, -1); cg.drawImage(raw, 0, 0); }
-  let behind = false; for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (alive(P) && P.y < o.y && P.y > o.y - o.r * (S.arena === 5 ? 3.4 : 2.3) && Math.abs(P.x - o.x) < o.r * 1.15) behind = true; }
+    c = obCache[key] = document.createElement('canvas'); c.width = w; c.height = h; const cg = c.getContext('2d'); cg.drawImage(sil, 1, 0); cg.drawImage(sil, -1, 0); cg.drawImage(sil, 0, 1); cg.drawImage(sil, 0, -1); cg.drawImage(raw, 0, 0); const s2 = document.createElement('canvas'); s2.width = w; s2.height = h; const tg = s2.getContext('2d'); tg.drawImage(c, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = '#121a36'; tg.fillRect(0, 0, w, h); c.sil = s2; }
+  return c; }
+function obShade(o) { // a rock's shadow: its own shape, laid along the ground the way the light falls; the volcano's stand in their own glow, and the ice mirrors them
+  const c = obPic(o), w = c.width * PXS, h = c.height * PXS, L = BX_SUN[S.arena];
   if (S.arena === 3 && artImg(ATL_URL)) { const gr = ctx.createRadialGradient(o.x, o.y + o.r * 0.4, 2, o.x, o.y + o.r * 0.4, o.r * 1.3); gr.addColorStop(0, 'rgba(255,110,30,.5)'); gr.addColorStop(1, 'rgba(255,110,30,0)'); ctx.fillStyle = gr; ctx.save(); ctx.translate(o.x, o.y + o.r * 0.4); ctx.scale(1, 0.55); ctx.translate(-o.x, -o.y - o.r * 0.4); ctx.fillRect(o.x - o.r * 1.3, o.y + o.r * 0.4 - o.r * 1.3, o.r * 2.6, o.r * 2.6); ctx.restore(); } // lava glows round the foot of volcano rocks
-  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(o.x + 6, o.y + o.r * 0.5, o.r * 1.08, o.r * 0.55, 0, 0, 6.2832); ctx.fill();
+  for (let i = 0; i < L.length; i++) { const q = L[i]; ctx.save(); ctx.transform(1, 0, -q[0], q[1] * 1.5, o.x, o.y + o.r * 0.34); ctx.globalAlpha = q[2]; ctx.drawImage(c.sil, -w / 2, -h * 0.8 - o.r * 0.34, w, h); ctx.restore(); }
+  if (S.arena === 4) { ctx.save(); ctx.translate(o.x, o.y + o.r * 0.42); ctx.scale(1, -0.7); ctx.globalAlpha = 0.2; ctx.drawImage(c, -w / 2, -h * 0.8 - o.r * 0.42, w, h); ctx.restore(); } ctx.globalAlpha = 1; }
+function drawOb(o) {
+  const c = obPic(o); let behind = false; for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (alive(P) && P.y < o.y && P.y > o.y - o.r * (S.arena === 5 ? 3.4 : 2.3) && Math.abs(P.x - o.x) < o.r * 1.15) behind = true; }
   const hop = GS.length ? Math.round(gsLift(o.x, o.y)) : 0; // (a ground shock passing under it)
   ctx.globalAlpha = behind ? 0.5 : 1; ctx.drawImage(c, o.x - c.width * PXS / 2, o.y - c.height * PXS * 0.8 - hop, c.width * PXS, c.height * PXS); ctx.globalAlpha = 1;
 }
