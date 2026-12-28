@@ -4,6 +4,18 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.134.0: arenas that keep the fight
+
+- **Attacks leave real stuff behind.** A Water move leaves a pool with splashes flung out round it, the sky lying on it in streaks; it draws in and dries, and it splashes when you run through. Poison leaves slime that bubbles, Ice a skin of ice broken into plates, Psychic and Fairy moves a scatter of stars that go out. Before, these were tinted patches that never changed.
+- **Each arena takes it its own way.** The pier's boards drink the water, the volcano boils it off, and on the ice, water and fire melt open a hole.
+- **Quakes break the ground.** Earthquakes and heavy blows split the floor into plates that lie askew; the pier splinters along its boards, and on the volcano the gaps glow and cool. They used to be black scribbles.
+- **Embers cool.** The glow in a burn or a volcano's crater fades to dark stone. Dashes and throws leave two furrows, in what the move is made of: charred, wet, frosted, or one jagged line for Electric.
+- **Things stay where they fall.** Leaves, stones and shards of ice lie on the ground for a while. Run through them and they are kicked along; a blast sweeps them outward. Flying rubble is cut stone that turns over, and dust and smoke are drawn as pixel puffs.
+- **The stadium is a real pitch:** cut in stripes, worn thin where fights happen, with short grass that bends. Two spotlights follow the fighters.
+- **The ice has depth:** clear dark windows with bubbles and old things frozen in them, something large swimming underneath that darts away from a hard blow, and crystals that burst when somebody runs into them.
+- **Beam clashes:** where two beams meet stands a star in both their colours, and both beams reach it. A beam whose art is still loading is drawn the new way too.
+- The fight itself is the same: 90 whole battles and 12 replayed frame by frame came out exactly as before, and a frame takes no longer to draw.
+
 ## 1.133.0: authentic attacks
 
 - **Every move looks like itself.** Every move in Battle now plays effects from the Pokémon Mystery Dungeon games, as in PokeRift: jaws close for Bite, a fist lands for Drain Punch, a sword stands up for Swords Dance, spikes tear up for Precipice Blades. They were drawn a third larger than a pixel and turned at any angle; now they are drawn in the same pixels as the Pokémon, and turned ones keep to the grid.

@@ -135,10 +135,11 @@ function render() {
   bxView(zoom, zk === 1); ctx.setTransform(zoom * dpr, 0, 0, zoom * dpr, Math.round((vw / 2 - camX * zoom + ox) * dpr), Math.round((vh * 0.44 - camY * zoom + oy) * dpr)); ctx.imageSmoothingEnabled = false; // (on whole screen pixels, since 1.131.0: the floor shimmers no more as the camera glides)
   crT += dK / 6; { const v = spView(), m = 12 + sh / zoom; fluDraw([v[0] - m, v[1] - m, v[2] + m, v[3] + m], RMQ.matches ? 0 : crT); } // the water or lava, seen through the arena's holes
   ctx.drawImage(bg, -MG, -MG, AW + MG * 2, AH + MG * 2); ctx.drawImage(scar, 0, 0, AW, AH); alFloor(ctx, scar);
-  if (GS.length) gsFloor(ctx, function (g) { g.drawImage(bg, -MG, -MG, AW + MG * 2, AH + MG * 2); g.drawImage(scar, 0, 0, AW, AH); }); // big hits heave the ground
+  mkFloor(ctx, spView()); // water, ice, embers, leaves and stones on it
+  if (GS.length) gsFloor(ctx, function (g) { g.drawImage(bg, -MG, -MG, AW + MG * 2, AH + MG * 2); g.drawImage(scar, 0, 0, AW, AH); mkFloor(g, spView()); }); // big hits heave the ground
   { const v = spView(); if (!S.arena) stadLed(v); crDraw(v); } // the stadium's lights, and the people round the arena
   if (CLOUDY[S.arena]) clDraw(ctx, camX - vw / 2 / zoom - 40, camY - vh * 0.44 / zoom - 40, camX + vw / 2 / zoom + 40, camY + vh * 0.56 / zoom + 40, performance.now() / 1000, CLOUDY[S.arena]); // cloud shadows drifting over
-  fxFrame(camX, camY, zoom, 0.44); for (let i = 0; i < dK; i++) { tickParts(); ambient(); gsStep(); spStep(); mgTick(); wtTick(); }
+  fxFrame(camX, camY, zoom, 0.44); for (let i = 0; i < dK; i++) { tickParts(); ambient(); gsStep(); spStep(); mgTick(); wtTick(); mkTick(); }
   for (let k = 0; k < 2; k++) { const C = S.pl[k].cast; if (C && C.ult) { ctx.fillStyle = 'rgba(6,6,24,' + 0.5 * (1 - C.t / C.t0) + ')'; ctx.fillRect(-MG, -MG, AW + MG * 2, AH + MG * 2); } }
   mgDark();
   drawZones(t); fxBlit(fxG); dfxV = null; dfxDraw(ctx, true); mdDraw(true); drawLights();
@@ -156,8 +157,8 @@ function render() {
   fBar(0); fBar(1);
   for (let i = 0; i < S.proj.length; i++) if (!mdShot(S.proj[i], t)) drawShot(S.proj[i], t);
   drawVfx(); mgShell(); drawSimFx(); drawPops();
-  if (S.clash && S.clash.x) { const cx = S.clash.x, cy = S.clash.y, rr = 13 + Math.random() * 7; gA.fillStyle = '#ffffff'; disc(gA, cx, cy, rr * 0.7); gL.fillStyle = '#ffffff'; disc(gL, cx, cy, rr); gL.strokeStyle = '#ffffff'; gL.lineWidth = PXS; for (let q = 0; q < 6; q++) { const an = Math.random() * 6.2832, l0 = rr, l1 = rr + 14 + Math.random() * 26; gL.beginPath(); gL.moveTo(cx + Math.cos(an) * l0, cy + Math.sin(an) * l0); gL.lineTo(cx + Math.cos(an) * l1, cy + Math.sin(an) * l1); gL.stroke(); } }
-  drawParts(); alLifeDraw(ctx, false); spDrawTop();
+  if (S.clash && S.clash.x && !bmClash(S.clash.x, S.clash.y, t)) { const cx = S.clash.x, cy = S.clash.y, rr = 13 + Math.random() * 7; gA.fillStyle = '#ffffff'; disc(gA, cx, cy, rr * 0.7); gL.fillStyle = '#ffffff'; disc(gL, cx, cy, rr); gL.strokeStyle = '#ffffff'; gL.lineWidth = PXS; for (let q = 0; q < 6; q++) { const an = Math.random() * 6.2832, l0 = rr, l1 = rr + 14 + Math.random() * 26; gL.beginPath(); gL.moveTo(cx + Math.cos(an) * l0, cy + Math.sin(an) * l0); gL.lineTo(cx + Math.cos(an) * l1, cy + Math.sin(an) * l1); gL.stroke(); } }
+  mkParts(); alLifeDraw(ctx, false); spDrawTop();
   pfxDrawA(); fxBlit(fxA); dfxDraw(ctx, false); mdDraw(false); fxBlit(fxL, 'lighter', 0.45 + 0.55 * BRT[S.arena]); essDraw(); efkDraw(S.t); pfxDraw();
   ctx.textAlign = 'center';
   { const wL = camX + (camFL + 4 - vw / 2) / zoom, wR = camX + ((camFR || vw) - 4 - vw / 2) / zoom, wT = camY + (Math.max(camFT, camHB) + 4 - vh * 0.44) / zoom, wPL = camPZ ? camX + (camPZ[0] - 4 - vw / 2) / zoom : 1e9, wPT = camPZ ? camY + (camPZ[1] + 4 - vh * 0.44) / zoom : 0; /* (the words and numbers that float over a fighter stay inside the open field: never under the name cards, the clock or the pause button, nor past a side of the screen) */

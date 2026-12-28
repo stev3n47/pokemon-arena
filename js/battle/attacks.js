@@ -162,9 +162,9 @@ function mdShot(p, t) {
   if (M.s && M.s !== L && !still() && Math.floor(t / 5) !== p.mdT) { p.mdT = Math.floor(t / 5); mdPlay(M.s, p.x, p.y + 12, a, { up: 12 }); } return true; }
 // A beam of fighter pi from (x1, y1) to (x2, y2), w wide: light that runs (js/battle/beams.js), its own pieces streaming down it
 function mdBeam(pi, mv, x1, y1, x2, y2, w, t) {
-  const P = S.pl[pi], B = P.beam; if (!B || !mdOn() || pfxX(act(P).m.dex)) return false; const M = mdOf(mv, 'beam'); if (!M || (M.run && !mdIn(M.run))) return false; const dx = x2 - x1, dy = y2 - y1, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n, a = Math.atan2(dy, dx), c = TRGB[mv.t];
+  const P = S.pl[pi], B = P.beam; if (!B || !mdOn() || pfxX(act(P).m.dex)) return false; const M = mdOf(mv, 'beam'); if (!M) return false; const dx = x2 - x1, dy = y2 - y1, n = Math.hypot(dx, dy) || 1, ux = dx / n, uy = dy / n, a = Math.atan2(dy, dx), c = TRGB[mv.t];
   light(x1, y1 + 12, 70, c, 0.35); light((x1 + x2) / 2, (y1 + y2) / 2 + 12, n * 0.5, c, 0.22); light(x2, y2 + 12, 90, c, 0.4); bmDraw(pi, mv, B, x1, y1, x2, y2, w, t);
-  if (still() || !M.run || B.mdT === t) return true; const t0 = Math.max(t - 4, B.mdT === undefined ? t - 1 : B.mdT), wide = mdWide(M.run), gap = Math.max(wide < 24 ? 2 : 3, Math.round(wide / 12)) * (RMQ.matches ? 2 : 1), T = clamp(Math.round(n / 20), 12, 24); B.mdT = t;
+  if (still() || !M.run || B.mdT === t || !mdIn(M.run)) return true; const t0 = Math.max(t - 4, B.mdT === undefined ? t - 1 : B.mdT), wide = mdWide(M.run), gap = Math.max(wide < 24 ? 2 : 3, Math.round(wide / 12)) * (RMQ.matches ? 2 : 1), T = clamp(Math.round(n / 20), 12, 24); B.mdT = t;
   if (B.t > 4) for (let k = t0 + 1; k <= t; k++) { if (k % gap) continue; const o = (Math.random() - 0.5) * w * 0.9; mdPlay(mdNext(M.run, k / gap), x1 - uy * o, y1 + 12 + ux * o, a, { up: 12, vx: ux * n / T, vy: uy * n / T, L: T }); } return true; }
 // Where one of an Ultimate's jets ends: the move's own splash
 function mdJet(pi, mv, j, x, y, a) { const M = mdOn() && !pfxX(act(S.pl[pi]).m.dex) && mdOf(mv); if (M && M.x && mdOnce('jet' + pi + j, 9)) mdPlay(M.x, x, y + 12, a, { up: 6 }); }

@@ -246,7 +246,8 @@ function stampScar(k, x, y, r, e) {
   // each texel as the floor shows it now (the ground, with any earlier marks over it); what this mark makes of it goes in out
   const im = scarG.getImageData(x0, y0, bw, bh), d = im.data, n = bw * bh, base = new Float32Array(n * 3), out = new Float32Array(n * 3), set = new Uint8Array(n), BW = bg.width, o = MG >> 1;
   for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) { const p = j * bw + i, q = p * 4, a = d[q + 3] / 255, s = scBgD ? ((y0 + j + o) * BW + x0 + i + o) * 4 : -1; for (let c = 0; c < 3; c++) { const g0 = s >= 0 ? scBgD.data[s + c] : 110; base[p * 3 + c] = out[p * 3 + c] = g0 + (d[q + c] - g0) * a; } }
-  scarPaint(k, ar, ty, streak, cx, cy, ax, ay, R, x0, y0, bw, bh, base, out, set, SCDIRT[ar] || SCDIRT[0], rnd);
+  if (k === 'quake' || k === 'crack') mkShatter(k, ar, cx, cy, R, x0, y0, bw, bh, base, out, set); else if (streak) mkStreak(ar, ty, cx, cy, ax, ay, R, x0, y0, bw, bh, base, out, set); else scarPaint(k, ar, ty, streak, cx, cy, ax, ay, R, x0, y0, bw, bh, base, out, set, SCDIRT[ar] || SCDIRT[0], rnd); mkGlow(k, ar, ty, set, out, bw, bh, x0, y0);
+  if (ar === 4 && (k === 'crater' || k === 'hole' || k === 'zap' || k === 'burn2')) for (let p = 0; p < n; p++) if (set[p]) { const q = p * 3, l = (out[q] + out[q + 1] + out[q + 2]) / (base[q] + base[q + 1] + base[q + 2]); if (l < 0.86 && out[q + 2] - out[q] < 40) { out[q] *= 0.62; out[q + 1] *= 0.96; out[q + 2] = Math.min(255, out[q + 2] * 1.24); } } // (broken ice is blue in the shade, not grey)
   for (let p = 0; p < n; p++) if (set[p]) { const q = p * 4; d[q] = out[p * 3]; d[q + 1] = out[p * 3 + 1]; d[q + 2] = out[p * 3 + 2]; d[q + 3] = 255; }
   scarG.putImageData(im, x0, y0);
   if (++scarN > 40 && scarN % 6 === 0) { const g = scarG; g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.07; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } // a long fight's oldest marks fade
