@@ -5,5 +5,5 @@
 'use strict';
 const CORE = 'pa-core-1', OWN = 'pa-'; // the cache it keeps, and how its own caches' names begin: older ones go, never the game's (pokemon-arena-assets-...) or another game's on this host
 const PRE = ['manifest.webmanifest', 'assets/icons/icon-32.png', 'assets/icons/icon-180.png', 'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/fonts/arena-dot.woff2']; // saved at once, beside the page and its files
-const GONE = /\/js\/hd2d\.js$|\/assets\/vendor\/three\//; // (since 1.106.0) the 3D view's code, taken out of the game: a saved copy goes
+const GONE = /\/js\/hd2d\.js$|\/assets\/vendor\/three\/|\/js\/royale\/|\/css\/royale\.css$|\/assets\/br_items\.png$|\/trainers\//; // code that left the game, whose saved copies go: the 3D view (since 1.106.0) and the Royale (since 1.132.0)
 importScripts('js/core/worker.js');

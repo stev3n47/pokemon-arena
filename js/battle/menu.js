@@ -12,7 +12,7 @@ svIn({ teams: [[], [], []], cur: 0, arena: -1, seen: false, rec: {}, evr: {}, re
   if (Array.isArray(s.recent)) st.recent = s.recent.filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 10); });
 // ===== MENU =====
 let fType = -1, fGen = -1, fSet = -1; const cards = {}; let dtCv = []; // (dtCv: the live sprites on the open Pokémon page, since 1.124.0)
-const FMG = 98, LISTS = {}; // fSet: those that Mega Evolve or power up (since 1.126.0); and more chips on that row: number: { id, n (its name), c (its colour), has(dex) }
+const FMG = 98; // fSet: those that Mega Evolve or power up (since 1.126.0)
 
 function team() { return st.teams[st.cur]; }
 function typeDots(m) { const w = el('i', 'dots'); m.ty.forEach(function (t) { const d = el('u'); d.style.background = TCOL[t]; d.title = TY[t]; w.appendChild(d); }); return w; }
@@ -48,7 +48,7 @@ function drawOpts() {
 }
 let sgTn = {}; // the arenas whose picture is finished
 function sgThumbs(all) { $('arenarow').querySelectorAll('.ar').forEach(function (b) { const k = +b.dataset.a; if (sgTn[k] && !all) return; let q = sgTn[k]; if (!q) { q = sgThumb(k); if (q[1]) sgTn[k] = q; } const i = b.firstChild; i.textContent = ''; i.appendChild(q[0]); }); } // a picture of each floor, as it is painted
-let gridCur = null; // the grid is one Tab stop (since 1.60.0): the arrow keys move between Pokémon, so Tab gets past 1,100 cards to Battle and Royale
+let gridCur = null; // the grid is one Tab stop (since 1.60.0): the arrow keys move between Pokémon, so Tab gets past 1,100 cards to Battle
 function gridStop(c) { if (!c || c.classList.contains('hid')) { c = null; const g = $('grid').children; for (let i = 0; i < g.length; i++) if (!g[i].classList.contains('hid')) { c = g[i]; break; } } if (gridCur && gridCur !== c) gridCur.tabIndex = -1; gridCur = c; if (c) c.tabIndex = 0; }
 function gridArrow(c, e) { const k = e.key; if (!/^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(k) || e.altKey || e.ctrlKey || e.metaKey) return false;
   const L = Array.prototype.filter.call($('grid').children, function (x) { return !x.classList.contains('hid'); }), i = L.indexOf(c); if (i < 0 || !L.length) return false;
@@ -59,12 +59,12 @@ function filter() {
   const q = $('q').value.trim().toLowerCase(), num = /^\d+$/.test(q) ? +q : -1; let n = 0; $('qx').classList.toggle('hid', !q);
   MONS.forEach(function (m) {
     let ok = fType < 0 || m.ty.indexOf(fType) >= 0;
-    if (ok && fSet >= 0) ok = LISTS[fSet] ? LISTS[fSet].has(m.dex) : fSet === FMG ? !!MEGA[m.dex] : fSet ? !!CROSS[m.dex] && CROSS[m.dex].set === XSETS[fSet - 1] : !CROSS[m.dex]; // series: 0 Pokémon, then XSETS
+    if (ok && fSet >= 0) ok = fSet === FMG ? !!MEGA[m.dex] : fSet ? !!CROSS[m.dex] && CROSS[m.dex].set === XSETS[fSet - 1] : !CROSS[m.dex]; // series: 0 Pokémon, then XSETS
     if (ok && fGen >= 0) ok = m.dex <= GENS[fGen] && (fGen === 0 || m.dex > GENS[fGen - 1]);
     if (ok && q) { if (!m.sx) m.sx = (m.name + ' ' + m.ty.map(function (t) { return TY[t]; }).join(' ') + ' ' + [0, 1, 2, 3, 9].map(function (i) { return m.mv[i] === undefined && i < 9 ? '' : mvName(m, i); }).join(' ') + (CROSS[m.dex] ? ' crossover ' + CROSS[m.dex].from + ' ' + CROSS[m.dex].set + ' ' + CROSS[m.dex].game : '') + (MEGA[m.dex] ? ' mega ' + MEGA[m.dex].name + ' ' + MEGA[m.dex].stone : '')).toLowerCase(); ok = num >= 0 ? m.dex === num : m.sx.indexOf(q) >= 0; }
     cards[m.dex].classList.toggle('hid', !ok); if (ok) n++;
   }); gridStop(gridCur);
-  const fl = [fSet >= 0 ? (LISTS[fSet] ? LISTS[fSet].n : fSet === FMG ? 'Mega' : fSet ? XSETS[fSet - 1] : 'Pokémon') : '', fType >= 0 ? TY[fType] : '', fGen >= 0 ? 'Gen ' + (fGen + 1) : ''].filter(Boolean); // the filters that are on, for the no-match line (since 1.67.0 it names them, and the series names are searchable)
+  const fl = [fSet >= 0 ? (fSet === FMG ? 'Mega' : fSet ? XSETS[fSet - 1] : 'Pokémon') : '', fType >= 0 ? TY[fType] : '', fGen >= 0 ? 'Gen ' + (fGen + 1) : ''].filter(Boolean); // the filters that are on, for the no-match line (since 1.67.0 it names them, and the series names are searchable)
   $('count').textContent = n ? (n === MONS.length ? 'All ' + n + ' fighters' : n + ' of ' + MONS.length + ' fighters') : fl.length ? 'No matches with ' + fl.join(', ') + ' on. Turn ' + (fl.length > 1 ? 'them' : 'it') + ' off, or try another name.' : 'No matches. Try a name, a type like fire, or a move like surf.';
 }
 function buildMenu() {
@@ -82,7 +82,6 @@ function buildMenu() {
   sa.onclick = function () { setS(-1, sa); };
   ['Pokémon'].concat(XSETS).forEach(function (n, i) { const b = el('button', 'chip', n); b.type = 'button'; b.onclick = function () { setS(fSet === i ? -1 : i, fSet === i ? sa : b); }; ss.appendChild(b); });
   { const b = el('button', 'chip', 'Mega'); b.type = 'button'; b.id = 'mgchip'; b.title = 'Fighters that Mega Evolve or power up'; b.style.setProperty('--c', '#b98aff'); b.style.setProperty('--ti', '#16203a'); b.onclick = function () { setS(fSet === FMG ? -1 : FMG, fSet === FMG ? sa : b); }; ss.insertBefore(b, ss.children[2]); } // (since 1.126.0)
-  Object.keys(LISTS).forEach(function (k) { const q = LISTS[k], b = el('button', 'chip hid'); k = +k; b.type = 'button'; b.id = q.id; b.style.setProperty('--c', q.c); b.style.setProperty('--ti', '#16203a'); b.onclick = function () { setS(fSet === k ? -1 : k, fSet === k ? sa : b); }; ss.insertBefore(b, ss.children[2]); });
   const grid = $('grid'), frag = document.createDocumentFragment();
   MONS.forEach(function (m) { const b = el('div', 'card'); b.setAttribute('role', 'button'); b.tabIndex = -1; b.dataset.dex = m.dex; b.style.setProperty('--c', TCOL[m.ty[0]]); b.appendChild(el('em', '', CROSS[m.dex] ? CROSS[m.dex].tag : '#' + m.dex)); b.appendChild(pimg(m.dex)); b.appendChild(el('span', '', m.name)); b.appendChild(typeDots(m)); const a = el('b', 'add', '+'); a.setAttribute('role', 'button'); a.setAttribute('aria-label', 'Add or remove ' + m.name); b.appendChild(a); cards[m.dex] = b; frag.appendChild(b); });
   grid.appendChild(frag); gridStop();
@@ -131,7 +130,7 @@ function openDetail(m) {
     add('', 'None'); if (MEGA[m.dex]) add('mega', itemOf('mega', m.dex).n); ITEMS.forEach(function (it) { add(it.id, it.n); }); wrap.appendChild(row); wrap.appendChild(desc); box.appendChild(wrap); show(); artImg(ITEM_URL); }
   const cr = el('p', '', 'Sprites: loading artist credits…'); box.appendChild(cr);
   if (CROSS[m.dex]) cr.textContent = CROSS[m.dex].from + ' crossover fighter. ' + CROSS[m.dex].credit + '.';
-  else Promise.all([scCredit(m.dex), m.dex < 152 ? scCredit(m.dex, true) : [], MEGA[m.dex] ? scCredit(MEGA[m.dex].dex) : []]).then(function (r) { const by = r[0], sh = r[1], mg = r[2]; /* (the Royale draws the shiny ones too, and it has the first 151) */ cr.textContent = by.length ? 'Sprites by ' + by.join(', ') + (sh.length ? '; shiny colours by ' + sh.join(', ') : '') + (mg.length ? '; ' + MEGA[m.dex].name + ' by ' + mg.join(', ') : '') + (sh.length || mg.length ? ',' : '') + ' via PMD Sprite Collab.' : 'Sprites via PMD Sprite Collab (artist list needs a connection).'; });
+  else Promise.all([scCredit(m.dex), MEGA[m.dex] ? scCredit(MEGA[m.dex].dex) : []]).then(function (r) { const by = r[0], mg = r[1]; cr.textContent = by.length ? 'Sprites by ' + by.join(', ') + (mg.length ? '; ' + MEGA[m.dex].name + ' by ' + mg.join(', ') : '') + (mg.length ? ',' : '') + ' via PMD Sprite Collab.' : 'Sprites via PMD Sprite Collab (artist list needs a connection).'; });
   scGet(m.dex, true);
   const T = team(), at = T.indexOf(m.dex), acts = el('div', 'acts');
   if (at >= 0) { const a = el('button', 'btn danger', 'Remove from team'); a.type = 'button'; a.onclick = function () { toggleMon(m.dex); closeSheet('detail'); }; acts.appendChild(a); }

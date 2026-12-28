@@ -4,6 +4,12 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.132.0: the Royale has moved out
+
+- **The battle royale is a game of its own now, IsleMon, and has left this one.** The ROYALE button, Royale with friends, Royale your way and their pages in How to play are gone, and so is about half of the game's code, so the page has less to load. Everything else plays as before.
+- **Your Royale record is not lost.** It stays in this browser's save and in your save code, and IsleMon takes it over the first time you open it in the same browser.
+- An old link to a Royale room or match now opens the pick screen.
+
 ## 1.131.0: Battle in whole pixels, on floors that answer
 
 - **The pick screen opens on a living stage.** Its top is a small piece of the arena you chose, with the crowd, the water, the clouds and the grass moving, and your three Pokémon standing on it. Each one arrives in a Poké Ball that bounces and bursts open; take one off the team and it is called back. Point at them and they look your way and hop, sweep across the grass and it bends, tap the ground and the birds fly up. With Random chosen, the stage turns from arena to arena. Leave it alone for a while and they fall asleep.

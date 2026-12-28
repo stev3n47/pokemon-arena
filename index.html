@@ -23,21 +23,20 @@ addEventListener('error', function (e) {
 }, true);
 </script>
 <link rel="preload" href="assets/fonts/arena-dot.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/core.css?v=1.131.0">
-<link rel="stylesheet" href="css/battle.css?v=1.131.0">
-<link rel="stylesheet" href="css/royale.css?v=1.131.0">
-<link rel="stylesheet" href="css/look.css?v=1.131.0">
+<link rel="stylesheet" href="css/core.css?v=1.132.0">
+<link rel="stylesheet" href="css/battle.css?v=1.132.0">
+<link rel="stylesheet" href="css/look.css?v=1.132.0">
 </head>
 <body class="boot">
 <main id="menu" aria-busy="true">
-  <button id="skipb" type="button">Skip to Battle and Royale</button>
+  <button id="skipb" type="button">Skip to Battle</button>
   <header id="top"><div><h1>Pokémon Arena</h1><div id="recs"></div></div><div id="tseg" class="seg" aria-label="Saved teams"></div><button id="helpq" class="icon" type="button" aria-label="How to play">?</button><button id="gear" class="icon" type="button" aria-label="Settings and help">⚙</button></header>
   <div id="dock"><div id="slots"></div></div>
   <div id="arenarow" class="scroller"></div>
   <div class="lbl">Difficulty</div>
   <div id="diffrow" class="seg wide"></div>
   <div class="lbl">Ways to play</div>
-  <div id="modes"><button id="ladb" class="mode" type="button"></button><button id="drb" class="mode" type="button"></button><button id="evb" class="mode" type="button"><b>Evolution battle</b><span>Start small, then evolve</span></button><button id="onb" class="mode" type="button"><b>Online battle</b><span>1v1 · share a room code</span></button><button id="rmb" class="mode" type="button"><b>Royale with friends</b><span>Up to 8 of you on one island · share a room code</span></button><button id="brsb" class="mode" type="button"><b>Royale your way</b><span>Start in the final circle, change the rules, or play a match by its number</span></button></div>
+  <div id="modes"><button id="ladb" class="mode" type="button"></button><button id="drb" class="mode" type="button"></button><button id="evb" class="mode" type="button"><b>Evolution battle</b><span>Start small, then evolve</span></button><button id="onb" class="mode" type="button"><b>Online battle</b><span>1v1 · share a room code</span></button></div>
   <div id="find"><input id="q" type="search" placeholder="Search name, type or move" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="qx" class="hid" type="button" aria-label="Clear search">✕</button></div>
   <div id="sets" class="scroller"></div>
   <div id="chips" class="scroller"></div>
@@ -47,7 +46,7 @@ addEventListener('error', function (e) {
   <div id="grid"></div>
 </main>
 <div id="toast" class="hid" role="status"><span id="toastt"></span><button id="toastb" type="button">UNDO</button></div>
-<div id="bar" role="region" aria-label="Start a match"><button id="rand" type="button">Random</button><button id="go" type="button"><b>Battle</b><span id="gosub"></span></button><button id="brgo" type="button"><b>Royale</b><span>24 trainers</span></button></div>
+<div id="bar" role="region" aria-label="Start a match"><button id="rand" type="button">Random</button><button id="go" type="button"><b>Battle</b><span id="gosub"></span></button></div>
 <div id="detail" class="sheet hid" role="dialog" aria-modal="true" aria-label="Pokémon"><div id="dbox"></div></div>
 <div id="settings" class="sheet hid" role="dialog" aria-modal="true" aria-label="Settings"><div><div class="grab"></div><h2 style="margin:0">Settings</h2><button class="btn" id="howb" type="button">How to play</button><div id="setrow" class="col"></div><button class="btn" id="saveb" type="button">Save code</button><button class="btn" id="credb" type="button">Credits</button><button class="btn primary" id="setx" type="button">Done</button><div class="ver"><span id="verl"></span><span id="vers"></span></div></div></div>
 <div id="credits" class="sheet hid" role="dialog" aria-modal="true" aria-label="Credits"><div>
@@ -58,9 +57,9 @@ addEventListener('error', function (e) {
   <p>Move effects and move sounds: Pokémon Mystery Dungeon's own, as <a href="https://github.com/audinowho/PMDODump" target="_blank" rel="noopener">PMD Origins</a> assigns them to each move, loaded live from its asset archive (<a href="https://github.com/audinowho/DumpAsset" target="_blank" rel="noopener">audinowho/DumpAsset</a>). They are official game assets and belong to Nintendo, Creatures, GAME FREAK and Spike Chunsoft.</p>
   <p>Move animations with MOVE ART: CLASSIC: the Pokémon Essentials Gen 9 animation pack (<a href="https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack" target="_blank" rel="noopener">HazyCrazy/Essen-V22-Gen9-Animation-Pack</a>) and the effect sprites of the Pokémon Showdown client (<a href="https://github.com/smogon/pokemon-showdown-client" target="_blank" rel="noopener">smogon/pokemon-showdown-client</a>), both loaded live. Fire and water slashes from Blazing Arsenal and Tidal Arsenal by <a href="https://tiny-world-king-master.itch.io/" target="_blank" rel="noopener">King Master</a>.</p>
   <p>Arena art: Serene Village by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a> (CC BY 4.0) and Pixel Art Top Down Basic by <a href="https://cainos.itch.io/" target="_blank" rel="noopener">Cainos</a>.</p>
-  <p>Royale trainers: Gen 4 overworld sprites from Pokémon HeartGold/SoulSilver (ripped by Dragoon) and Pokémon Platinum (ripped by spaceemotion), from The Spriters Resource, belonging to Nintendo, Creatures and GAME FREAK.</p>
-  <p>Royale island ground, trees, rocks, flowers and grass: textures from Pokémon HeartGold/SoulSilver's Route 29, New Bark Town and Olivine City maps, ripped by Kuramapika1 for <a href="https://www.models-resource.com" target="_blank" rel="noopener">The Models Resource</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
-  <p>Royale item icons (Poké Balls, potions, stones, Rare Candy and the rest) and Battle's Mega Stones: the official item sprites from <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokéAPI/sprites</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
+  <p>The people round the arenas: Gen 4 overworld sprites from Pokémon HeartGold/SoulSilver (ripped by Dragoon) and Pokémon Platinum (ripped by spaceemotion), from The Spriters Resource, belonging to Nintendo, Creatures and GAME FREAK.</p>
+  <p>Some of the arenas' trees, rocks, flowers and grass: textures from Pokémon HeartGold/SoulSilver's Route 29, New Bark Town and Olivine City maps, ripped by Kuramapika1 for <a href="https://www.models-resource.com" target="_blank" rel="noopener">The Models Resource</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
+  <p>Mega Stones: the official item sprites from <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokéAPI/sprites</a>, belonging to Nintendo, Creatures and GAME FREAK.</p>
   <p>Wild critters: <a href="https://arslaneren-dev.itch.io/free-pixel-monster-pack" target="_blank" rel="noopener">Pixemith Free Monster Pack</a> (CC0). Item icons: <a href="https://limezu.itch.io/rpg-arsenal" target="_blank" rel="noopener">RPG Arsenal</a> by <a href="https://limezu.itch.io/" target="_blank" rel="noopener">LimeZu</a>.</p>
   <p>Ultimate, Protect, heal and KO effects: sample effects from the <a href="https://effekseer.github.io" target="_blank" rel="noopener">Effekseer</a> editor (CC0) by NextSoft, tktk, AndrewFM, Pierre and the Effekseer project, played by EffekseerForWebGL (MIT).</p>
   <p>Status, speed, pickup, level-up, heal, faint and confetti effects, and the crossover fighters' attacks: <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener">pixelfx</a> by Patch (MIT), with parts adapted from Hugo Duprez's Sprite Fusion pixel art VFX (MIT).</p>
@@ -73,20 +72,14 @@ addEventListener('error', function (e) {
 <div id="how" class="sheet hid" role="dialog" aria-modal="true" aria-label="How to play"><div>
   <h2 style="margin:0">How to play</h2>
   <p><b>Phone:</b> left thumb moves. Hold ATTACK for your quick basic attack. Tap a move to use it; attacks aim by themselves at the nearest target, the foe or a wild critter (a yellow marker shows when a critter is the target). Move toward the one you want. DODGE rolls through attacks and cancels your own wind-up. Tap a teammate's picture to switch. ULTIMATE fills as you deal and take damage; tap it when it glows.</p>
-  <p><b>Computer:</b> WASD or arrows move, mouse aims. Hold left click (or F) for the basic attack, right click or J K L ; (or 1 to 4) use moves. Space dodges, Q and E switch, R is the ultimate, P or Esc pauses. When it ends, Enter is REMATCH (or NEXT) and Esc is TEAMS; REMATCH keeps both teams and the arena. Esc also closes any open panel on the menu, and a phone's Back button pauses or closes a panel instead of leaving the page. On the list, the arrow keys move from Pokémon to Pokémon (Tab goes on to Battle and Royale), Enter opens one and + (or A) puts it on your team or takes it off. The first Tab on the page can skip straight to Battle and Royale.</p>
+  <p><b>Computer:</b> WASD or arrows move, mouse aims. Hold left click (or F) for the basic attack, right click or J K L ; (or 1 to 4) use moves. Space dodges, Q and E switch, R is the ultimate, P or Esc pauses. When it ends, Enter is REMATCH (or NEXT) and Esc is TEAMS; REMATCH keeps both teams and the arena. Esc also closes any open panel on the menu, and a phone's Back button pauses or closes a panel instead of leaving the page. On the list, the arrow keys move from Pokémon to Pokémon (Tab goes on to Battle), Enter opens one and + (or A) puts it on your team or takes it off. The first Tab on the page can skip straight to Battle.</p>
   <p><b>Flying, leaping and burrowing moves</b> take your Pokémon off the ground: once it is up (or under), it cannot be hit until it comes down. You can steer a flight or a dig; a leap goes straight to where you aimed. The ring on the ground shows where it will hit. Dodge out of a foe's ring. <b>Beam clash:</b> when two beams meet they lock together, and the stronger one pushes through. Two equal beams fizzle out, and a rock between them stops the clash. <b>Moving Ultimates:</b> Hyper Beam and Psybeam swing across the arena, and Hydro Cannon turns three jets of water round its user. The ground first shows everything they will pass over, with arrows for the way they turn. Roll through one against its turn, get behind a rock, or step out of the ring. Yours follow your aim a little as they turn, and you can walk while your jets spin.</p>
   <p><b>Status:</b> burn and poison drain health, paralysis slows, sleep and freeze stop you briefly. <b>The arena reacts:</b> big hits leave craters and crack rocks until they break, fire leaves burning ground, water leaves puddles that boost electric hits, ice leaves slick patches. <b>Supplies</b> drop during the fight: green heals, gold charges your ultimate, blue speeds you up. <b>Types:</b> each move button says SUPER, RESISTED or NO EFFECT against the foe in front of you. On your team's pictures, a red ! means the foe's moves hit that one hard and a green tick means it resists them, so you can see when to switch.</p>
   <p><b>Wild critters</b> wander in now and then. Beat one with anything and it drops a pick-up for whoever grabs it first: a heal, ultimate energy, a power boost or a speed boost. <b>Held items:</b> open a Pokémon on the team screen to give it one: a sword or wand for harder hits, a ring for speed, an amulet against status, a potion for one emergency heal, or a fan to charge the ultimate faster. On Easy and Normal the computer gives items to as many of its Pokémon as you did; on Hard all of its Pokémon carry one. Each side's item shows beside its name in a fight.</p>
   <p><b>Mega Evolution:</b> 41 Pokémon carry their Mega Stone (the Mega filter lists them), unless you give them another item. When the Ultimate button turns to rainbow colours, the first Ultimate Mega Evolves the Pokémon and then goes off. It gains strength, sometimes a new type, and stays that way until it faints, even when you switch it out. Each side can do this once a battle, so choose who gets it. The computer brings a stone when you do, and always on Hard. In an Evolution battle no stone is needed. Eight crossover fighters power up the same way, such as Goku into a Super Saiyan.</p>
   <p><b>Online battle:</b> tap Online battle, then Create a room and send your friend the code or the link. They open the link, or tap Join with the code. You each bring your own team. The room maker's device runs the match, so the friend's moves reach it after the connection's delay (shown beside the clock). The battle cannot be paused online, and a rematch starts when both of you press it.</p>
-  <p><b>Royale with friends</b> (on the menu): up to 8 of you on one island, with rivals in the other places. One of you makes a room and sends the code or the link, chooses the rules and starts each match. The match runs in that player's browser, so it ends for everyone if they leave. It waits for nobody: with your bag, the map or the pause card open you stand where you are. If your connection drops or your page loads again, a rival plays on for you until you are back. Once you are out, you can watch the others.</p>
   <p><b>Evolution battle:</b> your three start as their first forms and grow in the fight: pick Charmander or Charizard and you begin with Charmander. The thin bar under the health is EXP. It fills with time on the field, damage dealt and damage taken, and jumps when a teammate faints. Each time it is full your fighter goes up a level. It starts with two moves. At Lv 2 a third opens, at Lv 3 it evolves and heals a little, at Lv 4 its last move opens, and at Lv 5 it takes its last form and can use its Ultimate. A move that is still closed shows a lock and its level. Your rival grows the same way, and fights one difficulty lower until it first evolves. A Pokémon that does not evolve grows stronger instead, and some crossover fighters transform (Goku, Vegeta, Naruto, Luffy and others).</p>
-<p><b>Royale:</b> 24 trainers on one island, last one standing wins. Pick your partner from six on offer (a fresh, fair six every match, each with a line on what it becomes and when it can carry you), then jump off the airship and steer where you land. For your first half minute on the ground no rival picks a fight with you unless you hit it first. Wild Pokémon live in the grass, woods, rocks and shore, keeping pace with the trainers’ levels; some are asleep. A red level with ▲ attacks your Pokémon on sight, a green one only fights back and a blue one with » runs off. Weaken one, then throw a Poké Ball to catch it: up to 3 in your party, and 3 more wait in your pen. Item balls lie outdoors and in every building: balls, potions, Revives, drinks that heal you, Rare Candy, vitamins, TMs, held items and evolution stones. The bag holds them all, by pocket. Pokémon learn moves as they level up (the card in the corner says what comes next), and earn more EXP while they are below the other trainers’ level; when a fifth move comes along (or you pick up a TM), a card asks which move to forget. You can wade through shallow water (the lighter blue, up to the pale rim where it drops off), slowly, and swim deep water slower still. Fliers (Charizard, Pidgeot, Dragonite and others) carry you over anything, Water types and the Dratini line across deep water, and land mounts (Rapidash, Arcanine, Machamp and others) run faster, but a hit knocks you off and you cannot attack while riding. You need no Pokémon of your own for it, either: Rapidash, Dodrio, Arcanine, Tauros, Onix and Rhydon stand around the island for anyone to ride, up to twice as fast as you run (they won’t swim, and the last three shrug off a hit or two), and at landmarks wait sky taxis, a Pidgeot, Dragonite, Charizard or Aerodactyl. Get on one, choose a place on the map and it flies you there. Supersonic, Confuse Ray and a few others confuse: the Pokémon's aim wanders and it sometimes hurts itself. While your Pokémon stands, or the next one is on its way out, a hit on you only staggers you. A close blow (a STRIKE or a combo) also knocks shots out of the air: strike at one as it comes in. A rival’s level shows red when it is 3 or more above your Pokémon, with a pip for each Pokémon it has; it flashes a red ! before it first fires at you. Until four trainers are left, only one rival hunts you at a time unless you hit another; and when one beats your Pokémon it holds fire for a few seconds: run. A Pokémon resting in its ball heals all the time, faster once no trainer is fighting you, and a fainted one comes round after 45 seconds clear of fights. The mat in a Pokémon Center keeps you safe while you heal. With no Pokémon left you can still catch one. Beaten trainers drop their bag, and the storm hurts. A raid lands mid-match, a legendary bird or a Pokémon that Mega Evolves as you come near: beat it for a Master Ball. A Mega one leaves a Key Stone too, which Mega Evolves your own Charizard, Alakazam, Slowbro, Gengar, Kangaskhan, Aerodactyl or Mewtwo for 90 seconds. Difficulty also sets how sharp the rival trainers are.</p>
-  <p><b>Royale moves that last:</b> Fire Spin, Sand Tomb, Whirlpool and Poison Gas stay on the ground for a few seconds and hurt or poison whoever stands in them; a red broken edge can hurt you, a blue one is yours. Walk out, or roll. A Water move puts fire out, and a Flying one blows gas and smoke away. Smokescreen hides you from anyone more than a few steps off, until you attack. Wrap, Bind and Clamp hold a Pokémon and squeeze it: it can still attack, but you can’t switch it out until you roll to shake it off. Holding a wild one stops it running and makes it easier to catch. Thrash, Outrage and Petal Dance are four blows in a row that you steer, and then your Pokémon is confused. Leech Seed saps the Pokémon it lands on and feeds yours, until it goes back in its ball. Low Kick hits a heavy target harder, and Heavy Slam hits harder the more your Pokémon outweighs it.</p>
-  <p><b>Royale moves that charge or blow up:</b> Solar Beam, Skull Bash and Sky Attack charge for up to a second first, while you can still turn them, and then hit much harder. A rival’s is marked in red on the ground: step aside. After a Hyper Beam your Pokémon has to rest a moment. Rollout rolls up to five times, each roll harder, until one misses. Future Sight strikes the spot you mark two seconds later. Magnitude is a quake of random size, and Fury Cutter gets harder with each hit in a row. Self-Destruct and Explosion hit everything in a wide ring very hard, and your Pokémon faints; use the move again before it goes off to stop it. A wild Koffing, Voltorb or Geodude that is nearly beaten may blow up too: leave the red ring, roll as it goes off, or throw a ball to stop it.</p>
-  <p><b>Royale your way</b> (on the menu): start halfway or in the final circle, or change the number of rivals, the level, the storm, the bags and the wild Pokémon for everyone. A match with changed rules is practice and stays out of your record. Every match has a number that decides its island, partners, rivals, items and storm: type one to play that match, or send a friend the link (from there, the pause or the result) and compare how far you each get.</p>
-  <p><b>Royale controls.</b> Computer: WASD moves and the mouse aims; left and right click (or 1 to 4) use moves, and holding one keeps using it, Space rolls, C sneaks, Q and E switch, G or middle click throws a ball, R heals, X uses the best item, V twice releases the Pokémon out, M rides (your own Pokémon, or the ride or sky taxi beside you) and gets down, Shift locks onto a target, T then 1 to 4 picks the move to forget (N skips; on the Pokémon screen, T then N), Tab or I opens your Pokémon, B your bag, N the map, Esc pauses (QUIT there asks first: leaving counts as being out). On the map, click a spot or a town name for a waypoint (a gold arrow then points the way), click the pin or press C to clear it, and Z or H puts it in the safe zone or at the nearest Pokémon Center. On a sky taxi, click a place on the map and then FLY (or Enter); Space jumps off on the way, and you glide down. In the stacked view, [ and ] (or , and .) turn the camera 45 degrees, and a gold arrow marks each door near you. The mouse wheel (or - and =) brings the camera closer or further out; CAMERA in Settings keeps it, and VIEW and CAMERA are on the pause card too. Phone: the stick moves (a light push sneaks); tap a move to fire it at the nearest target (a trainer who just hit you comes first, and one on the move is led), or drag it to aim; DODGE rolls, HEAL heals, RIDE mounts (with a ride or a sky taxi beside you, the button says which); on a taxi, tap a place on the map and then FLY, and JUMP OFF leaves it on the way; tap a rival or a wild Pokémon to lock on; tap your party to switch, and hold the Pokémon out to release it; tap an item in the bar to use it, or BAG at its start to see the whole bag; tap the minimap for the big map, then a spot or a town name for a waypoint (tap the pin to clear it; GO: SAFE ZONE and GO: POKÉMON CENTER set one for you); the round buttons by the map turn the camera, and tapping the compass turns it back to north; CAMERA in Settings (or on the pause card) sets how close it sits.</p>
-  <p><b>Controller:</b> press any button on a gamepad and the game shows its buttons. Royale: left stick moves, right stick aims (it settles on a rival a little off its line), RT LT X Y are the moves (hold to repeat), A rolls and jumps, B heals, LB and RB switch, D-pad up ball, down item, left ride (or a sky taxi: then the D-pad picks the place, A flies and A again jumps off), right map, View opens your Pokémon (LB and RB change tab, B closes), hold View and press LB or RB to turn the stacked view's camera, R3 locks on, L3 (or a light push of the stick) sneaks, Menu pauses (then the D-pad and A work the pause card, and View quits). Battle: RT LT X Y moves, A dodges, B ultimate, RB basic attack, LB switches. Menus: the D-pad or stick moves the gold ring, A presses, B closes, the right stick scrolls and Menu opens Settings, or closes the panel that is open.</p>
+  <p><b>Controller:</b> press any button on a gamepad and the game shows its buttons. In a battle the left stick moves, RT LT X Y are the moves, A dodges, B ultimate, RB basic attack, LB switches. Menus: the D-pad or stick moves the gold ring, A presses, B closes, the right stick scrolls and Menu opens Settings, or closes the panel that is open.</p>
   <p><b>Trainer ladder:</b> eight trainers, each with a favourite type, a home arena and a set team. Beat them in order with your own team to collect their badges; progress and best times are saved in this browser (Settings, Save code keeps a copy). Each trainer fights at its own difficulty, and the menu’s Easy or Hard makes every one of them a step easier or harder. Nothing else is locked: every Pokémon, arena and item is open from the start. <b>Draft:</b> ten random Pokémon appear and you take turns with the computer picking them (you 1, computer 2, you 2, computer 1). On Hard the computer goes for Pokémon that beat yours and leads with its best answer to your lead; on Easy and Normal it cares less about types and leads with a random one of its three. Then the two drafted teams fight.</p>
   <button class="pill on" id="howx" type="button">CLOSE</button>
 </div></div>
@@ -127,27 +120,6 @@ addEventListener('error', function (e) {
   <button class="btn hid" id="oncancel" type="button">Cancel</button>
   <button class="pill on" id="onx" type="button">CLOSE</button>
 </div></div>
-<div id="rmset" class="sheet hid" role="dialog" aria-modal="true" aria-labelledby="rmh"><div><div class="grab"></div>
-  <h2 id="rmh" style="margin:0">Royale with friends</h2>
-  <p id="rmp">Up to 8 of you on one island, browser to browser, with rivals in the other places. One of you makes a room and sends the code or the link; the others join with it.</p>
-  <label class="brrow"><span>Your name</span><input id="rmn" maxlength="24" autocomplete="off" spellcheck="false" placeholder="Up to 12 letters"></label>
-  <div id="rmmain" class="col">
-    <button class="btn primary" id="rmhostb" type="button">Create a room</button>
-    <div class="onjoin"><input id="rmcode" maxlength="300" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" aria-label="Room code"><button class="btn" id="rmjoinb" type="button">Join</button></div>
-  </div>
-  <div id="rmroom" class="hid"><div class="oncode" id="rmshow"></div><div class="row"><button class="btn" id="rmcopy" type="button">Copy link</button><button class="btn" id="rmshare" type="button">Share</button></div>
-    <ul id="rmlist" aria-label="Players in the room"></ul><div class="rmrl"><p id="rmrule"></p><button class="btn" id="rmrules" type="button">Rules</button></div></div>
-  <div class="acts"><div id="rmstat" class="onstat" role="status" aria-live="polite"></div><button class="btn primary hid" id="rmgo" type="button">Start</button><button class="btn" id="rmx" type="button">Close</button></div>
-</div></div>
-<div id="brset" class="sheet hid" role="dialog" aria-modal="true" aria-labelledby="brsh"><div><div class="grab"></div>
-  <h2 id="brsh" style="margin:0">Royale your way</h2>
-  <p id="brsp"></p>
-  <div id="brsa" role="group" aria-label="Start"></div>
-  <div id="brsr"></div>
-  <div id="brsnw" class="onjoin"><input id="brsn" inputmode="numeric" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Match number: a new one" aria-label="Match number"><button class="btn" id="brsnx" type="button">New</button></div>
-  <p id="brsi"></p>
-  <div class="acts"><div id="brsst" class="onstat" role="status"></div><button class="btn primary" id="brsgo" type="button">Start</button><div class="row"><button class="btn" id="brscopy" type="button">Copy link</button><button class="btn" id="brsshare" type="button">Share</button><button class="btn" id="brsx" type="button">Close</button></div></div>
-</div></div>
 <div id="battle" class="hid" role="main">
   <canvas id="cv"></canvas>
   <div id="hud">
@@ -174,78 +146,46 @@ addEventListener('error', function (e) {
 // ===== THE PAGE =====
 // The version shown in Settings. "node tools/release.js 1.129.0" sets it with every release, with its date and the ?v= of every file
 // below. Settings fetches the live page and compares, so a player can see whether the copy they are playing is the newest one.
-const VERSION = '1.131.0', VDATE = '28 December 2026';
-const SITE = { id: 'pa', name: 'Pokémon Arena', save: 'pokemon-arena-v1', cache: 'pokemon-arena-assets-v1', room: 'pkroyale-v1-' }; // (since 1.128.0) this page's own names: what it keeps in the browser goes by them, so two games at one address stay out of each other's way
+const VERSION = '1.132.0', VDATE = '28 December 2026';
+const SITE = { id: 'pa', name: 'Pokémon Arena', save: 'pokemon-arena-v1', cache: 'pokemon-arena-assets-v1' }; // (since 1.128.0) this page's own names: what it keeps in the browser goes by them, so two games at one address stay out of each other's way
 </script>
 <!-- core: what every game uses -->
-<script src="js/core/base.js?v=1.131.0"></script>
-<script src="js/core/data.js?v=1.131.0"></script>
-<script src="js/core/mega.js?v=1.131.0"></script>
-<script src="js/core/assets.js?v=1.131.0"></script>
-<script src="js/core/sprites.js?v=1.131.0"></script>
-<script src="js/core/save.js?v=1.131.0"></script>
-<script src="js/core/ui.js?v=1.131.0"></script>
-<script src="js/core/sound.js?v=1.131.0"></script>
-<script src="js/core/screen.js?v=1.131.0"></script>
-<script src="js/core/fx.js?v=1.131.0"></script>
-<script src="js/core/pixelfx.js?v=1.131.0"></script>
-<script src="js/core/efk.js?v=1.131.0"></script>
-<script src="js/core/movefx.js?v=1.131.0"></script>
-<script src="js/core/net.js?v=1.131.0"></script>
-<script src="js/core/input.js?v=1.131.0"></script>
+<script src="js/core/base.js?v=1.132.0"></script>
+<script src="js/core/data.js?v=1.132.0"></script>
+<script src="js/core/mega.js?v=1.132.0"></script>
+<script src="js/core/assets.js?v=1.132.0"></script>
+<script src="js/core/sprites.js?v=1.132.0"></script>
+<script src="js/core/save.js?v=1.132.0"></script>
+<script src="js/core/ui.js?v=1.132.0"></script>
+<script src="js/core/sound.js?v=1.132.0"></script>
+<script src="js/core/screen.js?v=1.132.0"></script>
+<script src="js/core/fx.js?v=1.132.0"></script>
+<script src="js/core/pixelfx.js?v=1.132.0"></script>
+<script src="js/core/efk.js?v=1.132.0"></script>
+<script src="js/core/movefx.js?v=1.132.0"></script>
+<script src="js/core/net.js?v=1.132.0"></script>
+<script src="js/core/input.js?v=1.132.0"></script>
 <!-- Battle -->
-<script src="js/battle/cross.js?v=1.131.0"></script>
-<script src="js/battle/rules.js?v=1.131.0"></script>
-<script src="js/battle/evolution.js?v=1.131.0"></script>
-<script src="js/battle/cpu.js?v=1.131.0"></script>
-<script src="js/battle/ladder.js?v=1.131.0"></script>
-<script src="js/battle/stage.js?v=1.131.0"></script>
-<script src="js/battle/menu.js?v=1.131.0"></script>
-<script src="js/battle/arenas.js?v=1.131.0"></script>
-<script src="js/battle/pixel.js?v=1.131.0"></script>
-<script src="js/battle/alive.js?v=1.131.0"></script>
-<script src="js/battle/weight.js?v=1.131.0"></script>
-<script src="js/battle/essentials.js?v=1.131.0"></script>
-<script src="js/battle/fx.js?v=1.131.0"></script>
-<script src="js/battle/crowd.js?v=1.131.0"></script>
-<script src="js/battle/draw.js?v=1.131.0"></script>
-<script src="js/battle/cut.js?v=1.131.0"></script>
-<script src="js/battle/match.js?v=1.131.0"></script>
-<script src="js/battle/online.js?v=1.131.0"></script>
-<script src="js/battle/game.js?v=1.131.0"></script>
-<!-- the Royale -->
-<script src="js/royale/rules.js?v=1.131.0"></script>
-<script src="js/royale/trainers.js?v=1.131.0"></script>
-<script src="js/royale/island.js?v=1.131.0"></script>
-<script src="js/royale/ground.js?v=1.131.0"></script>
-<script src="js/royale/places.js?v=1.131.0"></script>
-<script src="js/royale/sea.js?v=1.131.0"></script>
-<script src="js/royale/props.js?v=1.131.0"></script>
-<script src="js/royale/combat.js?v=1.131.0"></script>
-<script src="js/royale/moves.js?v=1.131.0"></script>
-<script src="js/royale/items.js?v=1.131.0"></script>
-<script src="js/royale/rides.js?v=1.131.0"></script>
-<script src="js/royale/growth.js?v=1.131.0"></script>
-<script src="js/royale/plan.js?v=1.131.0"></script>
-<script src="js/royale/mega.js?v=1.131.0"></script>
-<script src="js/royale/party.js?v=1.131.0"></script>
-<script src="js/royale/catching.js?v=1.131.0"></script>
-<script src="js/royale/wilds.js?v=1.131.0"></script>
-<script src="js/royale/loot.js?v=1.131.0"></script>
-<script src="js/royale/bots.js?v=1.131.0"></script>
-<script src="js/royale/match.js?v=1.131.0"></script>
-<script src="js/royale/online.js?v=1.131.0"></script>
-<script src="js/royale/hud.js?v=1.131.0"></script>
-<script src="js/royale/draw.js?v=1.131.0"></script>
-<script src="js/royale/pokemon.js?v=1.131.0"></script>
-<script src="js/royale/bag.js?v=1.131.0"></script>
-<script src="js/royale/map.js?v=1.131.0"></script>
-<script src="js/royale/stacked.js?v=1.131.0"></script>
-<script src="js/royale/render.js?v=1.131.0"></script>
-<script src="js/royale/room.js?v=1.131.0"></script>
-<script src="js/royale/lobby.js?v=1.131.0"></script>
-<script src="js/royale/game.js?v=1.131.0"></script>
+<script src="js/battle/cross.js?v=1.132.0"></script>
+<script src="js/battle/rules.js?v=1.132.0"></script>
+<script src="js/battle/evolution.js?v=1.132.0"></script>
+<script src="js/battle/cpu.js?v=1.132.0"></script>
+<script src="js/battle/ladder.js?v=1.132.0"></script>
+<script src="js/battle/stage.js?v=1.132.0"></script>
+<script src="js/battle/menu.js?v=1.132.0"></script>
+<script src="js/battle/arenas.js?v=1.132.0"></script>
+<script src="js/battle/pixel.js?v=1.132.0"></script>
+<script src="js/battle/alive.js?v=1.132.0"></script>
+<script src="js/battle/weight.js?v=1.132.0"></script>
+<script src="js/battle/essentials.js?v=1.132.0"></script>
+<script src="js/battle/fx.js?v=1.132.0"></script>
+<script src="js/battle/crowd.js?v=1.132.0"></script>
+<script src="js/battle/draw.js?v=1.132.0"></script>
+<script src="js/battle/cut.js?v=1.132.0"></script>
+<script src="js/battle/match.js?v=1.132.0"></script>
+<script src="js/battle/online.js?v=1.132.0"></script>
+<script src="js/battle/game.js?v=1.132.0"></script>
 <!-- this page -->
-<script src="js/page.js?v=1.131.0"></script>
+<script src="js/page.js?v=1.132.0"></script>
 </body>
 </html>

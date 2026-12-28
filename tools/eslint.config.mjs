@@ -2,14 +2,14 @@
 //
 //   npx eslint@9 -c tools/eslint.config.mjs js sw.js
 //
-// The page's files are plain scripts: they share one set of top-level names, and each layer may use only some of them. js/core names neither game,
-// js/battle and js/royale never name each other, and js/page.js may name everything. A name used where it may not be shows as "'x' is not defined";
+// The page's files are plain scripts: they share one set of top-level names, and each layer may use only some of them. js/core never names Battle (IsleMon takes it over as it is),
+// and js/page.js may name everything. A name used where it may not be shows as "'x' is not defined";
 // what a game has to say to the shared code goes through its GAMES entry (js/core/base.js).
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
 const need = createRequire(fs.realpathSync(process.argv[1])), espree = need('espree'), globals = need('globals'); // (ESLint's own parser and its lists of browser names)
-const MAY = { core: ['page', 'core'], battle: ['page', 'core', 'battle'], royale: ['page', 'core', 'royale'], all: ['page', 'core', 'battle', 'royale', 'top'] };
+const MAY = { core: ['page', 'core'], battle: ['page', 'core', 'battle'], all: ['page', 'core', 'battle', 'top'] };
 
 // every top-level name of a script, with whether it may be given a new value
 const names = function (src, where) {
@@ -17,7 +17,7 @@ const names = function (src, where) {
   let t; try { t = espree.parse(src, { ecmaVersion: 2022 }); } catch (e) { throw new Error(where + ': ' + e.message); }
   t.body.forEach(function (n) { if (n.type === 'VariableDeclaration') n.declarations.forEach(function (d) { add(d.id, n.kind === 'const' ? 'readonly' : 'writable'); }); else if (n.type === 'FunctionDeclaration' || n.type === 'ClassDeclaration') out[n.id.name] = 'readonly'; });
   return out; };
-const NAMES = { page: {}, core: {}, battle: {}, royale: {}, top: {} }, HOME = {};
+const NAMES = { page: {}, core: {}, battle: {}, top: {} }, HOME = {};
 const take = function (layer, src, where) { const n = names(src, where); Object.keys(n).forEach(function (k) { if (HOME[k]) throw new Error('declared twice: ' + k + ', in ' + HOME[k] + ' and ' + where); HOME[k] = where; NAMES[layer][k] = n[k]; }); };
 const walk = function (d) { return fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(function (e) { return e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]; }) : []; };
 const html = fs.readFileSync('index.html', 'utf8'), inline = html.match(/<script>\n('use strict';[\s\S]*?)<\/script>/);
@@ -32,5 +32,5 @@ const rules = {
 const LATER = { effekseer: 'readonly', Peer: 'readonly' }; // libraries fetched when first needed (assets/vendor/)
 const layer = function (files, may, ignores) { return { files: files, ignores: ignores || [], languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: Object.assign({}, globals.browser, LATER, ...may.map(function (l) { return NAMES[l]; })) }, rules: rules }; };
 export default [
-  layer(['js/core/**/*.js'], MAY.core, ['js/core/worker.js']), layer(['js/battle/**/*.js'], MAY.battle), layer(['js/royale/**/*.js'], MAY.royale), layer(['js/*.js'], MAY.all),
+  layer(['js/core/**/*.js'], MAY.core, ['js/core/worker.js']), layer(['js/battle/**/*.js'], MAY.battle), layer(['js/*.js'], MAY.all),
   { files: ['sw.js', 'js/core/worker.js'], languageOptions: { ecmaVersion: 2022, sourceType: 'script', globals: Object.assign({}, globals.serviceworker, { CORE: 'readonly', OWN: 'readonly', PRE: 'readonly', GONE: 'readonly' }) }, rules: rules }];

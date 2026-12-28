@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Pack the Battle stadium's spectators into one small sheet (assets/crowd.png).
 
-They are the Royale's 26 trainers (trainers/sprite/) and 26 small Pokemon (assets/ow/pokemon/), standing, in the four
+They are 26 trainers (trainers/sprite/ of stev3n47/IsleMon, where they went with the Royale in 1.132.0) and 26 small Pokemon (assets/ow/pokemon/), standing, in the four
 directions a stand needs: facing you (the far stand), right and left (the side stands) and away (the near stand). Each
 trainer comes a second time in other clothes, so the rows do not repeat so soon. Only strongly coloured pixels change
 hue; skin, hair, black, white and grey stay.
 
 Layout: cells of CW x CH, one character a column. Rows: trainers down, right, up, left; the same in other clothes; the
-Pokemon. usage: python3 tools/build_crowd.py   (needs Pillow; writes assets/crowd.png and prints its size and cells, which js/battle/arenas.js draws it by)
+Pokemon. usage: python3 tools/build_crowd.py <a checkout of IsleMon>   (needs Pillow; writes assets/crowd.png and prints its size and cells, which js/battle/arenas.js draws it by)
 """
 import colorsys
 import os
+import sys
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -54,11 +55,13 @@ def redress(im, turn):
 
 
 def main():
+    if len(sys.argv) != 2 or not os.path.isdir(os.path.join(sys.argv[1], 'trainers', 'sprite')):
+        sys.exit('usage: python3 tools/build_crowd.py <a checkout of stev3n47/IsleMon, for its trainers/>')
     ids = [30001 + i for i in range(26)]
     out = Image.new('RGBA', (26 * CW, 12 * CH))
     for i, d in enumerate(ids):
         src, turn = SWAP.get(d, (d, 0))
-        im = Image.open(os.path.join(ROOT, 'trainers', 'sprite', str(src), 'Idle-Anim.png')).convert('RGBA')
+        im = Image.open(os.path.join(sys.argv[1], 'trainers', 'sprite', str(src), 'Idle-Anim.png')).convert('RGBA')
         if turn:
             im = redress(im, turn)
         alt = redress(im, [0.33, 0.5, 0.62, 0.2][i % 4])
