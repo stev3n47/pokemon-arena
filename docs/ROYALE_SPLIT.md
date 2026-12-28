@@ -1,8 +1,8 @@
 # Moving the Royale to its own repo
 
-The plan and how far it has come. Written 18 December 2026, brought up to date on 23 December, when the new game got its repo.
+The plan and how far it has come. Written 18 December 2026, brought up to date on 28 December, when the Royale left this one.
 
-**In short:** the Royale has a repo of its own, [stev3n47/IsleMon](https://github.com/stev3n47/IsleMon), and runs there by itself. Nothing has been taken out here: both stand side by side until its owner says otherwise.
+**In short:** the Royale is a game of its own, [stev3n47/IsleMon](https://github.com/stev3n47/IsleMon), and since 1.132.0 it is no longer in this one. Its history up to then stays here, in git and in the change log.
 
 | Step | | |
 |---|---|---|
@@ -11,8 +11,8 @@ The plan and how far it has come. Written 18 December 2026, brought up to date o
 | 3 | A clean line between the shared code and the two games | done, 1.128.0 |
 | 4 | Make the new repo | done, 23 December: stev3n47/IsleMon |
 | 5 | Keep the shared code in one place | done: `tools/sync_core.js` there |
-| 6 | Run both side by side for a while | from 23 December |
-| 7 | Take the Royale out of this repo | only when that is said to be time |
+| 6 | Run both side by side for a while | done, 23 to 28 December |
+| 7 | Take the Royale out of this repo | done, 28 December: 1.132.0 |
 
 ## How the code is split
 
@@ -22,7 +22,7 @@ The plan and how far it has come. Written 18 December 2026, brought up to date o
 |---|---|---|
 | `js/core/`, `css/core.css` | 335 KB, 17 KB | what both games use: data, sprites, sound, effects, the canvas, input, saving, the connection between two browsers, the service worker |
 | `js/battle/`, `css/battle.css` | 464 KB, 23 KB | Battle: the fights, the CPU, the ladder, the draft, online 1v1, the crossover fighters |
-| `js/royale/`, `css/royale.css` | 994 KB, 7 KB | the Royale |
+| `js/royale/`, `css/royale.css` | 994 KB, 7 KB | the Royale (until 1.131.0) |
 | `js/page.js` | 1 KB | starts the page, and may name everything |
 
 - **The order in `index.html` matters:** core, then Battle, then the Royale, then the page. Plain scripts on one page share their top-level names.
@@ -53,16 +53,23 @@ That was for the start: from then on IsleMon changes in its own repo, and only c
 
 Core stays at home here. A change to it lands here first and is then brought over with `node tools/sync_core.js <a checkout of this repo>` in the new repo, which copies `js/core/` and `css/core.css`, says what changed and notes the commit in `core.json`. It refuses when core was changed over there, so that nothing is lost.
 
-## Before the Royale is taken out here
+## Taking the Royale out here (1.132.0)
 
-Not before someone says so, and only after both have run side by side for a release:
+What was asked for before it could go:
 
 1. Play the new one on a computer and a phone, offline and with friends.
 2. No file it asks for is missing (its browser test looks).
 3. Every credit and licence note it needs is there (Settings → Credits, `docs/ASSETS.md`, `docs/HOSTING.md`).
 4. A player of this site finds their record and settings there.
 
-Then here: `js/royale/`, `css/royale.css`, `trainers/`, `assets/br_items.png`, `tools/royale_repo/` and the Royale's own tools go, and so do the ROYALE button (with no link in its place), its parts of the page, of `README.md`, `docs/ASSETS.md` and `docs/HOSTING.md`. Core keeps what only the Royale used until Battle has no use for it either.
+What went: `js/royale/`, `css/royale.css`, `trainers/`, `assets/br_items.png`, `tools/royale_repo/` and the Royale's own tools, the ROYALE button (with no link in its place), its tiles, sheets and pages of How to play, and its parts of `README.md`, `docs/ASSETS.md`, `docs/HOSTING.md` and `docs/WEBRTC_MULTIPLAYER.md`. Every one of those files is in IsleMon under the same path.
+
+What stayed:
+
+- **Core, as it was.** IsleMon still takes it from here (below), so what only the Royale used in it stays until Battle has a reason to change it.
+- **A player's Royale record.** The save keeps parts it does not know (`SV` in `js/core/save.js`), so the record, the shiny ones and the Royale's settings are still in `pokemon-arena-v1`, where IsleMon looks for them the first time it opens, and in save codes.
+- **`assets/ow/`,** which the crowd is drawn from, and the tools that build `assets/arena.png`, which both games share.
+- **`research_notes/`.**
 
 ## Decisions (18 December 2026)
 

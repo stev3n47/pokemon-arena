@@ -98,12 +98,12 @@ function fluBuild(ai) {
     g.putImageData(im, 0, 0); out.push(c); }
   return out;
 }
-function fluDraw(v, T) { // v: the world box on screen; T: the arena's clock, in tenths of a second
-  const ai = S.arena, F = FLU[ai]; if (!F || v[0] >= 0 && v[2] <= AW && v[1] >= 0 && v[3] <= AH) return;
+function fluDraw(v, T, g, ar) { // v: the world box on screen; T: the arena's clock, in tenths of a second; g, ar: where, if not in the match (since 1.131.0)
+  g = g || ctx; const ai = ar === undefined ? S.arena : ar, F = FLU[ai]; if (!F || v[0] >= 0 && v[2] <= AW && v[1] >= 0 && v[3] <= AH) return;
   const lo = 4 - MG, by = AH + MG - 4, R = F.o ? [v] : [[Math.max(v[0], lo), Math.max(v[1], F.y || lo), Math.min(v[2], AW - lo), Math.min(v[3], by)]]; if (F.e !== undefined && v[3] > by) R.push([Math.max(v[0], lo + F.e), by, Math.min(v[2], AW - lo - F.e), v[3]]); R.push([Math.max(v[0], 0), Math.max(v[1], 0), Math.min(v[2], AW), Math.min(v[3], AH)]); // under the scenery (just inside its edge), on below it, and not under the field
-  if (fluK !== ai) { fluK = ai; fluP = ARF[ai].fl.map(function (c) { return ctx.createPattern(c, 'repeat'); }); }
-  for (let k = 0; k < 2; k++) { const x = Math.round(F.v[k * 2] * T / 20) * 2 % 192, y = Math.round(F.v[k * 2 + 1] * T / 20) * 2 % 192; ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.fillStyle = fluP[k]; ctx.beginPath(); R.forEach(function (q) { if (q[2] > q[0] && q[3] > q[1]) ctx.rect((q[0] - x) / 2, (q[1] - y) / 2, (q[2] - q[0]) / 2, (q[3] - q[1]) / 2); }); ctx.fill('evenodd'); ctx.restore(); }
-  if (F.e === 0 && v[3] > by) [[-MG, 1], [AW + MG, -1]].forEach(function (q) { if (q[1] * (v[q[1] > 0 ? 0 : 2] - q[0]) > 46) return; const w = ctx.createLinearGradient(q[0], 0, q[0] + q[1] * 46, 0); w.addColorStop(0, OUTER[ai]); w.addColorStop(1, OUTER[ai] + '00'); ctx.fillStyle = w; ctx.fillRect(Math.min(q[0], q[0] + q[1] * 46), by, 46, v[3] - by); }); // (fading out at the sides, as the scenery does)
+  if (fluK !== ai) { fluK = ai; fluP = ARF[ai].fl.map(function (c) { return g.createPattern(c, 'repeat'); }); }
+  for (let k = 0; k < 2; k++) { const x = Math.round(F.v[k * 2] * T / 20) * 2 % 192, y = Math.round(F.v[k * 2 + 1] * T / 20) * 2 % 192; g.save(); g.translate(x, y); g.scale(2, 2); g.fillStyle = fluP[k]; g.beginPath(); R.forEach(function (q) { if (q[2] > q[0] && q[3] > q[1]) g.rect((q[0] - x) / 2, (q[1] - y) / 2, (q[2] - q[0]) / 2, (q[3] - q[1]) / 2); }); g.fill('evenodd'); g.restore(); }
+  if (F.e === 0 && v[3] > by) [[-MG, 1], [AW + MG, -1]].forEach(function (q) { if (q[1] * (v[q[1] > 0 ? 0 : 2] - q[0]) > 46) return; const w = g.createLinearGradient(q[0], 0, q[0] + q[1] * 46, 0); w.addColorStop(0, OUTER[ai]); w.addColorStop(1, OUTER[ai] + '00'); g.fillStyle = w; g.fillRect(Math.min(q[0], q[0] + q[1] * 46), by, 46, v[3] - by); }); // (fading out at the sides, as the scenery does)
 }
 const FNT_K = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .'-!:&♀♂★()", FNT_B = 'ehhvhhhuhhuhhuehgggheuhhhhhuvgguggvvggugggehgnhhehhhvhhhe44444e72222ichikokihggggggvhrllhhhhpljhhhehhhhheuhhugggehhhliduhhukihfgge11uv444444hhhhhhehhhhha4hhhllrhhha4ahhhha4444v1248gvehjlphe4c4444eeh168gvu11e11u26aiv22vgu11heegguhhev124888ehhehheehhf11e000000000000cc4480000000e00044444040cc0cc0cik8lidehhe4e47358kk844veerh24888428422248'; // a 5x7 dot font, a row of dots a letter (base 32)
 function dotText(s, put) { let x = 0; s = s.toUpperCase().replace(/[ÈÊË]/g, 'É').replace(/[‘’]/g, "'"); for (let i = 0; i < s.length; i++) { const k = FNT_K.indexOf(s[i] === 'É' ? 'E' : s[i]); if (k < 0) { x += 6; continue; } for (let r = 0; r < 7; r++) { const b = parseInt(FNT_B[k * 7 + r], 32); for (let q = 0; q < 5; q++) if (b >> (4 - q) & 1) put(x + q, r); } if (s[i] === 'É') { put(x + 3, -2); put(x + 2, -1); } x += s[i] === ' ' ? 4 : 6; } return x; } // calls put(x, y) for each dot of a line of text (an accent stands above it, at y -2 and -1), and says how wide it is
@@ -111,7 +111,7 @@ function dotText(s, put) { let x = 0; s = s.toUpperCase().replace(/[ÈÊË]/g, '
 // floor below, and stands on all four sides whose people look at the pitch.
 const STD = { rim: 12, face: 30, wall: 24, row: 18, aisle: 208, near: 13, slant: 0.4, off: 96, top: -50, bot: 84, side: -30 }; // world px: the rim's width, the front face's height, the far wall's height, between two rows, between two stairs, between two rows of the near stand (seen from behind, so closer), how much the side stands' rows climb a px outward, where their stairs start, and where the first row of each stand is (from the pitch's edge)
 function bakeStad() { // the stadium without its people
-  const GR = apPal('26643a 2e7440 388547 44974e 52a956 62ba5f 76ca6c 94dc82'), RM = apPal('5a6388 8089ac a4adc9 c6cde0 e6eaf6'), FC = apPal('161b36 1e2547 28315a 353f6e 4a5688'), FL = apPal('1f2540 282f4e 31395c 3b446a'), BLU = [63, 120, 224], RED = [224, 80, 63];
+  const GR = apPal('26643a 2e7440 388547 44974e 52a956 62ba5f 76ca6c 94dc82'), RM = apPal('5a6388 8089ac a4adc9 c6cde0 e6eaf6'), FC = apPal('161b36 1e2547 28315a 353f6e 4a5688'), FL = apPal('1f2540 282f4e 31395c 3b446a'), BLU = [63, 120, 224], RED = [224, 80, 63], SOIL = apPal('5f7a3a 748a44 8c9c52 a6ae66'), DRY = apPal('4a8a40 62a04a 7eb258 9cc46a'), WORN = [[-236, 6, 62], [236, -6, 62], [0, 92, 40], [0, -96, 34], [-120, -118, 30], [128, 122, 32]]; // (the turf is worn where battles are fought: since 1.134.0)
   const N1 = apNs(46, 1.5), N2 = apNs(11, 1.5), chalk = function (x, y) { // how white the paint is here: the lines of a Pokémon battlefield
     const dx = x - AW / 2, dy = y - AH / 2, r = Math.sqrt(dx * dx + dy * dy / 0.4356); let k = 0;
     const box = function (x0, y0, x1, y1) { return x >= x0 - 2 && x < x1 + 2 && y >= y0 - 2 && y < y1 + 2 && !(x >= x0 + 2 && x < x1 - 2 && y >= y0 + 2 && y < y1 - 2); };
@@ -122,9 +122,10 @@ function bakeStad() { // the stadium without its people
   return apScene(function () { return 0; }, function (x, y, z, bd, px, py) { let q;
     if (x > 0 && x < AW && y > 0 && y < AH) { // the pitch
       const n1 = N1(x, y), n2 = N2(x, y), n3 = apR(px, py * 37 + (px >> 8) * 101), cx = x - AW / 2, cy = (y - AH / 2) / 0.66, rr = Math.sqrt(cx * cx + cy * cy);
-      let L = 3.7 + (Math.floor((cx + cy) / 130) + Math.floor((cx - cy) / 130) & 1 ? 0.62 : -0.62) + (n1 - 0.5) * 1.1 + (n2 - 0.5) * 0.9; { const lx = Math.abs(cx) - AW * 0.24, ly = (Math.abs(y - AH / 2) - AH * 0.24) / 0.66, e = (lx * lx + ly * ly) / 62500; if (e < 1) L += (1 - Math.sqrt(e)) * (1 - Math.sqrt(e)) * 1.5; } // floodlights, four pools of them
+      const da = (cx + cy) / 130, db = (cx - cy) / 130, dk = Math.floor(da) + Math.floor(db) & 1; let L = 3.7 + (dk ? 0.62 : -0.62) + (n1 - 0.5) * 1.1 + (n2 - 0.5) * 0.9; { const s = (dk ? da : db) * 5, f = s - Math.floor(s); L += f < 0.16 ? -0.55 : f < 0.32 ? 0.4 : 0; const e = Math.min(da - Math.floor(da), db - Math.floor(db)); if (e < 0.018) L -= 0.7; } /* the mower's passes, lying one way and the other */ { const lx = Math.abs(cx) - AW * 0.24, ly = (Math.abs(y - AH / 2) - AH * 0.24) / 0.66, e = (lx * lx + ly * ly) / 62500; if (e < 1) L += (1 - Math.sqrt(e)) * (1 - Math.sqrt(e)) * 1.5; } // floodlights, four pools of them
       L -= Math.max(0, 1 - Math.min(x, y * 1.2) / 26) * 1.2; if (n3 > 0.955) L += 1.3; else if (n3 < 0.05) L -= 1.1; // the rim's shadow, and blades that catch the light or stand in the dark
-      q = apRamp(GR, L + bd * 1.1); const e = x < AW / 2 ? BLU : RED, ex = x < AW / 2 ? x - 36 : AW - 36 - x; if (ex > 0 && ex < 72 && Math.abs(y - AH / 2) < 96) q = apMix(q, e, 0.17); // each side's box, faintly in its colour
+      q = apRamp(GR, L + bd * 1.1); let wr = 0; for (let k = 0; k < WORN.length; k++) { const u = WORN[k], a = cx - u[0], b = cy - u[1] / 0.66, d = 1 - Math.sqrt(a * a + b * b) / u[2]; if (d > wr) wr = d; } if (wr > 0) { const w = wr * 1.1 + (n2 - 0.5) * 0.8 + (n1 - 0.5) * 0.4 + (n3 - 0.5) * 0.3; if (w > 0.72 && (w - 0.72) * 4 > bd * 1.1) q = apRamp(SOIL, 0.7 + (L - 3.7) * 0.6 + (n3 - 0.5) * 1.6 + bd); else if (w > 0.2 && (w - 0.2) * 2.2 > bd) q = apRamp(DRY, L - 3 + bd); }
+      const e = x < AW / 2 ? BLU : RED, ex = x < AW / 2 ? x - 36 : AW - 36 - x; if (ex > 0 && ex < 72 && Math.abs(y - AH / 2) < 96) q = apMix(q, e, 0.17); // each side's box, faintly in its colour
       if (rr < 100 && rr > 30) q = y < AH / 2 ? apMix(q, [22, 74, 52], 0.42) : apMix(q, [236, 255, 224], 0.2); /* (a Poké Ball in greens: red on the ground is kept for danger) */
       const w = rr < 104 || Math.abs(cx) < 2 || x < 112 || x > AW - 112 || y < 40 || y > AH - 40 ? chalk(x, y) : 0; if (w) q = apMix(q, [246, 252, 240], w * (apN(x, y, 7) < 0.24 ? 0.42 : n3 < 0.07 ? 0.5 : 0.74) + bd * 0.08);
     } else {
@@ -178,12 +179,13 @@ function bakeForest() {
     const L = []; let s = 77; const r = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }, pick = function (a) { return a[Math.floor(r() * a.length)]; }, clear = function (x, y) { return path(x, y) < -14; };
     for (let k = 0; k < 16; k++) { const X = 30 + r() * (AW - 60), Y = 40 + r() * (AH - 60), kind = pick(['sv_fl1', 'sv_fl3', 'sv_fl4', 'hg_fl1', 'hg_fl2']); for (let q = 0; q < 2 + r() * 4; q++) { const x = X + (r() - 0.5) * 70, y = Y + (r() - 0.5) * 46; if (clear(x, y) && x > 20 && x < AW - 20 && y > 30 && y < AH - 4) L.push([kind, x, y, 2]); } }
     for (let k = 0; k < 60; k++) { const x = 20 + r() * (AW - 40), y = 30 + r() * (AH - 40); if (clear(x, y)) L.push(['hg_tuft', x, y, 2]); }
-    L.sort(function (a, b) { return a[2] - b[2]; }); const F = L.slice(); L.length = 0; apPut(F, g);
+    F.live = L.slice(); L.length = 0; // (the flowers and tufts bend: js/battle/alive.js draws them)
     const row = function (y, dx, j, sh) { for (let x = -MG - 20 + sh; x < AW + MG + 30; x += dx) { const X = x + (r() - 0.5) * j; if (Math.abs(X - 600) < (y > -58 ? 62 : y > -88 ? 48 : 20)) continue; L.push(['hg_tree', X, y + (r() - 0.5) * 10, 2]); } };
     row(-104, 58, 14, 0); for (let k = 0; k < 6; k++) L.push(['#', 'rgba(14,40,46,.13)', -78, -MG, -MG, AW + MG * 2, 42 + k * 12]); row(-66, 64, 14, 30); for (let k = 0; k < 6; k++) L.push(['#', 'rgba(14,44,44,.07)', -44, -MG, -MG, AW + MG * 2, 62 + k * 12]); row(-28, 70, 14, 8);
     for (let y = 34; y < AH + 6; y += 50) for (const q of [-1, 1]) for (let k = 0; k < 3; k++) L.push(['hg_tree', q < 0 ? -62 - k * 48 - r() * 10 : AW + 62 + k * 48 + r() * 10, y + (k & 1) * 24 + r() * 10, 2]);
     L.forEach(function (q) { if (q[0] === 'hg_tree' && q[2] > -48) apOval(g, q[1] + 8, q[2] - 4, 42, 12, 'rgba(10,30,24,.35)'); }); apPut(L, g);
   }, ['22,48,28']);
+  F.grow = function (x, y) { return path(x, y) > -12 ? 0 : apN(x, y, 46) > 0.56 ? 0.95 : 0.22; };
   apSeats(F, 0, apCrowd(20, 31, function (a, b) { const x = -10 + a * (AW + 20); return Math.abs(x - 600) < 24 ? [x, -30 - b * 34] : [x, -7 - b * 9]; }), '14,40,40', 0.05, 0.7);
   for (const q of [0, 1]) apSeats(F, q ? 3 : 1, apCrowd(6, 35 + q * 2, function (a, b) { return [q ? AW + 12 + b * 12 : -12 - b * 12, 40 + a * (AH - 70)]; }), '14,40,34', 0.05, 0.6); return F;
 }
@@ -249,6 +251,11 @@ function bakeVolcano() {
   for (const e of [0, 1]) { const L = []; for (let b = 1; b < 24; b += 4) put(e ? AW + 54 : -50, b * 29 + 14, L, 1); apSeats(F, e ? 3 : 1, L, '40,10,6', 0.1, 0.5); } return F;
 }
 // The frozen sea: a thick sheet of ice with a rink's lines frozen into it, floes drifting round it, snow piled up behind.
+const ICE_IN = [['....wwwww....', '..wwbbbbbww..', '.wbbwwwwwbbw.', 'wbbwbbbbbwbw.', 'wbwbbwwwbbwbw', 'wbwbwbbwbbwbw', 'wbwbbwbwbwbbw', 'wbbwbbbbwbbw.', '.wbbwwwwbbw..', '..wwbbbbww...', '....wwww.....'], ['......www......', '...wwwbbbww...w', '.wwbbbbbbbbww.w', 'wbkbbwbbwbbbbww', 'wbbbbbwbbwbbwww', '.wwbbbbbbbbww.w', '...wwwbbbww...w', '......www......'], ['...w.....w...', '....w...w....', '.w...w.w...w.', '..ww..w..ww..', '....wwwww....', 'wwwwwwbwwwwww', '....wwwww....', '..ww..w..ww..', '.w...w.w...w.', '....w...w....', '...w.....w...']]; // frozen in long ago: a shell, a fish, a star of frost
+function iceIn(g, deep, r) { // bubbles that froze on their way up, and what else lies in the clear ice
+  const at = function () { for (let k = 0; k < 60; k++) { const x = 60 + r() * (AW - 120), y = 60 + r() * (AH - 120); if (deep(x, y) > 0.6 && deep(x + 24, y) > 0.3 && deep(x - 24, y) > 0.3) return [Math.round(x / 2) * 2, Math.round(y / 2) * 2]; } return null; };
+  for (let k = 0; k < 26; k++) { const p = at(); if (!p) break; const n = 2 + Math.floor(r() * 4); for (let i = 0; i < n; i++) { const w = 6 - i, x = p[0] + (i & 1 ? 2 : 0) + Math.round((r() - 0.5) * 2) * 2, y = p[1] - i * 8; g.globalAlpha = 0.75 - i * 0.12; g.fillStyle = '#e8f8ff'; bxOval(g, x, y, w + 2, (w + 2) * 0.55); g.fillStyle = '#7fb4dc'; if (w > 2) bxOval(g, x + 1, y + 1, w, w * 0.5); } }
+  for (let k = 0; k < 7; k++) { const p = at(), P = ICE_IN[k % 3]; if (!p) break; const f = r() < 0.5; g.globalAlpha = 0.62; P.forEach(function (s, j) { for (let i = 0; i < s.length; i++) if (s[i] !== '.') { g.fillStyle = s[i] === 'w' ? '#dff3ff' : s[i] === 'k' ? '#1c4a78' : '#5c96c8'; g.fillRect(p[0] + (f ? s.length - 1 - i : i) * 2 - s.length, p[1] + j * 2 - P.length, 2, 2); } }); } g.globalAlpha = 1; }
 function bakeIce() {
   const IC = apPal('4f86b8 6d9fca 8cb8dc a9cfea c2e0f3 d7edf9 e9f6fd f8fdff'), SN = apPal('7d9cc2 9db8d6 bdd2e6 d8e6f2 edf4fa fcfeff'), DP = apPal('123a66 1d5288 2f6fa8 4b90c4 73b2dc a0d2ee cfeefa'), at = apCells(150, 100, 90, 60), fl = apCells(74, 40, 46, 24);
   const E1 = apNs(26, 1), E2 = apNs(9, 1), N1 = apNs(74, 1.4), N2 = apNs(27, 1.5), N3 = apNs(19, 1.4), N4 = apNs(8, 1), C1 = apNs(22, 1), C2 = apNs(20, 1), B1 = apNs(46, 1.5), B2 = apNs(30, 1.4);
@@ -259,7 +266,7 @@ function bakeIce() {
     if (z === -44) { const s = y - AH; return s > -30 && s < 22 && x > -20 && x < AW + 20 ? [6, 24, 48, 150 - s * 4] : null; } const n = apR(i + (j >> 8) * 57, j);
     if (z === -36) { const q = fl(x, y); return apRamp(SN, 4 + (q.e < 8 ? 0.8 : 0) - (q.nx + q.ny > 0.4 && q.e < 11 ? 1.4 : 0) + (apN(x, y, 10) - 0.5) * 1.4 + bd * 0.7); }
     const o = edge(x, y); if (o <= 0) { const sl = bk(x + 10, y + 7, G[0], G[1]) - bk(x - 10, y - 7, G[2], G[3]); return apRamp(SN, 3.7 - sl * 0.08 + (apN(x, y, 12) - 0.5) * 0.9 + (n > 0.975 ? 1.4 : 0) + bd * 0.7); } // snow, lit from the top left
-    const n1 = N1(x, y), n2 = N2(x, y); let L = 4.4 + (n1 - 0.5) * 2.6 + (n2 - 0.5) * 1.1; const pt = apN(x * 0.8 + y * 0.6, y * 1.1 - x * 0.5, 60), sn = o < 26 || pt > 0.54 ? Math.max(0, 1 - o / 26) * 1.6 + Math.max(0, pt + (N3(x, y) - 0.5) * 0.5 - 0.72) * 6 + (N4(x, y) - 0.5) * 0.6 : 0; // deep and shallow ice, and where the snow lies
+    const n1 = N1(x, y), n2 = N2(x, y); let L = 4.4 + (n1 - 0.5) * 2.6 + (n2 - 0.5) * 1.1; const dw = clamp((0.4 - n1) * 7 + (n2 - 0.5) * 1.4, 0, 1); if (dw > 0) L -= dw * 2.1 - (dw > 0.5 && dw < 0.66 ? 1 : 0); /* windows of clear ice, and the dark water under them (since 1.134.0) */ const pt = apN(x * 0.8 + y * 0.6, y * 1.1 - x * 0.5, 60), sn = o < 26 || pt > 0.54 ? Math.max(0, 1 - o / 26) * 1.6 + Math.max(0, pt + (N3(x, y) - 0.5) * 0.5 - 0.72) * 6 + (N4(x, y) - 0.5) * 0.6 : 0; // deep and shallow ice, and where the snow lies
     const e = n2 > 0.3 ? crack(x, y) : 9; if (e < 1.3) L += 2; else if (e < 3.4) L -= 1.3; const g = apN(x - y * 0.9, (x + y * 0.9) / 7, 15); if (g > 0.8) L += 0.9; /* glints */ if (n > 0.985) L += 1.4;
     const f = apField(x, y, 5); let c = apRamp(IC, L + bd * 0.9); if (sn > 0.75) c = apRamp(SN, 3.6 + Math.min(1, sn - 0.75) * 1.8 + bd * 0.6); else if (f === 1) c = apMix(c, [44, 104, 190], 0.62); else if (f === 2) c = apMix(c, [70, 140, 214], 0.26); else if (f === 3) c = apMix(c, [255, 255, 255], 0.34); else if (f === 4) c = apMix(c, [255, 255, 255], 0.6); return c;
   }, function (x, y, z, zt, bd, i, j) {
@@ -269,6 +276,7 @@ function bakeIce() {
     const L = []; let s = 41; const r = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
     for (const q of [[-112, 66, 30], [-78, 74, 0]]) for (let x = -MG + q[2]; x < AW + MG + 30; x += q[1]) { const X = x + r() * 20, Y = q[0] + r() * 10; if (Math.abs(X - AW / 2) > 60 || q[0] < -90) L.push(['hg_tree', X, Y - Math.max(0, bank(X, Y + 30)) * 0.6, 2, 'frost']); }
     for (let y = 40; y < AH + 60; y += 74) for (const q of [-1, 1]) L.push(['hg_tree', q < 0 ? -122 - r() * 14 : AW + 122 + r() * 14, y + r() * 20, 2, 'frost']);
+    F.deep = function (x, y) { return edge(x, y) > 26 ? clamp((0.4 - N1(x, y)) * 7 + (N2(x, y) - 0.5) * 1.4, 0, 1) : 0; }; iceIn(g, F.deep, r);
     L.forEach(function (q) { apOval(g, q[1] + 8, q[2] - 3, 40, 10, 'rgba(70,110,160,.35)'); }); for (let k = 0; k < 5; k++) L.push(['#', 'rgba(110,150,200,.09)', -96, -MG, -MG, AW + MG * 2, 34 + k * 10]); apPut(L, g);
   }, ['228,240,246', 3]);
   apSeats(F, 0, apCrowd(20, 51, function (a, b) { const x = -40 + a * (AW + 80); let y = -40; while (y > -90 && bank(x, y) < 0) y -= 2; y -= 1 + b * 7; return [x, y - bank(x, y) + 10]; }), '110,150,205', 0, 0.45);
@@ -314,10 +322,12 @@ function bakeRuins() {
   }, function (g) {
     const L = []; let s = 91; const r = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; }, pick = function (a) { return a[Math.floor(r() * a.length)]; };
     for (let k = 0; k < 40; k++) { const x = r() * AW, y = 14 + r() * (AH - 20); if (apEll(x, y) > 150) L.push([pick(['cp_g1', 'cp_g2', 'cp_g3', 'cp_g4', 'hg_tuft']), x, y, 2]); }
+    F.live = L.slice(); L.length = 0;
     for (let y = -20; y < AH + 60; y += 54) for (const q of [-1, 1]) { L.push([pick(['cp_bush1', 'cp_bush2', 'cp_bush3']), q < 0 ? -84 - r() * 20 : AW + 84 + r() * 20, y + 20 + r() * 14, 2]); L.push(['hg_tree', q < 0 ? -128 - r() * 16 : AW + 128 + r() * 16, y + r() * 16, 2]); }
     for (let x = -MG; x < AW + MG; x += 66) if (Math.abs(x - AW / 2) > 210) L.push([pick(['cp_bush1', 'cp_bush2', 'cp_bush4', 'cp_bigrock']), x + r() * 26, AH + 104 + r() * 16, pick([1, 2])]);
     for (const q of [-124, 124]) { apOval(g, AW / 2 + q + 4, AH + 112, 22, 7, 'rgba(16,24,12,.4)'); L.push(['cp_statue', AW / 2 + q, AH + 114, 1]); } apPut(L, g);
   }, ['34,51,28']);
+  F.grow = function (x, y) { if (apEll(x, y) < 150) return 0; const o = Math.min(x + 16, AW + 16 - x, y + 58, AH + 14 - y), ms = N4(x + 90, y) * 0.75 + (N5(x, y) - 0.5) * 0.3 + Math.max(0, 1 - o / 110) * 0.3; return ms > 0.64 ? 0.9 : ms > 0.55 && y % 44 < 5 ? 0.5 : 0; };
   apSeats(F, 0, apCrowd(24, 61, function (a, b) { const x = a * AW, d = Math.abs(x - AW / 2); return d < 44 || Math.abs((d + 104) % 104 - 52) < 24 ? null : [x, -26 - b * 22]; }), '40,44,28', 0.04, 0.5);
   for (const q of [0, 1]) apSeats(F, q ? 3 : 1, apCrowd(5, 65 + q * 2, function (a, b) { return [q ? AW + 32 + b * 14 : -32 - b * 14, 60 + a * (AH - 90)]; }), '30,44,24', 0.05, 0.5);
   apSeats(F, 2, apCrowd(12, 71, function (a, b) { const x = 20 + a * (AW - 40); return Math.abs(x - AW / 2) < 150 ? null : [x, AH + 74 + b * 18]; }), '24,36,20', 0.05, 0.5); return F;
@@ -332,19 +342,20 @@ function arPaint(ai, ms) { // paints for about ms milliseconds (0: to the end); 
   if (arDone(ai)) return true; const F = ARF[ai] || (ARF[ai] = AR_BAKE[ai]()), t = performance.now();
   while (F.i < F.n) { F.col(F.i++); if (ms && performance.now() - t > ms) return false; } F.end(); F.i++; F.col = null; if (FLU[ai]) F.fl = fluBuild(ai); return true; }
 function arAhead() { // the next match's arena briskly, then the others at a gentler pace
-  let w = 900; if (!game() && !document.hidden && artImg(ATL_URL)) { const n = st.arena < 0 ? arNext : st.arena, k = arDone(n) ? [0, 1, 2, 3, 4, 5].find(function (a) { return !arDone(a); }) : n; if (k === undefined) return; arPaint(k, k === n ? 8 : 5); w = k === n ? 16 : 40; }
+  let w = 900; if (!game() && !document.hidden && artImg(ATL_URL)) { const n = st.arena < 0 ? arNext : st.arena, k = arDone(n) ? [0, 1, 2, 3, 4, 5].find(function (a) { return !arDone(a); }) : n; if (k === undefined) return; arPaint(k, k === n ? 8 : 6); w = k === n ? 16 : 26; }
   setTimeout(arAhead, w); }
 setTimeout(arAhead, 1200);
 function bake(ai) { // the arena's floor, and a clean sheet for the fight's marks
-  arPaint(ai, 0); artWhen(CROWD_URL, crBuild); bg = ARF[ai].c; scar = document.createElement('canvas'); scar.width = AW >> 1; scar.height = AH >> 1; scarG = scar.getContext('2d', { willReadFrequently: true }); scarN = 0; scarPts = []; scBgD = null;
+  arPaint(ai, 0); artWhen(CROWD_URL, crFill); bg = ARF[ai].c; scar = document.createElement('canvas'); scar.width = AW >> 1; scar.height = AH >> 1; scarG = scar.getContext('2d', { willReadFrequently: true }); scarN = 0; scarPts = []; mkStop(); alBuild(ai, S.ob); scBgD = null;
 }
 // The people round the arenas are the Royale's trainers and some small Pokémon, from one sheet (assets/crowd.png,
 // tools/build_crowd.py). They are drawn from strips made once, standing, or with every other one up (three strips a group), so
 // a cheering crowd costs no more than a quiet one.
 const CROWD_URL = ART_BASE + 'crowd.png?v=1', CRW = 26, CRH = 28, CRN = 26; // a cell of the sheet, and how many characters a row of it has
 let CR = null, crAi = -1, crT = 0; // crT: the scenery's own clock, in tenths of a second (it stops with the game); crAi: the arena CR is for; CR: the people, a block between two stairs at a time: { x, y, w, h, c: [standing, evens up, odds up], mx, my: its middle, an: how far round the stadium it is, i: its number, up: till when it cheers }
-function crBuild() { // the people round the match's arena, once their sheet has arrived
-  const im = artImg(CROWD_URL), ai = S ? S.arena : -1; if (!im || ai < 0 || crAi === ai) return; crAi = ai; CR = []; let s = 4711, last = -1, no = 0; const r = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+function crFill() { if (S) crBuild(S.arena); }
+function crBuild(ai) { // the people round arena ai, once their sheet has arrived
+  const im = artImg(CROWD_URL); if (!im || ai < 0 || crAi === ai) return; crAi = ai; CR = []; let s = 4711, last = -1, no = 0; const r = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
   const block = function (dir, seats, x0, y0, x1, y1, col, a0, a1) { // seats: [x, y] of each pair of feet; (x0, y0) to (x1, y1): from the lit end of the stand to its dark end, in the colour col
     if (!seats.length) return; let l = 1e9, t = 1e9, q = -1e9, b = -1e9; seats.sort(function (m, n) { return m[1] - n[1]; }); seats.forEach(function (p) { l = Math.min(l, p[0]); q = Math.max(q, p[0]); t = Math.min(t, p[1]); b = Math.max(b, p[1]); });
     const B = { x: Math.round(l) - 14, y: Math.round(t) - 34, w: Math.round(q - l) + 28, h: Math.round(b - t) + 36, c: [], mx: (l + q) / 2, my: (t + b) / 2, i: CR.length, up: 0, an: Math.atan2((t + b) / 2 - AH / 2, (l + q) / 2 - AW / 2) / 6.2832 }, G = []; for (let f = 0; f < 3; f++) { const c = document.createElement('canvas'); c.width = B.w; c.height = B.h; B.c.push(c); G.push(c.getContext('2d')); }
@@ -357,9 +368,9 @@ function crBuild() { // the people round the match's arena, once their sheet has
   for (let y = STD.off - STD.aisle; y < AH + STD.bot; y += STD.aisle) for (let q = 0; q < 2; q++) { const L = []; for (let k = 0; k < 6; k++) { const d = 12 + k * STD.row; for (let v = y + 34 - d * STD.slant; v < y + STD.aisle + 4 - d * STD.slant; v += 21) if (v > STD.top + 4 - d * STD.slant && v < AH + STD.bot - 6 && r() > 0.07) L.push([q ? AW - STD.side + d : STD.side - d, v + r() * 3]); }
     block(q ? 3 : 1, L, q ? AW - STD.side : STD.side, 0, q ? AW + MG : -MG, 0, '14,18,42', 0.1, 0.6); }
 }
-function crDraw(v) { // the people in view (v: the world box on screen)
-  if (!CR || crAi !== S.arena) return; const T = crT, still = RMQ.matches, wv = S.over && !still; if (!still && !S.over && Math.random() < 0.004 * dK) CR[Math.floor(Math.random() * CR.length)].up = T + 9; // (now and then a block stirs by itself)
-  for (let i = 0; i < CR.length; i++) { const B = CR[i]; if (B.x > v[2] || B.x + B.w < v[0] || B.y > v[3] || B.y + B.h < v[1]) continue; ctx.drawImage(B.c[!still && T < B.up || wv && (T / 36 - B.an + 1) % 1 < 0.17 ? 1 + (Math.floor(T / 1.4) + B.i & 1) : 0], B.x, B.y); } // (behind the results a wave goes round)
+function crDraw(v, g, ar) { // the people in view (v: the world box on screen; g, ar: where, if not in the match)
+  if (!CR || crAi !== (g ? ar : S.arena)) return; const T = crT, still = RMQ.matches, ov = !g && S.over, wv = ov && !still; g = g || ctx; if (!still && !ov && Math.random() < 0.004 * dK) CR[Math.floor(Math.random() * CR.length)].up = T + 9; // (now and then a block stirs by itself)
+  for (let i = 0; i < CR.length; i++) { const B = CR[i]; if (B.x > v[2] || B.x + B.w < v[0] || B.y > v[3] || B.y + B.h < v[1]) continue; g.drawImage(B.c[!still && T < B.up || wv && (T / 36 - B.an + 1) % 1 < 0.17 ? 1 + (Math.floor(T / 1.4) + B.i & 1) : 0], B.x, B.y); } // (behind the results a wave goes round)
 }
 function crCheer(x, y, R, n) { // the blocks within R of (x, y) (R 0: all of them) jump for about n tenths of a second
   if (!CR) return; for (let i = 0; i < CR.length; i++) { const B = CR[i]; if (!R || Math.hypot(B.mx - x, B.my - y) < R) B.up = Math.max(B.up, crT + n * (0.8 + Math.random() * 0.4)); }
@@ -367,25 +378,30 @@ function crCheer(x, y, R, n) { // the blocks within R of (x, y) (R 0: all of the
 // The far wall's lights: both fighters' names go round, then the winner's, and a knockout or an Ultimate is called out in the middle.
 let LED = null, ledX = null; // LED: { k: what it says, c: the strip, w: its width in dots }; ledX: { s, c: colour, t0, t1 }
 function ledStrip(parts) { let w = 0; const D = []; parts.forEach(function (p) { w = Math.max(w, 0) + dotText(p[0], function (x, y) { D.push([w + x, y + 2, p[1]]); }); }); const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = 9; const g = c.getContext('2d'); D.forEach(function (q) { g.fillStyle = q[2]; g.fillRect(q[0], q[1], 1, 1); }); return { c: c, w: w }; }
-function stadLed(v) {
-  const y = STD.top + 3, x0 = Math.max(-34, v[0] - 4), x1 = Math.min(AW + 34, v[2] + 4); if (v[1] > STD.top + STD.wall || x1 <= x0) return; const A = act(S.pl[0]).m, B = act(S.pl[1]).m, W = S.over && act(S.pl[S.over.win]).m, k = W ? 'w' + W.dex : A.dex + '|' + B.dex, T = crT * 100;
-  if (!LED || LED.k !== k) { LED = ledStrip(W ? [[W.name + ' WINS!', '#ffd23f'], ['   ★   ', S.over.win ? '#ff8f7d' : '#7ad4ff']] : [[A.name, '#7ad4ff'], ['  VS  ', '#ffd23f'], [B.name, '#ff8f7d'], ['   ★   ', '#ffd23f'], ['POKÉMON STADIUM', '#ffe9a0'], ['   ★   ', '#ffd23f']]); LED.k = k; }
-  ctx.save(); ctx.beginPath(); ctx.rect(x0, y, x1 - x0, 18); ctx.clip();
+function stadLed(v, g, say) { // (g, say: where and what, if not in the match)
+  const y = STD.top + 3, x0 = Math.max(-34, v[0] - 4), x1 = Math.min(AW + 34, v[2] + 4); if (v[1] > STD.top + STD.wall || x1 <= x0) return; const A = !say && act(S.pl[0]).m, B = !say && act(S.pl[1]).m, W = !say && S.over && act(S.pl[S.over.win]).m, k = say ? say[0][0] : W ? 'w' + W.dex : A.dex + '|' + B.dex, T = crT * 100; g = g || ctx;
+  if (!LED || LED.k !== k) { LED = ledStrip(say || (W ? [[W.name + ' WINS!', '#ffd23f'], ['   ★   ', S.over.win ? '#ff8f7d' : '#7ad4ff']] : [[A.name, '#7ad4ff'], ['  VS  ', '#ffd23f'], [B.name, '#ff8f7d'], ['   ★   ', '#ffd23f'], ['POKÉMON STADIUM', '#ffe9a0'], ['   ★   ', '#ffd23f']])); LED.k = k; }
+  g.save(); g.beginPath(); g.rect(x0, y, x1 - x0, 18); g.clip();
   if (ledX && T > ledX.t1) ledX = null;
-  if (ledX) { const n = ((T - ledX.t0) / 90 | 0); if (RMQ.matches || n % 4 !== 3) { const w = ledX.w * 2, gap = 60, c = clamp((v[0] + v[2]) / 2, 140, AW - 140); for (let q = -4; q <= 4; q++) ctx.drawImage(ledX.c, 0, 0, ledX.w, 9, Math.round(c - w / 2 + q * (w + gap)), y, w, 18); } }
-  else { const w = LED.w * 2, sh = RMQ.matches ? 0 : Math.floor(T / 34) * 2 % w; for (let x = Math.floor((x0 + sh) / w) * w - sh; x < x1; x += w) if (x + w > x0) ctx.drawImage(LED.c, 0, 0, LED.w, 9, x, y, w, 18); }
-  ctx.restore();
+  if (ledX) { const n = ((T - ledX.t0) / 90 | 0); if (RMQ.matches || n % 4 !== 3) { const w = ledX.w * 2, gap = 60, c = clamp((v[0] + v[2]) / 2, 140, AW - 140); for (let q = -4; q <= 4; q++) g.drawImage(ledX.c, 0, 0, ledX.w, 9, Math.round(c - w / 2 + q * (w + gap)), y, w, 18); } }
+  else { const w = LED.w * 2, sh = RMQ.matches ? 0 : Math.floor(T / 34) * 2 % w; for (let x = Math.floor((x0 + sh) / w) * w - sh; x < x1; x += w) if (x + w > x0) g.drawImage(LED.c, 0, 0, LED.w, 9, x, y, w, 18); }
+  g.restore();
 }
 function ledSay(s, col, ms) { if (S.arena !== 0) return; const q = ledStrip([[s, col]]), T = crT * 100; ledX = { c: q.c, w: q.w, t0: T, t1: T + ms }; }
 const obCache = {};
-function drawOb(o) {
+function obPic(o) { // a rock's picture, and its dark shape (sil)
   const lvl = o.hp >= 3 ? 0 : o.hp > 1.4 ? 1 : 2, key = S.arena + '|' + o.r + '|' + lvl + '|' + Math.round(o.x) + '|' + Math.round(o.y); let c = obCache[key];
   if (!c) { const w = Math.ceil(o.r * 2.9 / PXS) + 2, h = Math.ceil(o.r * 5 / PXS) + 2, raw = document.createElement('canvas'); raw.width = w; raw.height = h; const g = raw.getContext('2d'); g.scale(1 / PXS, 1 / PXS); paintOb(g, o, w * PXS / 2, h * PXS * 0.8);
     const sil = document.createElement('canvas'); sil.width = w; sil.height = h; const sg = sil.getContext('2d'); sg.drawImage(raw, 0, 0); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#17121c'; sg.fillRect(0, 0, w, h);
-    c = obCache[key] = document.createElement('canvas'); c.width = w; c.height = h; const cg = c.getContext('2d'); cg.drawImage(sil, 1, 0); cg.drawImage(sil, -1, 0); cg.drawImage(sil, 0, 1); cg.drawImage(sil, 0, -1); cg.drawImage(raw, 0, 0); }
-  let behind = false; for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (alive(P) && P.y < o.y && P.y > o.y - o.r * (S.arena === 5 ? 3.4 : 2.3) && Math.abs(P.x - o.x) < o.r * 1.15) behind = true; }
+    c = obCache[key] = document.createElement('canvas'); c.width = w; c.height = h; const cg = c.getContext('2d'); cg.drawImage(sil, 1, 0); cg.drawImage(sil, -1, 0); cg.drawImage(sil, 0, 1); cg.drawImage(sil, 0, -1); cg.drawImage(raw, 0, 0); const s2 = document.createElement('canvas'); s2.width = w; s2.height = h; const tg = s2.getContext('2d'); tg.drawImage(c, 0, 0); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = '#121a36'; tg.fillRect(0, 0, w, h); c.sil = s2; }
+  return c; }
+function obShade(o) { // a rock's shadow: its own shape, laid along the ground the way the light falls; the volcano's stand in their own glow, and the ice mirrors them
+  const c = obPic(o), w = c.width * PXS, h = c.height * PXS, L = BX_SUN[S.arena];
   if (S.arena === 3 && artImg(ATL_URL)) { const gr = ctx.createRadialGradient(o.x, o.y + o.r * 0.4, 2, o.x, o.y + o.r * 0.4, o.r * 1.3); gr.addColorStop(0, 'rgba(255,110,30,.5)'); gr.addColorStop(1, 'rgba(255,110,30,0)'); ctx.fillStyle = gr; ctx.save(); ctx.translate(o.x, o.y + o.r * 0.4); ctx.scale(1, 0.55); ctx.translate(-o.x, -o.y - o.r * 0.4); ctx.fillRect(o.x - o.r * 1.3, o.y + o.r * 0.4 - o.r * 1.3, o.r * 2.6, o.r * 2.6); ctx.restore(); } // lava glows round the foot of volcano rocks
-  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(o.x + 6, o.y + o.r * 0.5, o.r * 1.08, o.r * 0.55, 0, 0, 6.2832); ctx.fill();
+  for (let i = 0; i < L.length; i++) { const q = L[i]; ctx.save(); ctx.transform(1, 0, -q[0], q[1] * 1.5, o.x, o.y + o.r * 0.34); ctx.globalAlpha = q[2]; ctx.drawImage(c.sil, -w / 2, -h * 0.8 - o.r * 0.34, w, h); ctx.restore(); }
+  if (S.arena === 4) { ctx.save(); ctx.translate(o.x, o.y + o.r * 0.42); ctx.scale(1, -0.7); ctx.globalAlpha = 0.2; ctx.drawImage(c, -w / 2, -h * 0.8 - o.r * 0.42, w, h); ctx.restore(); } ctx.globalAlpha = 1; }
+function drawOb(o) {
+  const c = obPic(o); let behind = false; for (let k = 0; k < 2; k++) { const P = S.pl[k]; if (alive(P) && P.y < o.y && P.y > o.y - o.r * (S.arena === 5 ? 3.4 : 2.3) && Math.abs(P.x - o.x) < o.r * 1.15) behind = true; }
   const hop = GS.length ? Math.round(gsLift(o.x, o.y)) : 0; // (a ground shock passing under it)
   ctx.globalAlpha = behind ? 0.5 : 1; ctx.drawImage(c, o.x - c.width * PXS / 2, o.y - c.height * PXS * 0.8 - hop, c.width * PXS, c.height * PXS); ctx.globalAlpha = 1;
 }

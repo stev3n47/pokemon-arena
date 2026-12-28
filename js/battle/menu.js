@@ -11,8 +11,8 @@ svIn({ teams: [[], [], []], cur: 0, arena: -1, seen: false, rec: {}, evr: {}, re
   if (s.lad && typeof s.lad === 'object') { st.lad.n = clamp(s.lad.n | 0, 0, LADDER.length); if (Array.isArray(s.lad.t)) st.lad.t = s.lad.t.slice(0, LADDER.length).map(cnt); }
   if (Array.isArray(s.recent)) st.recent = s.recent.filter(function (d) { return typeof d === 'number' && BYDEX[d]; }).slice(0, 10); });
 // ===== MENU =====
-let fType = -1, fGen = -1, fSet = -1; const cards = {}; let slotCv = [], dtCv = []; // (dtCv: the live sprites on the open Pokémon page, since 1.124.0)
-const FMG = 98, LISTS = {}; // fSet: those that Mega Evolve or power up (since 1.126.0); and more chips on that row: number: { id, n (its name), c (its colour), has(dex) }
+let fType = -1, fGen = -1, fSet = -1; const cards = {}; let dtCv = []; // (dtCv: the live sprites on the open Pokémon page, since 1.124.0)
+const FMG = 98; // fSet: those that Mega Evolve or power up (since 1.126.0)
 
 function team() { return st.teams[st.cur]; }
 function typeDots(m) { const w = el('i', 'dots'); m.ty.forEach(function (t) { const d = el('u'); d.style.background = TCOL[t]; d.title = TY[t]; w.appendChild(d); }); return w; }
@@ -24,18 +24,19 @@ function toggleMon(dex) { // one tap adds a Pokemon to the team or takes it out
 function drawTeam() {
   const tt = $('tseg'); tt.textContent = '';
   for (let i = 0; i < 3; i++) { const b = el('button', i === st.cur ? 'on' : '', String(i + 1)); b.type = 'button'; b.setAttribute('aria-label', 'Team ' + (i + 1)); b.title = 'Saved team ' + (i + 1); b.onclick = function () { st.cur = i; save(); drawTeam(); }; tt.appendChild(b); }
-  const sl = $('slots'); sl.textContent = ''; slotCv = [];
+  const sl = $('slots'); sl.textContent = '';
   for (let i = 0; i < 3; i++) { const d = team()[i], w = el('div', 'sw'), b = el('div', 'slot' + (d ? ' full' : '')); let x = null; b.setAttribute('role', 'button'); b.tabIndex = 0; b.dataset.si = i; b.onkeydown = function (e) { if ((e.key === 'Enter' || e.key === ' ') && e.target === b) { e.preventDefault(); b.click(); } }; // (the team slots take keyboard focus too)
-    if (d) { const m = BYDEX[d], cvs = el('canvas'); cvs.width = cvs.height = 144; b.style.setProperty('--c', TCOL[m.ty[0]]); const im = pimg(d, true); b.appendChild(im); b.appendChild(cvs); slotCv.push({ cv: cvs, dex: d, img: im });
-      const nm = el('b', '', m.name); x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + m.name); x.onclick = function (e) { e.stopPropagation(); toggleMon(d); }; b.appendChild(nm); b.appendChild(typeDots(m)); b.onclick = function () { openDetail(m); }; if (i === 0) b.appendChild(el('em', '', 'LEAD')); { const hk = heldOf(d); if (hk) { const ic = itemEl(hk, d, ' hi'); ic.title = itemOf(hk, d).n; b.appendChild(ic); } } }
-    else { b.appendChild(el('span', 'plus', '+')); b.appendChild(el('span', '', i === 0 && !team().length ? (matchMedia('(pointer:fine)').matches ? 'Click + on a Pokémon' : 'Tap + on a Pokémon') : 'Empty')); b.onclick = function () { const f = $('find'); f.scrollIntoView({ block: 'start', behavior: 'smooth' }); if (matchMedia('(pointer:fine)').matches) $('q').focus({ preventScroll: true }); }; } // an empty slot takes you to the list (since 1.56.0)
-    w.appendChild(b); if (x) w.appendChild(x); sl.appendChild(w); } // (since 1.83.0 the remove button stands beside the slot, not inside it: a button inside a button is one control to a screen reader)
+    if (d) { const m = BYDEX[d], pl = el('span', 'pl'); b.style.setProperty('--c', TCOL[m.ty[0]]); b.setAttribute('aria-label', m.name + (i ? '' : ', your lead'));
+      const nm = el('b', '', m.name); x = el('button', 'x', '×'); x.type = 'button'; x.setAttribute('aria-label', 'Remove ' + m.name); x.onclick = function (e) { e.stopPropagation(); toggleMon(d); }; pl.appendChild(nm); pl.appendChild(typeDots(m)); b.appendChild(pl); b.onclick = function () { openDetail(m); }; if (i === 0) pl.appendChild(el('em', '', 'LEAD')); { const hk = heldOf(d); if (hk) { const ic = itemEl(hk, d, ' hi'); ic.title = itemOf(hk, d).n; pl.appendChild(ic); } } } // (since 1.131.0 a slot is a name plate: the Pokémon itself stands on the stage behind it, stage.js)
+    else { const pl = el('span', 'pl'); pl.appendChild(el('span', 'plus', '+')); pl.appendChild(el('span', '', 'Pick one')); b.appendChild(pl); b.setAttribute('aria-label', 'Place ' + (i + 1) + ' is empty: pick a Pokémon'); b.onclick = function () { const f = $('find'); f.scrollIntoView({ block: 'start', behavior: 'smooth' }); if (matchMedia('(pointer:fine)').matches) $('q').focus({ preventScroll: true }); }; } // an empty slot takes you to the list (since 1.56.0)
+    w.appendChild(b); if (x) w.appendChild(x); sl.appendChild(w); } slotFit(); // (since 1.83.0 the remove button stands beside the slot, not inside it: a button inside a button is one control to a screen reader)
   for (const k in cards) { const on = team().indexOf(+k) >= 0; cards[k].classList.toggle('in', on); cards[k].lastChild.textContent = on ? '✓' : '+'; }
   const n = team().length, rc = st.rec && st.rec[st.diff];
-  $('gosub').textContent = (n === 0 ? 'Random team' : n < 3 ? (3 - n) + ' random teammate' + (n === 2 ? '' : 's') + ' will join' : st.diff.charAt(0).toUpperCase() + st.diff.slice(1)) + ' · ' + (st.arena < 0 ? 'Random arena' : ARENAS[st.arena].n);
+  $('gosub').textContent = (n === 0 ? 'Random team' : n < 3 ? 'Yours + ' + (3 - n) + ' random' : st.diff.charAt(0).toUpperCase() + st.diff.slice(1)) + ' · ' + (st.arena < 0 ? 'Random arena' : ARENAS[st.arena].n);
   $('recs').textContent = rc && (rc.w || rc.l) ? rc.w + ' won · ' + rc.l + ' lost on ' + st.diff + (rc.streak > 1 ? ' · streak ' + rc.streak : '') : 'Real-time 3 v 3';
   drawRecent(); drawModes();
 }
+function slotFit() { const w = ($('slots').clientWidth - 44) / 3 - 12; if (w > 0) document.querySelectorAll('.slot .pl>b').forEach(function (b) { bxType(b, b.textContent, w, 1); }); } // each name as big as its plate allows
 function drawRecent() {
   const r = $('recent'); r.textContent = ''; const list = st.recent.filter(function (d) { return team().indexOf(d) < 0; }); r.classList.toggle('hid', !list.length);
   if (!list.length) return; r.appendChild(el('span', 'rl', 'Recent'));
@@ -43,9 +44,11 @@ function drawRecent() {
 }
 function drawOpts() {
   const dr = $('diffrow'); dr.textContent = ''; ['easy', 'normal', 'hard'].forEach(function (k) { const b = el('button', st.diff === k ? 'on' : '', k.charAt(0).toUpperCase() + k.slice(1)); b.type = 'button'; b.onclick = function () { st.diff = k; save(); drawOpts(); drawTeam(); }; dr.appendChild(b); });
-  const ar = $('arenarow'); ar.textContent = ''; [-1, 0, 1, 2, 3, 4, 5].forEach(function (k) { const b = el('button', 'ar' + (st.arena === k ? ' on' : '')); b.type = 'button'; const sw = el('i'); sw.style.background = k < 0 ? 'conic-gradient(#7cc860,#e8d8a0,#6a5650,#d8f0fa,#b8ac90,#4f9a50,#7cc860)' : 'linear-gradient(135deg,' + ARENAS[k].g[0] + ' 50%,' + ARENAS[k].wall + ' 50%)'; b.appendChild(sw); b.appendChild(el('span', '', k < 0 ? 'Random' : ARENAS[k].n)); b.onclick = function () { st.arena = k; save(); drawOpts(); drawTeam(); }; ar.appendChild(b); });
+  const ar = $('arenarow'); ar.textContent = ''; [-1, 0, 1, 2, 3, 4, 5].forEach(function (k) { const b = el('button', 'ar' + (st.arena === k ? ' on' : '')); b.type = 'button'; const sw = el('i'); b.dataset.a = k; b.setAttribute('aria-pressed', st.arena === k ? 'true' : 'false'); b.appendChild(sw); b.appendChild(el('span', '', k < 0 ? 'Random' : ARENAS[k].n)); b.onclick = function () { st.arena = k; save(); drawOpts(); drawTeam(); }; ar.appendChild(b); }); sgThumbs(true);
 }
-let gridCur = null; // the grid is one Tab stop (since 1.60.0): the arrow keys move between Pokémon, so Tab gets past 1,100 cards to Battle and Royale
+let sgTn = {}; // the arenas whose picture is finished
+function sgThumbs(all) { $('arenarow').querySelectorAll('.ar').forEach(function (b) { const k = +b.dataset.a; if (sgTn[k] && !all) return; let q = sgTn[k]; if (!q) { q = sgThumb(k); if (q[1]) sgTn[k] = q; } const i = b.firstChild; i.textContent = ''; i.appendChild(q[0]); }); } // a picture of each floor, as it is painted
+let gridCur = null; // the grid is one Tab stop (since 1.60.0): the arrow keys move between Pokémon, so Tab gets past 1,100 cards to Battle
 function gridStop(c) { if (!c || c.classList.contains('hid')) { c = null; const g = $('grid').children; for (let i = 0; i < g.length; i++) if (!g[i].classList.contains('hid')) { c = g[i]; break; } } if (gridCur && gridCur !== c) gridCur.tabIndex = -1; gridCur = c; if (c) c.tabIndex = 0; }
 function gridArrow(c, e) { const k = e.key; if (!/^(Arrow(Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(k) || e.altKey || e.ctrlKey || e.metaKey) return false;
   const L = Array.prototype.filter.call($('grid').children, function (x) { return !x.classList.contains('hid'); }), i = L.indexOf(c); if (i < 0 || !L.length) return false;
@@ -56,12 +59,12 @@ function filter() {
   const q = $('q').value.trim().toLowerCase(), num = /^\d+$/.test(q) ? +q : -1; let n = 0; $('qx').classList.toggle('hid', !q);
   MONS.forEach(function (m) {
     let ok = fType < 0 || m.ty.indexOf(fType) >= 0;
-    if (ok && fSet >= 0) ok = LISTS[fSet] ? LISTS[fSet].has(m.dex) : fSet === FMG ? !!MEGA[m.dex] : fSet ? !!CROSS[m.dex] && CROSS[m.dex].set === XSETS[fSet - 1] : !CROSS[m.dex]; // series: 0 Pokémon, then XSETS
+    if (ok && fSet >= 0) ok = fSet === FMG ? !!MEGA[m.dex] : fSet ? !!CROSS[m.dex] && CROSS[m.dex].set === XSETS[fSet - 1] : !CROSS[m.dex]; // series: 0 Pokémon, then XSETS
     if (ok && fGen >= 0) ok = m.dex <= GENS[fGen] && (fGen === 0 || m.dex > GENS[fGen - 1]);
     if (ok && q) { if (!m.sx) m.sx = (m.name + ' ' + m.ty.map(function (t) { return TY[t]; }).join(' ') + ' ' + [0, 1, 2, 3, 9].map(function (i) { return m.mv[i] === undefined && i < 9 ? '' : mvName(m, i); }).join(' ') + (CROSS[m.dex] ? ' crossover ' + CROSS[m.dex].from + ' ' + CROSS[m.dex].set + ' ' + CROSS[m.dex].game : '') + (MEGA[m.dex] ? ' mega ' + MEGA[m.dex].name + ' ' + MEGA[m.dex].stone : '')).toLowerCase(); ok = num >= 0 ? m.dex === num : m.sx.indexOf(q) >= 0; }
     cards[m.dex].classList.toggle('hid', !ok); if (ok) n++;
   }); gridStop(gridCur);
-  const fl = [fSet >= 0 ? (LISTS[fSet] ? LISTS[fSet].n : fSet === FMG ? 'Mega' : fSet ? XSETS[fSet - 1] : 'Pokémon') : '', fType >= 0 ? TY[fType] : '', fGen >= 0 ? 'Gen ' + (fGen + 1) : ''].filter(Boolean); // the filters that are on, for the no-match line (since 1.67.0 it names them, and the series names are searchable)
+  const fl = [fSet >= 0 ? (fSet === FMG ? 'Mega' : fSet ? XSETS[fSet - 1] : 'Pokémon') : '', fType >= 0 ? TY[fType] : '', fGen >= 0 ? 'Gen ' + (fGen + 1) : ''].filter(Boolean); // the filters that are on, for the no-match line (since 1.67.0 it names them, and the series names are searchable)
   $('count').textContent = n ? (n === MONS.length ? 'All ' + n + ' fighters' : n + ' of ' + MONS.length + ' fighters') : fl.length ? 'No matches with ' + fl.join(', ') + ' on. Turn ' + (fl.length > 1 ? 'them' : 'it') + ' off, or try another name.' : 'No matches. Try a name, a type like fire, or a move like surf.';
 }
 function buildMenu() {
@@ -79,7 +82,6 @@ function buildMenu() {
   sa.onclick = function () { setS(-1, sa); };
   ['Pokémon'].concat(XSETS).forEach(function (n, i) { const b = el('button', 'chip', n); b.type = 'button'; b.onclick = function () { setS(fSet === i ? -1 : i, fSet === i ? sa : b); }; ss.appendChild(b); });
   { const b = el('button', 'chip', 'Mega'); b.type = 'button'; b.id = 'mgchip'; b.title = 'Fighters that Mega Evolve or power up'; b.style.setProperty('--c', '#b98aff'); b.style.setProperty('--ti', '#16203a'); b.onclick = function () { setS(fSet === FMG ? -1 : FMG, fSet === FMG ? sa : b); }; ss.insertBefore(b, ss.children[2]); } // (since 1.126.0)
-  Object.keys(LISTS).forEach(function (k) { const q = LISTS[k], b = el('button', 'chip hid'); k = +k; b.type = 'button'; b.id = q.id; b.style.setProperty('--c', q.c); b.style.setProperty('--ti', '#16203a'); b.onclick = function () { setS(fSet === k ? -1 : k, fSet === k ? sa : b); }; ss.insertBefore(b, ss.children[2]); });
   const grid = $('grid'), frag = document.createDocumentFragment();
   MONS.forEach(function (m) { const b = el('div', 'card'); b.setAttribute('role', 'button'); b.tabIndex = -1; b.dataset.dex = m.dex; b.style.setProperty('--c', TCOL[m.ty[0]]); b.appendChild(el('em', '', CROSS[m.dex] ? CROSS[m.dex].tag : '#' + m.dex)); b.appendChild(pimg(m.dex)); b.appendChild(el('span', '', m.name)); b.appendChild(typeDots(m)); const a = el('b', 'add', '+'); a.setAttribute('role', 'button'); a.setAttribute('aria-label', 'Add or remove ' + m.name); b.appendChild(a); cards[m.dex] = b; frag.appendChild(b); });
   grid.appendChild(frag); gridStop();
@@ -95,12 +97,13 @@ function buildMenu() {
   $('drx').onclick = function () { closeSheet('draft'); };
   ['detail', 'ladder', 'draft'].forEach(bindSheet); bindOnline();
   team().forEach(function (d) { scGet(d, true); });
-  drawTeam(); drawOpts(); filter(); requestAnimationFrame(menuLoop); music('town');
+  sgStart(); drawTeam(); drawOpts(); filter(); requestAnimationFrame(menuLoop); music('town'); addEventListener('resize', slotFit); try { document.fonts.load('20px "Arena Dot"'); } catch (e) { }
 }
-// the chosen team stands in the dock as live sprites
+let menuN = 0; // the chosen team stands on the stage; the sprites on an open Pokémon's page
 function menuLoop(now) {
   requestAnimationFrame(menuLoop); if (S || $('menu').classList.contains('hid')) return;
-  const LV = dtCv.length && $('detail').classList.contains('open') ? slotCv.concat(dtCv) : slotCv; for (let i = 0; i < LV.length; i++) { const s = LV[i], set = scGet(s.dex, true); if (!set) continue; if (!set.ow) { const C = scCell(set, 'Idle', now / 16.7, 0); if (s.on && s.ka === C.a && s.kc === C.col && s.kr === C.r) continue; s.ka = C.a; s.kc = C.col; s.kr = C.r; } /* (since 1.83.0 a slot is drawn only when its picture changes, not 60 times a second: the menu's idle work about halves) */ const g = s.cv.getContext('2d'); g.clearRect(0, 0, 144, 144); g.imageSmoothingEnabled = false; if (!s.on) { s.on = true; s.cv.classList.add('on'); if (s.img) s.img.classList.add('off'); }
+  sgFrame(now); if (!sgTn[-1] && (menuN = menuN + 1 & 31) === 0) sgThumbs(); if (!$('detail').classList.contains('open')) return;
+  const LV = dtCv; for (let i = 0; i < LV.length; i++) { const s = LV[i], set = scGet(s.dex, true); if (!set) continue; if (!set.ow) { const C = scCell(set, 'Idle', now / 16.7, 0); if (s.on && s.ka === C.a && s.kc === C.col && s.kr === C.r) continue; s.ka = C.a; s.kc = C.col; s.kr = C.r; } /* (since 1.83.0 a slot is drawn only when its picture changes, not 60 times a second: the menu's idle work about halves) */ const g = s.cv.getContext('2d'); g.clearRect(0, 0, 144, 144); g.imageSmoothingEnabled = false; if (!s.on) { s.on = true; s.cv.classList.add('on'); if (s.img) s.img.classList.add('off'); }
     scDraw(g, set, 'Idle', now / 16.7, 0, 72, s.y || 118, Math.min(4, (s.mh || 92) / set.h, s.mh ? 144 / scCell(set, 'Idle', 0, 0).a.fw : 9), null); }
 }
 function openDetail(m) {
@@ -127,7 +130,7 @@ function openDetail(m) {
     add('', 'None'); if (MEGA[m.dex]) add('mega', itemOf('mega', m.dex).n); ITEMS.forEach(function (it) { add(it.id, it.n); }); wrap.appendChild(row); wrap.appendChild(desc); box.appendChild(wrap); show(); artImg(ITEM_URL); }
   const cr = el('p', '', 'Sprites: loading artist credits…'); box.appendChild(cr);
   if (CROSS[m.dex]) cr.textContent = CROSS[m.dex].from + ' crossover fighter. ' + CROSS[m.dex].credit + '.';
-  else Promise.all([scCredit(m.dex), m.dex < 152 ? scCredit(m.dex, true) : [], MEGA[m.dex] ? scCredit(MEGA[m.dex].dex) : []]).then(function (r) { const by = r[0], sh = r[1], mg = r[2]; /* (the Royale draws the shiny ones too, and it has the first 151) */ cr.textContent = by.length ? 'Sprites by ' + by.join(', ') + (sh.length ? '; shiny colours by ' + sh.join(', ') : '') + (mg.length ? '; ' + MEGA[m.dex].name + ' by ' + mg.join(', ') : '') + (sh.length || mg.length ? ',' : '') + ' via PMD Sprite Collab.' : 'Sprites via PMD Sprite Collab (artist list needs a connection).'; });
+  else Promise.all([scCredit(m.dex), MEGA[m.dex] ? scCredit(MEGA[m.dex].dex) : []]).then(function (r) { const by = r[0], mg = r[1]; cr.textContent = by.length ? 'Sprites by ' + by.join(', ') + (mg.length ? '; ' + MEGA[m.dex].name + ' by ' + mg.join(', ') : '') + (mg.length ? ',' : '') + ' via PMD Sprite Collab.' : 'Sprites via PMD Sprite Collab (artist list needs a connection).'; });
   scGet(m.dex, true);
   const T = team(), at = T.indexOf(m.dex), acts = el('div', 'acts');
   if (at >= 0) { const a = el('button', 'btn danger', 'Remove from team'); a.type = 'button'; a.onclick = function () { toggleMon(m.dex); closeSheet('detail'); }; acts.appendChild(a); }

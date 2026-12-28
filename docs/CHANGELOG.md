@@ -4,6 +4,45 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.134.0: arenas that keep the fight
+
+- **Attacks leave real stuff behind.** A Water move leaves a pool with splashes flung out round it, the sky lying on it in streaks; it draws in and dries, and it splashes when you run through. Poison leaves slime that bubbles, Ice a skin of ice broken into plates, Psychic and Fairy moves a scatter of stars that go out. Before, these were tinted patches that never changed.
+- **Each arena takes it its own way.** The pier's boards drink the water, the volcano boils it off, and on the ice, water and fire melt open a hole.
+- **Quakes break the ground.** Earthquakes and heavy blows split the floor into plates that lie askew; the pier splinters along its boards, and on the volcano the gaps glow and cool. They used to be black scribbles.
+- **Embers cool.** The glow in a burn or a volcano's crater fades to dark stone. Dashes and throws leave two furrows, in what the move is made of: charred, wet, frosted, or one jagged line for Electric.
+- **Things stay where they fall.** Leaves, stones and shards of ice lie on the ground for a while. Run through them and they are kicked along; a blast sweeps them outward. Flying rubble is cut stone that turns over, and dust and smoke are drawn as pixel puffs.
+- **The stadium is a real pitch:** cut in stripes, worn thin where fights happen, with short grass that bends. Two spotlights follow the fighters.
+- **The ice has depth:** clear dark windows with bubbles and old things frozen in them, something large swimming underneath that darts away from a hard blow, and crystals that burst when somebody runs into them.
+- **Beam clashes:** where two beams meet stands a star in both their colours, and both beams reach it. A beam whose art is still loading is drawn the new way too.
+- The fight itself is the same: 90 whole battles and 12 replayed frame by frame came out exactly as before, and a frame takes no longer to draw.
+
+## 1.133.0: authentic attacks
+
+- **Every move looks like itself.** Every move in Battle now plays effects from the Pokémon Mystery Dungeon games, as in PokeRift: jaws close for Bite, a fist lands for Drain Punch, a sword stands up for Swords Dance, spikes tear up for Precipice Blades. They were drawn a third larger than a pixel and turned at any angle; now they are drawn in the same pixels as the Pokémon, and turned ones keep to the grid.
+- **Beams are beams.** Ice Beam was a row of white eggs, Hydro Pump a dashed line, and Thunderbolt hardly showed. They are light that runs now, with an edge that suits the move: flames, lightning, foam, ice. They flare at the mouth, burst where they end, and whoever stands in a wide one shows dark against it.
+- **Basic attacks have art.** They were beads of light. Each type throws its own thing now, or strikes with fists, fangs or claws, and every third is a bigger one.
+- **Blasts, sprays and Ultimates:** a blast fills from the middle out, a spray is thrown in waves, an Ultimate shot is three winding round each other, and a barrage or an eruption brings down or throws up the move's own art. Earthquake no longer whites out the screen, and Fire Blast is fire, not blue stars.
+- **You can still see who is fighting.** Flames and auras are drawn behind their user, tall spouts stand in a ring round it, and rock and earth no longer glow.
+- The fight itself is the same: whole battles, replayed frame by frame, came out exactly as before, and a frame takes no longer to draw. MOVE ART: CLASSIC in Settings still brings back the old look.
+
+## 1.132.0: the Royale has moved out
+
+- **The battle royale is a game of its own now, IsleMon, and has left this one.** The ROYALE button, Royale with friends, Royale your way and their pages in How to play are gone, and so is about half of the game's code, so the page has less to load. Everything else plays as before.
+- **Your Royale record is not lost.** It stays in this browser's save and in your save code, and IsleMon takes it over the first time you open it in the same browser.
+- An old link to a Royale room or match now opens the pick screen.
+
+## 1.131.0: Battle in whole pixels, on floors that answer
+
+- **The pick screen opens on a living stage.** Its top is a small piece of the arena you chose, with the crowd, the water, the clouds and the grass moving, and your three Pokémon standing on it. Each one arrives in a Poké Ball that bounces and bursts open; take one off the team and it is called back. Point at them and they look your way and hop, sweep across the grass and it bends, tap the ground and the birds fly up. With Random chosen, the stage turns from arena to arena. Leave it alone for a while and they fall asleep.
+- **Pick an arena by its picture.** The row under the stage shows a piece of each arena's real floor.
+- **One look for the menus, the panels and a battle's screen:** pixel frames with stepped corners, buttons that go down when you press them, warm paper for the panels, and the game's own letters, drawn dot by dot for this release. Every dot is a whole number of screen pixels on your screen, so nothing blurs. Descriptions and long names in the list stay in a plain, rounder type.
+- **Health bars show the blow.** What you just lost stays pale for a moment, then runs out, and the card shakes with a big hit.
+- **Pokémon have weight.** They lean into a run, stretch as they lunge, squash when they are hit and when they land, and a knocked-out one is thrown back, bounces and slides to a stop. Their shadows are their own shapes now, falling the way each arena's light falls.
+- **The floors answer.** Grass and flowers part round whoever walks through, get cut by slashes and scorched by fire, and grow back. The pier's planks, the volcano's stones and the ruins' slabs sink a little under a landing. Feet leave prints in snow and dust, big hits send a wave through it all, and birds, butterflies and fish mind their own business until you come near.
+- **Drawn at one pixel size:** the aiming marks, danger rings, puddles, fires, damage numbers, move names and the Ultimate's banner used to be smooth shapes and a system font over pixel art. They are pixel art now, in the same grid as the floor.
+- The fight itself is the same: 90 whole battles, replayed step by step, came out exactly as in 1.130.0. A frame of a battle takes about 5% longer to draw.
+- With reduced motion set on your device the stage, the buttons and the bars keep still, and SHAKE OFF also stops the cards from shaking. The Royale's own screen looks as it did; only its pause card and its panels on the menu took the new look.
+
 ## 1.130.0: watch the airship on the Royale's map
 
 - **The map is live on the airship.** Open it before you jump (tap or click the minimap, or N) and you see the airship fly along its line. Playing alone, the flight used to stop while the map was open.
