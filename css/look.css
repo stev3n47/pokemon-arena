@@ -91,6 +91,7 @@ html{scroll-padding-top:calc(182px + env(safe-area-inset-top))}
 @media (max-width:374px){#brgo b,#go b{font-size:var(--d2)}}
 #toast{border-radius:0;background:var(--ink);box-shadow:0 -2px 0 var(--gold),0 2px 0 var(--gold),-2px 0 0 var(--gold),2px 0 0 var(--gold),0 10px 0 rgba(4,7,20,.35)}#toast button{font:400 var(--d2)/1 var(--dot)}
 
+@media (max-width:559px){.mode{padding-left:50px;padding-right:8px}.mode::before{left:8px}.mode span{white-space:normal;line-height:1.25}}
 @media (min-width:760px){.mode b,#rand,#brgo b,#over .pill,#paused .row:not(#pzset) .pill{font-size:20px}.mode{min-height:68px}}
 
 /* ----- sheets: warm paper ----- */
