@@ -177,10 +177,10 @@ function castTurn(P, C, q, foe, tc, t) {
 // The beam itself. A laser drags a glow behind it and throws sparks where it bites into the ground; the jets are drawn as water under pressure.
 function drawTurn(P, M, pi, mv, B, t) {
   const q = mv.q, n = q.dur - B.t, x = P.x, y = P.y - 12, on = !still();
-  if (q.jets) { for (let j = 0; j < q.jets; j++) drawJet(x, y, q, B, j, n, B.ln[j] || 20, t, on); return; }
+  if (q.jets) { for (let j = 0; j < q.jets; j++) { drawJet(x, y, q, B, j, n, B.ln[j] || 20, t, on); if (on) { const l = B.ln[j] || 20, a = turnA(q, B, j, n, l); mdJet(pi, mv, j, x + Math.cos(a) * l, y + Math.sin(a) * l, a); } } return; }
   const a = turnA(q, B, 0, n), len = B.ln[0] || 20;
   for (let i = 7; i > 0; i--) { const b = turnA(q, B, 0, n - i); if (Math.abs(b - a) < 0.004) continue; gL.globalAlpha = 0.05 + 0.035 * (7 - i); gL.strokeStyle = TCOL[mv.t]; gL.lineWidth = q.w * 1.5; gL.beginPath(); gL.moveTo(x + Math.cos(b) * 20, y + Math.sin(b) * 20); gL.lineTo(x + Math.cos(b) * len, y + Math.sin(b) * len); gL.stroke(); } gL.globalAlpha = 1;
-  const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; drawBeam(x + Math.cos(a) * 16, y + Math.sin(a) * 16, x2, y2, q.w, mv.t, t, M.dex, 'xb' + pi, mv);
+  const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; if (!mdBeam(pi, mv, x + Math.cos(a) * 16, y + Math.sin(a) * 16, x2, y2, q.w, t)) drawBeam(x + Math.cos(a) * 16, y + Math.sin(a) * 16, x2, y2, q.w, mv.t, t, M.dex, 'xb' + pi, mv);
   if (on) { emit('spark', x2, y2 + 12, 4, 2, { dir: a + 3.1416, arc: 1.1, spd: 4, up: 3, life: 14 }); emit('debris', x2, y2 + 12, 2, 1, { dir: a + 3.1416, arc: 1.3, spd: 2.2, up: 3.2, life: 20, s: 3, c: pcol('debris', 0, t) }); const r = 60 + Math.random() * (len - 60); emit('dust', x + Math.cos(a) * r, y + 14 + Math.sin(a) * r, 0, 1, { spd: 0.7, up: 0.3, life: 18, s: 5 }); }
 }
 // One jet: a stream that curves back from its turn, with foam along its edges, a sheet of spray behind it and a splash where it ends.
@@ -205,7 +205,7 @@ function drawZones(t) {
   for (let k = 0; k < 2; k++) { const Q = S.pl[k], C = Q.cast, B = Q.beam; drawAim(k); if (B && B.ln && alive(Q)) { const q = MV(act(Q).m, B.mi).q; if (q.jets) { gG.globalAlpha = 0.8; gG.fillStyle = k ? '#ff3a2a' : '#8fd0ff'; bxHoop(gG, Q.x, Q.y - 6, q.len + q.w, q.len + q.w, 5, 4, 0); gG.globalAlpha = 1; } } /* (the ring the jets reach stays marked while they spin) */ if (C && alive(Q)) { const mv = MV(act(Q).m, C.mi); if (mv.q.in) castTurn(Q, C, mv.q, k === 1, TCOL[mv.t], t); } }
   if (S.haz) { const h = S.haz, k = 1 - h.t / h.t0; bxTell(h.x, h.y, h.r, k, true, h.k === 'fire' ? T_FIRE : T_WATER); if (!paused && h.k === 'fire') emit('fire', h.x, h.y, 0, 1, { spd: 0.4, up: 1.6, life: 18, s: 4, jx: h.r * k * 2 }); else if (!paused) emit('water', h.x, h.y, 0, 1, { spd: 0.6, up: 2.4, life: 18, s: 3, jx: h.r * k * 2, c: WATC[t % 3] }); }
   for (let i = 0; i < S.tele.length; i++) { const q = S.tele[i], k = 1 - q.t / q.t0; bxTell(q.x, q.y, q.r, k, q.own === 1, q.mv.t);
-    if (q.sky && q.t < 12) { const h = q.t * 44, kd = PKIND[TSTY[q.mv.t]]; gA.strokeStyle = TCOL[q.mv.t]; gA.lineWidth = 10; gA.beginPath(); gA.moveTo(q.x + h * 0.25, q.y - h - 70); gA.lineTo(q.x + h * 0.08, q.y - h); gA.stroke(); gL.strokeStyle = '#ffffff'; gL.lineWidth = 4; gL.beginPath(); gL.moveTo(q.x + h * 0.2, q.y - h - 50); gL.lineTo(q.x + h * 0.08, q.y - h); gL.stroke(); gA.fillStyle = TLT[q.mv.t]; disc(gA, q.x + h * 0.08, q.y - h, 9); if (!paused) trail(kd, q.mv.t, q.x + h * 0.1, q.y, h + 20, 0, 0); light(q.x, q.y, q.r * 1.5, TRGB[q.mv.t], 0.3); } }
+    if (q.sky && q.t < 12 && !mdFall(q, q.t * 44)) { const h = q.t * 44, kd = PKIND[TSTY[q.mv.t]]; gA.strokeStyle = TCOL[q.mv.t]; gA.lineWidth = 10; gA.beginPath(); gA.moveTo(q.x + h * 0.25, q.y - h - 70); gA.lineTo(q.x + h * 0.08, q.y - h); gA.stroke(); gL.strokeStyle = '#ffffff'; gL.lineWidth = 4; gL.beginPath(); gL.moveTo(q.x + h * 0.2, q.y - h - 50); gL.lineTo(q.x + h * 0.08, q.y - h); gL.stroke(); gA.fillStyle = TLT[q.mv.t]; disc(gA, q.x + h * 0.08, q.y - h, 9); if (!paused) trail(kd, q.mv.t, q.x + h * 0.1, q.y, h + 20, 0, 0); light(q.x, q.y, q.r * 1.5, TRGB[q.mv.t], 0.3); } }
   for (let i = 0; i < S.zones.length; i++) { const z = S.zones[i]; gG.globalAlpha = Math.min(1, z.t / 50); gG.fillStyle = z.k === 'fire' ? '#ffb040' : z.k === 'water' ? '#40d8ff' : '#2a60c0'; bxHoop(gG, z.x, z.y, z.r + 5, (z.r + 5) * 0.64, 3, 3, RMQ.matches ? 0 : -t * 0.2); gG.globalAlpha = 1; }
   for (let i = 0; i < S.zones.length; i++) { const z = S.zones[i], fade = Math.min(1, z.t / 50) * Math.min(1, (z.t0 - z.t) / 12 + 0.2);
     if (z.k === 'fire') { bxPool('fire', z.x, z.y, z.r, t, 0.82 * fade); light(z.x, z.y, z.r * 1.9, '255,120,40', 0.34 * fade * (0.85 + Math.random() * 0.3));
@@ -217,7 +217,7 @@ function drawSimFx() {
   for (let i = 0; i < S.fx.length; i++) { const f = S.fx[i], k = f.life / f.max;
     if (f.k === 'ring') { if (!f.seen) { f.seen = 1; if (f.c === '#6ae08a') emit('magic', f.x, f.y, 4, 26, { spd: 0.8, up: 1.6, life: 30, s: 4, jx: 30, jy: 14, ty: 11 }); else if (f.r === 50) emit('magic', f.x, f.y, 6, 16, { spd: 2.4, up: 1.2, life: 16, s: 4, ty: 0 }); }
       gL.globalAlpha = k; gL.fillStyle = f.c; const e = 1 - k * k, r = f.r * (0.3 + 0.7 * e); for (let q = 0; q < 1 + 2 * k; q++) bxHoop(gL, f.x, f.y, r - q * 2, (r - q * 2) * 0.66); gL.globalAlpha = 1; }
-    else if (f.k === 'slash') { const sw = 1.0, a0 = f.a - sw + (1 - k) * 1.5, a1 = f.a + sw; if (!f.seen) { f.seen = 1; alPush(f.x + Math.cos(f.a) * f.r * 0.6, f.y + 14 + Math.sin(f.a) * f.r * 0.6, f.r * 0.9, Math.cos(f.a) * 4, Math.sin(f.a) * 4, 'cut'); f.px = !!(f.d && pfxX(f.d) && pfxSlash(f)) || dfxSlash(f); if (!f.px) emit('spark', f.x + Math.cos(f.a) * f.r * 0.8, f.y + 14 + Math.sin(f.a) * f.r * 0.8, 14, 4, { dir: f.a + 1.2, arc: 0.6, spd: 4, up: 1.5, life: 9 }); }
+    else if (f.k === 'slash') { const sw = 1.0, a0 = f.a - sw + (1 - k) * 1.5, a1 = f.a + sw; if (!f.seen) { f.seen = 1; alPush(f.x + Math.cos(f.a) * f.r * 0.6, f.y + 14 + Math.sin(f.a) * f.r * 0.6, f.r * 0.9, Math.cos(f.a) * 4, Math.sin(f.a) * 4, 'cut'); f.px = !!(f.d && pfxX(f.d) && pfxSlash(f)) || mdSlash(f) || dfxSlash(f); if (!f.px) emit('spark', f.x + Math.cos(f.a) * f.r * 0.8, f.y + 14 + Math.sin(f.a) * f.r * 0.8, 14, 4, { dir: f.a + 1.2, arc: 0.6, spd: 4, up: 1.5, life: 9 }); }
       if (f.px) { } else if (a1 > a0) { gA.globalAlpha = k * 0.85; gA.strokeStyle = f.c; gA.lineWidth = 4 * k + 2; gA.beginPath(); gA.arc(f.x, f.y, f.r * 0.7, a0, a1); gA.stroke(); gA.globalAlpha = 1; gL.globalAlpha = k; gL.strokeStyle = '#ffffff'; gL.lineWidth = 2 * k + 1; gL.beginPath(); gL.arc(f.x, f.y, f.r * 0.72, a0 + 0.15, a1); gL.stroke(); gL.globalAlpha = 1; } }
     else if (f.k === 'hit') { if (k > 0.55 && !(mfxOn() && mfxI[0])) { const s = 22 * (k - 0.4), w = 3; gL.fillStyle = '#ffffff'; gL.fillRect(f.x - s, f.y - w / 2, s * 2, w); gL.fillRect(f.x - w / 2, f.y - s, w, s * 2); disc(gL, f.x, f.y, s * 0.42); gL.fillStyle = f.c; disc(gL, f.x, f.y, s * 0.7); } light(f.x, f.y + 20, 60, '255,255,255', 0.35 * k); } }
 }
@@ -275,7 +275,6 @@ function xCast(e) {
   const P = S.pl[e.pi], F = P && act(P), d = F && F.m.dex; if (!pfxX(d)) return false; if (e.t === 'land') return true;
   const mv = MBYN[e.mn]; return !!mv && xBuff(mv.k, d, mv.t, P.x, P.y, function () { return P.koT > 0 ? null : { x: P.x, y: P.y }; }, pfxFActor(e.pi));
 }
-function mfxWant(dexes) { let L = []; dexes.forEach(function (d) { const m = monOf(d); if (m) L = L.concat(m.mv, m.ult === undefined ? [] : [m.ult]); }); mfxWantMv(L); }
 // 'cast' and 'land' (1v1): a move used, and a status shot landing on the foe
 function dfxCastEv(e) {
   const P = S.pl[e.pi], mv = e.mn && MBYN[e.mn]; if (!P || !mv) return false;

@@ -66,6 +66,7 @@ function drawFighter(pi) {
   if (hidden) { const mv = MV(M, a.mi), gh = mv.t === T_GHOST, wt = mv.t === T_WATER; gA.fillStyle = gh ? '#1e143c' : wt ? '#2a6ab8' : SCARP[S.arena][1]; gA.globalAlpha = 0.85; bxOval(gA, x, y + 3, 20 + Math.sin(t * 0.5) * 2, 9); if (!gh && !wt) { gA.fillStyle = SCARP[S.arena][2]; bxOval(gA, x - 3, y, 11, 4); } gA.globalAlpha = 1; if (!paused) { if (gh) emit('shade', x, y, 2, 1, { spd: 0.6, up: 0.6, life: 18, s: 4, jx: 26, ty: T_GHOST }); else if (wt) emit('water', x, y, 2, 1, { spd: 1.2, up: 2, life: 18, s: 3, jx: 20, c: WATC[t % 3] }); else { emit('debris', x, y, 2, 1, { spd: 1.6, up: 2.6, life: 20, s: 3, jx: 20, c: pcol('debris', 0, t) }); emit('dust', x, y, 2, 1, { spd: 0.8, life: 18, s: 5, jx: 20 }); } } return; }
   if (!a && !ko) { if (P.dash) { if (dK) { const dt = MV(M, P.dash.mi).t; for (let q = 0; q < 4; q++) trail(PKIND[TSTY[dt]], dt, x + (Math.random() - 0.5) * 22, y, 6 + Math.random() * 26, P.dash.dx * 4, P.dash.dy * 4); emit('dust', x, y + 4, 0, 1, { spd: 0.9, up: 0.2, life: 18, s: 5 }); } } else if (P.dodgeT > 0) { if (dK) emit('dust', x, y + 4, 0, 1, { spd: 0.9, up: 0.2, life: 16, s: 5 }); } else if (P.moving && tkN(9) && M.lo !== 'f' && M.lo !== 'h' && M.lo !== 'g') emit('dust', x - P.fx * 6, y + 4, 0, 1, { spd: 0.3, up: 0.15, life: 14, s: 3 }); }
   if (!a && !ko) { ctx.globalAlpha = 0.85; bxRing(ctx, x, y + 2, 21, 9, pi ? '#ff5a5a' : '#f2f6ff', RMQ.matches ? undefined : t / 4); ctx.globalAlpha = 1; }
+  if (P.cast && !Q) mdWind(pi);
   if (P.cast && !Q) { const C = P.cast, mv = MV(M, C.mi), q = mv.q, kd = mv.k === 'shot' && mv.ult ? 'beam0' : mv.k, k = 1 - C.t / C.t0, tc = TCOL[mv.t], warn = pi ? '#ff5a4a' : '#9ad8ff', ln = function (l, h, gap) { ctx.globalAlpha = 0.4 + 0.6 * k; bxLine(ctx, x + C.ax * 14, y - h + C.ay * 14, x + C.ax * l, y - h + C.ay * l, warn, still() ? 0 : t * (0.4 + k), gap); ctx.globalAlpha = 1; };
     if (kd === 'nova' || kd === 'cone') { } /* (marked on the ground: drawAim) */
     else if (q.in) { } /* (marked on the ground: castTurn) */
@@ -106,7 +107,7 @@ function drawFighter(pi) {
   if (M.base && !Q && tkN(9)) P2({ k: 'mote', x: x + (Math.random() - 0.5) * 34, y: y + 2, z: 2 + Math.random() * 26, vx: 0, vy: 0, vz: 0.55, life: 26, max: 26, s: 2.6, c: M.c[Math.random() < 0.5 ? 0 : 1], d: 0 }); // (a Mega form gives off a little of its light)
   if ((P.haste > 0 || P.boost > 0) && tkN(2) && !pfx) emit('wind', x - P.fx * 14, y, 4 + Math.random() * 26, 1, { dir: Math.atan2(-P.fy, -P.fx), arc: 0.2, spd: 3, life: 9 });
   if (P.beam && P.beam.ln) drawTurn(P, M, pi, MV(M, P.beam.mi), P.beam, t);
-  else if (P.beam) { const mv = MV(M, P.beam.mi), B = P.beam, len = B.len || mv.q.len; drawBeam(x + B.ax * 16, y - 12 + B.ay * 16, x + B.ax * len, y - 12 + B.ay * len, mv.q.w, mv.t, t, M.dex, 'xb' + pi, mv); }
+  else if (P.beam) { const mv = MV(M, P.beam.mi), B = P.beam, len = B.len || mv.q.len; if (!mdBeam(pi, mv, x + B.ax * 16, y - 12 + B.ay * 16, x + B.ax * len, y - 12 + B.ay * len, mv.q.w, t)) drawBeam(x + B.ax * 16, y - 12 + B.ay * 16, x + B.ax * len, y - 12 + B.ay * len, mv.q.w, mv.t, t, M.dex, 'xb' + pi, mv); }
 }
 function fBar(pi) { const P = S.pl[pi], F = act(P); if (!fpS[pi] || P.koT > 0 || P.air || wtHid(pi)) return; const f = F.hp / F.mhp; bxBar(ctx, P.x - 20, P.y + 16, 40, 4, f, wtLag(wtBody(pi), F), hpCol(f)); } // its health, over the grass
 function drawLoot(L, t) { const c = LOOTC[L.k], bob = Math.sin((t + L.x) * 0.12) * 3, bl = L.life < 150 && (t >> 3) % 2, up = L.t0 > 0 ? L.t0 * 1.2 : 0;
@@ -140,7 +141,7 @@ function render() {
   fxFrame(camX, camY, zoom, 0.44); for (let i = 0; i < dK; i++) { tickParts(); ambient(); gsStep(); spStep(); mgTick(); wtTick(); }
   for (let k = 0; k < 2; k++) { const C = S.pl[k].cast; if (C && C.ult) { ctx.fillStyle = 'rgba(6,6,24,' + 0.5 * (1 - C.t / C.t0) + ')'; ctx.fillRect(-MG, -MG, AW + MG * 2, AH + MG * 2); } }
   mgDark();
-  drawZones(t); fxBlit(fxG); dfxV = null; dfxDraw(ctx, true); drawLights();
+  drawZones(t); fxBlit(fxG); dfxV = null; dfxDraw(ctx, true); mdDraw(true); drawLights();
   if (dK) for (let k = 0; k < 2; k++) { const Q = S.pl[k]; if ((Q.soak > 0 || Q.wet) && alive(Q) && !Q.air && Math.random() < 0.3 * dK) emit('water', Q.x + (Math.random() - 0.5) * 22, Q.y, 22 + Math.random() * 22, 1, { spd: 0.15, up: -0.4, life: 20, s: 2.4, c: Math.random() < 0.5 ? '#9ad8ff' : '#5aa8e8' }); } // a soaked fighter drips
   if (S.sup) { const s = S.sup, c = s.k === 'heal' ? '#6ae08a' : s.k === 'energy' ? '#ffd23f' : '#8fd0ff'; if (s.warn > 0) { ctx.globalAlpha = 0.6 + 0.4 * throb(t * 0.3); bxRing(ctx, s.x, s.y, 26, 16, c, RMQ.matches ? 0 : t / 5, 6); ctx.globalAlpha = 1; }
     else if (artImg(ATL_URL)) { const bob = Math.sin(t * 0.1) * 3, bl = s.life < 180 && !RMQ.matches && (t >> 3) % 2; ctx.globalAlpha = 0.34; bxEll(ctx, s.x + 12, s.y + 3, 26, 8, '#121a36');
@@ -153,11 +154,11 @@ function render() {
   alLifeDraw(ctx, true); for (let i = 0; i < S.ob.length; i++) obShade(S.ob[i]); for (let i = 0; i < 2; i++) { fPose(i); fShade(i); } const tv = spView(); let ti = 0; // (every shadow first, so none falls on a body; and grass stands among them, by how far back it is)
   for (let i = 0; i <= ents.length; i++) if (i === ents.length) alTufts(ctx, tv, ti, 1e9); else if ((ti = alTufts(ctx, tv, ti, ents[i].y)) < 0) break; else if (ents[i].o) drawOb(ents[i].o); else if (ents[i].c) drawCrit(ents[i].c, t); else if (ents[i].sp) spDraw(ents[i].sp); else drawFighter(ents[i].p);
   fBar(0); fBar(1);
-  for (let i = 0; i < S.proj.length; i++) drawShot(S.proj[i], t);
+  for (let i = 0; i < S.proj.length; i++) if (!mdShot(S.proj[i], t)) drawShot(S.proj[i], t);
   drawVfx(); mgShell(); drawSimFx(); drawPops();
   if (S.clash && S.clash.x) { const cx = S.clash.x, cy = S.clash.y, rr = 13 + Math.random() * 7; gA.fillStyle = '#ffffff'; disc(gA, cx, cy, rr * 0.7); gL.fillStyle = '#ffffff'; disc(gL, cx, cy, rr); gL.strokeStyle = '#ffffff'; gL.lineWidth = PXS; for (let q = 0; q < 6; q++) { const an = Math.random() * 6.2832, l0 = rr, l1 = rr + 14 + Math.random() * 26; gL.beginPath(); gL.moveTo(cx + Math.cos(an) * l0, cy + Math.sin(an) * l0); gL.lineTo(cx + Math.cos(an) * l1, cy + Math.sin(an) * l1); gL.stroke(); } }
   drawParts(); alLifeDraw(ctx, false); spDrawTop();
-  pfxDrawA(); fxBlit(fxA); dfxDraw(ctx, false); fxBlit(fxL, 'lighter', 0.45 + 0.55 * BRT[S.arena]); essDraw(); efkDraw(S.t); pfxDraw();
+  pfxDrawA(); fxBlit(fxA); dfxDraw(ctx, false); mdDraw(false); fxBlit(fxL, 'lighter', 0.45 + 0.55 * BRT[S.arena]); essDraw(); efkDraw(S.t); pfxDraw();
   ctx.textAlign = 'center';
   { const wL = camX + (camFL + 4 - vw / 2) / zoom, wR = camX + ((camFR || vw) - 4 - vw / 2) / zoom, wT = camY + (Math.max(camFT, camHB) + 4 - vh * 0.44) / zoom, wPL = camPZ ? camX + (camPZ[0] - 4 - vw / 2) / zoom : 1e9, wPT = camPZ ? camY + (camPZ[1] + 4 - vh * 0.44) / zoom : 0; /* (the words and numbers that float over a fighter stay inside the open field: never under the name cards, the clock or the pause button, nor past a side of the screen) */
   const lim = { l: wL, r: wR, t: wT, pl: wPL, pt: wPT }; for (let i = 0; i < S.fx.length; i++) if (S.fx[i].k === 'txt') bxPop(ctx, S.fx[i], lim); ctx.textAlign = 'center'; }

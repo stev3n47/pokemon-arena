@@ -4,6 +4,15 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.133.0: authentic attacks
+
+- **Every move looks like itself.** Every move in Battle now plays effects from the Pokémon Mystery Dungeon games, as in PokeRift: jaws close for Bite, a fist lands for Drain Punch, a sword stands up for Swords Dance, spikes tear up for Precipice Blades. They were drawn a third larger than a pixel and turned at any angle; now they are drawn in the same pixels as the Pokémon, and turned ones keep to the grid.
+- **Beams are beams.** Ice Beam was a row of white eggs, Hydro Pump a dashed line, and Thunderbolt hardly showed. They are light that runs now, with an edge that suits the move: flames, lightning, foam, ice. They flare at the mouth, burst where they end, and whoever stands in a wide one shows dark against it.
+- **Basic attacks have art.** They were beads of light. Each type throws its own thing now, or strikes with fists, fangs or claws, and every third is a bigger one.
+- **Blasts, sprays and Ultimates:** a blast fills from the middle out, a spray is thrown in waves, an Ultimate shot is three winding round each other, and a barrage or an eruption brings down or throws up the move's own art. Earthquake no longer whites out the screen, and Fire Blast is fire, not blue stars.
+- **You can still see who is fighting.** Flames and auras are drawn behind their user, tall spouts stand in a ring round it, and rock and earth no longer glow.
+- The fight itself is the same: whole battles, replayed frame by frame, came out exactly as before, and a frame takes no longer to draw. MOVE ART: CLASSIC in Settings still brings back the old look.
+
 ## 1.132.0: the Royale has moved out
 
 - **The battle royale is a game of its own now, IsleMon, and has left this one.** The ROYALE button, Royale with friends, Royale your way and their pages in How to play are gone, and so is about half of the game's code, so the page has less to load. Everything else plays as before.
