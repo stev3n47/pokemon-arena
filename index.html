@@ -25,17 +25,18 @@ addEventListener('error', function (e) {
 <link rel="stylesheet" href="css/core.css?v=1.130.0">
 <link rel="stylesheet" href="css/battle.css?v=1.130.0">
 <link rel="stylesheet" href="css/royale.css?v=1.130.0">
+<link rel="stylesheet" href="css/look.css?v=1.130.0">
 </head>
 <body class="boot">
 <main id="menu" aria-busy="true">
   <button id="skipb" type="button">Skip to Battle and Royale</button>
   <header id="top"><div><h1>Pokémon Arena</h1><div id="recs"></div></div><div id="tseg" class="seg" aria-label="Saved teams"></div><button id="helpq" class="icon" type="button" aria-label="How to play">?</button><button id="gear" class="icon" type="button" aria-label="Settings and help">⚙</button></header>
   <div id="dock"><div id="slots"></div></div>
-  <div id="modes"><button id="ladb" class="mode" type="button"></button><button id="drb" class="mode" type="button"></button><button id="evb" class="mode" type="button"><b>Evolution battle</b><span>Start small, then evolve</span></button><button id="onb" class="mode" type="button"><b>Online battle</b><span>1v1 · share a room code</span></button><button id="rmb" class="mode" type="button"><b>Royale with friends</b><span>Up to 8 of you on one island · share a room code</span></button><button id="brsb" class="mode" type="button"><b>Royale your way</b><span>Start in the final circle, change the rules, or play a match by its number</span></button></div>
+  <div id="arenarow" class="scroller"></div>
   <div class="lbl">Difficulty</div>
   <div id="diffrow" class="seg wide"></div>
-  <div class="lbl">Arena</div>
-  <div id="arenarow" class="scroller"></div>
+  <div class="lbl">Ways to play</div>
+  <div id="modes"><button id="ladb" class="mode" type="button"></button><button id="drb" class="mode" type="button"></button><button id="evb" class="mode" type="button"><b>Evolution battle</b><span>Start small, then evolve</span></button><button id="onb" class="mode" type="button"><b>Online battle</b><span>1v1 · share a room code</span></button><button id="rmb" class="mode" type="button"><b>Royale with friends</b><span>Up to 8 of you on one island · share a room code</span></button><button id="brsb" class="mode" type="button"><b>Royale your way</b><span>Start in the final circle, change the rules, or play a match by its number</span></button></div>
   <div id="find"><input id="q" type="search" placeholder="Search name, type or move" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button id="qx" class="hid" type="button" aria-label="Clear search">✕</button></div>
   <div id="sets" class="scroller"></div>
   <div id="chips" class="scroller"></div>
@@ -149,8 +150,8 @@ addEventListener('error', function (e) {
 <div id="battle" class="hid" role="main">
   <canvas id="cv"></canvas>
   <div id="hud">
-    <div class="glass"><div class="nm"><b id="n0"></b><i class="hit" id="i0"></i><i class="stt" id="s0"></i><span id="t0"></span></div><div class="hp"><u id="h0"></u></div><div class="xpb"><u id="x0"></u></div><div class="sub"><div class="pips" id="p0"></div><span class="lvl" id="l0"></span><span id="v0"></span></div></div>
-    <div class="glass"><div class="nm"><b id="n1"></b><i class="hit" id="i1"></i><i class="stt" id="s1"></i><span id="t1"></span></div><div class="hp"><u id="h1"></u></div><div class="xpb"><u id="x1"></u></div><div class="sub"><div class="pips" id="p1"></div><span class="lvl" id="l1"></span><span id="v1"></span></div></div>
+    <div class="glass"><div class="nm"><b id="n0"></b><i class="hit" id="i0"></i><i class="stt" id="s0"></i><span id="t0"></span></div><div class="hp"><s id="hl0"></s><u id="h0"></u></div><div class="xpb"><u id="x0"></u></div><div class="sub"><div class="pips" id="p0"></div><span class="lvl" id="l0"></span><span id="v0"></span></div></div>
+    <div class="glass"><div class="nm"><b id="n1"></b><i class="hit" id="i1"></i><i class="stt" id="s1"></i><span id="t1"></span></div><div class="hp"><s id="hl1"></s><u id="h1"></u></div><div class="xpb"><u id="x1"></u></div><div class="sub"><div class="pips" id="p1"></div><span class="lvl" id="l1"></span><span id="v1"></span></div></div>
   </div>
   <div id="clock" class="glass">0:00</div>
   <div id="vs" class="hid"></div>
@@ -197,6 +198,7 @@ const SITE = { id: 'pa', name: 'Pokémon Arena', save: 'pokemon-arena-v1', cache
 <script src="js/battle/evolution.js?v=1.130.0"></script>
 <script src="js/battle/cpu.js?v=1.130.0"></script>
 <script src="js/battle/ladder.js?v=1.130.0"></script>
+<script src="js/battle/stage.js?v=1.130.0"></script>
 <script src="js/battle/menu.js?v=1.130.0"></script>
 <script src="js/battle/arenas.js?v=1.130.0"></script>
 <script src="js/battle/pixel.js?v=1.130.0"></script>

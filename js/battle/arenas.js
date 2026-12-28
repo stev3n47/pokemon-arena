@@ -98,12 +98,12 @@ function fluBuild(ai) {
     g.putImageData(im, 0, 0); out.push(c); }
   return out;
 }
-function fluDraw(v, T) { // v: the world box on screen; T: the arena's clock, in tenths of a second
-  const ai = S.arena, F = FLU[ai]; if (!F || v[0] >= 0 && v[2] <= AW && v[1] >= 0 && v[3] <= AH) return;
+function fluDraw(v, T, g, ar) { // v: the world box on screen; T: the arena's clock, in tenths of a second; g, ar: where, if not in the match (since 1.131.0)
+  g = g || ctx; const ai = ar === undefined ? S.arena : ar, F = FLU[ai]; if (!F || v[0] >= 0 && v[2] <= AW && v[1] >= 0 && v[3] <= AH) return;
   const lo = 4 - MG, by = AH + MG - 4, R = F.o ? [v] : [[Math.max(v[0], lo), Math.max(v[1], F.y || lo), Math.min(v[2], AW - lo), Math.min(v[3], by)]]; if (F.e !== undefined && v[3] > by) R.push([Math.max(v[0], lo + F.e), by, Math.min(v[2], AW - lo - F.e), v[3]]); R.push([Math.max(v[0], 0), Math.max(v[1], 0), Math.min(v[2], AW), Math.min(v[3], AH)]); // under the scenery (just inside its edge), on below it, and not under the field
-  if (fluK !== ai) { fluK = ai; fluP = ARF[ai].fl.map(function (c) { return ctx.createPattern(c, 'repeat'); }); }
-  for (let k = 0; k < 2; k++) { const x = Math.round(F.v[k * 2] * T / 20) * 2 % 192, y = Math.round(F.v[k * 2 + 1] * T / 20) * 2 % 192; ctx.save(); ctx.translate(x, y); ctx.scale(2, 2); ctx.fillStyle = fluP[k]; ctx.beginPath(); R.forEach(function (q) { if (q[2] > q[0] && q[3] > q[1]) ctx.rect((q[0] - x) / 2, (q[1] - y) / 2, (q[2] - q[0]) / 2, (q[3] - q[1]) / 2); }); ctx.fill('evenodd'); ctx.restore(); }
-  if (F.e === 0 && v[3] > by) [[-MG, 1], [AW + MG, -1]].forEach(function (q) { if (q[1] * (v[q[1] > 0 ? 0 : 2] - q[0]) > 46) return; const w = ctx.createLinearGradient(q[0], 0, q[0] + q[1] * 46, 0); w.addColorStop(0, OUTER[ai]); w.addColorStop(1, OUTER[ai] + '00'); ctx.fillStyle = w; ctx.fillRect(Math.min(q[0], q[0] + q[1] * 46), by, 46, v[3] - by); }); // (fading out at the sides, as the scenery does)
+  if (fluK !== ai) { fluK = ai; fluP = ARF[ai].fl.map(function (c) { return g.createPattern(c, 'repeat'); }); }
+  for (let k = 0; k < 2; k++) { const x = Math.round(F.v[k * 2] * T / 20) * 2 % 192, y = Math.round(F.v[k * 2 + 1] * T / 20) * 2 % 192; g.save(); g.translate(x, y); g.scale(2, 2); g.fillStyle = fluP[k]; g.beginPath(); R.forEach(function (q) { if (q[2] > q[0] && q[3] > q[1]) g.rect((q[0] - x) / 2, (q[1] - y) / 2, (q[2] - q[0]) / 2, (q[3] - q[1]) / 2); }); g.fill('evenodd'); g.restore(); }
+  if (F.e === 0 && v[3] > by) [[-MG, 1], [AW + MG, -1]].forEach(function (q) { if (q[1] * (v[q[1] > 0 ? 0 : 2] - q[0]) > 46) return; const w = g.createLinearGradient(q[0], 0, q[0] + q[1] * 46, 0); w.addColorStop(0, OUTER[ai]); w.addColorStop(1, OUTER[ai] + '00'); g.fillStyle = w; g.fillRect(Math.min(q[0], q[0] + q[1] * 46), by, 46, v[3] - by); }); // (fading out at the sides, as the scenery does)
 }
 const FNT_K = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .'-!:&♀♂★()", FNT_B = 'ehhvhhhuhhuhhuehgggheuhhhhhuvgguggvvggugggehgnhhehhhvhhhe44444e72222ichikokihggggggvhrllhhhhpljhhhehhhhheuhhugggehhhliduhhukihfgge11uv444444hhhhhhehhhhha4hhhllrhhha4ahhhha4444v1248gvehjlphe4c4444eeh168gvu11e11u26aiv22vgu11heegguhhev124888ehhehheehhf11e000000000000cc4480000000e00044444040cc0cc0cik8lidehhe4e47358kk844veerh24888428422248'; // a 5x7 dot font, a row of dots a letter (base 32)
 function dotText(s, put) { let x = 0; s = s.toUpperCase().replace(/[ÈÊË]/g, 'É').replace(/[‘’]/g, "'"); for (let i = 0; i < s.length; i++) { const k = FNT_K.indexOf(s[i] === 'É' ? 'E' : s[i]); if (k < 0) { x += 6; continue; } for (let r = 0; r < 7; r++) { const b = parseInt(FNT_B[k * 7 + r], 32); for (let q = 0; q < 5; q++) if (b >> (4 - q) & 1) put(x + q, r); } if (s[i] === 'É') { put(x + 3, -2); put(x + 2, -1); } x += s[i] === ' ' ? 4 : 6; } return x; } // calls put(x, y) for each dot of a line of text (an accent stands above it, at y -2 and -1), and says how wide it is
@@ -335,19 +335,20 @@ function arPaint(ai, ms) { // paints for about ms milliseconds (0: to the end); 
   if (arDone(ai)) return true; const F = ARF[ai] || (ARF[ai] = AR_BAKE[ai]()), t = performance.now();
   while (F.i < F.n) { F.col(F.i++); if (ms && performance.now() - t > ms) return false; } F.end(); F.i++; F.col = null; if (FLU[ai]) F.fl = fluBuild(ai); return true; }
 function arAhead() { // the next match's arena briskly, then the others at a gentler pace
-  let w = 900; if (!game() && !document.hidden && artImg(ATL_URL)) { const n = st.arena < 0 ? arNext : st.arena, k = arDone(n) ? [0, 1, 2, 3, 4, 5].find(function (a) { return !arDone(a); }) : n; if (k === undefined) return; arPaint(k, k === n ? 8 : 5); w = k === n ? 16 : 40; }
+  let w = 900; if (!game() && !document.hidden && artImg(ATL_URL)) { const n = st.arena < 0 ? arNext : st.arena, k = arDone(n) ? [0, 1, 2, 3, 4, 5].find(function (a) { return !arDone(a); }) : n; if (k === undefined) return; arPaint(k, k === n ? 8 : 6); w = k === n ? 16 : 26; }
   setTimeout(arAhead, w); }
 setTimeout(arAhead, 1200);
 function bake(ai) { // the arena's floor, and a clean sheet for the fight's marks
-  arPaint(ai, 0); artWhen(CROWD_URL, crBuild); bg = ARF[ai].c; scar = document.createElement('canvas'); scar.width = AW >> 1; scar.height = AH >> 1; scarG = scar.getContext('2d', { willReadFrequently: true }); scarN = 0; scarPts = []; alBuild(ai, S.ob); scBgD = null;
+  arPaint(ai, 0); artWhen(CROWD_URL, crFill); bg = ARF[ai].c; scar = document.createElement('canvas'); scar.width = AW >> 1; scar.height = AH >> 1; scarG = scar.getContext('2d', { willReadFrequently: true }); scarN = 0; scarPts = []; alBuild(ai, S.ob); scBgD = null;
 }
 // The people round the arenas are the Royale's trainers and some small Pokémon, from one sheet (assets/crowd.png,
 // tools/build_crowd.py). They are drawn from strips made once, standing, or with every other one up (three strips a group), so
 // a cheering crowd costs no more than a quiet one.
 const CROWD_URL = ART_BASE + 'crowd.png?v=1', CRW = 26, CRH = 28, CRN = 26; // a cell of the sheet, and how many characters a row of it has
 let CR = null, crAi = -1, crT = 0; // crT: the scenery's own clock, in tenths of a second (it stops with the game); crAi: the arena CR is for; CR: the people, a block between two stairs at a time: { x, y, w, h, c: [standing, evens up, odds up], mx, my: its middle, an: how far round the stadium it is, i: its number, up: till when it cheers }
-function crBuild() { // the people round the match's arena, once their sheet has arrived
-  const im = artImg(CROWD_URL), ai = S ? S.arena : -1; if (!im || ai < 0 || crAi === ai) return; crAi = ai; CR = []; let s = 4711, last = -1, no = 0; const r = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
+function crFill() { if (S) crBuild(S.arena); }
+function crBuild(ai) { // the people round arena ai, once their sheet has arrived
+  const im = artImg(CROWD_URL); if (!im || ai < 0 || crAi === ai) return; crAi = ai; CR = []; let s = 4711, last = -1, no = 0; const r = function () { s = (s * 1103515245 + 12345) & 0x7fffffff; return s / 0x7fffffff; };
   const block = function (dir, seats, x0, y0, x1, y1, col, a0, a1) { // seats: [x, y] of each pair of feet; (x0, y0) to (x1, y1): from the lit end of the stand to its dark end, in the colour col
     if (!seats.length) return; let l = 1e9, t = 1e9, q = -1e9, b = -1e9; seats.sort(function (m, n) { return m[1] - n[1]; }); seats.forEach(function (p) { l = Math.min(l, p[0]); q = Math.max(q, p[0]); t = Math.min(t, p[1]); b = Math.max(b, p[1]); });
     const B = { x: Math.round(l) - 14, y: Math.round(t) - 34, w: Math.round(q - l) + 28, h: Math.round(b - t) + 36, c: [], mx: (l + q) / 2, my: (t + b) / 2, i: CR.length, up: 0, an: Math.atan2((t + b) / 2 - AH / 2, (l + q) / 2 - AW / 2) / 6.2832 }, G = []; for (let f = 0; f < 3; f++) { const c = document.createElement('canvas'); c.width = B.w; c.height = B.h; B.c.push(c); G.push(c.getContext('2d')); }
@@ -360,9 +361,9 @@ function crBuild() { // the people round the match's arena, once their sheet has
   for (let y = STD.off - STD.aisle; y < AH + STD.bot; y += STD.aisle) for (let q = 0; q < 2; q++) { const L = []; for (let k = 0; k < 6; k++) { const d = 12 + k * STD.row; for (let v = y + 34 - d * STD.slant; v < y + STD.aisle + 4 - d * STD.slant; v += 21) if (v > STD.top + 4 - d * STD.slant && v < AH + STD.bot - 6 && r() > 0.07) L.push([q ? AW - STD.side + d : STD.side - d, v + r() * 3]); }
     block(q ? 3 : 1, L, q ? AW - STD.side : STD.side, 0, q ? AW + MG : -MG, 0, '14,18,42', 0.1, 0.6); }
 }
-function crDraw(v) { // the people in view (v: the world box on screen)
-  if (!CR || crAi !== S.arena) return; const T = crT, still = RMQ.matches, wv = S.over && !still; if (!still && !S.over && Math.random() < 0.004 * dK) CR[Math.floor(Math.random() * CR.length)].up = T + 9; // (now and then a block stirs by itself)
-  for (let i = 0; i < CR.length; i++) { const B = CR[i]; if (B.x > v[2] || B.x + B.w < v[0] || B.y > v[3] || B.y + B.h < v[1]) continue; ctx.drawImage(B.c[!still && T < B.up || wv && (T / 36 - B.an + 1) % 1 < 0.17 ? 1 + (Math.floor(T / 1.4) + B.i & 1) : 0], B.x, B.y); } // (behind the results a wave goes round)
+function crDraw(v, g, ar) { // the people in view (v: the world box on screen; g, ar: where, if not in the match)
+  if (!CR || crAi !== (g ? ar : S.arena)) return; const T = crT, still = RMQ.matches, ov = !g && S.over, wv = ov && !still; g = g || ctx; if (!still && !ov && Math.random() < 0.004 * dK) CR[Math.floor(Math.random() * CR.length)].up = T + 9; // (now and then a block stirs by itself)
+  for (let i = 0; i < CR.length; i++) { const B = CR[i]; if (B.x > v[2] || B.x + B.w < v[0] || B.y > v[3] || B.y + B.h < v[1]) continue; g.drawImage(B.c[!still && T < B.up || wv && (T / 36 - B.an + 1) % 1 < 0.17 ? 1 + (Math.floor(T / 1.4) + B.i & 1) : 0], B.x, B.y); } // (behind the results a wave goes round)
 }
 function crCheer(x, y, R, n) { // the blocks within R of (x, y) (R 0: all of them) jump for about n tenths of a second
   if (!CR) return; for (let i = 0; i < CR.length; i++) { const B = CR[i]; if (!R || Math.hypot(B.mx - x, B.my - y) < R) B.up = Math.max(B.up, crT + n * (0.8 + Math.random() * 0.4)); }
@@ -370,14 +371,14 @@ function crCheer(x, y, R, n) { // the blocks within R of (x, y) (R 0: all of the
 // The far wall's lights: both fighters' names go round, then the winner's, and a knockout or an Ultimate is called out in the middle.
 let LED = null, ledX = null; // LED: { k: what it says, c: the strip, w: its width in dots }; ledX: { s, c: colour, t0, t1 }
 function ledStrip(parts) { let w = 0; const D = []; parts.forEach(function (p) { w = Math.max(w, 0) + dotText(p[0], function (x, y) { D.push([w + x, y + 2, p[1]]); }); }); const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = 9; const g = c.getContext('2d'); D.forEach(function (q) { g.fillStyle = q[2]; g.fillRect(q[0], q[1], 1, 1); }); return { c: c, w: w }; }
-function stadLed(v) {
-  const y = STD.top + 3, x0 = Math.max(-34, v[0] - 4), x1 = Math.min(AW + 34, v[2] + 4); if (v[1] > STD.top + STD.wall || x1 <= x0) return; const A = act(S.pl[0]).m, B = act(S.pl[1]).m, W = S.over && act(S.pl[S.over.win]).m, k = W ? 'w' + W.dex : A.dex + '|' + B.dex, T = crT * 100;
-  if (!LED || LED.k !== k) { LED = ledStrip(W ? [[W.name + ' WINS!', '#ffd23f'], ['   ★   ', S.over.win ? '#ff8f7d' : '#7ad4ff']] : [[A.name, '#7ad4ff'], ['  VS  ', '#ffd23f'], [B.name, '#ff8f7d'], ['   ★   ', '#ffd23f'], ['POKÉMON STADIUM', '#ffe9a0'], ['   ★   ', '#ffd23f']]); LED.k = k; }
-  ctx.save(); ctx.beginPath(); ctx.rect(x0, y, x1 - x0, 18); ctx.clip();
+function stadLed(v, g, say) { // (g, say: where and what, if not in the match)
+  const y = STD.top + 3, x0 = Math.max(-34, v[0] - 4), x1 = Math.min(AW + 34, v[2] + 4); if (v[1] > STD.top + STD.wall || x1 <= x0) return; const A = !say && act(S.pl[0]).m, B = !say && act(S.pl[1]).m, W = !say && S.over && act(S.pl[S.over.win]).m, k = say ? say[0][0] : W ? 'w' + W.dex : A.dex + '|' + B.dex, T = crT * 100; g = g || ctx;
+  if (!LED || LED.k !== k) { LED = ledStrip(say || (W ? [[W.name + ' WINS!', '#ffd23f'], ['   ★   ', S.over.win ? '#ff8f7d' : '#7ad4ff']] : [[A.name, '#7ad4ff'], ['  VS  ', '#ffd23f'], [B.name, '#ff8f7d'], ['   ★   ', '#ffd23f'], ['POKÉMON STADIUM', '#ffe9a0'], ['   ★   ', '#ffd23f']])); LED.k = k; }
+  g.save(); g.beginPath(); g.rect(x0, y, x1 - x0, 18); g.clip();
   if (ledX && T > ledX.t1) ledX = null;
-  if (ledX) { const n = ((T - ledX.t0) / 90 | 0); if (RMQ.matches || n % 4 !== 3) { const w = ledX.w * 2, gap = 60, c = clamp((v[0] + v[2]) / 2, 140, AW - 140); for (let q = -4; q <= 4; q++) ctx.drawImage(ledX.c, 0, 0, ledX.w, 9, Math.round(c - w / 2 + q * (w + gap)), y, w, 18); } }
-  else { const w = LED.w * 2, sh = RMQ.matches ? 0 : Math.floor(T / 34) * 2 % w; for (let x = Math.floor((x0 + sh) / w) * w - sh; x < x1; x += w) if (x + w > x0) ctx.drawImage(LED.c, 0, 0, LED.w, 9, x, y, w, 18); }
-  ctx.restore();
+  if (ledX) { const n = ((T - ledX.t0) / 90 | 0); if (RMQ.matches || n % 4 !== 3) { const w = ledX.w * 2, gap = 60, c = clamp((v[0] + v[2]) / 2, 140, AW - 140); for (let q = -4; q <= 4; q++) g.drawImage(ledX.c, 0, 0, ledX.w, 9, Math.round(c - w / 2 + q * (w + gap)), y, w, 18); } }
+  else { const w = LED.w * 2, sh = RMQ.matches ? 0 : Math.floor(T / 34) * 2 % w; for (let x = Math.floor((x0 + sh) / w) * w - sh; x < x1; x += w) if (x + w > x0) g.drawImage(LED.c, 0, 0, LED.w, 9, x, y, w, 18); }
+  g.restore();
 }
 function ledSay(s, col, ms) { if (S.arena !== 0) return; const q = ledStrip([[s, col]]), T = crT * 100; ledX = { c: q.c, w: q.w, t0: T, t1: T + ms }; }
 const obCache = {};
