@@ -54,7 +54,7 @@ function megaMake(b, o, st) { const f = b.es[0] / b.st[0]; MEGA[b.dex] = Object.
 MEGA_T.forEach(function (q, i) { const b = BYDEX[q[0]]; if (b) megaMake(b, { dex: MGA + q[0], name: q[1], stone: q[2], ic: i, fold: q[3], ty: q[4], h: q[6], cry: q[7], c: [q[8], q[9]], face: !q[10], lo: q[11] || b.lo, how: /^Primal/.test(q[1]) ? 'Primal Reversion' : 'Mega Evolution' }, [b.st[0]].concat(q[5])); });
 function monOf(n) { n %= SHI; return n > MGA ? MEGA[n - MGA] : BYDEX[n]; } // the record that goes by a number, a Mega form's too
 function scDir(n) { const sh = n > SHI, d = sh ? n - SHI : n, G = d > MGA ? MEGA[d - MGA] : null; return G ? pad4(d - MGA) + '/' + pad4(G.fold) + (sh ? '/0001/' : '/') : pad4(d) + (sh ? '/0000/0001/' : '/'); } // where SpriteCollab keeps the sheets that go by a number
-function megaSnd() { if (!AC || !st.snd) return; MSND['#mega'].forEach(function (f) { if (msnd[f] === undefined && msndQ.indexOf(f) < 0) msndQ.push(f); }); msndPump(); } // its two sounds
+function megaSnd() { if (!AC || !st.snd) return; MSND['#mega'].forEach(function (f) { if (f >= 0 && msnd[f] === undefined && msndQ.indexOf(f) < 0) msndQ.push(f); }); msndPump(); } // its two sounds
 // The show of a Mega Evolution (since 1.126.0): 74 ticks of the effects' own clock (dK) while the fight stands still. The ground goes dark, light is
 // drawn in from all round, a shell in the stone's two colours closes round the Pokemon, and in it the white shape flickers between the two forms.
 // At tick 44 the shell bursts and the Mega form stands there, its name and the Mega sign over it. At 74 the Ultimate it was used for begins, with its

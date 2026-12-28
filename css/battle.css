@@ -52,7 +52,7 @@ html.ts1 #over{zoom:1.15}html.ts2 #over{zoom:1.3}
 #ovk{margin:2px 0 0;font-size:12px;color:#9aa6c8;display:none}@media (hover:hover) and (pointer:fine){#ovk{display:block}}#ovk.pad{display:block}
 @media (min-width:760px){#teambar{bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)}#battle.lefty #teambar{left:50%;right:auto}}
 #hud{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right))}
-#over{position:absolute;inset:0;z-index:9;background:rgba(10,14,30,.8);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center}
+#over{position:absolute;inset:0;z-index:9;text-align:center}
 #over h2{margin:0;font-size:34px}
 #over .row{width:min(360px,90%)}
 #recs{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

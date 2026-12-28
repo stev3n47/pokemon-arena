@@ -11,15 +11,16 @@ function btKey(e, k) { // a key pressed. True: it was one of the battle's
 function btPad(p) { // the controller: the left stick moves, RT / LT / X / Y the four moves, RB attacks, A dodges, B the ultimate, LB and the D-pad switch, Menu pauses
   const tap = p.tap;
   if (!$('coach').classList.contains('hid')) { $('coach').classList.add('pad'); if (tap(0) || tap(1) || tap(9)) coachGo(); return; } // the How to fight card: it speaks the controller's buttons once one is used, and A, B or Menu starts (View no longer quits from it: since 1.61.0)
-  if (paused) { padPause(p); return; } if (S.over) { padOver(p); return; }
+  if (paused) { padPause(p); return; } if (S.over) { padOver(p); return; } if (VS.on && (tap(0) || tap(1) || tap(9)) && vsSkip()) return;
   held.gx = p.ls ? p.ls.x : 0; held.gy = p.ls ? p.ls.y : 0;
   for (let j = 0; j < 4; j++) if (tap(PAD_MB[j])) padKey(String(j + 1));
   if (tap(0)) padKey(' '); if (tap(1)) padKey('r'); if (tap(5)) padKey('f'); if (p.rel(5)) padKey('f', true); if (tap(4) || tap(14)) padKey('q'); if (tap(15)) padKey('e'); if (tap(9)) padKey('Escape'); }
 function btDown(e) { if (e.pointerType !== 'mouse') return; e.preventDefault(); audio(); mouseAt(e); if (e.button === 2) press(0); else { held.basic = true; if (!paused) held.basicT = 6; } } // the mouse: attack, and the right button the first move
 function btSized() { // a new canvas: how close the camera is, what it frames, and the dark round the edges
-  zoomBase = zoom = bxZoom(Math.max(clamp(Math.min(vw, vh) / 400, 0.9, 1.7), Math.min(vw / 1300, vh / 560))); camBand(); // (since 1.131.0 a floor texel is a whole number of screen pixels, and on a very large screen the camera comes closer, so the scenery fills it)
+  zoomBase = zoom = bxZoom(Math.max(clamp(Math.min(vw, vh) / 400, 0.9, 1.7), Math.min(vw / 1300, vh / 560))); camBand(); fnLay(); // (since 1.131.0 a floor texel is a whole number of screen pixels, and on a very large screen the camera comes closer, so the scenery fills it)
   vig = document.createElement('canvas'); vig.width = Math.max(2, vw >> 1); vig.height = Math.max(2, vh >> 1); const g = vig.getContext('2d'), vg = g.createRadialGradient(vig.width / 2, vig.height * 0.44, Math.min(vig.width, vig.height) * 0.35, vig.width / 2, vig.height * 0.44, Math.max(vig.width, vig.height) * 0.8); vg.addColorStop(0, 'rgba(8,10,30,0)'); vg.addColorStop(1, 'rgba(8,10,30,.42)'); g.fillStyle = vg; g.fillRect(0, 0, vig.width, vig.height); }
 function btBind() {
+  pnBind();
   $('again').addEventListener('click', function () { if (netGame) netAgain(); else startBattle(true); }); $('back').addEventListener('click', endBattle); $('coach').addEventListener('pointerdown', function (e) { e.preventDefault(); coachGo(); });
   document.addEventListener('visibilitychange', function () { // online: tabbing away lets go of the controls, it cannot stop the match (since 1.81.0 the let-go carries a tick number, as the host's queue from 1.79.0 played the last controls on over it, and the rival is told you are away)
     if (NET && !document.hidden) NET.visAt = performance.now(); if (!NET || !NET.live || !NET.open) return; if (!document.hidden) { netIsBack(); return; }

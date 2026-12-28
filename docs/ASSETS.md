@@ -19,7 +19,7 @@ Because the sprites, cries and move sounds are loaded live from other people's p
 index.html ──loads live──► PMD SpriteCollab (sprites, portraits)      raw.githubusercontent.com
            │              PokéAPI cries (Pokémon cries)
            │              PMD Origins DumpAsset (move sounds, move effects)
-           │              Essentials Gen 9 pack (move animations, MOVE ART: CLASSIC)
+           │              Essentials Gen 9 pack (move animations, Move effects: Classic)
            │              Pokémon Showdown client (effect sprites)
            ├─loads from this repo──► assets/  cross/
            │                          assets/sfx/ (ripped Emerald/HGSS sounds)
@@ -39,8 +39,8 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 | Pokémon cries | Cries in battle (come out, evolve, faint) | [PokéAPI cries](https://github.com/PokeAPI/cries) (`cries/pokemon/latest/N.ogg`; the Mega forms' own cries are numbers from 10034) | Official game audio, Nintendo / Creatures / GAME FREAK |
 | Move sounds | The hit and cast sound of 330 of the 399 moves; the rest are synthesized | [PMD Origins asset archive](https://github.com/audinowho/DumpAsset) (`Content/Sound/Battle/`); which sound each move plays is PMD Origins' own data, built into `js/core/sound.js` as `MSND` | Official game audio |
 | Move effects | What every move and basic attack shows as it is readied, thrown, swung and landed (since 1.133.0, `js/battle/attacks.js`). Beams are painted by the game itself (`js/battle/beams.js`), with these pieces streaming down them | [PMD Origins asset archive](https://github.com/audinowho/DumpAsset) (`Content/Particle/*.dir`, `Content/Beam/*.beam`: 398 files). Which effects each move plays is PMD Origins' own data (`Data/Skill/`), gone over by hand in the sibling project PokeRift, in `js/battle/attackart.js`. The older table, `MFX` in `js/core/movefx.js`, built by `tools/pmdfx/build_mfx.py`, plays where a file hasn't arrived | Official game graphics (Pokémon Mystery Dungeon) |
-| Move animations (MOVE ART: CLASSIC) | 378 of 399 moves: 75 have their own animation, 303 borrow a close match, often recoloured | [Pokémon Essentials Gen 9 animation pack](https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack) | Many graphics come from the official games |
-| Effect sprites (orbs, rocks, leaves, hits, lightning, the thrown Poké Ball) | Move effects with MOVE ART: CLASSIC; sending out and recalling always | [Pokémon Showdown client](https://github.com/smogon/pokemon-showdown-client) (`play.pokemonshowdown.com/fx/`) | Mostly taken from the official games |
+| Move animations (Move effects: Classic) | 378 of 399 moves: 75 have their own animation, 303 borrow a close match, often recoloured | [Pokémon Essentials Gen 9 animation pack](https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack) | Many graphics come from the official games |
+| Effect sprites (orbs, rocks, leaves, hits, lightning, the thrown Poké Ball) | Move effects, with that setting on Classic; sending out and recalling always | [Pokémon Showdown client](https://github.com/smogon/pokemon-showdown-client) (`play.pokemonshowdown.com/fx/`) | Mostly taken from the official games |
 
 ### Stored in this repo
 
@@ -74,6 +74,7 @@ Every download goes through `getAsset()`, which keeps a copy in the browser's Ca
 
 ### Made by code on the page (no files)
 
+- **The face-off, the winning blow, the result card and its medals, the pictures on the move buttons and in How to play (since 1.135.0):** `js/battle/finale.js`, `js/battle/moveicon.js` and `js/battle/panels.js`, from the art listed above. No new art files.
 - **What attacks leave on the ground (since 1.134.0):** pools, ice, broken ground, tracks, embers, leaves, stones and shards, and the dust and rubble in the air: `js/battle/marks.js`. The swimmers, crystals and spotlights are in `js/battle/alive.js`.
 - **The pick screen's stage, its icons, the thumbnails, the frames, and a battle's grass, flowers, birds, butterflies, fish, aiming marks, danger rings, puddles and fires (since 1.131.0):** `js/battle/stage.js`, `js/battle/alive.js`, `js/battle/pixel.js` and `css/look.css`.
 - **Battle's arenas (the stadium since 1.118.0, the other five since 1.119.0):** the fields, with everything built round them (stage, stands, ledge, pier, columns, snowbanks, walls, steps), are painted pixel by pixel in `js/battle/arenas.js`, from our own colour ramps, by one painter each (`bakeStad`, `bakeForest`, `bakePier`, `bakeVolcano`, `bakeIce`, `bakeRuins`) on a shared kit (the `ap` functions). The palms, parasols and boats are drawn by code too; the trees, rocks, flowers, bushes and statues come from `assets/arena.png`. The water and the lava are two patterns made by `fluBuild`. The light board's letters are a 5 x 7 dot font made for it (`FNT_B`). The people are pictures (`assets/crowd.png`).
@@ -109,7 +110,7 @@ The in-game Credits sheet (Settings → Credits) and the README credit every sou
 
 ## Known gaps
 
-- Eight moves (Supersonic, Confuse Ray, Rock Throw, Low Kick, Poison Sting, Mud-Slap, Lick, Absorb) have no Essentials animation and no PMD Origins sound, so with MOVE ART: CLASSIC they use the game's drawn effect, and they always use a synthesized sound. Hyper Beam and Solar Beam have the same drawn effect by design in CLASSIC.
+- Eight moves (Supersonic, Confuse Ray, Rock Throw, Low Kick, Poison Sting, Mud-Slap, Lick, Absorb) have no Essentials animation and no PMD Origins sound, so with Move effects: Classic they use the game's drawn effect, and they always use a synthesized sound. Hyper Beam and Solar Beam have the same drawn effect by design in CLASSIC.
 - Mystery Dungeon effects: PMD Origins' emitters also decide how long some effects stay and how fast they fly, which the game does not read: a still image is held for 24 frames, and a short flicker loops for at least 10. Moves it has nothing for, or whose effects suit a real-time fight badly, play others of its effects, chosen by hand.
 - The crossover fighters have no cries.
 - The Cainos, King Master and xDeviruchi files are cropped or re-encoded for the game, but anyone can still copy them from this public repo; [HOSTING.md](HOSTING.md) lists the options.
