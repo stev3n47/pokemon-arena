@@ -4,6 +4,10 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.135.1: the team slots are back in place
+
+- **Fixed:** in 1.135.0 the name plates of your three team slots had come loose. They floated over the arenas, the filters and the Pokémon list, names were cut short, and the slots' × was out of place. The new switches in Settings used a style name the slots already had.
+
 ## 1.135.0: a real start and finish, move pictures, clearer panels
 
 - **A battle opens with a face-off.** Both fighters slide in on slanted cards, yours against the foe's, and the health bars and buttons follow. It lasts about a second, any key, tap or button skips it, and a REMATCH gets a shorter one. Offline, the first battle waits for the card; an online battle never does. Before, a battle began with an empty field and the word READY.
