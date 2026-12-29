@@ -127,7 +127,7 @@ function hurt(S, ti, mv, frac, kx, ky, cls, src) {
     v = mv.p * frac * KD * ((at + 60) / (df + 60)) * (AF.m.ty.indexOf(t) >= 0 ? 1.3 : 1) * e;
     if (!sp && AF.st && AF.st.k === 4) v *= 0.75; if ((AF.it === 'sword' && !sp) || (AF.it === 'wand' && sp)) v *= 1.12; if (CROSS[AF.m.dex] && !mv.ult && !mv.basic) v *= XPOW; }
   const surge = t === T_ELEC && (P.wet || P.soak > 0); /* Electric on a soaked target surges */ if (A.power > 0) v *= 1.3; if (surge) v *= 1.3; if (under) v *= 1.5; if (ti === 0) v *= S.diff.out; // Easy softens the CPU's hits
-  v = Math.max(1, Math.round(v)); F.hp = Math.max(0, F.hp - v); P.flash = 10; AF.dmg = (AF.dmg || 0) + v; F.took = (F.took || 0) + v;
+  v = Math.max(1, Math.round(v)); F.hp = Math.max(0, F.hp - v); P.flash = 10; AF.dmg = (AF.dmg || 0) + v; F.took = (F.took || 0) + v; frNote(F, AF, t, e, v);
   // weight of the hit: freeze-frame, shake and knockback grow with the move (a beam Ultimate's small aftershocks, 0.12 of its power each, land as a middling hit since 1.117.0: each had frozen the fight as long as an Ultimate's full hit)
   const fk = cls === 'b' ? 'tick' : cls === 'm' || mv.basic ? 'tap' : mv.ult ? (frac <= 0.12 ? 'mid' : 'ult') : mv.p <= 50 ? 'light' : mv.p <= 85 ? 'mid' : mv.p <= 110 ? 'heavy' : 'huge', kb = FEEL[fk].kb, kl = Math.hypot(kx || 0, ky || 0); let hs = FEEL[fk].hs, tr = FEEL[fk].tr;
   if (e > 1 && !mv.basic && cls !== 'b') { hs += 2; tr += 0.1; } if (cls === 'p') hs = Math.max(0, hs - 2); if (t === T_ELEC && hs > 0) hs += 2;
