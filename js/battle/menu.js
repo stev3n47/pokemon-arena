@@ -21,7 +21,7 @@ function toggleMon(dex) { // one tap adds a Pokemon to the team or takes it out
   if (at >= 0) T.splice(at, 1); else if (T.length < 3) { T.push(dex); st.recent = [dex].concat(st.recent.filter(function (d) { return d !== dex; })).slice(0, 10); scGet(dex, true); } else return false;
   save(); drawTeam(); return true;
 }
-function drawTeam() {
+function drawTeam() { mdSoon();
   const tt = $('tseg'); tt.textContent = '';
   for (let i = 0; i < 3; i++) { const b = el('button', i === st.cur ? 'on' : '', String(i + 1)); b.type = 'button'; b.setAttribute('aria-label', 'Team ' + (i + 1)); b.title = 'Saved team ' + (i + 1); b.onclick = function () { st.cur = i; save(); drawTeam(); }; tt.appendChild(b); }
   const sl = $('slots'); sl.textContent = '';
@@ -77,8 +77,8 @@ function openDetail(m) {
     c.width = c.height = 144; c.setAttribute('role', 'img'); c.setAttribute('aria-label', G.name); f.appendChild(c); f.appendChild(el('figcaption', '', x ? 'Power-up' : G.how.split(' ')[0])); w.appendChild(f); dtCv.push({ cv: c, dex: G.dex, y: 116, mh: 84 });
     p.appendChild(el('b', '', G.name + ' ')); G.ty.forEach(function (t) { p.appendChild(tagEl(t)); }); p.appendChild(el('br')); p.appendChild(document.createTextNode(up.join(', ') + '. ' + (x ? 'Its first Ultimate in a battle powers it up (' + G.stone + ').' : 'Holding ' + G.stone + ', its first Ultimate in a battle ' + (G.how === 'Mega Evolution' ? 'Mega Evolves it.' : 'turns it into this form.'))));
     w.appendChild(p); box.appendChild(w); } }
-  const ml = el('div', 'mvl'), no = []; m.mv.forEach(function (id, i) { const mv = MOVES[id], d = el('div'); d.style.setProperty('--c', TCOL[mv.t]); d.appendChild(el('b', '', mvName(m, i))); d.appendChild(el('span', '', TY[mv.t] + ' · ' + KLABEL[mv.k] + (mv.p ? ' · ' + mv.p : '') + (mv.hm ? ' · homing' : '') + ' · ' + (Math.round(mv.q.cd / 6) / 10) + 's')); ml.appendChild(d); miHang(d, mv, no, 'row'); });
-  { const u = m.ultMv, c2 = el('div', 'ultl'); c2.appendChild(el('b', '', '★ ' + mvName(m, 9))); c2.appendChild(el('span', '', 'Ultimate · ' + TY[u.t] + ' · ' + KLABEL[u.kl])); ml.appendChild(c2); miHang(c2, u, no, 'row'); } box.appendChild(ml);
+  const ml = el('div', 'mvl'), no = []; m.mv.forEach(function (id, i) { const mv = MOVES[id], d = el('div'); d.style.setProperty('--c', TCOL[mv.t]); d.appendChild(el('b', '', mvName(m, i))); d.appendChild(el('span', '', TY[mv.t] + ' · ' + KLABEL[mv.k] + (mv.p ? ' · ' + mv.p : '') + (mv.hm ? ' · homing' : '') + ' · ' + (Math.round(mv.q.cd / 6) / 10) + 's')); ml.appendChild(d); miHang(d, mv, no, 'row', m.dex); });
+  { const u = m.ultMv, c2 = el('div', 'ultl'); c2.appendChild(el('b', '', '★ ' + mvName(m, 9))); c2.appendChild(el('span', '', 'Ultimate · ' + TY[u.t] + ' · ' + KLABEL[u.kl])); ml.appendChild(c2); miHang(c2, u, no, 'row', m.dex); } box.appendChild(ml);
   const sts = el('div', 'stats2'); ['HP', 'Attack', 'Defense', 'Sp. Atk', 'Sp. Def', 'Speed'].forEach(function (n, i) { const r = el('div', 'stat'), bar = el('i'), u = el('u'); u.style.width = Math.min(100, m.st[i] / 1.8) + '%'; bar.appendChild(u); r.appendChild(el('span', '', n)); r.appendChild(bar); r.appendChild(el('b', '', String(m.st[i]))); sts.appendChild(r); }); box.appendChild(sts);
   { const wrap = el('div', 'itm'), row = el('div', 'itrow'), desc = el('p', 'itd'); wrap.appendChild(el('h3', '', 'Held item'));
     const show = function () { const k = heldOf(m.dex); row.querySelectorAll('button').forEach(function (b) { const on = (b.dataset.k || '') === (k || ''); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }); const it = k && itemOf(k, m.dex); desc.textContent = it ? it.n + ': ' + it.d : 'No item. Pick one to bring into battle.'; };

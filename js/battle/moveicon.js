@@ -13,26 +13,25 @@ const MI_PICK = { 'Earth Power': 'a', 'Hammer Arm': 'k', 'Rapid Spin': 'c', 'Lea
 const MI_AT = { Bite: 0, Shadow_Force_Front: 21, Crunch: 1, Fire_Fang_Fang: 2, Ice_Fang_Fang: 2, Iron_Head: 3, Megahorn_Front: 1, Head_Smash_Front: 7, Fire_Column_Ranger: 2, Rock_Slide_Front: 12, Dragon_Rush_Front: 1, Earth_Power_Front: 6, Screen_RSE_Yellow: 1, Screen_RSE_Blue: 1, Earthquake_Ranger: 8, Hammer_Arm_Fist: 10, Cross_Poison: 5, Metal_Claw: 3 }, MI_HALF = /^(Screen_RSE_|Fire_Column_|Earthquake_Ranger|Mega_Background)/, MI_DULL = /^(Smoke|Puff)_/;
 function miShape(L) { return L.map(function (E) { return MFX_F[E.f].n; }).join('+'); }
 // What stands for mv: { L: its effects, r: which part, key }, or null. no: looks already on the other buttons, to stay clear of.
-function miOf(mv, no) {
-  const c = [], dull = [], add = function (r, L) { if (L && L.length && !MFX_F[L[0].f].b) (MI_DULL.test(MFX_F[L[0].f].n) ? dull : c).push({ L: L, r: r, key: r + L.map(function (E) { return E.f + '.' + E.s; }).join() + ':' + mv.t }); };
-  if (mv.basic) { const B = MDB[mv.t]; add('k', mv.far ? B.t : B.k); add('t', B.t); } else {
-    const P = mdOf(mv), k = mv.k, rs = MI_ROLE[k] || 'caxkh', K = MI_PICK[mv.n], q = K && K.split('.'); if (P) {
+function miOf(mv, no, d) { // (d: whose it is, for a fighter with art of its own)
+  const own = d && !mv.basic && !!MDX[d + mv.n], c = [], dull = [], add = function (r, L) { if (L && L.length && !MFX_F[L[0].f].b) (MI_DULL.test(MFX_F[L[0].f].n) ? dull : c).push({ L: L, r: r, key: r + L.map(function (E) { return E.f + '.' + E.s; }).join() + ':' + mv.t + (own ? d : ''), d: d }); };
+  if (mv.basic) { const B = mdBase(d, mv.t); add('k', mv.far ? B.t : B.k); add('t', B.t); } else {
+    const P = mdOf(mv, mv.k, d), k = mv.k, rs = MI_ROLE[k] || 'caxkh', K = own ? null : MI_PICK[mv.n], q = K && K.split('.'); if (P) {
       if (K) add(q[q.length - 1], q[1] ? (MDM[q[0]] || {})[q[1]] : P[K]);
-      if (rs === 'b') add('r', P.run || [MD_GATHER[mv.t]]); for (let i = 0; i < rs.length; i++) if (rs[i] !== 'b') add(rs[i], P[rs[i]]); add('t', P.fly); add('a', P.fill || P.pour); 'hxkac'.split('').forEach(function (r) { add(r, P[r]); }); }
+      if (rs === 'b') add('r', P.run || [mdGlow(mv, d)]); for (let i = 0; i < rs.length; i++) if (rs[i] !== 'b') add(rs[i], P[rs[i]]); add('t', P.fly); add('a', P.fill || P.pour); 'hxkac'.split('').forEach(function (r) { add(r, P[r]); }); }
     else { const f = MD_FAM[k]; if (f === 'b') add('r', [MD_GATHER[mv.t]]); else if (f) add('t', mdLend(mv.t, f, f === 's' ? 'ts' : 'axh', 64)); add('k', MDB[mv.t].k); add('t', MDB[mv.t].t); } } // (a crossover fighter's own moves: their type's)
   const L = c.length ? c : dull; return L.find(function (x) { return no.indexOf(miShape(x.L)) < 0; }) || L[0] || null; }
 function miBlit(g, E, fr, x, y, a) { // as mdBlit (js/battle/attacks.js), a pixel to a pixel, wherever the arena's camera is
-  const im = mfxImg(E.f), v = MFX_F[E.f].v, w = v[0], h = v[1], k = v[2]; if (E.d >= 0) a = 1.5708 + E.d * 0.7854; const q = mdDir(a); let row = 0, r = 0, m = false;
-  if (k === 1) r = a - 1.5708; else if (k === 2) { row = q & 1; r = a - 1.5708 - row * 0.7854; } else if (k === 3) { row = q <= 4 ? q : 8 - q; m = q > 4; } else if (k === 4) row = q; else if (k === 5) m = q > 4;
-  const n = ((Math.round(r / 0.3927) % 16) + 16) % 16, c = n ? mdTurned(E.f, im, fr, row, w, h, n) : im, W = n ? c.width : w, H = n ? c.height : h; g.save(); g.translate(Math.round(x), Math.round(y)); if (m) g.scale(-1, 1); g.drawImage(c, n ? 0 : fr * w, n ? 0 : row * h, W, H, -(W >> 1), -(H >> 1), W, H); g.restore(); }
-function miRope(g, C, mv) { const L = bmLook(mv), im = bmStrip(L[0], L[1], 9, 0); g.save(); g.translate(C, C); g.rotate(-0.7854); g.drawImage(im, 4, 0, 88, im.height, -44, -(im.height >> 1), 88, im.height); g.restore(); } // a beam: the same light as in the match, corner to corner
+  const im = mdImg(E.f), v = MFX_F[E.f].v, w = v[0], h = v[1], F = mdFace(v[2], a, E.d), row = F[0], n = F[1];
+  const c = n ? mdTurned(E.f, im, fr, row, w, h, n) : im, W = n ? c.width : w, H = n ? c.height : h; g.save(); g.translate(Math.round(x), Math.round(y)); if (F[2]) g.scale(-1, 1); g.drawImage(c, n ? 0 : fr * w, n ? 0 : row * h, W, H, -(W >> 1), -(H >> 1), W, H); g.restore(); }
+function miRope(g, C, mv, d) { const E = bmOf(mv, d); g.save(); g.translate(C + 32, C - 32); g.rotate(0.7854); bmRod(g, E.f, bmFrame(E, 9, 99, 0), 90, 24 / MFX_F[E.f].v[3]); g.restore(); } // a beam: the same as in the match, corner to corner
 // The art of I alone: { c: a canvas, x, y: where its best 40 by 40 are, w, h: how big it is, l: how light }, or null.
 function miArt(I, mv) {
   const key = I.key + (I.r === 'r' ? mv.n : ''); if (miS[key] !== undefined) return miS[key]; const N = MI_PX, rope = I.r === 'r', F0 = MFX_F[I.L[I.L.length - 1].f], wide = mdWide(I.L), z = MI_HALF.test(F0.n) ? 0.5 : 1, k = document.createElement('canvas');
   let W = 64; if (!rope) I.L.forEach(function (E) { const v = MFX_F[E.f].v, q = Math.max(v[0], v[1]) * (v[2] === 1 ? 1.45 : 1) * z; W = Math.max(W, Math.min(160, Math.ceil((q + (q <= 20 ? 40 : q <= 48 ? 24 : 4)) / 4) * 4)); });
   k.width = k.height = W; const g = k.getContext('2d', { willReadFrequently: true }), C = W / 2 / z; let three = !rope && wide <= 20, n = 1, best = null; I.L.forEach(function (E) { n = Math.max(n, E.n * E.ft); });
   const draw = function (t, w) { // t ticks in, small pieces in threes, w apart
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W); g.setTransform(z, 0, 0, z, 0, 0); g.imageSmoothingEnabled = z < 1; if (rope) miRope(g, C, mv);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W); g.setTransform(z, 0, 0, z, 0, 0); g.imageSmoothingEnabled = z < 1; if (rope) miRope(g, C, mv, I.d);
     const one = function (E, x, y, q) { const F = MFX_F[E.f]; miBlit(g, E, E.s + Math.floor(q / E.ft) % E.n, x, y, F.v[2] === 1 ? 0 : /^(Bite|Crunch)$/.test(F.n) ? 1.5708 : -0.7854); };
     if (rope) { const d = wide < 20 ? 24 : 26; for (let i = 0; i < 3; i++) { const E = I.L[i % I.L.length]; if (wide < 20 || i !== 1) one(E, C + (i - 1) * d, C - (i - 1) * d, t + i * 3 * E.ft); } }
     else if (three) [[-1, 0.75], [1, 0.1], [0.05, -0.9]].forEach(function (s, i) { const E = I.L[i % I.L.length]; one(E, C + s[0] * w, C + s[1] * w, t + i * E.ft); }); else I.L.forEach(function (E) { one(E, C, C, t); }); };
@@ -66,14 +65,14 @@ function miRun() { const f = miQ.shift(); if (f) f(); miRunT = miQ.length ? setT
 function miW(b, how) { // how wide and high it is; a battle button's is kept, as asking makes the browser lay the page out again
   const at = vw + 'x' + vh + '.' + dpr + document.documentElement.className; if (how === 'btn' && b.miAt === at) return b.miWH; const r = [b.clientWidth, b.clientHeight]; if (r[0]) { b.miAt = at; b.miWH = r; } return r; }
 function miBox(b, mv, how) { const r = miW(b, how), w = r[0], h = r[1] - (how === 'btn' ? 7 : 0), wide = how === 'row' || !!mv.ult || w >= 128; return !w ? null : { w: how === 'row' || mv.ult ? 52 : w, h: h, wide: wide, x: wide ? 27 : w >> 1, y: wide ? h >> 1 : 16 }; }
-function miIn(I, mv) { return mv.dodge ? !!(I.art = I.art || miHop(mv.dodge)) : mdIn(I.L); }
-function miFor(mv, no) { const I = mv.dodge ? { key: 'dodge' + mv.dodge, r: '', L: [] } : miOf(mv, no); if (I && !mv.dodge) no.push(miShape(I.L)); return I; }
+function miIn(I, mv) { return mv.dodge ? !!(I.art = I.art || miHop(mv.dodge)) : mdIn(I.r === 'r' ? I.L.concat([bmOf(mv, I.d)]) : I.L); }
+function miFor(mv, no, d) { const I = mv.dodge ? { key: 'dodge' + mv.dodge, r: '', L: [] } : miOf(mv, no, d); if (I && !mv.dodge) no.push(miShape(I.L)); return I; }
 function miExtra(m) { return [m.ultMv, { basic: true, t: m.ty[0], far: !(m.es[1] > m.es[3] * 1.05) }, { dodge: m.dex, rgb: '90,176,232' }]; } // what goes on ULTIMATE, ATTACK and DODGE
 function miWarm(P, late) { // the rest of the team's, once their art is in
-  if (!mdOn()) return; P.team.forEach(function (T, i) { if (i === P.act) return; const no = [], M = T.m.mv.map(function (id) { return MOVES[id]; }).concat(miExtra(T.m)); M.forEach(function (mv, k) { const I = miFor(mv, k > 4 ? [] : no), B = $(k === M.length - 3 ? 'ult' : k === M.length - 2 ? 'basic' : k === M.length - 1 ? 'dodge' : 'm' + k); if (I && B) miJob(function () { if (!S || S.pl[0] !== P || !miIn(I, mv)) return; const q = miBox(B, mv, 'btn'); if (q) miPic(I, mv, q.w, q.h, q.x, q.y); }); }); }); if (!late) setTimeout(function () { if (S && S.pl[0] === P) miWarm(P, true); }, 9000); }
+  if (!mdOn()) return; P.team.forEach(function (T, i) { if (i === P.act) return; const no = [], M = T.m.mv.map(function (id) { return MOVES[id]; }).concat(miExtra(T.m)); M.forEach(function (mv, k) { const I = miFor(mv, k > 4 ? [] : no, T.m.dex), B = $(k === M.length - 3 ? 'ult' : k === M.length - 2 ? 'basic' : k === M.length - 1 ? 'dodge' : 'm' + k); if (I && B) miJob(function () { if (!S || S.pl[0] !== P || !miIn(I, mv)) return; const q = miBox(B, mv, 'btn'); if (q) miPic(I, mv, q.w, q.h, q.x, q.y); }); }); }); if (!late) setTimeout(function () { if (S && S.pl[0] === P) miWarm(P, true); }, 9000); }
 // Puts mv's picture on the element b, under what it says, now or once its art is here. how: 'btn' a battle button, 'row' a line of the Pokémon page.
-function miHang(b, mv, no, how) {
-  const old = b.querySelector('.mico'); if (old) old.remove(); b.classList.remove('pic', 'pw'); b.miOn = false; if (!mdOn()) return; const I = miFor(mv, no); if (!I) return; const c = document.createElement('canvas'); c.className = 'mico'; c.setAttribute('aria-hidden', 'true'); let n = 0;
+function miHang(b, mv, no, how, d) {
+  const old = b.querySelector('.mico'); if (old) old.remove(); b.classList.remove('pic', 'pw'); b.miOn = false; if (!mdOn()) return; const I = miFor(mv, no, d); if (!I) return; const c = document.createElement('canvas'); c.className = 'mico'; c.setAttribute('aria-hidden', 'true'); let n = 0;
   if (how === 'row') b.classList.add('pic'); /* (its words wrap in what the picture leaves, before it is measured) */
   const put = function () { if (b.miNow !== c || (n && !b.isConnected)) return; const q = miBox(b, mv, how), P = q && miPic(I, mv, q.w, q.h, q.x, q.y); if (!q) { again(); return; } if (!P) return;
     c.width = q.w; c.height = q.h; c.style.width = q.w + 'px'; c.style.height = q.h + 'px'; c.getContext('2d').drawImage(P, 0, 0); b.insertBefore(c, mv.ult && how === 'btn' ? b.children[1] || null : b.firstChild); b.miOn = true; b.classList.add('pic'); if (how === 'btn') b.classList.toggle('pw', q.wide); if (b.miFit) b.miFit(q.wide); };

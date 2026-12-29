@@ -4,6 +4,18 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.137.0: every attack in its own game's art
+
+- **No more mix.** A move had its Mystery Dungeon effect with things the game drew itself on top: a ball of light at every wind-up, rings, trails of sparks, painted beams and bursts of glow. Those are gone. The light that gathers, the lines and hoops of a power-up, shields, the puffs behind a charge, the marks of a status and the burst where two beams lock are Mystery Dungeon's now. What the game still draws is the ground: the danger marks, dust, craters and scorch marks.
+- **Measured:** all 480 attacks of the Pokémon (345 moves and 135 Ultimates) were fired one by one and what was drawn counted. In 1.136.0 a typical move was 84% official art and an Ultimate 72%, and 90 attacks were under half. Now both are 100% and none is under half; the most of anything else is the dust a charging Pokémon kicks up.
+- **Beams are built from the games' own beam sheets**, 12 of them, one for each type or near it: a red column for Flamethrower, a blue one for Hydro Pump, Solar Beam's and Hyper Beam's own. Hydro Cannon's jets are too.
+- **The Street Fighter, Sonic and Mega Man fighters use their own games' attacks,** cut from the sheets their sprites are on: Ryu's Hadoken and Shinku Hadoken, Akuma's Gohadoken, Sagat's Tiger Shot, Charlie's Sonic Boom, Dhalsim's Yoga Fire, Rose's Soul Spark, M. Bison's Psycho Power, Shadow's Chaos Spear, Cream's Chao, the Mega Buster, Zero's saber. They had pixel-art balls and discs in the colour of their series.
+- **The Jump fighters show the Mystery Dungeon effect nearest to each move,** as their sheets have next to no attacks on them: a blue column for the Kamehameha, a yellow one for Final Flash, a purple one for the Galick Gun, thrown stars for shuriken and thrown knives for Knife Throw. Theirs were the same balls and discs.
+- **The move buttons, and the pictures in How to play, show the same art,** each fighter's own.
+- **A match begins with its attacks in.** Your team's are downloaded while it stands in the menu, and at the start of a match those of the two on the field come first. On a first visit over a slow line (4 Mbit a second), 7 of the first 27 attacks had still played an older effect.
+- **Fixed:** the Ultimates of Shadow Ball and Volt Switch ended in a painted blast, an Ultimate made of claw blows finished in an older effect, and five that rain down (Hurricane, Thunder, Draco Meteor, Hidden Power and Doom Desire) asked for their art too late. Switching quickly to one of the six Pokémon with fewer than four moves (Caterpie, Unown) could stop the pictures on the move buttons for the rest of the match (since 1.135.0).
+- Drawing a fight takes about a tenth less time than before between Pokémon and a quarter less between crossover fighters. Move effects on Classic looks as it did. Nothing about how a battle plays has changed.
+
 ## 1.136.0: an easier team to pick, and a fairer fight
 
 - **Choosing a team has its own screen.** Tap one of your three places and it opens: your team along the top with one place lit, then fighters that suit the team you have so far, ready-made teams, and everyone else behind tabs, a search and one Filters button. The place you fill hands over to the next empty one, and with a full team your choice swaps out the lit fighter, with an UNDO. Until now all 1,078 fighters stood in one list under the menu, more than a hundred phone screens long and in the order of their numbers, and a full team could not be changed from it.
