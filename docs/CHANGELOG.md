@@ -4,6 +4,18 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.136.0: an easier team to pick, and a fairer fight
+
+- **Choosing a team has its own screen.** Tap one of your three places and it opens: your team along the top with one place lit, then fighters that suit the team you have so far, ready-made teams, and everyone else behind tabs, a search and one Filters button. The place you fill hands over to the next empty one, and with a full team your choice swaps out the lit fighter, with an UNDO. Until now all 1,078 fighters stood in one list under the menu, more than a hundred phone screens long and in the order of their numbers, and a full team could not be changed from it.
+- **You can see what a fighter is like before you pick it:** one to three stars for how easy it is to win with, a few words on how it fights, the types it beats, and which weakness of your team it covers. Types are written on the cards. They had been small coloured dots.
+- **The stars are measured.** A stand-in for a new player fought some 100,000 battles with and against every fighter. It matters a great deal who you pick: on Normal, three of the same fighter won 98 battles in 100 as Snorlax, 83 as Charizard and 10 as Pikachu, and nothing in the game said so.
+- **Your foes are chosen to be a fair match.** They were drawn by the sum of their stats, which says very little about a battle: with the same team, a new player's chance on Normal swung from about 1 in 3 in one battle to 6 in 7 in the next. Now it goes by the measured strength of both sides and by how their moves suit each other's types. In the tests a player in their first matches wins 76% on Normal (62% before), 98% on Easy (93%), and with Pikachu in front 61% on Normal (46%). Hard is about as hard as it was.
+- **A helping hand.** Each loss in a row on Easy or Normal makes your next battles a little easier (after two on Normal, that first-timer wins 89%), and winning takes that back. The result card says so, and a switch in Settings turns it off. It never touches Hard or an online battle.
+- **After a loss, the result card says what to try:** which move did the damage and who on your team resists it, that DODGE rolls through anything, that your ULTIMATE was full and never used. A new button starts the same battle again one step easier.
+- **In a battle, a star marks your best move** against the foe in front of you, and a teammate hops when it is time to switch to it. Settings, Best move, turns both off.
+- The menu fits on one screen on most phones, and does about a fifth less work while it is open.
+- The rules of the fight are the same: 90 battles between computer players, replayed on 1.134.0 and on this version, ended alike to the last number.
+
 ## 1.135.1: the team slots are back in place
 
 - **Fixed:** in 1.135.0 the name plates of your three team slots had come loose. They floated over the arenas, the filters and the Pokémon list, names were cut short, and the slots' × was out of place. The new switches in Settings used a style name the slots already had.
