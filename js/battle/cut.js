@@ -7,7 +7,7 @@ const CUT_MS = 400, cutImg = {}; let cut = null;
 // so it plays through the freeze frames. A stronger lean takes over from a weaker one. A heavy hit also kicks the camera a few
 // pixels along the blow. SHAKE OFF in Settings turns both off.
 let zp = null, zk = 1, zw = 0, kickX = 0, kickY = 0;
-function ultShow(pi, ty) { const P = S.pl[pi], M = act(P).m; spCheer(P.x, P.y, 480, 2, 0.3); spFq += 10; efkCharge(P, ty, function (P) { return P.cast && P.cast.ult; }); cutIn(pi); ledSay(mvName(M, 9) + '!', TLT[M.ultMv.t], 1900); } // an Ultimate begins
+function ultShow(pi, ty) { const P = S.pl[pi], M = act(P).m; spCheer(P.x, P.y, 480, 2, 0.3); spFq += 10; if (!mdOn()) efkCharge(P, ty, function (P) { return P.cast && P.cast.ult; }); cutIn(pi); ledSay(mvName(M, 9) + '!', TLT[M.ultMv.t], 1900); } // an Ultimate begins
 function mgStart(e) { const G = MEGA[e.d], o = scGet(e.d); if (!G) return; mgS[e.pi] = { t: 0, G: G, ty: e.ty, h: o ? o.h * o.s : 44, rgb: G.c.map(mgRgb) };
   if (!msndPlay('#mega', 'cast')) sfx('charge'); padRumble(600, 0.15, 0.35); ledSay(G.how + '!', G.c[1], 1500); }
 function mgTick() { // one of the effects' ticks, for each side's show
