@@ -371,12 +371,10 @@ function netGap() { NET.visAt = performance.now(); if (NET.role === 'guest' && N
 function netAgainUi() { const a = $('again'), n = $('onnote'); if (!NET) return; a.textContent = NET.again ? 'WAITING…' : 'REMATCH'; if (n) n.textContent = NET.again && NET.peerAgain && NET.peerAway ? 'Your rival stepped away. The rematch starts when they are back.' : NET.peerAgain && !NET.again ? 'Your rival wants a rematch!' : NET.again && !NET.peerAgain ? 'Waiting for your rival…' : ''; }
 function netOver() { // the end screen of an online match: no CPU records, a rematch both players agree to
   const dc = !!S.over.dc, win = S.over.win === 0, sec = Math.floor(S.t / 60), tm = Math.floor(sec / 60) + ':' + ('0' + sec % 60).slice(-2);
-  $('ot').textContent = dc ? (S.over.why === 'left' ? 'Your rival left' : S.over.why === 'moved' ? 'Playing in another tab' : 'Connection lost') : win ? 'You win!' : 'You lose'; $('ot').style.color = win || dc ? '#ffd23f' : '#ff8a8a'; if (!dc) music(win ? 'victory' : 'defeat');
+  fnHead(dc ? (S.over.why === 'left' ? 'Your rival left' : S.over.why === 'moved' ? 'Playing in another tab' : 'Connection lost') : win ? 'You win!' : 'You lose', win || dc, dc ? '' : fnFeat(win, sec)); $('over').classList.toggle('lose', !dc && !win); $('over').classList.toggle('plain', dc); if (!dc) music(win ? 'victory' : 'defeat');
   $('nextb').classList.add('hid'); $('nextb').onclick = null; const a = $('again'); a.classList.toggle('hid', dc); a.classList.add('on'); a.textContent = 'REMATCH';
-  const oi = $('oi'); oi.textContent = ''; oi.appendChild(el('div', '', 'Online · ' + ARENAS[S.arena].n + ' · ' + tm));
-  oi.appendChild(el('div', 'ladline', '')).id = 'onnote';
-  const tb = el('div', 'stats'); S.pl[0].team.forEach(function (T) { const r = el('div'); r.appendChild(el('b', '', T.m.name)); r.appendChild(el('span', '', (T.dmg || 0) + ' dealt · ' + (T.took || 0) + ' taken · ' + (T.kos || 0) + ' KO' + ((T.kos || 0) === 1 ? '' : 's'))); tb.appendChild(r); }); oi.appendChild(tb);
-  netAgainUi(); setTimeout(overShow, dc ? 200 : 900);
+  fnCard({ meta: 'Online · ' + ARENAS[S.arena].n + ' · ' + tm, noteId: 'onnote' });
+  netAgainUi(); if (!dc) fnStart(); setTimeout(overShow, dc ? 200 : 1000);
 }
 function netStatus(s, k) { const e = $('onstat'); e.textContent = s; e.className = 'onstat' + (k ? ' ' + k : ''); }
 function netUi(k) { $('onmain').classList.toggle('hid', k !== 'main'); $('onroom').classList.toggle('hid', k !== 'room'); $('oncancel').classList.toggle('hid', k === 'main'); }

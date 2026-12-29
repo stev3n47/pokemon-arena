@@ -4,6 +4,18 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.135.0: a real start and finish, move pictures, clearer panels
+
+- **A battle opens with a face-off.** Both fighters slide in on slanted cards, yours against the foe's, and the health bars and buttons follow. It lasts about a second, any key, tap or button skips it, and a REMATCH gets a shorter one. Offline, the first battle waits for the card; an online battle never does. Before, a battle began with an empty field and the word READY.
+- **The last hit lands.** The blow that wins flashes in the two fighters' shapes with lines running out of it, the camera closes in on the winner, and their teammates come out to celebrate beside them. It used to stop on a white blur.
+- **A new result card.** The winner stays in view. The card counts up what each of your Pokémon dealt and took, marks the best of them, adds a word on how it went ("By a whisker!", "Charizard took all three!"), and shows a ladder badge as a medal. An online battle's result has the same card.
+- **Every move shows its own picture on its button,** made from the move's own effect: Flamethrower's fire, Thunderbolt's bolt. The Ultimate, ATTACK and DODGE have one too, and so do the moves on a Pokémon's page. All 399 moves have a picture; 19 of them borrow a close relative's. With Move effects on Classic, the buttons are as they were.
+- **Settings are easy to read.** Each one has a line of its own that says what it does, with a switch or the choices beside it, in groups: Sound, Picture and Controls. They had been a stack of like bars, each pressed until it said what you wanted. "Glow effects" is what GPU EFFECTS was called, and "Move effects" was MOVE ART.
+- **How to play is short tips with moving pictures,** with your own first Pokémon in them, on four pages: Controls, Fighting, Arena and Modes. Controls shows touch, keyboard or controller, and opens on the one you are using. It had been ten long paragraphs.
+- **Fixed:** when a team could Mega Evolve, the game asked for a sound file that does not exist.
+- The Evolution battle's hint comes once GO! has left the screen.
+- The fight itself is the same: 90 battles between computer players, replayed on 1.134.0 and on this version, ended alike to the last number.
+
 ## 1.134.0: arenas that keep the fight
 
 - **Attacks leave real stuff behind.** A Water move leaves a pool with splashes flung out round it, the sky lying on it in streaks; it draws in and dries, and it splashes when you run through. Poison leaves slime that bubbles, Ice a skin of ice broken into plates, Psychic and Fairy moves a scatter of stars that go out. Before, these were tinted patches that never changed.

@@ -33,7 +33,7 @@ function mgPose(Q, F, set) { const o = scGet(F.evD), t = Q.t; if (!o || !set) re
 function mgTime(Q, P, F, t, set) { animOf(P, F, t); P.at0 = t; P.once = false; if (!CROSS[F.m.dex]) P.row = P.fx < 0 ? 7 : 1; const u = Q.t - MG_POP, T = u >= 0 && set ? scAnim(set, 'Shoot').tot : 0; P.an = u < 0 ? 'Charge' : u < T ? 'Shoot' : 'Idle'; return u < 0 ? Q.t : u < T ? u : u - T; } // (the fight's clock stands still, so it moves by the show's: it turns to face you, trembles in the shell, and rears up and roars as it comes out)
 function mgWash(Q) { const t = Q.t; return 'rgba(255,255,255,' + (t < MG_POP ? clamp((t - 3) / 9, 0, 1) : Math.max(0, 1 - (t - MG_POP) / 12)).toFixed(2) + ')'; }
 function zoomPunch(e) { if (!st.shake) return; const now = performance.now(); if (zp && now - zp.t0 < zp.d * 0.55 && zp.z > e.z) return; zp = { x: e.x, y: e.y, z: e.z, d: e.d, t0: now }; }
-function zoomTick(dt) { zw = 0;
+function zoomTick(dt) { if (FN.on) { fnZoom(dt); return; } zw = 0;
   if (zp) { const u = (performance.now() - zp.t0) / zp.d; if (u >= 1) zp = null; else { const w = u < 0.15 ? u / 0.15 : u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45; zw = w * w * (3 - 2 * w); } }
   zk = zp ? 1 + (zp.z - 1) * zw : 1; zoom = zoomBase * zk; const kd = Math.exp(-dt / 70); kickX *= kd; kickY *= kd; }
 // Combo counter: hits in a row by one side (a hit on them ends it), shown at that side's edge of the screen from the second hit.
