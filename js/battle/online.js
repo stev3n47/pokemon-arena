@@ -7,7 +7,7 @@
 // Rooms are found through the free PeerJS broker (0.peerjs.com); after that the match runs browser to browser, with
 // PeerJS's free TURN relay for networks that block a direct line. ?peer=host:port points at your own PeerServer.
 const NET_V = 1, NET_PFX = 'pkarena-v' + NET_V + '-';
-const NET_LOCAL = { team: 1, an: 1, at0: 1, once: 1, row: 1, snSeen: 1, alen: 1, gb: 1 }; // side fields the renderer keeps for itself
+const NET_LOCAL = { team: 1, an: 1, row: 1, gb: 1 }; // side fields the renderer keeps for itself
 const NET_SKIP = { ev: 1, ais: 1, pl: 1, fx: 1 }; // sent another way, or not needed to draw
 const PVP = Object.assign({}, DIFF.normal, { out: 1 }); // two people: none of the CPU handicaps
 let NET = null, netGame = false, NTOK = null;
