@@ -4,6 +4,17 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.138.0: every attack has its own pose, and lands when it looks like it lands
+
+- **Every move is acted out.** Until now each attack used one of two poses, a lunge or a shot. Mystery Dungeon's sprites have dozens more, and now each move plays its own, or the nearest the Pokémon has: punches, kicks, bites, claws, a swing of the tail, a spin, a stomp, a roar, a song, a dance, a jolt of electricity. A Pokémon that uses Rest lies down to sleep.
+- **Blows land on the frame that shows them landing.** The sprites say on which frame a blow connects. An attack is now wound up and held, and the snap is timed so that this frame falls exactly when the damage does. The pose used to begin as the blow landed, so the foe flashed first and the attacker lunged after. In a test of 396 attacks by 46 Pokémon and 20 crossover fighters, all 396 were on the right frame.
+- **Attacks come from the right place.** Light gathers at the mouth, and beams and shots leave from it, following the head from frame to frame by the marks the sprites carry. They had started from one fixed spot in front of the body, whatever its size. Hits land on the middle of the foe's body and stay on it, and a run of quick hits lands here and there instead of all on one spot.
+- **You can see who was hit.** A struck Pokémon was a solid white shape for as long as a hard hit froze the fight. Now it flashes for an instant and shakes along the line of the blow in its hurt pose, while the attack's own effect plays on over it. That effect used to freeze too, so jaws hung open and fire came out after it had burnt.
+- **Knock-outs are Mystery Dungeon's too:** a burst that breaks into stars, puffs of earth at each bounce, then the Pokémon faints and goes in a sparkle. A big white blast and a cloud had covered it, and whoever came out next. Crossover fighters fall over and lie there; they had stayed on their feet.
+- **Turning, walking and rolling:** a Pokémon turns through the directions in between instead of snapping round, its steps keep up with its real speed, and a dodge plays the whole hop. It strikes a pose as it leaves its ball and when it wins, if its sprites have one.
+- **Crossover fighters** hold their most drawn-back frame until they strike, so Luffy's arm stretches behind him and then through the foe, and Goku gathers his Kamehameha between his hands.
+- Nothing about how a battle plays has changed: twelve battles between computer players, replayed, ended alike to the last number. Drawing a fight takes as long as before. A team's extra poses are downloaded after everything a match needs to begin, and until they are in the old poses stand in.
+
 ## 1.137.0: every attack in its own game's art
 
 - **No more mix.** A move had its Mystery Dungeon effect with things the game drew itself on top: a ball of light at every wind-up, rings, trails of sparks, painted beams and bursts of glow. Those are gone. The light that gathers, the lines and hoops of a power-up, shields, the puffs behind a charge, the marks of a status and the burst where two beams lock are Mystery Dungeon's now. What the game still draws is the ground: the danger marks, dust, craters and scorch marks.

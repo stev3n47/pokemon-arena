@@ -59,7 +59,7 @@ function mkAI() { return { think: 20, strafe: 1, burst: 0, pause: 0, aim: null, 
 function mkSide(team, x, its) {
   return { team: team.map(function (dex, i) { const m = BYDEX[dex]; return { m: m, hp: mhpOf(m), mhp: mhpOf(m), cds: [0, 0, 0, 0], ult: 50, st: null, ccT: 0, ccN: 0, heals: 0, it: its && its[i] && (its[i] !== 'mega' || MEGA[dex]) ? its[i] : null, itUsed: false }; }), act: 0, mega: 0, x: x, y: AH / 2, fx: x < AW / 2 ? 1 : -1, fy: 0, kx: 0, ky: 0,
     cast: null, dash: null, beam: null, flurry: null, air: null, inv: 0, flash: 0, koT: 0, swapCd: 0, dodgeCd: 0, dodgeT: 0, ddx: 0, ddy: 0, guard: 0, haste: 0, power: 0, boost: 0, rec: 0, lock: 0, basicCd: 0, wet: false, slowZ: false, soak: 0, combo: 0, comboT: 0, noDash: 0, moving: false, accFx: null, accV: 0, dealt: 0,
-    sn: 0, snSeen: 0, alen: 30, sk: '', an: '', at0: 0, row: x < AW / 2 ? 2 : 6, once: false };
+    sn: 0, sk: '', an: '', row: x < AW / 2 ? 2 : 6 };
 }
 function newMatch(a, b, diff, arena, ia, ib) {
   const A = ARENAS[arena], ob = [];

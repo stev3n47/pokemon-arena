@@ -1,22 +1,10 @@
 'use strict';
 // Battle: drawing a frame of it: fighters, swaps, pick-ups, the reticle.
 // ----- drawing -----
-const ATKK = { melee: 1, flurry: 1, dash: 1, shot: 1, multi: 1, hex: 1, beam: 1, cone: 1, nova: 1 };
 function xRow(P) { // a crossover sheet has only a right view (rows 0 to 3) and a left one (4 to 7), so it faces its foe, as in a fighting game, and turns away only to strike or dash the other way; a turn holds for 1/5 s (since 1.67.0: it had turned with every step, 135 times a minute)
   const E = S && S.pl ? S.pl[S.pl[0] === P ? 1 : 0] : null, hit = P.cast || P.dash || P.flurry || P.beam; let w = 0;
   if (hit) { if (Math.abs(P.fx) > 0.2) w = P.fx > 0 ? 1 : -1; } else if (E && Math.abs(E.x - P.x) > 24) w = E.x > P.x ? 1 : -1;
   if (w && w !== P.xs && (hit || !(S.t - (P.xsT || -99) < 12))) { P.xs = w; P.xsT = S.t; } return (P.xs || 1) > 0 ? 2 : 6;
-}
-function animOf(P, F, t) { // which SpriteCollab animation this fighter is showing
-  const ko = P.koT > 0; let nm, once = false, fresh = false;
-  if (ko || P.flash > 0) { nm = 'Hurt'; once = true; } else if (F.st && F.st.k === 2) nm = 'Sleep'; else if (F.st && F.st.k === 3) nm = 'Idle'; else if (P.air) nm = P.air.k === 'leap' ? (P.air.t < P.air.q.T * 0.4 ? 'Hop' : 'Attack') : P.air.t < 20 ? 'Hop' : P.air.t > P.air.q.T - 16 ? 'Attack' : 'Glide'; // Glide holds one pose: no walking in mid-air
-  else if (P.dodgeT > 0) { nm = 'Hop'; once = true; } else if (P.cast) { const ck = P.cast.ult ? '' : MV(F.m, P.cast.mi).k; if (ck === 'melee' || ck === 'flurry') { nm = 'Attack'; once = true; } else nm = 'Charge'; } /* a strike starts its swing during the wind-up so the hit lands on the lunge */ else if (P.beam) nm = 'Shoot'; else if (P.dash || P.flurry) nm = 'Attack'; else nm = P.moving ? 'Walk' : 'Idle'; // (since 1.68.0 the end of this line runs: a line comment had hidden it, so fighters slid along in their idle pose instead of walking, and showed no beam or dash pose)
-  if (P.sn !== P.snSeen) { P.snSeen = P.sn; if (!ko && !(P.flash > 0) && !P.air && ATKK[P.sk] && !(P.an === 'Attack' && P.once && t - P.at0 < 18 && (P.sk === 'melee' || P.sk === 'flurry'))) { nm = P.sk === 'shot' || P.sk === 'multi' || P.sk === 'hex' || P.sk === 'beam' || P.sk === 'cone' || P.sk === 'nova' ? 'Shoot' : 'Attack'; once = true; fresh = true; } }
-  const playing = P.once && P.an !== 'Hurt' && (t - P.at0) * 1.4 < P.alen;
-  if (!fresh && playing && (nm === 'Walk' || nm === 'Idle')) nm = P.an; else if (fresh || nm !== P.an) { P.an = nm; P.at0 = t; P.once = once; }
-  if (!ko) P.row = CROSS[F.m.dex] ? xRow(P) : ((2 - Math.round(Math.atan2(P.fy, P.fx) / 0.7854)) % 8 + 8) % 8;
-  if (P.an === 'Glide') return 0;
-  return F.st && (F.st.k === 3 || (F.st.k === 2 && CROSS[F.m.dex])) ? 0 : (t - P.at0) * (P.an === 'Attack' || P.an === 'Shoot' ? 1.4 : 1); // frozen holds still, and so does an asleep crossover fighter (since 1.68.0: its sheet has no Sleep pose, and its idle bob had looked awake)
 }
 // Switching: the Pokemon leaving turns red and is drawn into a Poke Ball (Showdown's pokeball sprite), the next ball is thrown
 // in from its trainer's side, bounces, and bursts open in a flash while the new Pokemon grows out of it. Purely visual: the
@@ -53,9 +41,10 @@ function drawAim(pi) { // what a fighter is about to hit, marked on the floor un
   const P = S.pl[pi], M = act(P).m, a = P.air, C = P.cast; if (!alive(P) || wtHid(pi)) return;
   if (a) { const mv = MV(M, a.mi), lp = a.k === 'leap'; bxTell(lp ? a.tx : P.x, lp ? a.ty : P.y, a.q.r, a.t / a.q.T, pi === 1, mv.t); }
   if (C && !(mgS[pi] && mgS[pi].t < MG_END)) { const mv = MV(M, C.mi), k = 1 - C.t / C.t0; if (mv.k === 'nova') bxTell(P.x, P.y, mv.q.r, k, pi === 1, mv.t); else if (mv.k === 'cone') bxCone(P.x, P.y - 10, Math.atan2(C.ay, C.ax), mv.q.half, mv.q.range, k, pi === 1, mv.t); } }
+const mdWd = [false, false], poOff = [[0, 0], [0, 0]]; // whether the games' own light has been drawn for each one's wind-up; how far each is drawn from where it stands: a lunge, a knock, a hover
 const fpS = [null, null]; // each fighter's picture this frame: worked out once, for its shadow and for itself
 function fPose(pi) { const P = S.pl[pi], F = act(P), t = S.t, Q = mgS[pi] && mgS[pi].t < MG_END ? mgS[pi] : null; if (F.hp <= 0 && P.koT === 0) { fpS[pi] = null; return; }
-  const set = Q ? mgPose(Q, F, scGet(F.m.dex, true)) : evoSet(F, scGet(F.m.dex, true)), time = Q ? mgTime(Q, P, F, t, set) : animOf(P, F, t); if (set) P.alen = scAnim(set, P.an).tot; fpS[pi] = { set: set, time: time, sc: set ? bxSc(set.s) : 1, tm: P.an === 'Walk' ? time * clamp(spdOf(F.m) / 2.3, 0.95, 1.5) * (P.haste > 0 ? 1.25 : 1) : time }; }
+  const set = Q ? mgPose(Q, F, scGet(F.m.dex, true)) : evoSet(F, scGet(F.m.dex, true)), time = Q ? mgTime(Q, P, F, t, set) : animOf(P, F, t, set); fpS[pi] = { set: set, time: time, sc: set ? bxSc(set.s) : 1, tm: time }; }
 function fShade(pi) { // its shadow, and on ice its reflection
   const p = fpS[pi], P = S.pl[pi], a = P.air, b = wtBody(pi), ko = P.koT > 0 ? 1 - P.koT / 70 : 0; if (!p || !p.set || wtHid(pi) || a && a.k === 'burrow' && a.t > 10 && a.t < a.q.T - 6) return;
   const M = act(P).m, z = zOf(P) + b.kz + (a || ko ? 0 : M.lo === 'f' ? 7 : M.lo === 'h' ? 4 : 0), x = P.x + b.jx + b.kx, y = P.y + 2 + b.jy + b.ky, q = wtScale(b), al = ko > 0.6 ? 1 - (ko - 0.6) / 0.4 : 1; bxShade(ctx, S.arena, p.set, P.an, p.tm, P.row, x, y, z, p.sc, q[0], q[1], al); if (al === 1) alMirror(ctx, p.set, P.an, p.tm, P.row, x, y, z, p.sc); }
@@ -72,26 +61,27 @@ function drawFighter(pi) {
     else if (kd === 'beam') ln(q.len, 12, 8);
     else if (kd === 'beam0' || kd === 'erupt' || kd === 'flurry' && mv.ult) ln(kd === 'flurry' ? 110 : 420, 12, 12);
     else if (kd === 'dash') ln(q.spd * q.t, 0, 10);
-    const own = mdWind(pi); // (since 1.137.0 the games' own light gathers; the drawn ball stands in until it is loaded, and with MOVE ART on CLASSIC)
+    const own = mdWd[pi]; // (since 1.137.0 the games' own light gathers; the drawn ball stands in until it is loaded, and with MOVE ART on CLASSIC)
     if (!own) { const ox = x + C.ax * 16, oy = y - 14 + C.ay * 16, r = 4 + k * (C.ult ? 14 : 8), r2 = 1.5 + k * (C.ult ? 6 : 3.5); ctx.globalAlpha = 0.3 + 0.3 * k; bxEll(ctx, ox, oy, r, r, tc); ctx.globalAlpha = 0.6 + 0.3 * k; bxEll(ctx, ox, oy, (r + r2) / 2, (r + r2) / 2, TLT[mv.t]); ctx.globalAlpha = 1; bxEll(ctx, ox, oy, r2, r2, '#ffffff'); }
     if (!own && !paused) { const pa = Math.random() * 6.2832, pr = C.ult ? 56 : 34, kd2 = PKIND[TSTY[C.ult ? M.ty[0] : mv.t]], pk = kd2 === 'fire' || kd2 === 'ice' || kd2 === 'magic' || kd2 === 'shade' ? kd2 : kd2 === 'spark' && TSTY[C.ult ? M.ty[0] : mv.t] === 2 ? 'elec' : 'magic'; for (let q = 0; q < (C.ult ? 3 : 1); q++) P2({ k: pk, x: x + C.ax * 16 + Math.cos(pa + q * 2) * pr, y: y + 2, z: 26 + Math.sin(pa + q * 2) * pr * 0.7, vx: -Math.cos(pa + q * 2) * pr / 10, vy: 0, vz: -Math.sin(pa + q * 2) * pr * 0.7 / 10 - 0.25, life: 10, max: 14, s: 4, ty: C.ult ? M.ty[0] : mv.t, d: 0 }); light(x + C.ax * 16, y, 50 + k * 50, C.ult ? '255,210,63' : TRGB[mv.t], 0.15 + 0.3 * k); } }
   const set = pz.set, time = pz.time, SS = pz.sc, blink = !Q && P.inv > 0 && !ko && !a && (t >> 2) % 2, frozen = F.st && F.st.k === 3;
-  let lx = 0, ly = 0; if (P.an === 'Attack' && P.once && !a && !ko) { const o = Math.sin(clamp(time / (P.alen || 30), 0, 1) * 3.1416) * 11; lx = P.fx * o; ly = P.fy * o * 0.8; }
-  if (set && !ko && (P.dash || P.dodgeT > 0 || (a && a.k !== 'burrow')) && tkN(2)) ghosts.push({ set: set, an: P.an, time: time, row: P.row, x: x, y: y + 2 - z, life: 9, c: TLT[M.ty[0]] });
+  const LG = poLunge(pi); let lx = LG[0], ly = LG[1];
+  if (set && !ko && (P.dash || P.dodgeT > 0 || (a && a.k !== 'burrow')) && tkN(2)) ghosts.push({ set: set, an: P.an, time: pz.tm, row: P.row, x: x, y: y + 2 - z, life: 9, c: TLT[M.ty[0]] });
   const lo = M.lo, mvg = P.moving && !a && !ko && !P.dash && P.dodgeT === 0 && !frozen && !(F.st && F.st.k === 2); let hz = 0;
   if (!a && !ko && !frozen) { if (lo === 'f') hz = 6 + Math.sin(t * (mvg ? 0.3 : 0.12) + pi) * 2; else if (lo === 'h') hz = 4 + Math.sin(t * 0.07 + pi * 2) * 2.5; // wings and levitators ride a little above the ground; nothing else is distorted
     else if (lo === 'g' && mvg) { const gb = Math.floor(t * 0.44 / 3.1416); if (gb !== P.gb) { P.gb = gb; if (!paused) emit('dust', x - P.fx * 8, y + 4, 0, 2, { spd: 1, up: 0.3, life: 16, s: 4 }); } } }
-  lx += W.jx + W.kx; ly += W.jy + W.ky + (a ? 0 : alDip(x, y)); hz += W.kz; const stime = pz.tm, ill = !!F.st && !ko && !a && mdIll(pi, F.st.k), quick = !ko && (P.haste > 0 || P.boost > 0) && mdBuff(pi, 'haste'), pstk = ko || a || ill ? 0 : F.st ? F.st.k : 0, pfast = !ko && !a && !quick && (P.haste > 0 || P.boost > 0) && P.moving && Math.abs(P.fx) > 0.35 ? Math.sign(P.fx) : 0;
+  lx += W.jx + W.kx; ly += W.jy + W.ky + (a ? 0 : alDip(x, y)); hz += W.kz; poOff[pi][0] = lx; poOff[pi][1] = ly - hz; const stime = pz.tm, ill = !!F.st && !ko && !a && mdIll(pi, F.st.k), quick = !ko && (P.haste > 0 || P.boost > 0) && mdBuff(pi, 'haste'), pstk = ko || a || ill ? 0 : F.st ? F.st.k : 0, pfast = !ko && !a && !quick && (P.haste > 0 || P.boost > 0) && P.moving && Math.abs(P.fx) > 0.35 ? Math.sign(P.fx) : 0;
   const pv = pfxMon('f' + pi, pstk, pfast, set, P.an, stime, P.row, set ? SS : 1, x + lx, y + 2 - z + ly - hz, 'back');
   { const fa = pfxFA[pi] || (pfxFA[pi] = []); fa[0] = set; fa[1] = P.an; fa[2] = stime; fa[3] = P.row; fa[4] = set ? SS : 1; }
   ctx.save(); ctx.translate(x + lx, y + 2 - z + ly - hz); if (ko) { ctx.globalAlpha = ko > 0.6 ? Math.max(0, 1 - (ko - 0.6) / 0.38) : 1; if (ko > 0.55 && !paused && tkN(2)) P2({ k: 'mote', x: x + lx + (Math.random() - 0.5) * 26, y: y + ly, z: Math.random() * 20, vx: 0, vy: 0, vz: 0.7 + Math.random() * 0.6, life: 30, max: 30, s: 3, c: Math.random() < 0.5 ? TLT[M.ty[0]] : '#ffffff', d: 0 }); } else if (blink) ctx.globalAlpha = 0.5; // (knocked out, it lies there, then goes up in light)
   if (z > 0) { const up = 1 + z / 720; ctx.scale(up, up); } if (swK !== 1) ctx.scale(swK, swK);
-  { const q = wtScale(W); if (q[0] !== 1) ctx.scale(q[0], q[1]); } if (P.flash > 0 && !ko) ctx.translate(Math.sin(P.flash * 2.6) * 2, 0);
+  if (ko && CROSS[M.dex] && W.ko >= 2 && set) { ctx.rotate(W.kx > 0 || !W.kx && P.fx < 0 ? 1.5707963 : -1.5707963); ctx.translate(0, Math.round(set.h * SS * 0.5)); } // (a fighter from another game has no pose for it: it lies where it fell)
+  { const q = wtScale(W); if (q[0] !== 1) ctx.scale(q[0], q[1]); } if (!ko) { const v = wtShake(W); if (v) ctx.translate(v[0], v[1]); }
   if (Q && !RMQ.matches) { if (Q.t < MG_POP) { if (Q.t > 16) ctx.translate(Math.sin(Q.t * 1.9) * 1.2, 0); } else { const k = Math.max(0, 1 - (Q.t - MG_POP) / 11); ctx.scale(1 + 0.24 * k * k, 1 + 0.24 * k * k); } } // (it trembles in its shell, and comes out large)
   if (a && a.k === 'burrow') { const k = a.t <= 10 ? a.t / 10 : (a.q.T - a.t) / 6; ctx.scale(1, Math.max(0.1, 1 - k)); }
-  if (P.dodgeT > 0) ctx.translate(0, -Math.sin((1 - P.dodgeT / 11) * 3.1416) * 7); // a dodge is the sprite's own Hop, lifted in a short arc
-  if (a && a.k === 'air') { if (a.t > a.q.T - 15) ctx.rotate(0.55 * (P.fx < 0 ? -1 : 1)); else if (a.t > 18) { ctx.translate(0, Math.sin(t * 0.16) * 3); ctx.rotate(0.2 * (P.fx < 0 ? -1 : 1)); if (!mdOn() && tkN(5)) emit('wind', x, y, z - 6, 2, { dir: 1.5708, arc: 0.7, spd: 2.5, life: 10, jx: 30 }); } }
-  const wash = swW ? swW : Q ? mgWash(Q) : F.evT > 0 ? 'rgba(255,255,255,' + Math.min(1, F.evT / EVO_OUT).toFixed(2) + ')' : P.flash > 6 ? 'rgba(255,255,255,1)' : P.flash > 4 ? 'rgba(255,255,255,.45)' : frozen ? 'rgba(170,220,250,.7)' : P.power > 0 && (t >> 3) % 2 ? 'rgba(255,90,60,.3)' : null;
+  if (P.dodgeT > 0 && !(set && set.an.Hop)) ctx.translate(0, -Math.sin((1 - P.dodgeT / 11) * 3.1416) * 7); // a dodge is the sprite's own Hop; one that has none is lifted in a short arc
+  if (a && a.k === 'air') { if (a.t <= a.q.T - 15 && a.t > 18) { ctx.translate(0, Math.sin(t * 0.16) * 3); if (!mdOn() && tkN(5)) emit('wind', x, y, z - 6, 2, { dir: 1.5708, arc: 0.7, spd: 2.5, life: 10, jx: 30 }); } }
+  const hw = wtFlash(W), wash = swW ? swW : Q ? mgWash(Q) : F.evT > 0 ? 'rgba(255,255,255,' + Math.min(1, F.evT / EVO_OUT).toFixed(2) + ')' : hw && (!ko || W.ht < 4) ? 'rgba(255,255,255,' + hw + ')' : frozen ? 'rgba(170,220,250,.7)' : P.power > 0 && (t >> 3) % 2 ? 'rgba(255,90,60,.3)' : null;
   if (set) { if (pv > 0.5) { const T = ctx.getTransform(); if (BXV.still && T.b === 0) ctx.setTransform(T.a, 0, 0, T.d, Math.round(T.e), Math.round(T.f)); bxDraw(ctx, set, P.an, stime, P.row, 0, 0, SS, wash); } }
   else { ctx.fillStyle = P.flash > 7 ? '#fff' : col; ctx.beginPath(); ctx.arc(0, -16, 16, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#16203a'; ctx.beginPath(); ctx.arc(-5 + P.fx * 4, -18 + P.fy * 3, 2.4, 0, 6.2832); ctx.arc(5 + P.fx * 4, -18 + P.fy * 3, 2.4, 0, 6.2832); ctx.fill(); }
   ctx.restore();
@@ -140,9 +130,10 @@ function render() {
   if (GS.length) gsFloor(ctx, function (g) { g.drawImage(bg, -MG, -MG, AW + MG * 2, AH + MG * 2); g.drawImage(scar, 0, 0, AW, AH); mkFloor(g, spView()); }); // big hits heave the ground
   { const v = spView(); if (!S.arena) stadLed(v); crDraw(v); } // the stadium's lights, and the people round the arena
   if (CLOUDY[S.arena]) clDraw(ctx, camX - vw / 2 / zoom - 40, camY - vh * 0.44 / zoom - 40, camX + vw / 2 / zoom + 40, camY + vh * 0.56 / zoom + 40, performance.now() / 1000, CLOUDY[S.arena]); // cloud shadows drifting over
-  fxFrame(camX, camY, zoom, 0.44); for (let i = 0; i < dK; i++) { tickParts(); ambient(); gsStep(); spStep(); mgTick(); fnTick(); wtTick(); mkTick(); }
+  fxFrame(camX, camY, zoom, 0.44); for (let i = 0; i < dK; i++) { tickParts(); ambient(); gsStep(); spStep(); mgTick(); fnTick(); wtTick(); mdTick(); mkTick(); }
   for (let k = 0; k < 2; k++) { const C = S.pl[k].cast; if (C && C.ult) { ctx.fillStyle = 'rgba(6,6,24,' + 0.5 * (1 - C.t / C.t0) + ')'; ctx.fillRect(-MG, -MG, AW + MG * 2, AH + MG * 2); } }
   mgDark();
+  for (let i = 0; i < 2; i++) { fPose(i); const P = S.pl[i]; mdWd[i] = !!P.cast && !!fpS[i] && !(mgS[i] && mgS[i].t < MG_END) && !wtHid(i) && mdWind(i); }
   drawZones(t); fxBlit(fxG); dfxV = null; dfxDraw(ctx, true); mdDraw(true); drawLights();
   if (dK) for (let k = 0; k < 2; k++) { const Q = S.pl[k]; if ((Q.soak > 0 || Q.wet) && alive(Q) && !Q.air && Math.random() < 0.3 * dK) emit('water', Q.x + (Math.random() - 0.5) * 22, Q.y, 22 + Math.random() * 22, 1, { spd: 0.15, up: -0.4, life: 20, s: 2.4, c: Math.random() < 0.5 ? '#9ad8ff' : '#5aa8e8' }); } // a soaked fighter drips
   if (S.sup) { const s = S.sup, c = s.k === 'heal' ? '#6ae08a' : s.k === 'energy' ? '#ffd23f' : '#8fd0ff'; if (s.warn > 0) { ctx.globalAlpha = 0.6 + 0.4 * throb(t * 0.3); bxRing(ctx, s.x, s.y, 26, 16, c, RMQ.matches ? 0 : t / 5, 6); ctx.globalAlpha = 1; }
@@ -153,7 +144,7 @@ function render() {
   for (let i = 0; i < S.loot.length; i++) drawLoot(S.loot[i], t);
   for (let i = ghosts.length - 1; i >= 0; i--) { const q = ghosts[i]; ctx.globalAlpha = q.life / 9 * 0.4; bxDraw(ctx, q.set, q.an, q.time, q.row, q.x, q.y, bxSc(q.set.s), q.c); if ((q.life -= dK) <= 0) ghosts.splice(i, 1); } ctx.globalAlpha = 1;
   const ents = S.ob.map(function (o) { return { y: o.y, o: o }; }); ents.push({ y: P0.y, p: 0 }, { y: P1.y, p: 1 }); for (let i = 0; i < S.crit.length; i++) if (t >= S.crit[i].t0) ents.push({ y: S.crit[i].y, c: S.crit[i] }); for (let i = 0; i < SP.length; i++) ents.push({ y: SP[i].y, sp: SP[i] }); for (let i = 0; i < FN.m.length; i++) ents.push({ y: FN.m[i].y, fn: FN.m[i] }); ents.sort(function (a, b) { return a.y - b.y; });
-  alLifeDraw(ctx, true); for (let i = 0; i < S.ob.length; i++) obShade(S.ob[i]); for (let i = 0; i < 2; i++) { fPose(i); fShade(i); } fnShade(); const tv = spView(); let ti = 0; // (every shadow first, so none falls on a body; and grass stands among them, by how far back it is)
+  alLifeDraw(ctx, true); for (let i = 0; i < S.ob.length; i++) obShade(S.ob[i]); for (let i = 0; i < 2; i++) fShade(i); fnShade(); const tv = spView(); let ti = 0; // (every shadow first, so none falls on a body; and grass stands among them, by how far back it is)
   for (let i = 0; i <= ents.length; i++) if (i === ents.length) alTufts(ctx, tv, ti, 1e9); else if ((ti = alTufts(ctx, tv, ti, ents[i].y)) < 0) break; else if (ents[i].o) drawOb(ents[i].o); else if (ents[i].c) drawCrit(ents[i].c, t); else if (ents[i].sp) spDraw(ents[i].sp); else if (ents[i].fn) fnMate(ents[i].fn); else drawFighter(ents[i].p);
   if (!FN.on) { fBar(0); fBar(1); }
   for (let i = 0; i < S.proj.length; i++) if (!mdShot(S.proj[i], t)) drawShot(S.proj[i], t);
