@@ -38,10 +38,11 @@ function zoomTick(dt) { if (FN.on) { fnZoom(dt); return; } zw = 0;
   zk = zp ? 1 + (zp.z - 1) * zw : 1; zoom = zoomBase * zk; const kd = Math.exp(-dt / 70); kickX *= kd; kickY *= kd; }
 // Combo counter: hits in a row by one side (a hit on them ends it), shown at that side's edge of the screen from the second hit.
 const comboSeen = [{ n: 0, t: 0 }, { n: 0, t: 0 }];
-function comboRight() { const z = $('pz'), r = z && z.getBoundingClientRect(), cr = cv.getBoundingClientRect(); return r && r.width ? Math.min(vw - 16, r.left - cr.left - 10) : vw - 16; } // the foe's counter stays clear of the pause button
+function comboX(right, y) { // where a side's counter starts: at its edge of the screen, or clear of whatever stands there: the pause button, the moves, the team (since 1.138.1: on a phone held sideways it had counted under them)
+  const cr = cv.getBoundingClientRect(); let x = right ? vw - 16 : 16; for (const n of ['pz', 'btns', 'teambar', 'stick']) { const e = $(n), r = e && e.getBoundingClientRect(); if (!r || !r.width || r.top - cr.top > y + 4 || r.bottom - cr.top < y - 40) continue; const a = r.left - cr.left, b = r.right - cr.left; if (right ? b > vw - 90 : a < 90) x = right ? Math.min(x, a - 12) : Math.max(x, b + 12); } return x; }
 function drawCombo() {
   for (let k = 0; k < 2; k++) { const Q = S.pl[k], C = comboSeen[k], n = Q.comboT > 0 ? Q.combo : 0; if (n > C.n) C.t = performance.now(); C.n = n; if (n < 2) continue;
-    const pop = Math.max(0, 1 - (performance.now() - C.t) / 160), up = RMQ.matches ? 0 : pop > 0.6 ? 2 : pop > 0.2 ? 1 : 0, right = k === 1, x = right ? comboRight() : 16, y = Math.max(vh < 520 ? 96 : 116, camHB + 46), /* (since 1.70.0 under the health bars wherever they are: under an iPhone's top inset they hid it) */ col = n >= 8 ? '#ff5a6a' : n >= 5 ? '#ff9a3c' : '#ffd23f';
+    const pop = Math.max(0, 1 - (performance.now() - C.t) / 160), up = RMQ.matches ? 0 : pop > 0.6 ? 2 : pop > 0.2 ? 1 : 0, right = k === 1, y = Math.max(vh < 520 ? 96 : 116, camHB + 50), /* (since 1.70.0 under the health bars wherever they are: under an iPhone's top inset they hid it) */ x = comboX(right, y), col = n >= 8 ? '#ff5a6a' : n >= 5 ? '#ff9a3c' : '#ffd23f';
     ctx.imageSmoothingEnabled = false; ctx.globalAlpha = Math.min(1, Q.comboT / 20); const w = right ? bxSay(ctx, 'HITS', '#ffffff', x, y, 2, 18) : bxSay(ctx, String(n), col, x, y, 0, 42, up); if (right) bxSay(ctx, String(n), col, x - w - 8, y, 2, 42, up); else bxSay(ctx, 'HITS', '#ffffff', x + w + 8, y, 0, 18); ctx.globalAlpha = 1; }
   ctx.textAlign = 'center'; }
 function cutPortrait(dex) { let im = cutImg[dex]; if (!im) { im = cutImg[dex] = new Image(); purl(dex).then(function (u) { im.src = u; }, function () {}); } return im; }
