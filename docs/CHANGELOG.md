@@ -4,6 +4,18 @@ What changed in each version, newest first. A feature is described where it stan
 
 "Playtest", "in the tests" and "a stand-in player" mean scripted runs of the game, with human reaction times where a person's play is being measured.
 
+## 1.138.1: nothing covers a button
+
+Every move's name was tried on the battle buttons in every state, on 16 screen sizes and layouts from a small phone to a computer, upright, sideways and left-handed. What was in the way of something else has moved:
+
+- **The star on your best move** stood on the first letters of SUPER and RESISTED on every phone. It has the other corner now.
+- **Your third teammate** was partly under the move buttons on phones up to 375 px wide and on upright tablets, and hard to tap. All three are clear of them.
+- **The pause button** lay on the end of the ULTIMATE on a phone held sideways in a browser, so that a tap for one could be the other. Held sideways, it is under the clock now, between the health bars.
+- **Long names** such as Flamethrower lost their first and last letters on the smallest phones. They break in two there, with a hyphen.
+- **The hit counters** were hidden under the buttons on a phone held sideways. They stand beside them.
+- **Evolution battles on a phone:** the clock covered your health in numbers, and the level ran into them. Each has its own place. Health in numbers no longer breaks over two lines on small phones.
+- As a battle opens, the clock (and the team, on a wide screen) slides in where it belongs, not to one side of it first.
+
 ## 1.138.0: every attack has its own pose, and lands when it looks like it lands
 
 - **Every move is acted out.** Until now each attack used one of two poses, a lunge or a shot. Mystery Dungeon's sprites have dozens more, and now each move plays its own, or the nearest the Pokémon has: punches, kicks, bites, claws, a swing of the tail, a spin, a stomp, a roar, a song, a dance, a jolt of electricity. A Pokémon that uses Rest lies down to sleep.

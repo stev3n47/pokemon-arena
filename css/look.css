@@ -134,7 +134,7 @@ html{scroll-padding-top:calc(182px + env(safe-area-inset-top))}
 #battle .pips{gap:4px}#battle .pips i{width:11px;height:11px;border-radius:0;background:var(--ballpic) 0/11px 11px;image-rendering:pixelated}#battle .pips i.dead{background:var(--ballpic) 0/11px 11px;filter:grayscale(1) brightness(.5)}#battle .pips i.act{box-shadow:0 3px 0 -1px var(--gold)}
 #battle .stt{font:400 10px/10px var(--dot);border-radius:0;padding:3px 4px}
 #battle #clock{top:calc(12px + env(safe-area-inset-top));font:400 20px/20px var(--dot);padding:5px 10px 6px}
-#battle #pz{top:calc(90px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}#battle .pzb{border-radius:0}
+#battle #pz{top:calc(92px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right))}#battle .pzb{border-radius:0}
 #battle .mv{border-bottom:0;background:color-mix(in srgb,var(--c,#5a6aa8) 46%,#182048);--dp:5px;padding:3px 4px 7px;gap:3px;box-shadow:var(--f),inset 0 2px 0 color-mix(in srgb,var(--c,#5a6aa8) 60%,#fff),inset 0 calc(-1*var(--dp)) 0 color-mix(in srgb,var(--c,#5a6aa8) 60%,#080c22)}
 #battle .mv b{font:400 var(--d2)/.95 var(--dot);text-shadow:0 1px 0 rgba(8,12,34,.85),0 2px 0 rgba(8,12,34,.5)}#battle .mv span{font:400 10px/10px var(--dot);color:rgba(255,255,255,.86)}#battle .mv span em{font-weight:400}
 #battle .mv.dn{transform:translateY(3px);--dp:1px;filter:brightness(1.3)}
@@ -282,3 +282,19 @@ html.ts2 .sline:has(.seg){flex-wrap:wrap}html.ts2 .sheet .sline .seg{width:100%}
 .fntip{padding:9px 11px 10px;background:#e4ecff;box-shadow:inset 0 0 0 2px #8ea6e0;font:600 13px/1.35 ui-rounded,system-ui,sans-serif;color:#1c2648}.fntip b{display:block;margin-bottom:5px;font:400 var(--d2)/1 var(--dot);color:#2a4aa8}
 .fnhand{padding-left:24px;min-height:18px;font:700 12px/1.35 ui-rounded,system-ui,sans-serif;color:#7a4a10;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9' shape-rendering='crispEdges'%3E%3Cpath fill='%23101830' d='M1 0h3v1h1V0h3v1h1v3H8v1H7v1H6v1H5v1H4V7H3V6H2V5H1V4H0V1h1z'/%3E%3Cpath fill='%23e83c34' d='M1 1h3v1h1V1h3v3H7v1H6v1H5v1H4V6H3V5H2V4H1z'/%3E%3Cpath fill='%23ffb0a0' d='M2 2h1v1H2z'/%3E%3C/svg%3E") 0 1px/18px 18px no-repeat}
 @media (prefers-reduced-motion:reduce){#battle .tb.tbgo{animation:none;translate:0 -4px}}
+
+/* ----- nothing in a battle covers anything else (since 1.138.1; measured with every move's name in every state, on sixteen screens) ----- */
+/* The star. On a phone it takes the corner across from SUPER or RESISTED, which it had stood on; with a mouse the key is there, so the word makes room. Without a picture on the button it leads the line of small words, as the name reaches into the corners. */
+@media (pointer:coarse){#battle .mv.mbest.pic:not(.pw)::after{left:auto;right:0}}@media (pointer:fine){#battle .mv.mbest.pic:not(.pw)>span{left:18px}}
+#battle .mv.mbest:not(.pic)::after{display:none}#battle .mv.mbest:not(.pic)>span::before{content:'\2605';margin-right:4px;color:var(--gold)}
+/* The team. On a narrow phone its places share what the moves leave (a picture loses a little at its sides, never its pixels' size); the third had been half under them. On an upright tablet it stands between the stick and the moves. */
+#battle .tb img{object-fit:cover;max-width:100%}
+@media (max-width:429px){#battle #teambar{gap:8px}#battle .tb{width:min(50px,calc((100vw - min(196px,50vw) - 47px)/3));width:min(50px,round(down,calc((100vw - min(196px,50vw) - 47px)/3),1px))}}
+@media (min-width:760px) and (max-width:859px) and (min-height:560px){#battle #teambar{left:calc(50% - 88px)}#battle.lefty #teambar{left:calc(50% + 88px)}}
+/* The pause button. Held sideways it is under the clock, between the health bars: it had lain on the end of the ULTIMATE wherever the browser's own bars leave the page less than 375 px high. */
+@media (orientation:landscape) and (max-height:500px) and (min-width:560px){#battle #pz{top:calc(50px + env(safe-area-inset-top));left:50%;right:auto;margin-left:-22px}#battle #vs{top:calc(108px + env(safe-area-inset-top))}}
+@media (orientation:landscape) and (max-height:345px){#battle #btns{gap:7px 10px}}
+/* The health in numbers stays on one line. In an Evolution battle the cards are taller by the experience bar, so the clock and the pause button hang lower (the clock had covered the numbers), and on a narrow phone the level takes the place of YOU and FOE: the cards' blue and red edges say that. */
+#battle .sub>*{white-space:nowrap}@media (max-width:345px){#battle .pips{gap:2px}#battle .sub::before{margin-right:4px!important}#battle #hud>div{padding-left:8px;padding-right:8px}}
+@media (max-width:559px){#battle.evo #clock{top:calc(90px + env(safe-area-inset-top))}#battle.evo #pz{top:calc(102px + env(safe-area-inset-top))}#battle.evo .sub{gap:5px}#battle.evo .pips{gap:2px}}@media (max-width:429px){#battle.evo .sub::before{display:none!important}}@media (max-width:345px){#battle.evo .sub{gap:3px}#battle.evo .pips{gap:1px}}
+@media (orientation:landscape) and (max-height:345px){#battle.evo #btns{gap:6px 10px}#battle.evo #ult{height:36px}#battle.evo #teambar{bottom:calc(150px + env(safe-area-inset-bottom))}}
