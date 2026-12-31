@@ -15,6 +15,10 @@ Notes from December 2026 (sizes checked 22 December, version 1.128.0) on where t
 - `assets/sfx/sfx.json` is fetched with the first sound. The sound files it lists (38 files, about 1.1 MB) download in the background after the first sound plays, and until one has arrived the synthesized sound plays. (Until 1.106.0 the Royale also had a 3D view, `js/hd2d.js` on a Three.js bundle with ripped models; it was taken out.)
 - The only audio stored in this repo is the music in `assets/music/` and the ripped sound effects in `assets/sfx/`, and the only artwork the game draws besides the crossover fighters and the crowd is the five atlases in `assets/` (see below). `assets/roster/` holds the crossover source sheets and other unused art; the game never loads it.
 
+### When an update doesn't show up
+
+A push to `main` is normally on the site within two minutes. If it isn't, look at the repository's Actions tab. A "pages build and deployment" that has been queued for much longer than that was most likely caught in a GitHub outage (as 1.138.1 was, on 30 December 2026). Restarting it can leave it just as stuck. Once githubstatus.com is clear, push a new commit: it gets a fresh build, with everything that was waiting in it.
+
 ## The `assets/` folder
 
 - `arena.png` holds cropped scenery from Serene Village by LimeZu and Pixel Art Top Down Basic by Cainos: trees, rocks, flowers, the animated sea, Ruins floor tiles, pillars, statues, crates and chests. Under those, a strip of Pokémon HeartGold/SoulSilver textures (ground tiles, a tree, a boulder, grass tufts, flowers), ripped by Kuramapika1 for The Models Resource, is planted round the arenas; like the other official rips in this repo, no licence covers it. The `ATL` table in `js/core/assets.js` gives each piece's rectangle. Volcano and Ice reuse the same trees and rocks, recoloured by the game as it draws them (charred trees and basalt for Volcano, frosted trees and snow-capped rocks for Ice; `atlR` in `js/battle/arenas.js`), so they need no art of their own.
